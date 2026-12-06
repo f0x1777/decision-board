@@ -15,6 +15,11 @@ import {
   sprintPhase,
   validateSprint,
   safeUrl,
+  safeColor,
+  TITLE_MAX,
+  titleWarning,
+  excerpt,
+  previewDataset,
 } from "../src/model.js";
 
 describe("jsonEqual", () => {
@@ -478,5 +483,49 @@ describe("safeUrl", () => {
   it("resolves relative URLs against base", () => {
     const result = safeUrl("/page");
     assert.equal(result, "http://localhost:8000/page");
+  });
+});
+
+describe("safeColor", () => {
+  it("keeps #rgb, #rrggbb, and #rrggbbaa", () => {
+    assert.equal(safeColor("#abc"), "#abc");
+    assert.equal(safeColor("#AbC"), "#AbC");
+    assert.equal(safeColor("  #2231dd  "), "#2231dd");
+    assert.equal(safeColor("#2231dd80"), "#2231dd80");
+  });
+
+  it("maps known token names and rejects everything else", () => {
+    assert.equal(safeColor("ink"), "var(--ink)");
+    assert.equal(safeColor("INK"), "var(--ink)");
+    assert.equal(safeColor("red"), "var(--red)");
+    assert.equal(safeColor("url(https://evil.example/pixel)"), "var(--faint)");
+    assert.equal(safeColor("expression(alert(1))"), "var(--faint)");
+    assert.equal(safeColor("#gg0000"), "var(--faint)");
+    assert.equal(safeColor("#abcd"), "var(--faint)");
+    assert.equal(safeColor("rgb(1,2,3)"), "var(--faint)");
+    assert.equal(safeColor(""), "var(--faint)");
+    assert.equal(safeColor(null), "var(--faint)");
+  });
+});
+
+describe("title cap", () => {
+  it("warns past 140 characters and still returns the full title for render", () => {
+    const title = "A".repeat(TITLE_MAX + 1);
+    assert.equal(titleWarning("Short title"), "");
+    assert.match(titleWarning(title), /still renders/);
+    const data = previewDataset({ title, summary: "One line" });
+    assert.equal(data.previewTitle, title);
+    assert.equal(data.previewBody, "One line");
+    assert.match(data.previewWarn, /141/);
+  });
+
+  it("excerpts the summary or the lede and leaves a short one whole", () => {
+    assert.equal(excerpt("  hello   world  "), "hello world");
+    const long = "word ".repeat(80);
+    assert.equal(excerpt(long).endsWith("…"), true);
+    assert.ok(excerpt(long).length <= 280);
+    const fromLede = previewDataset({ title: "Ask", lede: "The body of the ask." });
+    assert.equal(fromLede.previewBody, "The body of the ask.");
+    assert.equal(fromLede.previewWarn, undefined);
   });
 });

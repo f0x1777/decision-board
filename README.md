@@ -1,51 +1,50 @@
-# decision-board
+# Decision Board
 
-One board where AI agents file questions, approvals and exact confirmations, and a human decides.
+One static inbox where AI agents file questions, decisions, and exact confirmations — and a human decides.
 
 **Live demo:** https://f0x1777.github.io/decision-board/
 
-![Inbox in the light theme: a list of asks on the left, an exact-confirmation card in the middle, properties on the right](docs/screenshots/light.png)
+![Inbox in the light theme: a list of asks, an exact-confirmation card with the object, and Confirm as is](docs/screenshots/light.png)
 
-![Overview in the dark theme: what needs you, sprint progress, pull requests, calendar and the latest activity](docs/screenshots/dark.png)
+*“Confirm as is” stores a deep copy of that object. If the agent changes a field, the confirmation expires.*
 
-When several agents work on a project, the questions they need answered end up
-scattered across chats, issues and terminal output. This board puts them in one
-inbox. Each ask carries what will happen, what can't be undone, how to revert,
-and the exact object the agent will act on. You confirm that object, or you
-don't.
+![Overview in the dark theme](docs/screenshots/dark.png)
 
-It is a static page: plain ES modules, no build step, no runtime dependencies.
-The sample data describes a fictional open-source project called Quarry.
+When several agents work on a project, the questions they need answered end up scattered across chats, issues, and terminal output. This board puts them in one place. Each confirmation carries what will happen, what cannot be undone, how to revert, and the **exact object** the agent will act on. You confirm that object, or you don’t.
 
-## Run it anywhere
+It is a static page: plain ES modules, no build step, no runtime dependencies. You don’t install a package — you fork the template, or you paste one HTML file. The sample board is a fictional project called Quarry.
 
-`decision-board.html` is one file: the CSS, the modules, and the sample board.
-It makes no network requests. Open it from disk, or paste it into Claude
-Artifacts, a ChatGPT canvas, Codex, or Grok Bot.
+## 60-second quickstart
 
-```sh
-npm run bundle
+### Option A — GitHub Pages (fork or template)
+
+1. Click **Use this template** (or fork) on [f0x1777/decision-board](https://github.com/f0x1777/decision-board).
+2. Settings → Pages → Deploy from the root of `main`.
+3. Open `https://<you>.github.io/<repo>/`.
+4. Point your agent at `data/sample.json` (or another JSON file served from the same origin, loaded with `?data=data/my-board.json`).
+
+The agent writes the board JSON and pushes. You decide in the browser. Then click **Send answers to agent** and paste the export into the chat (or open the prefilled GitHub issue if `project.repo` is a `github.com` URL).
+
+### Option B — One file, from disk or an artifact host
+
+`decision-board.html` is the CSS, the code, and the sample board in a single file. It makes no network requests. Open it from disk, or paste it into Claude Artifacts, a ChatGPT canvas, Codex, or Grok Bot.
+
+To use your own board, **replace only** the JSON inside `<script type="application/json" id="board-data">`. Leave the rest of the file alone.
+
+Prompt you can give the agent:
+
+```
+Use decision-board.html as the board. Replace only the contents of
+<script type="application/json" id="board-data"> with the board JSON.
+Do not edit any other part of the file. Do not add network calls, fonts,
+or a fetch of the board. The page never writes the board JSON. When I
+send the answers export, re-check each confirmation with jsonEqual
+against the current package object before you act.
 ```
 
-That rebuilds `decision-board.html` from `index.html`, `src/`, and
-`data/sample.json`. The modular page is still `index.html` plus the modules,
-with no build step and no runtime dependencies. `npm run bundle` is only the
-convenience artifact.
+ChatGPT canvas storage may last only until reload — export before you close it. Host-by-host notes: [docs/HOSTS.md](docs/HOSTS.md).
 
-The page loads the board in this order: the inline `#board-data` block, then
-`?data=<same-origin url>`, then `data/sample.json`. On an artifact host, copy
-`decision-board.html` and replace only the `board-data` block. Leave the rest
-of the file as it is. [docs/HOSTS.md](docs/HOSTS.md) has the short prompt to
-give an agent.
-
-Geist is optional. The modular page requests it only over `http` or `https`,
-and skips it when the document sets `data-fonts="off"`. The system font stack
-is the fallback, including in the single file, which never requests a font.
-
-The one-page agent contract is [AGENTS-lite.md](AGENTS-lite.md). The full
-habits and guardrails stay in [AGENTS.md](AGENTS.md).
-
-## Run it
+### Option C — On your laptop
 
 ```sh
 git clone https://github.com/f0x1777/decision-board
@@ -54,73 +53,15 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Any static server works. Opening `index.html` from disk does not, because the
-browser blocks `fetch` on `file://`. Open `decision-board.html` from disk
-instead. To load your own board on the modular page:
-`http://localhost:8000/?data=data/my-board.json`.
+Any static server works. **Do not open `index.html` from disk** — the browser blocks `fetch` on `file://`. Open `decision-board.html` instead, or use the server above.
 
-## Features
+`npm install` is only for running tests, not for using the board.
 
-- **Inbox** with three panes: list, reading pane, properties. Tabs for *Open*,
-  *Waiting on agent* and *Resolved*. Filter by lane from the sidebar.
-- **Exact confirmation.** *Confirm as is* stores a deep copy of the object. The
-  confirmation stays valid only while that copy JSON-equals the current object.
-  If an agent changes anything, the card says *Confirmation expired — object
-  changed* and highlights what moved.
-- **Decisions** with options, a recommended choice and an optional note.
-- **Linked work.** Every issue and pull request tied to an item, with state
-  (open, draft, in review, queued, merged, closed), lane, last update and a link
-  out. Counts in the list row, a state summary in the properties.
-- **Overview.** What needs you, sprint progress by lane, pull requests by state,
-  the sprint calendar with milestones, and the latest activity. Every row opens
-  the item in the inbox, highlighted.
-- **Who's doing what.** One column per agent, plus yours.
-- **Roadmap.** Dated items as bars across the sprint, with a today line.
-- **Log.** Every agent update and every human decision, newest first.
-- **Sprint settings.** Name, length (1–8 weeks or a whole month), start date,
-  key date, history. Past sprints open read-only.
-- **Command palette** for items, issues, pull requests, and sending answers.
-- **Send answers to agent.** Copies a compact export — confirmations (with the deep-copied object), answers, decisions, notes, revocations — so an agent on any host can read what you decided. If the clipboard is blocked, the same JSON is shown in the page. When `project.repo` is a GitHub repository, the same export can open a prefilled issue. No request is made.
-- Light, dark and auto themes. Works down to 375px. Keyboard first.
-- Deep links: `#inbox/DAT-7`, `#overview?sprint=s-2026-11`, `#inbox?lane=data`.
+## How the loop works
 
-## Keyboard
+Agents own the board JSON. The UI never writes it. Your clicks live in a separate overlay (`decision-board:overlay:<project.id>`), then leave the page as an export.
 
-| Key | Does |
-|---|---|
-| `⌘K` / `Ctrl K` / `/` | Open the command palette, including Send answers to agent |
-| `↑` `↓`, `Enter`, `Esc` | Move, open, close in the palette |
-| `j` / `k` | Next / previous item in the inbox |
-| `Enter` | Open the selected item |
-| `c` | Focus the Confirm (or Send answer, Mark done) button |
-| `⌘ Enter` | Add the note you are typing |
-
-## Data model
-
-One JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json).
-Full description in [docs/data-model.md](docs/data-model.md).
-
-```text
-project      name, operator, timezone
-sprints      start, length, key date, week labels; currentSprint picks one
-lanes        workstreams with a colour
-people       the operator and the agents
-items        kind: confirm | decision | task, status, lane, owner, model,
-             week and dates, links to issues and PRs
-packages     what / changes / irreversible / undo / exact object  (confirm)
-questions    prompt, options, recommended                          (decision)
-milestones   dated markers
-activity     the log
-```
-
-## How agents write to it
-
-The behaviour agents should follow (roles, the coordinator loop, how to write questions, exact-confirmation rules, good habits) is in [AGENTS.md](AGENTS.md), including the guardrails that make it safe: least privilege, dry-runs, kill switch, prompt-injection rules, budgets and escalation. Copy it into your project. How the agent team does the work (task classification, model routing, reviews, CI and test requirements, specs, migrations, releases) is in [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
-
-Agents own the board JSON. The UI never writes to it. A typical agent loop:
-
-1. **File an ask.** Append an item. For a protected operation, add a package
-   and set `kind: "confirm"`:
+1. **The agent files an ask** in the JSON. For a protected operation, add a package and set `kind: "confirm"`:
 
    ```json
    {
@@ -129,37 +70,76 @@ Agents own the board JSON. The UI never writes to it. A typical agent loop:
      "changes": "documents.language is filled for every existing row.",
      "irreversible": "The batch writes. Old values are kept until Dec 31.",
      "undo": "Run 0042_down.",
-     "object": { "database": "prod-primary", "migration": "0042_backfill_document_language",
-                 "batch_size": 5000, "pause": ["indexer"] }
+     "object": {
+       "database": "prod-primary",
+       "migration": "0042_backfill_document_language",
+       "batch_size": 5000,
+       "pause": ["indexer"]
+     }
    }
    ```
 
-   For a question, add a `question` with `options` and `recommended`, and set
-   `kind: "decision"`.
-2. **Link the work.** Keep `links` current with every issue and PR, and its state.
-3. **Log progress.** Append to `activity` with plain text. It is rendered as
-   text, never HTML.
-4. **Read the human's answer** from the adapter's overlay. Before executing a
-   confirmed operation, compare the stored copy with the object you are about
-   to act on (`jsonEqual` in `src/model.js`). If they differ, re-ask.
+   For a question, add a `question` with `options` and one `recommended`, and set `kind: "decision"`.
 
-Changing a package's `object` after a confirmation is allowed and expected. It
-expires the confirmation and puts the item back in the inbox.
+2. **You decide in the inbox.** Confirm the object, pick an option, or say not yet. Add a note if needed.
 
-## Adapters
+3. **You send answers back.** **Send answers to agent** copies a compact JSON export (confirmations with the deep-copied object, answers, decisions, notes, revocations). If the clipboard is blocked, the same JSON appears in the page.
 
-The UI talks to a small storage interface in [`src/store.js`](src/store.js):
-`load`, `subscribe`, `confirm`, `decide`, `answer`, `addNote`, `setStatus`,
-`saveSprint`.
+4. **The agent re-checks, then acts.** A confirmation is valid only while it still matches. If the object changed, the agent re-asks.
 
-- **Local** (default): board JSON over HTTP. Human actions go to `window.storage` when a Claude artifact provides it, otherwise `localStorage`, otherwise memory for the page. See [docs/HOSTS.md](docs/HOSTS.md).
-- **Answer export**: how an agent reads what the human sent, including the `jsonEqual` re-check, in [docs/AGENTS-lite.md](docs/AGENTS-lite.md).
-- **Claude Artifacts database**: a documented, untested sketch in
-  [docs/adapters.md](docs/adapters.md). It is separate from the `window.storage` fallback above.
+The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and guardrails: [AGENTS.md](AGENTS.md).
 
-Writing your own takes one file. Human actions stay in an overlay that is
-merged with the board on load, so agents can rewrite the board without losing
-decisions.
+## Exact confirmation, in three lines
+
+- **Confirm as is** stores a **deep copy** of the package’s `object`.
+- That confirmation is valid **only while the copy JSON-equals** the current object (see `jsonEqual` in `src/model.js`).
+- If the agent changes any field, the card reads **Confirmation expired — object changed** and lists the keys that moved. Changing `object` after a confirm is allowed and expected — it puts the item back in the inbox.
+
+## What’s in the board
+
+- **Inbox** in three panes: open asks, a reading pane, properties. Tabs for Open, Waiting on agent, and Resolved.
+- **Decisions** with options, a recommended choice, and an optional note.
+- **Overview, Who’s doing what, Roadmap, and Log** for context. Linked issues and PRs are metadata the agent writes; the board does not call GitHub.
+- Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens.
+- Light, dark, and auto. Works down to 375px.
+
+The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md).
+
+## FAQ
+
+**Why not a GitHub issue or Linear?**  
+Those track work. They do not bind an approval to one exact payload, or expire it when a field changes. Keep your tracker; use this as the inbox for agent asks.
+
+**Where are my answers stored?**  
+In this browser (or `window.storage` on a Claude artifact), not in the git repo. The UI never writes the board JSON. Export before you switch machines or clear site data. If storage is unavailable, a banner tells you to copy answers before closing.
+
+**How does the agent read answers?**  
+It cannot see `localStorage`. You paste the export (or open a prefilled issue when `project.repo` is a `github.com` URL). Before acting, it must compare `confirmation.object` with the current package using `jsonEqual`.
+
+**Is agent-written data safe to render?**  
+Everything from the board is rendered as text, not HTML. Only `http` and `https` URLs become links. Colors must be `#rgb`, `#rrggbb`, `#rrggbbaa`, or a known token such as `ink`. Anything else falls back to a neutral color. Do not treat a confirmation as proof that a payload is wise — only that it still matches what you saw.
+
+**Is there an npm package?**  
+No. This is a template you host, not a library you install. Dev dependencies are for CI and tests only.
+
+**Can I open the files from disk?**  
+Open `decision-board.html`. The modular `index.html` needs a static server.
+
+**The live demo requests a font?**  
+Geist is optional. The single-file board never requests it. The modular page requests it only over `http`/`https`, and skips it when the document has `data-fonts="off"`. The system font stack is the fallback.
+
+## Roadmap
+
+Planned, not in this repository yet:
+
+- Attachments on items (agent-provided links; small human files in the overlay)
+- Analytics: PR and commit counts by group, and a day/hour heatmap
+- A skippable first-run tour
+- Several projects on one link, with a switcher
+- A file-backed adapter so agents can read answers without a paste
+- Live GitHub issue/PR state, a CLI to append items, and notifications
+
+Ideas and pull requests are welcome.
 
 ## Development
 
@@ -215,15 +195,9 @@ test/                 node --test for the storage chain and the export
 tests/                model, schema, and Playwright smoke
 ```
 
-## Roadmap
+## Contributing
 
-- A file-backed adapter that agents can commit to
-- A GitHub adapter that reads linked PR and issue state live
-- Per-item history of package changes, with a full diff
-- A CLI to append items and activity from agent scripts
-- Notifications when something new needs you
-
-Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Ground rules: no runtime dependencies, no build step for the app, board data is always text, confirmations stay strict, sample data stays fictional.
 
 ## License
 

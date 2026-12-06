@@ -1,6 +1,7 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
-import { daysBetween, nowFor, parseDay, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { bindHoverPreview } from "./preview.js";
 import { inboxGroups, inboxView, selectedItem } from "./views/inbox.js";
 import { overviewView } from "./views/overview.js";
 import { teamView } from "./views/team.js";
@@ -238,7 +239,10 @@ function renderToasts() {
 
 // ---------- render ----------
 
+const hoverPreview = bindHoverPreview();
+
 function render() {
+  hoverPreview.hide();
   if (!state) return;
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
@@ -347,7 +351,7 @@ function renderSide(ctx) {
         h(
           "a.lane",
           { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
-          h("span.dot", { style: { background: l.color }, "aria-hidden": "true" }),
+          h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
           l.name,
           h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
         ),

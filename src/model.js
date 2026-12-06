@@ -203,6 +203,62 @@ export function dueIn(item, today) {
   return daysBetween(today, parseDay(item.due));
 }
 
+/** Item titles longer than this still render. The list clamps them with an ellipsis. */
+export const TITLE_MAX = 140;
+
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const COLOR_TOKENS = {
+  ink: "var(--ink)",
+  faint: "var(--faint)",
+  mute: "var(--mute)",
+  signal: "var(--signal)",
+  panel: "var(--panel)",
+  green: "var(--green)",
+  red: "var(--red)",
+  amber: "var(--amber)",
+  violet: "var(--violet)",
+  blue: "var(--blue)",
+};
+const NEUTRAL_COLOR = "var(--faint)";
+
+/**
+ * Colors from the board may only be #rgb, #rrggbb, #rrggbbaa, or a known token.
+ * Anything else, including url(), becomes a neutral color. No network request.
+ */
+export function safeColor(value) {
+  if (typeof value !== "string") return NEUTRAL_COLOR;
+  const s = value.trim();
+  if (HEX_COLOR.test(s)) return s;
+  return COLOR_TOKENS[s.toLowerCase()] || NEUTRAL_COLOR;
+}
+
+/** Empty when the title is within the cap. The item still renders either way. */
+export function titleWarning(title) {
+  const text = title == null ? "" : String(title);
+  if (text.length <= TITLE_MAX) return "";
+  return `Title is ${text.length} characters. The cap is ${TITLE_MAX}. It still renders.`;
+}
+
+/** One line, trimmed, cut with an ellipsis past `max` characters. */
+export function excerpt(text, max = 280) {
+  const s = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  return `${s.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Text for the hover card. Title is complete. Body is a summary or lede excerpt. */
+export function previewDataset(item) {
+  const title = item?.title == null ? "" : String(item.title);
+  if (!title) return {};
+  const data = {
+    previewTitle: title,
+    previewBody: excerpt(item?.summary || item?.lede || ""),
+  };
+  const warning = titleWarning(title);
+  if (warning) data.previewWarn = warning;
+  return data;
+}
+
 /** Only http(s) links are rendered as links. Data may come from agents. */
 export function safeUrl(u) {
   try {

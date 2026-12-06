@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decision board</title>
-<meta name="description" content="One board where AI agents file questions, approvals and exact confirmations, and a human decides.">
+<meta name="description" content="One static inbox where AI agents file questions, decisions, and exact confirmations, and a human decides.">
+<meta property="og:title" content="Decision Board">
+<meta property="og:description" content="Agents file questions and exact confirmations. You approve a JSON object. If it changes, the confirmation expires.">
+<meta property="og:image" content="https://f0x1777.github.io/decision-board/docs/screenshots/light.png">
+<meta property="og:url" content="https://f0x1777.github.io/decision-board/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Decision Board">
+<meta name="twitter:description" content="Agents file questions and exact confirmations. You approve a JSON object. If it changes, the confirmation expires.">
+<meta name="twitter:image" content="https://f0x1777.github.io/decision-board/docs/screenshots/light.png">
 <script>
   // Resolve the theme before first paint to avoid a flash.
   (function () {
@@ -150,6 +158,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .item:hover{background:var(--wash)}
 .item[aria-current="true"]{background:var(--wash2)}
 .item .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hover-card{position:fixed;z-index:70;width:min(360px,calc(100vw - 24px));padding:12px 14px;border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:var(--lift);pointer-events:none}
+.hover-card[hidden]{display:none}
+.hover-card .hover-title{margin:0;font-weight:500;font-size:14px;line-height:1.35}
+.hover-card .hover-excerpt{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
+.hover-card .hover-warn{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--amber)}
+@media (hover:none){.hover-card{display:none !important}}
 .item .s{grid-column:2/4;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .w{color:var(--mute);font-size:12px}
 .item .lc{grid-column:2/4;color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center}
@@ -347,7 +361,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .tk:first-of-type{border-top:0}
 .tk:hover{background:var(--wash)}
 .tk:last-child{border-radius:0 0 var(--r) var(--r)}
-.tk p{margin:0}
+.tk p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .col .none{padding:12px 14px;color:var(--mute)}
 
@@ -2187,6 +2201,62 @@ function dueIn(item, today) {
   return daysBetween(today, parseDay(item.due));
 }
 
+/** Item titles longer than this still render. The list clamps them with an ellipsis. */
+const TITLE_MAX = 140;
+
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const COLOR_TOKENS = {
+  ink: "var(--ink)",
+  faint: "var(--faint)",
+  mute: "var(--mute)",
+  signal: "var(--signal)",
+  panel: "var(--panel)",
+  green: "var(--green)",
+  red: "var(--red)",
+  amber: "var(--amber)",
+  violet: "var(--violet)",
+  blue: "var(--blue)",
+};
+const NEUTRAL_COLOR = "var(--faint)";
+
+/**
+ * Colors from the board may only be #rgb, #rrggbb, #rrggbbaa, or a known token.
+ * Anything else, including url(), becomes a neutral color. No network request.
+ */
+function safeColor(value) {
+  if (typeof value !== "string") return NEUTRAL_COLOR;
+  const s = value.trim();
+  if (HEX_COLOR.test(s)) return s;
+  return COLOR_TOKENS[s.toLowerCase()] || NEUTRAL_COLOR;
+}
+
+/** Empty when the title is within the cap. The item still renders either way. */
+function titleWarning(title) {
+  const text = title == null ? "" : String(title);
+  if (text.length <= TITLE_MAX) return "";
+  return `Title is ${text.length} characters. The cap is ${TITLE_MAX}. It still renders.`;
+}
+
+/** One line, trimmed, cut with an ellipsis past `max` characters. */
+function excerpt(text, max = 280) {
+  const s = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  return `${s.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Text for the hover card. Title is complete. Body is a summary or lede excerpt. */
+function previewDataset(item) {
+  const title = item?.title == null ? "" : String(item.title);
+  if (!title) return {};
+  const data = {
+    previewTitle: title,
+    previewBody: excerpt(item?.summary || item?.lede || ""),
+  };
+  const warning = titleWarning(title);
+  if (warning) data.previewWarn = warning;
+  return data;
+}
+
 /** Only http(s) links are rendered as links. Data may come from agents. */
 function safeUrl(u) {
   try {
@@ -2197,7 +2267,7 @@ function safeUrl(u) {
   }
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, safeUrl };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, titleWarning, excerpt, previewDataset, safeUrl };
 })();
 
 // src/store.js
@@ -2783,10 +2853,133 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 return { emptyOverlay, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
 })();
 
+// src/preview.js
+__mods["src/preview.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const DELAY_MS = 600;
+
+/**
+ * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
+ * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
+ * Text only: the card is built with text nodes.
+ */
+function bindHoverPreview(doc = document) {
+  const card = h(
+    "div.hover-card",
+    { hidden: true, role: "tooltip" },
+    h("p.hover-title"),
+    h("p.hover-excerpt"),
+    h("p.hover-warn"),
+  );
+  doc.body.append(card);
+  const titleEl = card.querySelector(".hover-title");
+  const bodyEl = card.querySelector(".hover-excerpt");
+  const warnEl = card.querySelector(".hover-warn");
+
+  let timer = 0;
+  let pending = null;
+  let current = null;
+
+  function allowed() {
+    return !window.matchMedia("(hover: none)").matches;
+  }
+
+  function hide() {
+    window.clearTimeout(timer);
+    timer = 0;
+    pending = null;
+    current = null;
+    card.hidden = true;
+  }
+
+  function place(el) {
+    const r = el.getBoundingClientRect();
+    const margin = 8;
+    card.hidden = false;
+    card.style.left = `${Math.round(r.left)}px`;
+    card.style.top = `${Math.round(r.bottom + margin)}px`;
+    const box = card.getBoundingClientRect();
+    let left = r.left;
+    let top = r.bottom + margin;
+    if (top + box.height > window.innerHeight - margin) top = r.top - box.height - margin;
+    if (top < margin) top = margin;
+    if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
+    if (left < margin) left = margin;
+    card.style.left = `${Math.round(left)}px`;
+    card.style.top = `${Math.round(top)}px`;
+  }
+
+  function show(el) {
+    if (!allowed() || !el?.isConnected) return hide();
+    const title = el.dataset.previewTitle || "";
+    if (!title) return hide();
+    titleEl.textContent = title;
+    const body = el.dataset.previewBody || "";
+    bodyEl.textContent = body;
+    bodyEl.hidden = !body;
+    const warn = el.dataset.previewWarn || "";
+    warnEl.textContent = warn;
+    warnEl.hidden = !warn;
+    current = el;
+    pending = null;
+    place(el);
+  }
+
+  function hostOf(node) {
+    return node instanceof Element ? node.closest("[data-preview-title]") : null;
+  }
+
+  doc.addEventListener("mouseover", (e) => {
+    const el = hostOf(e.target);
+    if (!el || !allowed()) return;
+    if (el === current || el === pending) return;
+    window.clearTimeout(timer);
+    pending = el;
+    timer = window.setTimeout(() => {
+      if (pending === el) show(el);
+    }, DELAY_MS);
+  });
+
+  doc.addEventListener("mouseout", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    if (hostOf(e.relatedTarget) === el) return;
+    if (pending === el) {
+      window.clearTimeout(timer);
+      pending = null;
+    }
+    if (current === el) hide();
+  });
+
+  doc.addEventListener("focusin", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    window.clearTimeout(timer);
+    show(el);
+  });
+
+  doc.addEventListener("focusout", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    if (hostOf(e.relatedTarget) === el) return;
+    if (current === el || pending === el) hide();
+  });
+
+  doc.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hide();
+  });
+  doc.addEventListener("scroll", hide, true);
+
+  return { hide };
+}
+
+return { bindHoverPreview };
+})();
+
 // src/views/common.js
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { LINK_STATES, STATUSES, ago, fmtDay, sprintRange } = __mods["src/model.js"];
+const { LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -2794,8 +2987,10 @@ function face(person, cls = "face") {
 
 /** "ink" follows the theme (dark face in light mode, light face in dark mode). */
 function swatch(color) {
-  if (!color || color === "ink") return { background: "var(--ink)", color: "var(--panel)" };
-  return { background: color };
+  if (color == null || String(color).trim() === "" || String(color).trim().toLowerCase() === "ink") {
+    return { background: "var(--ink)", color: "var(--panel)" };
+  }
+  return { background: safeColor(color) };
 }
 
 function avatar(person) {
@@ -2829,7 +3024,7 @@ function linkPill(state) {
 }
 
 function laneDot(lane) {
-  return h("span.dot", { style: { background: lane?.color || "var(--faint)" }, "aria-hidden": "true" });
+  return h("span.dot", { style: { background: safeColor(lane?.color) }, "aria-hidden": "true" });
 }
 
 /** Top bar of a view. */
@@ -2905,7 +3100,7 @@ return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneD
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary, parseDay, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
 const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const TABS = [
   ["open", "Open"],
@@ -3035,7 +3230,7 @@ function listRow(ctx, it, sel) {
     {
       href: ctx.itemHref(it),
       aria: { current: sel && sel.id === it.id ? "true" : null },
-      dataset: { id: it.id, fk: `item-${it.id}` },
+      dataset: { id: it.id, fk: `item-${it.id}`, ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),
     },
     kindIcon(it, t),
@@ -3498,7 +3693,7 @@ return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
 const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -3599,7 +3794,7 @@ function heroRow(ctx, it) {
   }
   return h(
     "div.qrow",
-    null,
+    { dataset: previewDataset(it) },
     kindIcon(it, "you"),
     h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub)),
     right,
@@ -3752,7 +3947,7 @@ return { sprintSeg, overviewView };
 // src/views/team.js
 __mods["src/views/team.js"] = (() => {
 const { h, ring } = __mods["src/h.js"];
-const { dueIn, fmtDay, parseDay } = __mods["src/model.js"];
+const { dueIn, fmtDay, parseDay, previewDataset } = __mods["src/model.js"];
 const { face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 function teamView(ctx) {
@@ -3822,7 +4017,7 @@ function agentColumn(ctx, agent, items) {
 }
 
 function task(ctx, it, ico, chips) {
-  return h("a.tk", { href: ctx.itemHref(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
+  return h("a.tk", { href: ctx.itemHref(it), dataset: previewDataset(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
 }
 
 return { teamView };
@@ -3831,7 +4026,7 @@ return { teamView };
 // src/views/roadmap.js
 __mods["src/views/roadmap.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { addDays, daysBetween, fmtDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { addDays, daysBetween, fmtDay, parseDay, previewDataset, safeColor, sprintRange } = __mods["src/model.js"];
 const { laneDot, sprintBanner } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 function roadmapView(ctx) {
@@ -3877,7 +4072,7 @@ function roadmapView(ctx) {
                   const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
                   const href = ctx.itemHref(it);
                   return [
-                    h("div.rm-l", null, h("a", { href, tabindex: "-1" }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
+                    h("div.rm-l", null, h("a", { href, tabindex: "-1", dataset: previewDataset(it) }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
                     h(
                       "div.rm-r",
                       null,
@@ -3887,7 +4082,8 @@ function roadmapView(ctx) {
                             `a.bar${it.status === "done" ? ".done" : ""}`,
                             {
                               href,
-                              style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": lane?.color || "#64748b" },
+                              style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color) },
+                              dataset: previewDataset(it),
                               "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}`,
                             },
                             it.summary || it.title,
@@ -4078,7 +4274,8 @@ return { settingsView };
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
-const { daysBetween, nowFor, parseDay, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { bindHoverPreview } = __mods["src/preview.js"];
 const { inboxGroups, inboxView, selectedItem } = __mods["src/views/inbox.js"];
 const { overviewView } = __mods["src/views/overview.js"];
 const { teamView } = __mods["src/views/team.js"];
@@ -4315,7 +4512,10 @@ function renderToasts() {
 
 // ---------- render ----------
 
+const hoverPreview = bindHoverPreview();
+
 function render() {
+  hoverPreview.hide();
   if (!state) return;
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
@@ -4424,7 +4624,7 @@ function renderSide(ctx) {
         h(
           "a.lane",
           { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
-          h("span.dot", { style: { background: l.color }, "aria-hidden": "true" }),
+          h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
           l.name,
           h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
         ),

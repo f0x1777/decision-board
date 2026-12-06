@@ -1,7 +1,7 @@
 import { h, icon } from "../h.js";
 import {
   STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary,
-  parseDay, questionFor, safeUrl, turn,
+  parseDay, previewDataset, questionFor, safeUrl, turn,
 } from "../model.js";
 import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } from "./common.js";
 
@@ -133,7 +133,7 @@ function listRow(ctx, it, sel) {
     {
       href: ctx.itemHref(it),
       aria: { current: sel && sel.id === it.id ? "true" : null },
-      dataset: { id: it.id, fk: `item-${it.id}` },
+      dataset: { id: it.id, fk: `item-${it.id}`, ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),
     },
     kindIcon(it, t),

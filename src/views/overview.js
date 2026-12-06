@@ -1,5 +1,5 @@
 import { h } from "../h.js";
-import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, sprintRange } from "../model.js";
+import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
 import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
@@ -101,7 +101,7 @@ function heroRow(ctx, it) {
   }
   return h(
     "div.qrow",
-    null,
+    { dataset: previewDataset(it) },
     kindIcon(it, "you"),
     h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub)),
     right,
