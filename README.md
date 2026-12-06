@@ -123,7 +123,7 @@ The address is `#/p/<id>/<view>`. An old `#inbox` link opens the main project, o
 
 The single file does not fetch. It carries `<script type="application/json" id="board-index">` and one block per project (`data-project`). There `src` is the block id, not a URL. One `#board-data` block and no index is still one project. Host notes: [docs/HOSTS.md](docs/HOSTS.md).
 
-The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md).
+The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md). A file with only `project.id`, `project.name`, and items of `id` plus `title` also opens. The page fills a sprint and the other defaults. See [AGENTS-lite.md](AGENTS-lite.md) and [data/lite-example.json](data/lite-example.json).
 
 ## FAQ
 

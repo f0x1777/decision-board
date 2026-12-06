@@ -34,6 +34,7 @@
 // how an agent reads the export.
 
 import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } from "./model.js";
+import { normalizeBoard } from "./lite.js";
 
 const OVERLAY_VERSION = 1;
 
@@ -501,6 +502,7 @@ const KIND_ORDER = ["artifact", "local", "memory"];
  */
 export function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, storageKey, env } = {}) {
   let board = null;
+  let dataIssues = [];
   let overlay = emptyOverlay();
   let state = null;
   let key = storageKey;
@@ -552,8 +554,17 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     }
   }
 
+  function takeBoard(value) {
+    const stamp = value?.project?.asOf ? new Date(value.project.asOf) : new Date();
+    const clock = Number.isNaN(stamp.getTime()) ? new Date() : stamp;
+    const next = normalizeBoard(value, clock);
+    board = next.board;
+    dataIssues = next.issues;
+  }
+
   function emit() {
     state = resolveState(board, overlay);
+    state.dataIssues = dataIssues;
     for (const fn of listeners) fn(state);
     return state;
   }
@@ -590,18 +601,18 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     async load() {
       if (boardText != null) {
         try {
-          board = JSON.parse(boardText);
+          takeBoard(JSON.parse(boardText));
         } catch (err) {
           const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
           failure.inline = true;
           throw failure;
         }
       } else if (providedBoard !== undefined) {
-        board = clone(providedBoard);
+        takeBoard(providedBoard);
       } else {
         const res = await fetchImpl(url, { cache: "no-store" });
         if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-        board = await res.json();
+        takeBoard(await res.json());
       }
       key ||= overlayKey(board.project?.id);
       await useBackend(key);

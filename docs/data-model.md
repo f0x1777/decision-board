@@ -25,30 +25,23 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | `activity` | The log. Plain text, newest first after merge. Do not put pull requests or commits here. |
 | `repoActivity` | Optional. Pull requests and commits for Analytics. `group` is a lane id. |
 
-### Note on `asOf` vs `updatedAt` (proposal, schema unchanged)
+### `asOf` and `updatedAt`
 
-`project.asOf` is defined in [`schema/board.schema.json`](../schema/board.schema.json)
-as "Freeze 'now' for demos and snapshots. Omit in real use." `nowFor` in
-[`src/model.js`](../src/model.js) uses it as the clock for "today", relative
-times, and the sprint phase. Setting it on a live board freezes those
-displays on the snapshot instant.
+`project.asOf` freezes "now" for demos and snapshots. `nowFor` in
+[`src/model.js`](../src/model.js) uses it as the clock for today, relative
+times, and the sprint phase. Omit it on a board that should track the real
+clock. Do not write it just to show that the board was checked.
 
-An earlier draft of [AGENTS.md](../AGENTS.md) told the coordinator to bump
-`project.asOf` so the operator could see the board was alive. That fights
-the schema. **Leave `asOf` as it is.** Do not write it on a board that should
-track the real clock.
+`project.updatedAt` is optional. It is an ISO-8601 time the coordinator sets
+when it publishes, including a publish where no item changed. The page
+compares it to the wall clock. When it is older than `project.staleAfterHours`
+(a positive number of hours, default 24), the header says how long ago the
+board was updated. A missing `updatedAt` shows nothing. It does not feed
+`nowFor`.
 
-Liveness wants a different field, proposed here and not added to the schema
-in this change:
-
-- `project.updatedAt` — ISO-8601 timestamp. The coordinator sets it on each
-  publish, including a publish where no item changed, so the operator can
-  see when the board was last checked.
-- The UI would show it as a "last checked" time. It would not feed `nowFor`.
-
-Until `updatedAt` is in the schema, record the last check in `activity` or
-in the coordinator's own log. Do not overload `asOf`. Reviewers: this PR
-does not add the field; say if it should.
+Both fields are in [`schema/board.schema.json`](../schema/board.schema.json).
+A board that only has `project.id`, `project.name`, and items of `id` plus
+`title` is described by [`schema/board-lite.schema.json`](../schema/board-lite.schema.json).
 
 ## `repoActivity`
 

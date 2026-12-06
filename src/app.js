@@ -1,6 +1,7 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
 import { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { staleHint } from "./lite.js";
 import { bindHoverPreview } from "./preview.js";
 import { inboxGroups, inboxView, selectedItem } from "./views/inbox.js";
 import { overviewView } from "./views/overview.js";
@@ -16,6 +17,8 @@ import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
+const dismissedIssues = new Set();
+const openIssues = new Set();
 const NAV = [
   ["inbox", "Inbox", "inbox"],
   ["overview", "Overview", "overview"],
@@ -286,7 +289,13 @@ function render() {
   renderSide(ctx);
   renderMbar(ctx);
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
-  els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
+  const banners = [];
+  if (memory) banners.push(memoryBanner());
+  const issues = issuesBanner();
+  if (issues) banners.push(issues);
+  const stale = staleLine();
+  if (stale) banners.push(stale);
+  els.main.replaceChildren(...banners, VIEWS[ctx.route.view](ctx));
   if (ctx.route.view === "inbox") noteChecklist("inbox");
   const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
   document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
@@ -362,9 +371,36 @@ function projectMark(name) {
   return (name || "B").slice(0, 1).toUpperCase();
 }
 
+function workspaceCopy(name, detail) {
+  const hint = staleHint(state?.project, new Date());
+  return h("div", null, name, h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+}
+
+function staleLine() {
+  const text = staleHint(state?.project, new Date());
+  return text ? h("p.stale-hint", { role: "status" }, text) : null;
+}
+
+function issuesBanner() {
+  const issues = state?.dataIssues || [];
+  const id = state?.project?.id || "";
+  if (!issues.length || dismissedIssues.has(id)) return null;
+  const n = issues.length;
+  const open = openIssues.has(id);
+  const word = n === 1 ? "issue" : "issues";
+  return h(
+    "div.banner",
+    { role: "status", "data-issues": String(n) },
+    h("span", null, h("b", null, `${n} ${word} in board data`), " — "),
+    h("button.textbtn", { type: "button", onclick: () => { if (open) openIssues.delete(id); else openIssues.add(id); render(); } }, open ? "Hide" : "View"),
+    h("button.textbtn", { type: "button", "aria-label": "Dismiss data issues", onclick: () => { dismissedIssues.add(id); render(); } }, "Dismiss"),
+    open ? h("ul.issue-list", null, issues.map((item) => h("li", null, h("code", null, item.path || "/"), " ", item.message))) : null,
+  );
+}
+
 function workspaceBlock(name, detail, where) {
   if (!multi) {
-    return h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, projectMark(name)), h("div", null, name, h("small", null, detail)));
+    return h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, projectMark(name)), workspaceCopy(name, detail));
   }
   const n = youCount(state);
   return h(
@@ -382,7 +418,7 @@ function workspaceBlock(name, detail, where) {
         onclick: (e) => toggleProj(e.currentTarget),
       },
       h("span.logo", { "aria-hidden": "true" }, projectMark(name)),
-      h("div", null, name, h("small", null, detail)),
+      workspaceCopy(name, detail),
       n ? h("span.n.hot", { "aria-label": `${n} need you` }, String(n)) : null,
     ),
   );
@@ -426,19 +462,21 @@ function renderSide(ctx) {
       ),
     ),
     h("div.sec", { id: "lanes-h" }, "Lanes"),
-    h(
-      "nav",
-      { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
-      state.lanes.map((l) =>
-        h(
-          "a.lane",
-          { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
-          h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
-          l.name,
-          h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
-        ),
-      ),
-    ),
+    state.lanes.length
+      ? h(
+          "nav",
+          { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
+          state.lanes.map((l) =>
+            h(
+              "a.lane",
+              { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+              h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
+              l.name,
+              h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
+            ),
+          ),
+        )
+      : h("p.empty-line", null, "No lanes on this board."),
     h(
       "div.sprintcard",
       null,

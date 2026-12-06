@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A lite board needs only `project.id`, `project.name`, and items with `id` and `title`. The page fills a sprint, lanes, the operator, and item defaults. Problems in the JSON show in a dismissible banner and the valid items still render. Optional `project.updatedAt` shows a stale hint after `staleAfterHours` (default 24 hours). `--faint` meets 4.5:1, mobile targets are at least 44px, the roadmap scroll fades at the edges, and `index.html` carries a Content-Security-Policy.
 - Several projects from one link. `boards.json`, an inline `board-index`, or `data-project` blocks. The route is `#/p/<id>/<view>`. One project keeps `#inbox` and hides the switcher. **Set as main** stores `decision-board:last-project`. Each overlay stays `decision-board:overlay:<id>`. **Needs you** lists open items across the current sprints. The second sample is Lumen.
 - First-run tour. It spotlights the views, search, inbox, exact confirmation, attachments, send, Analytics and Settings. Skip or finish stores `decision-board:onboarded`. Replay it from Sprint settings.
 - The tab title shows `(n)` when the current sprint has items that need you. `?` opens the keyboard sheet. Overview keeps a dismissible getting-started list. Feedback sounds are off until Sprint settings turns them on.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/f0x1777/decision-board/schema/board-lite.schema.json",
+  "title": "Decision board (lite)",
+  "description": "The smallest board the page can open. A full board is also valid here. The page fills a sprint, lanes, the operator, and item defaults. See schema/board.schema.json for confirmations and decisions.",
+  "type": "object",
+  "required": ["project", "items"],
+  "properties": {
+    "project": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9._-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the board was last published. The page compares it to the wall clock." },
+        "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "status": {
+            "enum": ["open", "todo", "in_progress", "in_review", "blocked", "done"],
+            "description": "open is the lite word for todo. The page stores todo."
+          }
+        }
+      }
+    }
+  }
+}

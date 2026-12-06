@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Mermaid is not loaded. If a later build pins it, add only https://cdn.jsdelivr.net to script-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Decision board</title>
 <meta name="description" content="One static inbox where AI agents file questions, decisions, and exact confirmations, and a human decides.">
 <meta property="og:title" content="Decision Board">
@@ -33,7 +35,7 @@
 :root{
   --ground:#f4f4f5; --panel:#ffffff; --ink:#17181a;
   --mute:color-mix(in srgb,var(--ink) 68%,var(--panel));
-  --faint:color-mix(in srgb,var(--ink) 60%,var(--panel));
+  --faint:#6a6e76;
   --wash:color-mix(in srgb,var(--ink) 5%,var(--panel));
   --wash2:color-mix(in srgb,var(--ink) 8%,var(--panel));
   --edge:color-mix(in srgb,var(--ink) 9%,transparent);
@@ -48,6 +50,7 @@
 }
 :root[data-theme="dark"]{
   --ground:#0c0c0d; --panel:#151517; --ink:#ececee;
+  --faint:#9b9ba1;
   --edge:color-mix(in srgb,var(--ink) 10%,transparent);
   --edge2:color-mix(in srgb,var(--ink) 16%,transparent);
   --signal:#7c88ff; --signal-ink:#0c0c0d;
@@ -60,6 +63,7 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme]){
     --ground:#0c0c0d; --panel:#151517; --ink:#ececee;
+    --faint:#9b9ba1;
     --edge:color-mix(in srgb,var(--ink) 10%,transparent);
     --edge2:color-mix(in srgb,var(--ink) 16%,transparent);
     --signal:#7c88ff; --signal-ink:#0c0c0d;
@@ -142,6 +146,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
 .banner b{color:var(--ink);font-weight:500}
 .banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
+.banner .textbtn{height:auto;min-height:28px;padding:0 4px;box-shadow:none;background:none;color:var(--signal);font-weight:500}
+.banner .issue-list{flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;color:var(--ink)}
+.banner .issue-list li{padding:3px 0}
+.banner .issue-list code{font:11px "Geist Mono",ui-monospace,monospace;color:var(--mute);margin-right:8px}
 .banner.warn{background:color-mix(in srgb,var(--amber) 16%,var(--panel));color:var(--ink)}
 .banner.warn .btn{color:var(--ink);background:var(--panel)}
 .chipf{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;border-radius:12px;background:var(--wash);font-size:12px}
@@ -186,7 +194,6 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.vio{background:color-mix(in srgb,var(--violet) 12%,var(--panel));color:var(--violet)}
 .pill.mut{color:var(--mute)}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
-.read h2:focus{outline:none}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
 /* the confirmation card */
@@ -399,10 +406,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .tk p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .col .none{padding:12px 14px;color:var(--mute)}
+.empty-line{margin:0;padding:2px 8px 10px;color:var(--mute);font-size:12px}
+.ws small.stale{display:block;margin-top:1px;color:var(--faint);font-weight:400}
+.stale-hint{display:none;margin:0;padding:6px 16px 7px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--edge)}
 
 /* roadmap */
 .rm{padding:20px 0 40px}
-.rm-wrap{overflow-x:auto;padding:0 28px}
+.rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
 .rm-head{display:grid;border-bottom:1px solid var(--edge);height:34px;align-items:end;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .rm-head div{padding:0 0 6px 4px;border-left:1px solid transparent;min-width:0;overflow:hidden}
@@ -455,7 +465,6 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pal{width:min(620px,100%);background:var(--panel);border-radius:14px;box-shadow:var(--lift);overflow:hidden;display:flex;flex-direction:column;max-height:70vh}
 .pal-in{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--edge);color:var(--mute)}
 .pal-in input{flex:1;height:48px;border:0;background:none;font-size:15px;color:var(--ink);min-width:0}
-.pal-in input:focus-visible{outline:none}
 .pal-in kbd{font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .pal ul{list-style:none;margin:0;padding:6px;overflow:auto}
 .pal li{display:grid;grid-template-columns:20px 64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:var(--r-s);cursor:pointer}
@@ -591,6 +600,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .hrow{grid-template-columns:minmax(0,1fr) auto}
   .hrow .sub{display:none}
   .pal-scrim{padding-top:8px}
+  .stale-hint{display:block}
+  .ws small.stale{display:none}
+  .nav,.lane,.find,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus{min-height:44px}
+  .mbar .ib{width:44px;height:44px}
+  .find,.nav,.lane{height:auto}
 }
 @media (max-width:600px){
   .strip{gap:2px}
@@ -3076,9 +3090,212 @@ function formatByteCount(n) {
 return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
+// src/lite.js
+__mods["src/lite.js"] = (() => {
+const { isoDay } = __mods["src/model.js"];
+// Lite boards and freshness.
+//
+// A minimal document is project.id, project.name, and items of id + title.
+// Everything else is filled here so the views can render. Problems are
+// reported and the valid items are kept. This module does not touch the clock
+// that nowFor uses: project.asOf stays the frozen "today", and project.updatedAt
+// is only a liveness stamp.
+
+
+const KINDS = new Set(["task", "decision", "confirm"]);
+const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done"]);
+const ID_RE = /^[A-Za-z0-9._-]+$/;
+const LISTS = ["packages", "questions", "confirmations", "decisions", "activity", "milestones"];
+
+function issue(issues, path, message) {
+  issues.push({ path, message });
+}
+
+function clone(value) {
+  if (typeof structuredClone === "function") return structuredClone(value);
+  return JSON.parse(JSON.stringify(value));
+}
+
+function defaultSprint(now) {
+  const start = isoDay(now);
+  return {
+    id: `s-${start}`,
+    name: "Current sprint",
+    start,
+    length: 2,
+    weeks: ["This week", "Next week"],
+  };
+}
+
+function positiveHours(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Fill defaults and collect problems. `now` is only used when the board has
+ * no sprint, so tests can pin the day. It is not the freshness clock.
+ */
+function normalizeBoard(raw, now = new Date()) {
+  const issues = [];
+  const clock = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  let source = raw;
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    issue(issues, "/", "Board JSON must be an object.");
+    source = {};
+  }
+  const board = clone(source);
+  if (!board.project || typeof board.project !== "object" || Array.isArray(board.project)) {
+    issue(issues, "/project", "Project must be an object with an id and a name.");
+    board.project = {};
+  }
+  const project = board.project;
+  if (typeof project.id !== "string" || !project.id.trim()) {
+    issue(issues, "/project/id", "Project id is missing.");
+    project.id = "board";
+  } else project.id = project.id.trim();
+  if (typeof project.name !== "string" || !project.name.trim()) {
+    issue(issues, "/project/name", "Project name is missing.");
+    project.name = "Board";
+  } else project.name = project.name.trim();
+  if (typeof project.operator !== "string" || !project.operator.trim()) project.operator = "you";
+  if (project.updatedAt != null && project.updatedAt !== "") {
+    if (typeof project.updatedAt !== "string" || Number.isNaN(Date.parse(project.updatedAt))) {
+      issue(issues, "/project/updatedAt", "updatedAt must be an ISO-8601 time.");
+      delete project.updatedAt;
+    }
+  }
+  if (project.staleAfterHours != null && project.staleAfterHours !== "") {
+    if (positiveHours(project.staleAfterHours) == null) {
+      issue(issues, "/project/staleAfterHours", "staleAfterHours must be a positive number of hours.");
+      delete project.staleAfterHours;
+    }
+  }
+  if (board.version == null) board.version = 1;
+
+  if (!Array.isArray(board.sprints) || board.sprints.length === 0) {
+    if (board.sprints != null && !Array.isArray(board.sprints)) issue(issues, "/sprints", "Sprints must be a list.");
+    const sprint = defaultSprint(clock);
+    board.sprints = [sprint];
+    if (board.currentSprint != null && board.currentSprint !== "" && board.currentSprint !== sprint.id) {
+      issue(issues, "/currentSprint", `Sprint "${board.currentSprint}" is not on this board.`);
+    }
+    board.currentSprint = sprint.id;
+  } else if (typeof board.currentSprint !== "string" || !board.sprints.some((s) => s && s.id === board.currentSprint)) {
+    if (board.currentSprint != null && board.currentSprint !== "") {
+      issue(issues, "/currentSprint", `Sprint "${board.currentSprint}" is not on this board.`);
+    }
+    board.currentSprint = board.sprints[0].id;
+  }
+
+  if (!Array.isArray(board.lanes)) {
+    if (board.lanes != null) issue(issues, "/lanes", "Lanes must be a list.");
+    board.lanes = [];
+  }
+  if (!Array.isArray(board.people)) {
+    if (board.people != null) issue(issues, "/people", "People must be a list.");
+    board.people = [];
+  }
+  if (!board.people.some((p) => p && p.id === project.operator)) {
+    board.people.unshift({ id: project.operator, name: "You", kind: "human", initials: "Y" });
+  }
+  for (const key of LISTS) {
+    if (board[key] == null) continue;
+    if (!Array.isArray(board[key])) {
+      issue(issues, `/${key}`, `${key} must be a list.`);
+      board[key] = [];
+    }
+  }
+  if (!Array.isArray(board.items)) {
+    if (board.items != null) issue(issues, "/items", "Items must be a list.");
+    board.items = [];
+  }
+
+  const seen = new Set();
+  const sprintIds = new Set(board.sprints.map((s) => s && s.id).filter(Boolean));
+  const items = [];
+  board.items.forEach((item, index) => {
+    const path = `/items/${index}`;
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      issue(issues, path, "Item must be an object.");
+      return;
+    }
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    if (!id || !ID_RE.test(id)) {
+      issue(issues, `${path}/id`, id ? `Item id "${id}" uses characters a link cannot.` : "Item id is missing.");
+      return;
+    }
+    if (seen.has(id)) {
+      issue(issues, `${path}/id`, `Duplicate item id "${id}".`);
+      return;
+    }
+    const title = typeof item.title === "string" ? item.title.trim() : "";
+    if (!title) {
+      issue(issues, `${path}/title`, "Item title is missing.");
+      return;
+    }
+    seen.add(id);
+    item.id = id;
+    item.title = title;
+    if (item.kind == null || item.kind === "") item.kind = "task";
+    else if (!KINDS.has(item.kind)) {
+      issue(issues, `${path}/kind`, `Unknown kind "${item.kind}".`);
+      item.kind = "task";
+    }
+    if (item.status == null || item.status === "" || item.status === "open") item.status = "todo";
+    else if (!STATUSES.has(item.status)) {
+      issue(issues, `${path}/status`, `Unknown status "${item.status}".`);
+      item.status = "todo";
+    }
+    if (item.kind === "task" || item.kind === "decision") {
+      if (item.needs == null || item.needs === "") item.needs = "you";
+      else if (item.needs !== "you" && item.needs !== "agent") {
+        issue(issues, `${path}/needs`, `Unknown needs "${item.needs}".`);
+        item.needs = "you";
+      }
+    }
+    if (item.sprint == null || item.sprint === "") item.sprint = board.currentSprint;
+    else if (!sprintIds.has(item.sprint)) {
+      issue(issues, `${path}/sprint`, `Sprint "${item.sprint}" is not on this board.`);
+    }
+    items.push(item);
+  });
+  board.items = items;
+  return { board, issues };
+}
+
+function agoPhrase(hours) {
+  if (hours < 48) {
+    const n = Math.max(1, Math.round(hours));
+    return n === 1 ? "1 hour ago" : `${n} hours ago`;
+  }
+  const days = Math.max(2, Math.round(hours / 24));
+  return `${days} days ago`;
+}
+
+/**
+ * Header hint from the wall clock. Null when updatedAt is missing, unparseable,
+ * in the future, or newer than the threshold. Default threshold is 24 hours.
+ */
+function staleHint(project, now = new Date()) {
+  if (!project || project.updatedAt == null || project.updatedAt === "") return null;
+  const at = Date.parse(project.updatedAt);
+  if (Number.isNaN(at)) return null;
+  const clock = now instanceof Date && !Number.isNaN(now.getTime()) ? now.getTime() : Date.now();
+  const hours = (clock - at) / 3600000;
+  if (hours <= 0) return null;
+  const threshold = positiveHours(project.staleAfterHours) ?? 24;
+  if (hours <= threshold) return null;
+  return `Board last updated ${agoPhrase(hours)}`;
+}
+
+return { normalizeBoard, staleHint };
+})();
+
 // src/store.js
 __mods["src/store.js"] = (() => {
 const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
+const { normalizeBoard } = __mods["src/lite.js"];
 // Storage adapters for the decision board.
 //
 // The board separates two kinds of data:
@@ -3581,6 +3798,7 @@ const KIND_ORDER = ["artifact", "local", "memory"];
  */
 function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, storageKey, env } = {}) {
   let board = null;
+  let dataIssues = [];
   let overlay = emptyOverlay();
   let state = null;
   let key = storageKey;
@@ -3632,8 +3850,17 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     }
   }
 
+  function takeBoard(value) {
+    const stamp = value?.project?.asOf ? new Date(value.project.asOf) : new Date();
+    const clock = Number.isNaN(stamp.getTime()) ? new Date() : stamp;
+    const next = normalizeBoard(value, clock);
+    board = next.board;
+    dataIssues = next.issues;
+  }
+
   function emit() {
     state = resolveState(board, overlay);
+    state.dataIssues = dataIssues;
     for (const fn of listeners) fn(state);
     return state;
   }
@@ -3670,18 +3897,18 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     async load() {
       if (boardText != null) {
         try {
-          board = JSON.parse(boardText);
+          takeBoard(JSON.parse(boardText));
         } catch (err) {
           const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
           failure.inline = true;
           throw failure;
         }
       } else if (providedBoard !== undefined) {
-        board = clone(providedBoard);
+        takeBoard(providedBoard);
       } else {
         const res = await fetchImpl(url, { cache: "no-store" });
         if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-        board = await res.json();
+        takeBoard(await res.json());
       }
       key ||= overlayKey(board.project?.id);
       await useBackend(key);
@@ -5292,6 +5519,7 @@ function overviewView(ctx) {
     h(
       "div.scroll",
       null,
+      items.length ? null : h("div.empty", null, h("b", null, "This sprint has no items"), "Add an item with an id and a title and it shows up here."),
       h(
         "div.ov",
         null,
@@ -6329,14 +6557,23 @@ function teamView(ctx) {
   const items = ctx.sprintItems;
   const moving = items.filter((i) => i.status === "in_progress" || i.status === "in_review").length;
   const agents = ctx.state.people.filter((p) => p.kind === "agent");
-  const me = ctx.person(ctx.state.project.operator);
+  const me = ctx.person(ctx.state.project.operator) || { id: ctx.state.project.operator || "you", name: "You", kind: "human", initials: "Y" };
 
   return h(
     "section.view",
     { "aria-labelledby": "h-team" },
     h("div.top", null, h("h1", { id: "h-team" }, "Who's doing what"), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
     sprintBanner(ctx),
-    h("div.scroll", null, h("div.team", null, youColumn(ctx, me, items), agents.map((a) => agentColumn(ctx, a, items)))),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.team",
+        null,
+        youColumn(ctx, me, items),
+        agents.length ? agents.map((a) => agentColumn(ctx, a, items)) : h("div.empty", null, h("b", null, "No agents on this board"), "People marked as agents appear in their own column."),
+      ),
+    ),
   );
 }
 
@@ -7351,6 +7588,9 @@ function needsView(ctx) {
     h(
       "div.scroll.needs",
       null,
+      rows.length
+        ? null
+        : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
       rows.map((row) =>
         h(
           "a.need",
@@ -7375,6 +7615,7 @@ __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
 const { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { staleHint } = __mods["src/lite.js"];
 const { bindHoverPreview } = __mods["src/preview.js"];
 const { inboxGroups, inboxView, selectedItem } = __mods["src/views/inbox.js"];
 const { overviewView } = __mods["src/views/overview.js"];
@@ -7389,6 +7630,8 @@ const { discoverBoards } = __mods["src/boards.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
+const dismissedIssues = new Set();
+const openIssues = new Set();
 const NAV = [
   ["inbox", "Inbox", "inbox"],
   ["overview", "Overview", "overview"],
@@ -7659,7 +7902,13 @@ function render() {
   renderSide(ctx);
   renderMbar(ctx);
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
-  els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
+  const banners = [];
+  if (memory) banners.push(memoryBanner());
+  const issues = issuesBanner();
+  if (issues) banners.push(issues);
+  const stale = staleLine();
+  if (stale) banners.push(stale);
+  els.main.replaceChildren(...banners, VIEWS[ctx.route.view](ctx));
   if (ctx.route.view === "inbox") noteChecklist("inbox");
   const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
   document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
@@ -7735,9 +7984,36 @@ function projectMark(name) {
   return (name || "B").slice(0, 1).toUpperCase();
 }
 
+function workspaceCopy(name, detail) {
+  const hint = staleHint(state?.project, new Date());
+  return h("div", null, name, h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+}
+
+function staleLine() {
+  const text = staleHint(state?.project, new Date());
+  return text ? h("p.stale-hint", { role: "status" }, text) : null;
+}
+
+function issuesBanner() {
+  const issues = state?.dataIssues || [];
+  const id = state?.project?.id || "";
+  if (!issues.length || dismissedIssues.has(id)) return null;
+  const n = issues.length;
+  const open = openIssues.has(id);
+  const word = n === 1 ? "issue" : "issues";
+  return h(
+    "div.banner",
+    { role: "status", "data-issues": String(n) },
+    h("span", null, h("b", null, `${n} ${word} in board data`), " — "),
+    h("button.textbtn", { type: "button", onclick: () => { if (open) openIssues.delete(id); else openIssues.add(id); render(); } }, open ? "Hide" : "View"),
+    h("button.textbtn", { type: "button", "aria-label": "Dismiss data issues", onclick: () => { dismissedIssues.add(id); render(); } }, "Dismiss"),
+    open ? h("ul.issue-list", null, issues.map((item) => h("li", null, h("code", null, item.path || "/"), " ", item.message))) : null,
+  );
+}
+
 function workspaceBlock(name, detail, where) {
   if (!multi) {
-    return h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, projectMark(name)), h("div", null, name, h("small", null, detail)));
+    return h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, projectMark(name)), workspaceCopy(name, detail));
   }
   const n = youCount(state);
   return h(
@@ -7755,7 +8031,7 @@ function workspaceBlock(name, detail, where) {
         onclick: (e) => toggleProj(e.currentTarget),
       },
       h("span.logo", { "aria-hidden": "true" }, projectMark(name)),
-      h("div", null, name, h("small", null, detail)),
+      workspaceCopy(name, detail),
       n ? h("span.n.hot", { "aria-label": `${n} need you` }, String(n)) : null,
     ),
   );
@@ -7799,19 +8075,21 @@ function renderSide(ctx) {
       ),
     ),
     h("div.sec", { id: "lanes-h" }, "Lanes"),
-    h(
-      "nav",
-      { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
-      state.lanes.map((l) =>
-        h(
-          "a.lane",
-          { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
-          h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
-          l.name,
-          h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
-        ),
-      ),
-    ),
+    state.lanes.length
+      ? h(
+          "nav",
+          { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
+          state.lanes.map((l) =>
+            h(
+              "a.lane",
+              { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+              h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
+              l.name,
+              h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
+            ),
+          ),
+        )
+      : h("p.empty-line", null, "No lanes on this board."),
     h(
       "div.sprintcard",
       null,

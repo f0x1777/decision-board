@@ -8,7 +8,7 @@
 :root{
   --ground:#f4f4f5; --panel:#ffffff; --ink:#17181a;
   --mute:color-mix(in srgb,var(--ink) 68%,var(--panel));
-  --faint:color-mix(in srgb,var(--ink) 60%,var(--panel));
+  --faint:#6a6e76;
   --wash:color-mix(in srgb,var(--ink) 5%,var(--panel));
   --wash2:color-mix(in srgb,var(--ink) 8%,var(--panel));
   --edge:color-mix(in srgb,var(--ink) 9%,transparent);
@@ -23,6 +23,7 @@
 }
 :root[data-theme="dark"]{
   --ground:#0c0c0d; --panel:#151517; --ink:#ececee;
+  --faint:#9b9ba1;
   --edge:color-mix(in srgb,var(--ink) 10%,transparent);
   --edge2:color-mix(in srgb,var(--ink) 16%,transparent);
   --signal:#7c88ff; --signal-ink:#0c0c0d;
@@ -35,6 +36,7 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme]){
     --ground:#0c0c0d; --panel:#151517; --ink:#ececee;
+    --faint:#9b9ba1;
     --edge:color-mix(in srgb,var(--ink) 10%,transparent);
     --edge2:color-mix(in srgb,var(--ink) 16%,transparent);
     --signal:#7c88ff; --signal-ink:#0c0c0d;
@@ -117,6 +119,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
 .banner b{color:var(--ink);font-weight:500}
 .banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
+.banner .textbtn{height:auto;min-height:28px;padding:0 4px;box-shadow:none;background:none;color:var(--signal);font-weight:500}
+.banner .issue-list{flex-basis:100%;margin:4px 0 0;padding:0;list-style:none;color:var(--ink)}
+.banner .issue-list li{padding:3px 0}
+.banner .issue-list code{font:11px "Geist Mono",ui-monospace,monospace;color:var(--mute);margin-right:8px}
 .banner.warn{background:color-mix(in srgb,var(--amber) 16%,var(--panel));color:var(--ink)}
 .banner.warn .btn{color:var(--ink);background:var(--panel)}
 .chipf{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;border-radius:12px;background:var(--wash);font-size:12px}
@@ -161,7 +167,6 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.vio{background:color-mix(in srgb,var(--violet) 12%,var(--panel));color:var(--violet)}
 .pill.mut{color:var(--mute)}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
-.read h2:focus{outline:none}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
 /* the confirmation card */
@@ -374,10 +379,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .tk p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .col .none{padding:12px 14px;color:var(--mute)}
+.empty-line{margin:0;padding:2px 8px 10px;color:var(--mute);font-size:12px}
+.ws small.stale{display:block;margin-top:1px;color:var(--faint);font-weight:400}
+.stale-hint{display:none;margin:0;padding:6px 16px 7px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--edge)}
 
 /* roadmap */
 .rm{padding:20px 0 40px}
-.rm-wrap{overflow-x:auto;padding:0 28px}
+.rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
 .rm-head{display:grid;border-bottom:1px solid var(--edge);height:34px;align-items:end;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .rm-head div{padding:0 0 6px 4px;border-left:1px solid transparent;min-width:0;overflow:hidden}
@@ -430,7 +438,6 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pal{width:min(620px,100%);background:var(--panel);border-radius:14px;box-shadow:var(--lift);overflow:hidden;display:flex;flex-direction:column;max-height:70vh}
 .pal-in{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--edge);color:var(--mute)}
 .pal-in input{flex:1;height:48px;border:0;background:none;font-size:15px;color:var(--ink);min-width:0}
-.pal-in input:focus-visible{outline:none}
 .pal-in kbd{font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .pal ul{list-style:none;margin:0;padding:6px;overflow:auto}
 .pal li{display:grid;grid-template-columns:20px 64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:var(--r-s);cursor:pointer}
@@ -566,6 +573,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .hrow{grid-template-columns:minmax(0,1fr) auto}
   .hrow .sub{display:none}
   .pal-scrim{padding-top:8px}
+  .stale-hint{display:block}
+  .ws small.stale{display:none}
+  .nav,.lane,.find,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus{min-height:44px}
+  .mbar .ib{width:44px;height:44px}
+  .find,.nav,.lane{height:auto}
 }
 @media (max-width:600px){
   .strip{gap:2px}

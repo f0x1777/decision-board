@@ -1,0 +1,196 @@
+// Lite boards and freshness.
+//
+// A minimal document is project.id, project.name, and items of id + title.
+// Everything else is filled here so the views can render. Problems are
+// reported and the valid items are kept. This module does not touch the clock
+// that nowFor uses: project.asOf stays the frozen "today", and project.updatedAt
+// is only a liveness stamp.
+
+import { isoDay } from "./model.js";
+
+const KINDS = new Set(["task", "decision", "confirm"]);
+const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done"]);
+const ID_RE = /^[A-Za-z0-9._-]+$/;
+const LISTS = ["packages", "questions", "confirmations", "decisions", "activity", "milestones"];
+
+function issue(issues, path, message) {
+  issues.push({ path, message });
+}
+
+function clone(value) {
+  if (typeof structuredClone === "function") return structuredClone(value);
+  return JSON.parse(JSON.stringify(value));
+}
+
+function defaultSprint(now) {
+  const start = isoDay(now);
+  return {
+    id: `s-${start}`,
+    name: "Current sprint",
+    start,
+    length: 2,
+    weeks: ["This week", "Next week"],
+  };
+}
+
+function positiveHours(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Fill defaults and collect problems. `now` is only used when the board has
+ * no sprint, so tests can pin the day. It is not the freshness clock.
+ */
+export function normalizeBoard(raw, now = new Date()) {
+  const issues = [];
+  const clock = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  let source = raw;
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    issue(issues, "/", "Board JSON must be an object.");
+    source = {};
+  }
+  const board = clone(source);
+  if (!board.project || typeof board.project !== "object" || Array.isArray(board.project)) {
+    issue(issues, "/project", "Project must be an object with an id and a name.");
+    board.project = {};
+  }
+  const project = board.project;
+  if (typeof project.id !== "string" || !project.id.trim()) {
+    issue(issues, "/project/id", "Project id is missing.");
+    project.id = "board";
+  } else project.id = project.id.trim();
+  if (typeof project.name !== "string" || !project.name.trim()) {
+    issue(issues, "/project/name", "Project name is missing.");
+    project.name = "Board";
+  } else project.name = project.name.trim();
+  if (typeof project.operator !== "string" || !project.operator.trim()) project.operator = "you";
+  if (project.updatedAt != null && project.updatedAt !== "") {
+    if (typeof project.updatedAt !== "string" || Number.isNaN(Date.parse(project.updatedAt))) {
+      issue(issues, "/project/updatedAt", "updatedAt must be an ISO-8601 time.");
+      delete project.updatedAt;
+    }
+  }
+  if (project.staleAfterHours != null && project.staleAfterHours !== "") {
+    if (positiveHours(project.staleAfterHours) == null) {
+      issue(issues, "/project/staleAfterHours", "staleAfterHours must be a positive number of hours.");
+      delete project.staleAfterHours;
+    }
+  }
+  if (board.version == null) board.version = 1;
+
+  if (!Array.isArray(board.sprints) || board.sprints.length === 0) {
+    if (board.sprints != null && !Array.isArray(board.sprints)) issue(issues, "/sprints", "Sprints must be a list.");
+    const sprint = defaultSprint(clock);
+    board.sprints = [sprint];
+    if (board.currentSprint != null && board.currentSprint !== "" && board.currentSprint !== sprint.id) {
+      issue(issues, "/currentSprint", `Sprint "${board.currentSprint}" is not on this board.`);
+    }
+    board.currentSprint = sprint.id;
+  } else if (typeof board.currentSprint !== "string" || !board.sprints.some((s) => s && s.id === board.currentSprint)) {
+    if (board.currentSprint != null && board.currentSprint !== "") {
+      issue(issues, "/currentSprint", `Sprint "${board.currentSprint}" is not on this board.`);
+    }
+    board.currentSprint = board.sprints[0].id;
+  }
+
+  if (!Array.isArray(board.lanes)) {
+    if (board.lanes != null) issue(issues, "/lanes", "Lanes must be a list.");
+    board.lanes = [];
+  }
+  if (!Array.isArray(board.people)) {
+    if (board.people != null) issue(issues, "/people", "People must be a list.");
+    board.people = [];
+  }
+  if (!board.people.some((p) => p && p.id === project.operator)) {
+    board.people.unshift({ id: project.operator, name: "You", kind: "human", initials: "Y" });
+  }
+  for (const key of LISTS) {
+    if (board[key] == null) continue;
+    if (!Array.isArray(board[key])) {
+      issue(issues, `/${key}`, `${key} must be a list.`);
+      board[key] = [];
+    }
+  }
+  if (!Array.isArray(board.items)) {
+    if (board.items != null) issue(issues, "/items", "Items must be a list.");
+    board.items = [];
+  }
+
+  const seen = new Set();
+  const sprintIds = new Set(board.sprints.map((s) => s && s.id).filter(Boolean));
+  const items = [];
+  board.items.forEach((item, index) => {
+    const path = `/items/${index}`;
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      issue(issues, path, "Item must be an object.");
+      return;
+    }
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    if (!id || !ID_RE.test(id)) {
+      issue(issues, `${path}/id`, id ? `Item id "${id}" uses characters a link cannot.` : "Item id is missing.");
+      return;
+    }
+    if (seen.has(id)) {
+      issue(issues, `${path}/id`, `Duplicate item id "${id}".`);
+      return;
+    }
+    const title = typeof item.title === "string" ? item.title.trim() : "";
+    if (!title) {
+      issue(issues, `${path}/title`, "Item title is missing.");
+      return;
+    }
+    seen.add(id);
+    item.id = id;
+    item.title = title;
+    if (item.kind == null || item.kind === "") item.kind = "task";
+    else if (!KINDS.has(item.kind)) {
+      issue(issues, `${path}/kind`, `Unknown kind "${item.kind}".`);
+      item.kind = "task";
+    }
+    if (item.status == null || item.status === "" || item.status === "open") item.status = "todo";
+    else if (!STATUSES.has(item.status)) {
+      issue(issues, `${path}/status`, `Unknown status "${item.status}".`);
+      item.status = "todo";
+    }
+    if (item.kind === "task" || item.kind === "decision") {
+      if (item.needs == null || item.needs === "") item.needs = "you";
+      else if (item.needs !== "you" && item.needs !== "agent") {
+        issue(issues, `${path}/needs`, `Unknown needs "${item.needs}".`);
+        item.needs = "you";
+      }
+    }
+    if (item.sprint == null || item.sprint === "") item.sprint = board.currentSprint;
+    else if (!sprintIds.has(item.sprint)) {
+      issue(issues, `${path}/sprint`, `Sprint "${item.sprint}" is not on this board.`);
+    }
+    items.push(item);
+  });
+  board.items = items;
+  return { board, issues };
+}
+
+function agoPhrase(hours) {
+  if (hours < 48) {
+    const n = Math.max(1, Math.round(hours));
+    return n === 1 ? "1 hour ago" : `${n} hours ago`;
+  }
+  const days = Math.max(2, Math.round(hours / 24));
+  return `${days} days ago`;
+}
+
+/**
+ * Header hint from the wall clock. Null when updatedAt is missing, unparseable,
+ * in the future, or newer than the threshold. Default threshold is 24 hours.
+ */
+export function staleHint(project, now = new Date()) {
+  if (!project || project.updatedAt == null || project.updatedAt === "") return null;
+  const at = Date.parse(project.updatedAt);
+  if (Number.isNaN(at)) return null;
+  const clock = now instanceof Date && !Number.isNaN(now.getTime()) ? now.getTime() : Date.now();
+  const hours = (clock - at) / 3600000;
+  if (hours <= 0) return null;
+  const threshold = positiveHours(project.staleAfterHours) ?? 24;
+  if (hours <= threshold) return null;
+  return `Board last updated ${agoPhrase(hours)}`;
+}
