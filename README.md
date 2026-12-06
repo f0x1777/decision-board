@@ -52,6 +52,8 @@ against the current package object before you act.
 
 On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database).
 
+On your own machine, answers can go to a local inbox instead: see [Local inbox](#local-inbox) below.
+
 ChatGPT canvas storage may last only until reload — export before you close it. Host-by-host notes: [docs/HOSTS.md](docs/HOSTS.md).
 
 ### Option C — On your laptop
@@ -66,6 +68,53 @@ python3 -m http.server 8000
 Any static server works. **Do not open `index.html` from disk** — the browser blocks `fetch` on `file://`. Open `decision-board.html` instead, or use the server above.
 
 `npm install` is only for running tests, not for using the board.
+
+
+## Local inbox
+
+`scripts/inbox-server.mjs` is a small Node server with no dependencies. The board posts each answer to it, so the agent reads files instead of waiting for a pasted export.
+
+```sh
+node scripts/inbox-server.mjs --port 4777 --dir .decision-board/inbox
+# Decision Board inbox on http://127.0.0.1:4777 (127.0.0.1 only)
+# Token (paste it into the board once): <random>
+```
+
+Then add `"localInbox": { "port": 4777 }` to the board JSON. The page probes `GET http://127.0.0.1:4777/health` after first paint, with an 800 ms timeout. If the probe answers, the side panel shows **Connect local inbox**. Paste the token once and the page keeps it in this browser's `localStorage`. From then on, every entry that goes into the answers export is also posted to `<dir>/<projectId>/<kind>/<entryId>.json`. The export button stays.
+
+**Order of channels.** The page tries the artifact database first (a Claude Artifact with `db`), then the local inbox, then leaves the export. If a database write fails, the same entry goes to the local inbox. If every channel fails, the export still holds the entry.
+
+**When the page probes.** Only when it is opted in: the board declares `localInbox`, or this browser already holds a token for that port. `"localInbox": { "enabled": false }` turns it off. Two reasons it is opt-in:
+
+- Chromium prints `net::ERR_CONNECTION_REFUSED` in the console for every failed fetch, and a page cannot hide it. An unconditional probe would add an error for every viewer who never started the server.
+- On a page served from another host, Chrome and Firefox ask the viewer first (below).
+
+**What the viewer sees, by host:**
+
+| Where the board runs | Works? | What happens |
+| --- | --- | --- |
+| `file://` or `http://localhost` | Yes | No prompt is expected: the page and the server are both on this machine. A `file://` page sends `Origin: null`, and the server echoes it. |
+| https page, Chrome 142 or later (GitHub Pages, for example) | Yes, after a prompt | Chrome asks once to let the site reach devices on this machine (Local Network Access). Since Chrome 145, loopback has its own `loopback-network` permission. If the viewer blocks it, the probe fails silently and the export stays. The page's fetches set `targetAddressSpace: "loopback"`. |
+| https page, older Chromium | Yes | The server answers the Private Network Access preflight with `Access-Control-Allow-Private-Network: true`. Chrome now calls those preflights deprecated; the header is harmless. |
+| https page, Firefox | Yes, after a prompt | `http://127.0.0.1` is a secure origin, so it is not mixed content. Recent Firefox also asks for local network access. |
+| https page, Safari | **No** | WebKit still blocks fetch from https to `http://127.0.0.1` ([bug 171934](https://bugs.webkit.org/show_bug.cgi?id=171934)). Use `http://localhost` or the export. |
+| Claude Artifact (claude.ai) | **No** | The artifact CSP allows fetch only to the page's own origin. The page does not probe there. Answers go through the artifact database or the export. |
+| ChatGPT canvas or an Apps SDK widget | **Unverified; assume no** | Canvas previews run in a sandbox, and network access can be turned off. Apps SDK widgets run in a sandboxed iframe on `oaiusercontent.com` with a declared `connectDomains` list. Nothing documents loopback there. Use the export. |
+
+The page's own CSP allows `connect-src 'self' http://127.0.0.1:*` and no other origin.
+
+**Security.**
+
+- The server binds `127.0.0.1` only.
+- Every `/inbox` call needs `Authorization: Bearer <token>`. The token is random per start; pass `--token` or `DECISION_BOARD_INBOX_TOKEN` to keep one. Another site can reach the port but cannot know the token.
+- `/health` needs no token and returns only `{ ok, service, version }`.
+- Requests whose `Host` is not `127.0.0.1`, `localhost` or `[::1]` on the server's port are refused (DNS rebinding).
+- `--origin https://you.github.io` (repeatable) limits which pages may call. Without it, any origin is answered and the token is the gate.
+- Ids must match `[A-Za-z0-9_.~:@+-]`, at most 120 characters, and cannot be `.` or `..`. Anything else is rejected, never rewritten. Entries are append-only: a retry of the same entry is accepted, while a different body for an existing id gets `409`. `PATCH` accepts only `ackAt`, `ackBy` and `removedAt`. Bodies are limited to 256 KiB.
+
+**API.** `POST /inbox/<projectId>/<kind>` stores one entry. `GET /inbox/<projectId>` lists every kind, and `GET /inbox/<projectId>/<kind>[/<entryId>]` lists one kind or reads one entry. `PATCH /inbox/<projectId>/<kind>/<entryId>` acks or marks removed. `<kind>` is an export key, as in the artifact database. How the agent reads and acks: [INSTALL-FOR-AGENTS.md § 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-through-a-local-inbox).
+
+Sources: [Local Network Access in Chrome](https://developer.chrome.com/blog/local-network-access) · [LNA guide (PNA headers deprecated)](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access) · [loopback-network split](https://groups.google.com/a/chromium.org/g/blink-dev/c/Zl3P6NHhMBw) · [WICG LNA draft](https://wicg.github.io/local-network-access/) · [MDN: Local network access](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Local_network_access) · [MDN: Mixed content](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Mixed_content) · [Secure Contexts](https://w3c.github.io/webappsec-secure-contexts/) · [Fetch CORS check](https://fetch.spec.whatwg.org/#cors-check) · [Firefox LNA policy](https://firefox-admin-docs.mozilla.org/reference/policies/localnetworkaccess/) · [WebKit bug 171934](https://bugs.webkit.org/show_bug.cgi?id=171934) · [Claude Code artifacts: page constraints](https://code.claude.com/docs/en/artifacts) · [Apps SDK reference](https://developers.openai.com/apps-sdk/reference) · [Apps SDK ChatGPT UI](https://developers.openai.com/apps-sdk/build/chatgpt-ui).
 
 ## How the loop works
 
@@ -215,6 +264,7 @@ tooling, and all tests run in CI on every pull request.
 index.html            modular app shell (HTTP)
 decision-board.html   single file for disk and artifact hosts
 scripts/bundle.mjs    rebuilds decision-board.html (Node built-ins only)
+scripts/inbox-server.mjs  optional local inbox on 127.0.0.1 (Node built-ins only)
 src/app.js            routing, sidebar, palette, keyboard
 src/catalog.js        project index and #/p/<id>/<view> routes
 src/boards.js         where the page finds its boards
@@ -222,6 +272,8 @@ src/tour.js           first-run coach marks
 src/prefs.js          onboarded flag, checklist, sound, tab title, main project
 src/sound.js          optional Web Audio tones
 src/store.js          adapter interface and the local adapter
+src/dbsync.js         optional writes to a Claude Artifact database
+src/localinbox.js     optional local inbox transport and the fallback order
 src/model.js          pure derivations: whose turn, confirmation validity, dates
 src/visuals.js        bars, lines, diagrams, and tradeoff tables
 src/h.js              DOM helper and icons

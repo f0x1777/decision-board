@@ -6,6 +6,8 @@ The export is produced by `buildExport` in [`src/store.js`](../src/store.js). Ho
 
 On a Claude Artifact published with the `db` and `user` capabilities, the same entries also arrive as documents at `inbox/<projectId>/<kind>/<entryId>`, without a paste. Every check on this page applies to them unchanged; when done, merge `ackAt` and `ackBy` into the document. Setup and rules: [INSTALL-FOR-AGENTS.md § 5a](../INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database). Shape: [schema/inbox-entry.schema.json](../schema/inbox-entry.schema.json).
 
+On the same machine, the entries can also arrive as files from the local inbox (`scripts/inbox-server.mjs`, `<dir>/<projectId>/<kind>/<entryId>.json`). Ack with `PATCH`. Every check on this page still applies. Setup: [INSTALL-FOR-AGENTS.md § 5b](../INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-through-a-local-inbox).
+
 
 ## 1. Parse
 

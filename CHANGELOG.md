@@ -4,6 +4,7 @@
 
 ### 0.2.1
 
+- Optional local inbox. `node scripts/inbox-server.mjs --port 4777 --dir .decision-board/inbox` stores each entry as `<dir>/<projectId>/<kind>/<entryId>.json`. It binds 127.0.0.1 only, needs a bearer token, rejects bad ids, and answers CORS plus the Private Network Access preflight. A board with `localInbox` posts there after the viewer pastes the token once, and falls back to it when an artifact-database write fails. The agent acks with `PATCH`. The page CSP now allows `connect-src http://127.0.0.1:*`. It does not work from Safari on https, in a Claude Artifact, or in ChatGPT; see README "Local inbox".
 - Optional artifact database sync. On a Claude Artifact with `db` and `user` declared, each answer, confirmation, decision, note, attachment (metadata), revocation and routing override is also written to `inbox/<projectId>/<kind>/<entryId>`, once per action. The agent acks with `ackAt`/`ackBy` and the item shows "Received by agent". Shape in `schema/inbox-entry.schema.json`. Without `db` nothing changes.
 - Inbox section headers collapse and expand every item in that section. Confirm, Decide, Yours to do, and the same headers on the other inbox tabs. The state is `decision-board:collapsed-sections`, scoped per project. The board JSON is not written. Alt-click toggles every section in the list. Opening an item inside a collapsed section expands it.
 - The README shows the loop animation only. Stills stay in [docs/screenshots](docs/screenshots).
