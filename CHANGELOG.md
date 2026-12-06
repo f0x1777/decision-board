@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Items can list `attachments` (`name`, `url`, optional `type` and `size`). Human files stay in the overlay, with a 400 KB file cap, 5 files per item, and 2 MB of data URLs. **Send answers to agent** includes them.
+
 ## 0.1.0 — 2026-12-06
 
 First public release. A static inbox for questions, decisions, and exact confirmations.

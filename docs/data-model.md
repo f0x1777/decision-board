@@ -73,6 +73,17 @@ Every item has a `kind`:
 
 `state` is one of `open`, `draft`, `review`, `queued`, `merged`, `closed`.
 
+`attachments` is optional. Agents use it for files the human should open.
+Each entry has a `name` (shown as text), an `url` (`http` or `https` only;
+the page passes it through `safeUrl`), and optional `type` (a MIME type) and
+`size` (bytes).
+
+```json
+{ "name": "backfill-plan.pdf",
+  "url": "https://git.example.org/quarry/files/backfill-plan.pdf",
+  "type": "application/pdf", "size": 248110 }
+```
+
 ## Whose turn is it
 
 The inbox tabs come from one pure function, `turn(item, state)` in
@@ -119,11 +130,20 @@ page only. The shape does not change. See [HOSTS.md](HOSTS.md).
   "decisions":     [{ "id": "d-…", "item": "PLT-12", "at": "…", "decision": "not_yet", "note": "" }],
   "answers":       [{ "id": "a-…", "question": "q-web-9", "at": "…", "choice": "B", "text": "" }],
   "notes":         [{ "id": "n-…", "item": "DAT-7", "at": "…", "text": "Run it after 02:00." }],
+  "attachments":   [{ "id": "f-…", "item": "DAT-7", "at": "…", "name": "screenshot.png", "type": "image/png", "size": 184320, "url": "data:image/png;base64,…" }],
   "statuses":      [{ "id": "s-…", "item": "PLT-18", "at": "…", "status": "done" }],
   "sprints":       [{ "id": "p-…", "at": "…", "sprint": { } }],
   "revocations":   [{ "id": "r-…", "target": "c-…", "item": "DAT-7", "at": "…", "label": "confirmed the exact object as is" }]
 }
 ```
+
+`attachments` are files the human added. They stay in this overlay. The page
+does not copy them into the board JSON. `url` is an `http` or `https` link, or
+a data URL for a PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON file. SVG is
+refused. Caps, because this storage is small: 400 KB per file, 5 files on one
+item, and 2 MB of data URLs in the whole overlay. A file that would pass a cap
+is not stored. The answer export from **Send answers to agent** includes these
+entries, data URLs included.
 
 `revocations[].target` is an earlier overlay event the human undid. The event
 stays in its list. Agents skip a revoked id. See [AGENTS-lite.md](AGENTS-lite.md).

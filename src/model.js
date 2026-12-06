@@ -259,12 +259,82 @@ export function previewDataset(item) {
   return data;
 }
 
-/** Only http(s) links are rendered as links. Data may come from agents. */
-export function safeUrl(u) {
+const DATA_IMAGE = /^data:image\/(?:png|jpeg|jpg|gif|webp)(?:;charset=[A-Za-z0-9._-]+)?(?:;base64)?$/i;
+const DATA_FILE = /^data:(?:image\/(?:png|jpeg|jpg|gif|webp)|application\/pdf|text\/plain|text\/csv|application\/json)(?:;charset=[A-Za-z0-9._-]+)?(?:;base64)?$/i;
+const IMAGE_MIME = new Set(["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp"]);
+
+function dataHeader(value) {
+  const raw = String(value ?? "").trim();
+  const comma = raw.indexOf(",");
+  if (comma < 0) return "";
+  return raw.slice(0, comma);
+}
+
+/** Raster image data URLs only. SVG and every other data: type stay closed. */
+export function isPreviewDataImage(value) {
+  const header = dataHeader(value);
+  if (!header || /[\s"'<>]/.test(header) || /svg/i.test(header)) return false;
+  return DATA_IMAGE.test(header);
+}
+
+/** Data URLs a person may store. Still not a link unless isPreviewDataImage. */
+export function isAllowedDataUrl(value) {
+  const header = dataHeader(value);
+  if (!header || /[\s"'<>]/.test(header) || /svg/i.test(header)) return false;
+  return DATA_FILE.test(header);
+}
+
+/**
+ * Only http(s) links are rendered as links.
+ * `{ allowDataImage: true }` also accepts data:image png, jpeg, gif, and webp.
+ * SVG and any other data: URL stay null.
+ */
+export function safeUrl(u, options) {
+  const raw = String(u ?? "").trim();
+  if (options?.allowDataImage && isPreviewDataImage(raw)) return raw;
   try {
-    const url = new URL(String(u), location.href);
+    const url = new URL(raw, location.href);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
   } catch {
     return null;
   }
+}
+
+/** File name from an absolute URL path, or "link". The result is plain text. */
+export function linkAttachmentName(url) {
+  try {
+    const last = new URL(url).pathname.split("/").filter(Boolean).pop() || "";
+    const name = decodeURIComponent(last).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (name) return name.slice(0, 180);
+  } catch {
+    /* fall through */
+  }
+  return "link";
+}
+
+/**
+ * Image preview src, or null.
+ * http(s) only when the type or the path is png, jpeg, gif, or webp.
+ * data: only for those same image types. Never SVG.
+ */
+export function attachmentPreviewUrl(url, type) {
+  const raw = String(url ?? "").trim();
+  const mime = String(type || "").split(";")[0].trim().toLowerCase();
+  if (/svg/i.test(mime) || /\.svg(?:[?#]|$)/i.test(raw)) return null;
+  if (isPreviewDataImage(raw)) return raw;
+  const href = safeUrl(raw);
+  if (!href || /\.svg(?:[?#]|$)/i.test(href)) return null;
+  if (IMAGE_MIME.has(mime)) return href;
+  if (!mime && /\.(?:png|jpe?g|gif|webp)(?:[?#]|$)/i.test(href)) return href;
+  return null;
+}
+
+/** "400 KB", "2.0 MB". Rounds KB up so a byte over the cap does not display as the cap. */
+export function formatByteCount(n) {
+  const bytes = Math.round(Number(n));
+  if (!Number.isFinite(bytes) || bytes < 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${Math.ceil(bytes / 1024)} KB`;
+  const mb = bytes / 1048576;
+  return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }

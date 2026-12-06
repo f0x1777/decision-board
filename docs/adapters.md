@@ -11,6 +11,8 @@ confirm(itemId, object)          -> state
 decide(itemId, decision, note)   -> state
 answer(questionId, choice, text) -> state
 addNote(itemId, text)            -> state
+addAttachment(itemId, file)      -> state   overlay only
+removeAttachment(itemId, id)     -> state
 setStatus(itemId, status)        -> state
 saveSprint(sprint)               -> state
 reset()                          -> state   (optional)

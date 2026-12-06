@@ -38,7 +38,7 @@ the overlay by itself. The human sends it with **Send answers to agent**.
 2. **`localStorage`** — browsers and GitHub Pages, and any webview that actually persists it. A host that allows reads and throws on writes is skipped.
 3. **Memory** — this page only. Reloading clears it.
 
-The key is always `decision-board:overlay:<project.id>`. The value shape does not change: `v`, `confirmations`, `decisions`, `answers`, `notes`, `statuses`, `sprints`, `revocations`.
+The key is always `decision-board:overlay:<project.id>`. The value is version 1: `v`, `confirmations`, `decisions`, `answers`, `notes`, `attachments`, `statuses`, `sprints`, `revocations`. Human attachments live only in this overlay.
 
 When the page is on memory, a banner stays up: **Not saved here — copy your answers before closing**, with an Export button. It does not block the board.
 
@@ -58,11 +58,12 @@ The export is only these fields:
   "answers": [],
   "decisions": [],
   "notes": [],
+  "attachments": [{ "id": "f-…", "item": "DAT-7", "at": "…", "name": "screenshot.png", "type": "image/png", "size": 184320, "url": "data:image/png;base64,…" }],
   "revocations": []
 }
 ```
 
-`confirmations[].object` is a deep copy of the package object at the moment of confirmation. Statuses and sprint edits stay on the host; they are not part of the handoff. The procedure for reading this JSON is [AGENTS-lite.md](AGENTS-lite.md). The sample board’s `project.repo` is `https://git.example.org/quarry/quarry`, so **Open as GitHub issue** stays hidden there.
+`confirmations[].object` is a deep copy of the package object at the moment of confirmation. `attachments` are the human’s files, including data URLs. Statuses and sprint edits stay on the host; they are not part of the handoff. The procedure for reading this JSON is [AGENTS-lite.md](AGENTS-lite.md). The sample board’s `project.repo` is `https://git.example.org/quarry/quarry`, so **Open as GitHub issue** stays hidden there.
 
 ## Artifact hosts: one file, one block
 

@@ -137,6 +137,16 @@
         "weeks": { "type": "array", "items": { "type": "string" }, "description": "One label per week, in order." }
       }
     },
+    "attachment": {
+      "type": "object",
+      "required": ["name", "url"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "File name. Rendered as text, never as HTML." },
+        "url": { "type": "string", "format": "uri", "description": "http(s) only. The UI passes it through safeUrl." },
+        "type": { "type": "string", "description": "Optional MIME type, such as application/pdf or image/png." },
+        "size": { "type": "integer", "minimum": 0, "description": "Optional size in bytes." }
+      }
+    },
     "link": {
       "type": "object",
       "required": ["type", "number", "title", "state"],
@@ -179,7 +189,12 @@
             "properties": { "label": { "type": "string" }, "state": { "enum": ["done", "now", "todo"] } }
           }
         },
-        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },
+        "attachments": {
+          "type": "array",
+          "description": "Optional files an agent attached. The UI renders name as text and passes url through safeUrl. http(s) only.",
+          "items": { "$ref": "#/$defs/attachment" }
+        }
       }
     },
     "package": {

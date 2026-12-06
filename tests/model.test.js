@@ -15,6 +15,10 @@ import {
   sprintPhase,
   validateSprint,
   safeUrl,
+  attachmentPreviewUrl,
+  formatByteCount,
+  isPreviewDataImage,
+  linkAttachmentName,
   safeColor,
   TITLE_MAX,
   titleWarning,
@@ -483,6 +487,42 @@ describe("safeUrl", () => {
   it("resolves relative URLs against base", () => {
     const result = safeUrl("/page");
     assert.equal(result, "http://localhost:8000/page");
+  });
+
+  it("rejects data and svg urls unless a raster image is opted in", () => {
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    const svg = "data:image/svg+xml;base64,PHN2Zy8+";
+    assert.equal(safeUrl(png), null);
+    assert.equal(safeUrl("data:text/html,<script>alert(1)</script>", { allowDataImage: true }), null);
+    assert.equal(safeUrl(svg, { allowDataImage: true }), null);
+    assert.equal(safeUrl(png, { allowDataImage: true }), png);
+    assert.equal(safeUrl("data:image/jpeg;base64,abc", { allowDataImage: true }), "data:image/jpeg;base64,abc");
+    assert.equal(safeUrl("data:image/jpg;base64,abc", { allowDataImage: true }), "data:image/jpg;base64,abc");
+    assert.equal(safeUrl("data:image/gif;base64,abc", { allowDataImage: true }), "data:image/gif;base64,abc");
+    assert.equal(safeUrl("data:image/webp;base64,abc", { allowDataImage: true }), "data:image/webp;base64,abc");
+    assert.equal(isPreviewDataImage("data:image/svg+xml,<svg>"), false);
+    assert.equal(safeUrl("javascript:alert(1)", { allowDataImage: true }), null);
+  });
+});
+
+describe("attachment previews", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+
+  it("previews raster images only", () => {
+    assert.equal(attachmentPreviewUrl(png, "image/png"), png);
+    assert.equal(attachmentPreviewUrl("https://example.org/shot.png", "image/png"), "https://example.org/shot.png");
+    assert.equal(attachmentPreviewUrl("https://example.org/shot.webp", ""), "https://example.org/shot.webp");
+    assert.equal(attachmentPreviewUrl("https://example.org/files/plan.pdf", "application/pdf"), null);
+    assert.equal(attachmentPreviewUrl("https://example.org/icon.svg", "image/svg+xml"), null);
+    assert.equal(attachmentPreviewUrl("data:image/svg+xml;base64,PHN2Zy8+", "image/svg+xml"), null);
+    assert.equal(attachmentPreviewUrl("javascript:alert(1)", "image/png"), null);
+  });
+
+  it("names a link from its path", () => {
+    assert.equal(linkAttachmentName("https://example.org/files/my%20plan.pdf"), "my plan.pdf");
+    assert.equal(linkAttachmentName("https://example.org/"), "link");
+    assert.equal(formatByteCount(400 * 1024), "400 KB");
+    assert.equal(formatByteCount(400 * 1024 + 1), "401 KB");
   });
 });
 

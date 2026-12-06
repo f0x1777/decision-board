@@ -11,6 +11,7 @@ describe("emptyOverlay", () => {
     assert.deepEqual(overlay.decisions, []);
     assert.deepEqual(overlay.answers, []);
     assert.deepEqual(overlay.notes, []);
+    assert.deepEqual(overlay.attachments, []);
     assert.deepEqual(overlay.statuses, []);
     assert.deepEqual(overlay.sprints, []);
   });
@@ -334,5 +335,28 @@ describe("resolveState", () => {
       const state = resolveState(board, overlay);
       assert.equal(state.activity[0].actor, "you");
     });
+  });
+
+  it("keeps human attachments off the board item and skips a revoked one", () => {
+    const board = {
+      ...minimalBoard,
+      items: [{ id: "it-1", status: "todo", attachments: [{ name: "plan.pdf", url: "https://example.org/plan.pdf" }] }],
+    };
+    const overlay = {
+      ...emptyOverlay(),
+      attachments: [
+        { id: "f-1", item: "it-1", at: "2026-01-02T00:00:00Z", name: "shot.png", type: "image/png", size: 10, url: "data:image/png;base64,abc" },
+        { id: "f-2", item: "it-1", at: "2026-01-03T00:00:00Z", name: "gone.txt", url: "https://example.org/gone.txt" },
+      ],
+      revocations: [{ id: "r-1", target: "f-2", item: "it-1", at: "2026-01-04T00:00:00Z", label: "attachment" }],
+    };
+    const state = resolveState(board, overlay);
+    assert.equal(state.overlayAttachments.length, 1);
+    assert.equal(state.overlayAttachments[0].id, "f-1");
+    assert.equal(state.items[0].attachments.length, 1);
+    assert.equal(state.items[0].attachments[0].name, "plan.pdf");
+    assert.equal(board.items[0].attachments.length, 1);
+    assert.equal(state.activity.some((entry) => entry.text === "attached shot.png"), true);
+    assert.equal(state.activity.some((entry) => entry.text === "attached gone.txt"), false);
   });
 });

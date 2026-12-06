@@ -166,7 +166,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 @media (hover:none){.hover-card{display:none !important}}
 .item .s{grid-column:2/4;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .w{color:var(--mute);font-size:12px}
-.item .lc{grid-column:2/4;color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center}
+.item .lc{grid-column:2/4;color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .item .lc .exp{color:var(--red)}
 .ico{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;margin-top:1px;flex:none}
 .ico.exact{color:var(--signal)} .ico.dec{color:var(--amber)} .ico.op{color:var(--violet)} .ico.wait{color:var(--faint)}
@@ -261,9 +261,44 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .compose textarea{border:0;background:none;resize:vertical;min-height:40px;padding:2px;color:var(--ink)}
 .compose textarea::placeholder{color:var(--faint)}
 .compose textarea:focus-visible{outline:none}
-.compose:focus-within{box-shadow:0 0 0 2px var(--signal)}
-.compose .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.compose .row span{color:var(--mute);font-size:11px}
+.compose:focus-within,.compose.drop{box-shadow:0 0 0 2px var(--signal)}
+.compose .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.compose .row .hint{color:var(--mute);font-size:11px;flex:1;min-width:8em;line-height:1.35}
+.compose .tools{display:flex;align-items:center;flex:none}
+.clip{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.clip:hover:not(:disabled){background:var(--wash);color:var(--ink)}
+.clip[aria-expanded="true"]{color:var(--signal);background:color-mix(in srgb,var(--signal) 12%,var(--panel))}
+.attach-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.attach-hint{display:none}
+.compose:focus-within .attach-hint,.compose.drop .attach-hint,.compose:has(.achip) .attach-hint,.compose:has(.attach-msg) .attach-hint{display:inline}
+.attach-chips{display:flex;flex-wrap:wrap;gap:6px}
+.achip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:26px;padding:2px 4px 2px 8px;border-radius:13px;background:var(--wash);color:var(--ink);font-size:12px}
+.achip img{width:18px;height:18px;border-radius:4px;object-fit:cover;flex:none;background:var(--panel)}
+.achip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.achip button{width:18px;height:18px;border-radius:9px;display:grid;place-items:center;color:var(--mute);flex:none}
+.achip button:hover{background:var(--edge);color:var(--ink)}
+.achip button svg{width:12px;height:12px}
+.attach-msg{margin:0;color:var(--red);font-size:12px;line-height:1.4}
+.attach-link{display:flex;gap:6px;align-items:center}
+.attach-link input{flex:1;min-width:0;height:30px;border:0;border-radius:8px;background:var(--wash);padding:0 10px;color:var(--ink)}
+.attach-link input::placeholder{color:var(--faint)}
+.files{margin-top:28px}
+.files h3{font-size:13px;font-weight:500;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.files h3 span{color:var(--mute);font-weight:400}
+.file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--edge)}
+.file:first-child{border-top:0}
+.file .mark{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;background:var(--wash);color:var(--mute);overflow:hidden;flex:none}
+.file .mark svg{width:16px;height:16px}
+.file .prev{width:44px;height:44px;object-fit:cover;display:block}
+.file .body{min-width:0}
+.file .nm{font-weight:500;overflow-wrap:anywhere}
+.file a.nm{color:var(--signal)}
+.file a.nm:hover{text-decoration:underline}
+.file .sub{color:var(--mute);font-size:12px}
+.file .rm{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute);flex:none}
+.file .rm:hover{background:var(--wash);color:var(--ink)}
+.item .acount{display:inline-flex;align-items:center;gap:4px}
+.item .acount svg{width:13px;height:13px}
 
 .props{border-left:1px solid var(--edge);padding:20px 16px;overflow:auto}
 .props-inline{display:none}
@@ -823,6 +858,20 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
           "url": "https://git.example.org/quarry/quarry/pull/137",
           "lane": "data",
           "updated": "2026-12-09T09:41:00Z"
+        }
+      ],
+      "attachments": [
+        {
+          "name": "backfill-plan.pdf",
+          "url": "https://git.example.org/quarry/files/backfill-plan.pdf",
+          "type": "application/pdf",
+          "size": 248110
+        },
+        {
+          "name": "batch-notes.txt",
+          "url": "https://git.example.org/quarry/files/batch-notes.txt",
+          "type": "text/plain",
+          "size": 840
         }
       ]
     },
@@ -1956,6 +2005,8 @@ const ICONS = {
   copy: [["rect", { x: 8, y: 8, width: 12, height: 12, rx: 2 }], ["path", { d: "M4 16V6a2 2 0 0 1 2-2h10" }]],
   chevron: [["path", { d: "m7 10 5 5 5-5" }]],
   lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
+  clip: [["path", { d: "M16.5 7.5v8a4.5 4.5 0 0 1-9 0V8a3 3 0 0 1 6 0v7.5a1.5 1.5 0 0 1-3 0V9" }]],
+  link: [["path", { d: "M10 13a5 5 0 0 0 7.54.54l2-2a5 5 0 0 0-7.07-7.07l-1.13 1.13" }], ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-2 2a5 5 0 0 0 7.07 7.07l1.13-1.13" }]],
 };
 
 function icon(name, cls = "i") {
@@ -2257,22 +2308,92 @@ function previewDataset(item) {
   return data;
 }
 
-/** Only http(s) links are rendered as links. Data may come from agents. */
-function safeUrl(u) {
+const DATA_IMAGE = /^data:image\/(?:png|jpeg|jpg|gif|webp)(?:;charset=[A-Za-z0-9._-]+)?(?:;base64)?$/i;
+const DATA_FILE = /^data:(?:image\/(?:png|jpeg|jpg|gif|webp)|application\/pdf|text\/plain|text\/csv|application\/json)(?:;charset=[A-Za-z0-9._-]+)?(?:;base64)?$/i;
+const IMAGE_MIME = new Set(["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp"]);
+
+function dataHeader(value) {
+  const raw = String(value ?? "").trim();
+  const comma = raw.indexOf(",");
+  if (comma < 0) return "";
+  return raw.slice(0, comma);
+}
+
+/** Raster image data URLs only. SVG and every other data: type stay closed. */
+function isPreviewDataImage(value) {
+  const header = dataHeader(value);
+  if (!header || /[\s"'<>]/.test(header) || /svg/i.test(header)) return false;
+  return DATA_IMAGE.test(header);
+}
+
+/** Data URLs a person may store. Still not a link unless isPreviewDataImage. */
+function isAllowedDataUrl(value) {
+  const header = dataHeader(value);
+  if (!header || /[\s"'<>]/.test(header) || /svg/i.test(header)) return false;
+  return DATA_FILE.test(header);
+}
+
+/**
+ * Only http(s) links are rendered as links.
+ * `{ allowDataImage: true }` also accepts data:image png, jpeg, gif, and webp.
+ * SVG and any other data: URL stay null.
+ */
+function safeUrl(u, options) {
+  const raw = String(u ?? "").trim();
+  if (options?.allowDataImage && isPreviewDataImage(raw)) return raw;
   try {
-    const url = new URL(String(u), location.href);
+    const url = new URL(raw, location.href);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
   } catch {
     return null;
   }
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, titleWarning, excerpt, previewDataset, safeUrl };
+/** File name from an absolute URL path, or "link". The result is plain text. */
+function linkAttachmentName(url) {
+  try {
+    const last = new URL(url).pathname.split("/").filter(Boolean).pop() || "";
+    const name = decodeURIComponent(last).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (name) return name.slice(0, 180);
+  } catch {
+    /* fall through */
+  }
+  return "link";
+}
+
+/**
+ * Image preview src, or null.
+ * http(s) only when the type or the path is png, jpeg, gif, or webp.
+ * data: only for those same image types. Never SVG.
+ */
+function attachmentPreviewUrl(url, type) {
+  const raw = String(url ?? "").trim();
+  const mime = String(type || "").split(";")[0].trim().toLowerCase();
+  if (/svg/i.test(mime) || /\.svg(?:[?#]|$)/i.test(raw)) return null;
+  if (isPreviewDataImage(raw)) return raw;
+  const href = safeUrl(raw);
+  if (!href || /\.svg(?:[?#]|$)/i.test(href)) return null;
+  if (IMAGE_MIME.has(mime)) return href;
+  if (!mime && /\.(?:png|jpe?g|gif|webp)(?:[?#]|$)/i.test(href)) return href;
+  return null;
+}
+
+/** "400 KB", "2.0 MB". Rounds KB up so a byte over the cap does not display as the cap. */
+function formatByteCount(n) {
+  const bytes = Math.round(Number(n));
+  if (!Number.isFinite(bytes) || bytes < 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${Math.ceil(bytes / 1024)} KB`;
+  const mb = bytes / 1048576;
+  return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
+}
+
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/store.js
 __mods["src/store.js"] = (() => {
-const { canonical, jsonEqual, STATUSES, validateSprint } = __mods["src/model.js"];
+const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
 // Storage adapters for the decision board.
 //
 // The board separates two kinds of data:
@@ -2280,7 +2401,7 @@ const { canonical, jsonEqual, STATUSES, validateSprint } = __mods["src/model.js"
 //   1. The board JSON (data/sample.json or your own file). Agents own it:
 //      they write items, packages, questions, links and activity.
 //   2. The human overlay: confirmations, decisions, answers, notes, status
-//      changes and sprint edits made in the UI.
+//      changes, sprint edits, and attachments made in the UI.
 //
 // An adapter loads (1), keeps (2), and merges them into one resolved state.
 // Keeping the overlay separate means an agent can rewrite the board JSON at
@@ -2295,6 +2416,8 @@ const { canonical, jsonEqual, STATUSES, validateSprint } = __mods["src/model.js"
 //   decide(itemId, decision, note)      -> state   e.g. "not_yet", "approve", "decline"
 //   answer(questionId, choice, text)    -> state
 //   addNote(itemId, text)               -> state
+//   addAttachment(itemId, file)         -> state   overlay only; refuses over the caps
+//   removeAttachment(itemId, id)        -> state   deletes that overlay entry
 //   setStatus(itemId, status)           -> state
 //   saveSprint(sprint)                  -> state
 //   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
@@ -2316,10 +2439,117 @@ function emptyOverlay() {
     decisions: [],
     answers: [],
     notes: [],
+    attachments: [],
     statuses: [],
     sprints: [],
     revocations: [],
   };
+}
+
+const ATTACH_FILE_CAP = 400 * 1024;
+const ATTACH_ITEM_CAP = 5;
+const ATTACH_TOTAL_CAP = 2 * 1024 * 1024;
+
+const FILE_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  pdf: "application/pdf",
+  txt: "text/plain",
+  csv: "text/csv",
+  json: "application/json",
+};
+const ALLOWED_FILE_TYPES = new Set(Object.values(FILE_TYPES));
+
+function cleanAttachmentName(name) {
+  return String(name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+}
+
+function extensionOf(name) {
+  const base = String(name ?? "");
+  const dot = base.lastIndexOf(".");
+  if (dot <= 0 || dot === base.length - 1) return "";
+  return base.slice(dot + 1).toLowerCase();
+}
+
+/** `{ name, type, size }` or `{ message }` when the file cannot be attached. */
+function classifyFile({ name, type, size } = {}) {
+  const ext = extensionOf(name);
+  const given = String(type || "").split(";")[0].trim().toLowerCase();
+  if (ext === "svg" || given === "image/svg+xml" || given.includes("svg")) {
+    return { message: "SVG files are not attached. Use a PNG, JPEG, GIF, or WebP, or paste a link." };
+  }
+  let mime = given === "image/jpg" ? "image/jpeg" : given;
+  if (FILE_TYPES[ext]) mime = FILE_TYPES[ext];
+  if (!ALLOWED_FILE_TYPES.has(mime)) {
+    return { message: "That file type is not attached. Use PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON, or paste a link." };
+  }
+  const bytes = Number(size);
+  if (Number.isFinite(bytes) && bytes > ATTACH_FILE_CAP) {
+    return { message: `That file is ${formatByteCount(bytes)}. The cap is 400 KB per file. Paste a link instead.` };
+  }
+  const clean = cleanAttachmentName(name) || "file";
+  return { name: clean, type: mime, size: Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes) : 0 };
+}
+
+function decodedDataBytes(url) {
+  const comma = String(url).indexOf(",");
+  if (comma < 0) return String(url).length;
+  const meta = url.slice(0, comma);
+  const body = url.slice(comma + 1);
+  if (/;base64/i.test(meta)) return Math.floor((body.replace(/\s/g, "").length * 3) / 4);
+  return body.length;
+}
+
+function dataUrlBytes(attachments) {
+  let total = 0;
+  for (const entry of attachments || []) {
+    if (entry && typeof entry.url === "string" && entry.url.startsWith("data:")) total += entry.url.length;
+  }
+  return total;
+}
+
+function absoluteHttpUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!/^https?:\/\//i.test(raw)) return null;
+  return safeUrl(raw);
+}
+
+/**
+ * Empty string when the attachment may be stored.
+ * Human attachments only. Does not look at agent files on the board.
+ */
+function attachmentRefusal(attachments, itemId, candidate = {}) {
+  const list = Array.isArray(attachments) ? attachments : [];
+  const url = String(candidate.url ?? "").trim();
+  const data = url.startsWith("data:");
+  if (data) {
+    if (/svg/i.test(url.slice(0, url.indexOf(",") >>> 0)) || /^data:image\/svg/i.test(url)) {
+      return "SVG files are not attached. Use a PNG, JPEG, GIF, or WebP, or paste a link.";
+    }
+    if (!isAllowedDataUrl(url)) {
+      return "That file type is not attached. Use PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON, or paste a link.";
+    }
+    const declared = Number(candidate.size);
+    const decoded = decodedDataBytes(url);
+    const bytes = Math.max(decoded, Number.isFinite(declared) ? declared : 0);
+    if (bytes > ATTACH_FILE_CAP) {
+      return `That file is ${formatByteCount(bytes)}. The cap is 400 KB per file. Paste a link instead.`;
+    }
+  } else if (!absoluteHttpUrl(url)) {
+    return "That link needs to be an http or https URL.";
+  }
+  if (!cleanAttachmentName(candidate.name)) return "A file name is required.";
+  const mine = list.filter((entry) => entry && entry.item === itemId);
+  if (mine.length >= ATTACH_ITEM_CAP) {
+    return "This item already has 5 files. The cap is 5 per item. Remove one, or paste a link.";
+  }
+  if (data && dataUrlBytes(list) + url.length > ATTACH_TOTAL_CAP) {
+    return "That would pass the 2 MB limit for files kept in this browser. Paste a link instead.";
+  }
+  return "";
 }
 
 function clone(value) {
@@ -2346,7 +2576,7 @@ function parseOverlay(raw) {
   }
   if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
   const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
-  for (const name of ["confirmations", "decisions", "answers", "notes", "statuses", "sprints", "revocations"]) {
+  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
   return overlay;
@@ -2354,8 +2584,8 @@ function parseOverlay(raw) {
 
 /**
  * Compact handoff for an agent. Confirmations carry a deep copy of the object
- * that was confirmed. Statuses and sprint edits stay in the overlay; they are
- * not part of the handoff.
+ * that was confirmed. Attachments are included, data URLs and all.
+ * Statuses and sprint edits stay in the overlay; they are not part of the handoff.
  */
 function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
   const ov = overlay && typeof overlay === "object" ? overlay : {};
@@ -2363,7 +2593,7 @@ function buildExport(overlay, { projectId = "default", exportedAt = new Date().t
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "revocations"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -2620,6 +2850,17 @@ function resolveState(board, overlay) {
     derived.push({ id: n.id, at: n.at, actor: operator, item: n.item, text: n.text, kind: "note", human: true });
   }
 
+  state.overlayAttachments = [];
+  const attached = Array.isArray(ov.attachments) ? ov.attachments : [];
+  for (const file of attached) {
+    if (!file || revokedIds.has(file.id)) continue;
+    const copy = clone(file);
+    state.overlayAttachments.push(copy);
+    if (copy.name) {
+      derived.push({ id: copy.id, at: copy.at, actor: operator, item: copy.item, text: `attached ${copy.name}`, human: true });
+    }
+  }
+
   for (const r of ov.revocations || []) {
     derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
   }
@@ -2723,6 +2964,12 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     return it;
   }
 
+  function requireCurrentItem(itemId) {
+    const it = requireItem(itemId);
+    if (it.sprint !== state.currentSprint) throw new Error("This sprint is read-only.");
+    return it;
+  }
+
   const listen = env?.addEventListener || (typeof window !== "undefined" && window.addEventListener?.bind(window));
   if (typeof listen === "function") {
     listen("storage", (e) => {
@@ -2803,6 +3050,40 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       return commit();
     },
 
+    async addAttachment(itemId, file) {
+      requireCurrentItem(itemId);
+      overlay.attachments ||= [];
+      const message = attachmentRefusal(overlay.attachments, itemId, file);
+      if (message) {
+        const err = new Error(message);
+        err.inline = true;
+        throw err;
+      }
+      const rawUrl = String(file.url).trim();
+      const url = rawUrl.startsWith("data:") ? rawUrl : absoluteHttpUrl(rawUrl);
+      const entry = {
+        id: eventId("f"),
+        item: itemId,
+        at: nowIso(),
+        name: cleanAttachmentName(file.name),
+        url,
+      };
+      if (file.type) entry.type = String(file.type).slice(0, 120);
+      if (Number.isFinite(Number(file.size)) && Number(file.size) >= 0) entry.size = Math.round(Number(file.size));
+      overlay.attachments.push(entry);
+      lastCommittedId = entry.id;
+      return commit();
+    },
+
+    async removeAttachment(itemId, attachmentId) {
+      requireCurrentItem(itemId);
+      const list = overlay.attachments || [];
+      const next = list.filter((entry) => !(entry && entry.id === attachmentId && entry.item === itemId));
+      if (next.length === list.length) return state;
+      overlay.attachments = next;
+      return commit();
+    },
+
     async setStatus(itemId, status) {
       requireItem(itemId);
       if (!(status in STATUSES)) throw new Error(`Unknown status ${status}`);
@@ -2850,7 +3131,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
   };
 }
 
-return { emptyOverlay, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
+return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, cleanAttachmentName, classifyFile, dataUrlBytes, attachmentRefusal, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
 })();
 
 // src/preview.js
@@ -3100,7 +3381,8 @@ return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneD
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const TABS = [
   ["open", "Open"],
@@ -3225,6 +3507,7 @@ function listRow(ctx, it, sel) {
   const owner = ctx.person(it.owner);
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
+  const files = attachmentCount(ctx, it);
   return h(
     "a.item",
     {
@@ -3237,8 +3520,16 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || cs?.state === "expired"
-      ? h("span.lc", null, lc ? h("span", null, lc) : null, cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null)
+    lc || files || cs?.state === "expired"
+      ? h(
+          "span.lc",
+          null,
+          lc ? h("span", null, lc) : null,
+          files
+            ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
+            : null,
+          cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+        )
       : null,
   );
 }
@@ -3266,6 +3557,7 @@ function readPane(ctx, it) {
     it.lede ? h("p.lede", null, it.lede) : null,
     actionCard(ctx, it),
     linkedWork(ctx, it),
+    attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
   );
@@ -3641,15 +3933,24 @@ function propsPane(ctx, it) {
 function thread(ctx, it) {
   const events = ctx.state.activity.filter((a) => a.item === it.id);
   const draft = ctx.ui.notes[it.id] || "";
+  const ro = ctx.readOnly;
+  const hintId = `attach-hint-${it.id}`;
   const ta = h("textarea", {
     id: `note-${it.id}`,
     rows: 2,
     placeholder: `Leave a note for ${ctx.person(it.owner)?.name || "the agent"}…`,
     "aria-label": "Note",
-    disabled: ctx.readOnly,
+    "aria-describedby": hintId,
+    disabled: ro,
     value: draft,
     dataset: { fk: "note" },
     oninput: (e) => (ctx.ui.notes[it.id] = e.target.value),
+    onpaste: (e) => {
+      const files = filesFromData(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      takeFiles(ctx, it.id, files);
+    },
     onkeydown: (e) => {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -3663,6 +3964,92 @@ function thread(ctx, it) {
     ctx.ui.notes[it.id] = "";
     ctx.act(() => ctx.store.addNote(it.id, text), "Note added", "note", undoOf(ctx, it.id, "note"));
   };
+  const fileInput = h("input.attach-input", {
+    type: "file",
+    accept: ATTACH_ACCEPT,
+    multiple: true,
+    tabindex: "-1",
+    disabled: ro,
+    "aria-hidden": "true",
+    onchange: (e) => {
+      const files = [...(e.target.files || [])];
+      e.target.value = "";
+      takeFiles(ctx, it.id, files);
+    },
+  });
+  const error = ctx.ui.attachError[it.id] || "";
+  const linkOpen = Boolean(ctx.ui.attachLinkOpen[it.id]);
+  let form;
+  let dragDepth = 0;
+  form = h(
+    "form.compose",
+    {
+      onsubmit: (e) => (e.preventDefault(), submit()),
+      ondragenter: (e) => {
+        e.preventDefault();
+        dragDepth += 1;
+        form.classList.add("drop");
+      },
+      ondragover: (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      },
+      ondragleave: () => {
+        dragDepth -= 1;
+        if (dragDepth <= 0) {
+          dragDepth = 0;
+          form.classList.remove("drop");
+        }
+      },
+      ondrop: (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        form.classList.remove("drop");
+        takeFiles(ctx, it.id, filesFromData(e.dataTransfer));
+      },
+    },
+    ta,
+    error ? h("p.attach-msg", { role: "alert" }, error) : null,
+    attachmentChips(ctx, it),
+    linkOpen ? linkRow(ctx, it) : null,
+    h(
+      "div.row",
+      null,
+      h(
+        "span.tools",
+        null,
+        fileInput,
+        h(
+          "button.clip",
+          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
+          icon("clip"),
+        ),
+        h(
+          "button.clip",
+          {
+            type: "button",
+            "aria-label": "Paste a link",
+            "aria-expanded": linkOpen ? "true" : "false",
+            disabled: ro,
+            onclick: () => {
+              ctx.ui.attachLinkOpen[it.id] = !ctx.ui.attachLinkOpen[it.id];
+              if (ctx.ui.attachLinkOpen[it.id]) ctx.setPendingFocus("attach-link");
+              ctx.redraw();
+            },
+          },
+          icon("link"),
+        ),
+      ),
+      h(
+        "span.hint",
+        null,
+        ctx.state.project.notesHint || "Agents read notes on their next check",
+        " ",
+        h("span.attach-hint", { id: hintId }, "Attach a screenshot or paste a link for the agent."),
+      ),
+      h("button.btn", { type: "submit", disabled: ro }, "Add note"),
+    ),
+  );
   return h(
     "section.thread",
     { "aria-labelledby": "h-activity" },
@@ -3678,11 +4065,280 @@ function thread(ctx, it) {
       );
     }),
     events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),
+    form,
+  );
+}
+
+const ATTACH_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,application/json,.png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json";
+
+const TYPE_LABEL = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/jpg": "JPEG",
+  "image/gif": "GIF",
+  "image/webp": "WebP",
+  "application/pdf": "PDF",
+  "text/plain": "Text",
+  "text/csv": "CSV",
+  "application/json": "JSON",
+};
+
+function filesFromData(data) {
+  if (!data) return [];
+  const files = [];
+  if (data.files && data.files.length) {
+    for (const file of data.files) files.push(file);
+    return files;
+  }
+  if (!data.items) return [];
+  for (const item of data.items) {
+    if (item.kind !== "file") continue;
+    const file = item.getAsFile?.();
+    if (file) files.push(file);
+  }
+  return files;
+}
+
+function humanFiles(ctx, itemId) {
+  return (ctx.state.overlayAttachments || []).filter((file) => file && file.item === itemId);
+}
+
+function agentFiles(item) {
+  const list = Array.isArray(item?.attachments) ? item.attachments : [];
+  const out = [];
+  for (const raw of list) {
+    if (!raw || typeof raw.name !== "string") continue;
+    const name = raw.name.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (!name) continue;
+    out.push({
+      source: "agent",
+      name,
+      url: typeof raw.url === "string" ? raw.url : "",
+      type: typeof raw.type === "string" ? raw.type : "",
+      size: Number.isFinite(raw.size) && raw.size >= 0 ? raw.size : null,
+    });
+  }
+  return out;
+}
+
+function attachmentCount(ctx, item) {
+  return agentFiles(item).length + humanFiles(ctx, item.id).length;
+}
+
+function fileMeta(file) {
+  const parts = [];
+  const label = TYPE_LABEL[String(file.type || "").split(";")[0].trim().toLowerCase()];
+  if (label) parts.push(label);
+  else if (file.type) parts.push(String(file.type));
+  if (Number.isFinite(file.size) && file.size > 0) parts.push(formatByteCount(file.size));
+  return parts.join(" · ");
+}
+
+function previewImage(src) {
+  return h("img", {
+    class: "prev",
+    alt: "",
+    src,
+    width: 44,
+    height: 44,
+    onerror: (e) => e.currentTarget.remove(),
+  });
+}
+
+function showAttachError(ctx, itemId, message) {
+  ctx.ui.attachError[itemId] = message;
+  if (/paste a link/i.test(message)) {
+    ctx.ui.attachLinkOpen[itemId] = true;
+    ctx.setPendingFocus("attach-link");
+  }
+  ctx.redraw();
+}
+
+function readAsDataUrl(file, mime) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      const comma = raw.indexOf(",");
+      if (comma < 0) {
+        reject(new Error("Could not read that file."));
+        return;
+      }
+      resolve(`data:${mime};base64,${raw.slice(comma + 1)}`);
+    };
+    reader.onerror = () => reject(reader.error || new Error("Could not read that file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function storeAttachment(ctx, itemId, file) {
+  const message = attachmentRefusal(ctx.state.overlayAttachments, itemId, file);
+  if (message) {
+    showAttachError(ctx, itemId, message);
+    return false;
+  }
+  try {
+    ctx.ui.attachError[itemId] = "";
+    await ctx.store.addAttachment(itemId, file);
+    ctx.announce?.(`Attached ${file.name}`);
+    return true;
+  } catch (err) {
+    showAttachError(ctx, itemId, err?.message || "That file was not attached.");
+    return false;
+  }
+}
+
+async function takeFiles(ctx, itemId, files) {
+  if (ctx.readOnly) {
+    showAttachError(ctx, itemId, "This sprint is read-only.");
+    return;
+  }
+  for (const file of files) {
+    const classified = classifyFile(file);
+    if (classified.message) {
+      showAttachError(ctx, itemId, classified.message);
+      return;
+    }
+    let url;
+    try {
+      url = await readAsDataUrl(file, classified.type);
+    } catch (err) {
+      showAttachError(ctx, itemId, err?.message || "Could not read that file.");
+      return;
+    }
+    const ok = await storeAttachment(ctx, itemId, {
+      name: classified.name,
+      type: classified.type,
+      size: classified.size || file.size || 0,
+      url,
+    });
+    if (!ok) return;
+  }
+}
+
+async function submitLink(ctx, itemId) {
+  if (ctx.readOnly) {
+    showAttachError(ctx, itemId, "This sprint is read-only.");
+    return;
+  }
+  const raw = String(ctx.ui.attachDraft[itemId] || "").trim();
+  const href = safeUrl(raw);
+  if (!href || !/^https?:\/\//i.test(raw)) {
+    showAttachError(ctx, itemId, "That link needs to be an http or https URL.");
+    return;
+  }
+  const ok = await storeAttachment(ctx, itemId, { name: linkAttachmentName(href), url: href });
+  if (!ok) return;
+  ctx.ui.attachDraft[itemId] = "";
+  ctx.ui.attachLinkOpen[itemId] = false;
+  ctx.redraw();
+}
+
+function linkRow(ctx, it) {
+  return h(
+    "div.attach-link",
+    null,
+    h("input", {
+      type: "url",
+      inputmode: "url",
+      placeholder: "https://",
+      "aria-label": "Link to attach",
+      autocomplete: "off",
+      spellcheck: "false",
+      value: ctx.ui.attachDraft[it.id] || "",
+      dataset: { fk: "attach-link" },
+      oninput: (e) => (ctx.ui.attachDraft[it.id] = e.target.value),
+      onkeydown: (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          submitLink(ctx, it.id);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          ctx.ui.attachLinkOpen[it.id] = false;
+          ctx.setPendingFocus("attach");
+          ctx.redraw();
+        }
+      },
+    }),
+    h("button.btn", { type: "button", onclick: () => submitLink(ctx, it.id) }, "Add link"),
+  );
+}
+
+function attachmentChips(ctx, it) {
+  const files = humanFiles(ctx, it.id);
+  if (!files.length) return null;
+  return h(
+    "div.attach-chips",
+    null,
+    files.map((file) => {
+      const preview = attachmentPreviewUrl(file.url, file.type);
+      return h(
+        "span.achip",
+        null,
+        preview ? h("img", { alt: "", src: preview, width: 18, height: 18, onerror: (e) => e.currentTarget.remove() }) : icon("clip"),
+        h("span.nm", null, file.name),
+        ctx.readOnly
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                "aria-label": `Remove ${file.name}`,
+                onclick: () => {
+                  ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || "Could not remove that file."));
+                },
+              },
+              icon("close"),
+            ),
+      );
+    }),
+  );
+}
+
+function attachmentsBlock(ctx, it) {
+  const rows = [
+    ...agentFiles(it).map((file) => ({ ...file, href: safeUrl(file.url) })),
+    ...humanFiles(ctx, it.id).map((file) => ({ ...file, source: "human", href: safeUrl(file.url, { allowDataImage: true }) })),
+  ];
+  if (!rows.length) return null;
+  return h(
+    "section.files",
+    { "aria-labelledby": "h-files" },
+    h("h3", { id: "h-files" }, "Attachments", h("span", null, String(rows.length))),
     h(
-      "form.compose",
-      { onsubmit: (e) => (e.preventDefault(), submit()) },
-      ta,
-      h("div.row", null, h("span", null, ctx.state.project.notesHint || "Agents read notes on their next check"), h("button.btn", { type: "submit", disabled: ctx.readOnly }, "Add note")),
+      "div",
+      { role: "list" },
+      rows.map((file) => {
+        const preview = attachmentPreviewUrl(file.url, file.type);
+        const meta = fileMeta(file);
+        return h(
+          "div.file",
+          { role: "listitem" },
+          h("div.mark", { "aria-hidden": "true" }, preview ? previewImage(preview) : icon("clip")),
+          h(
+            "div.body",
+            null,
+            file.href
+              ? h("a.nm", { href: file.href, target: "_blank", rel: "noopener noreferrer" }, file.name)
+              : h("div.nm", null, file.name),
+            meta ? h("div.sub", null, meta) : null,
+          ),
+          file.source === "human" && !ctx.readOnly
+            ? h(
+                "button.rm",
+                {
+                  type: "button",
+                  "aria-label": `Remove ${file.name}`,
+                  onclick: () => {
+                    ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || "Could not remove that file."));
+                  },
+                },
+                icon("close"),
+              )
+            : null,
+        );
+      }),
     ),
   );
 }
@@ -4321,7 +4977,7 @@ let state = null;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {} };
+const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {} };
 
 // ---------- routing ----------
 // #view[/itemId][?sprint=id&lane=id&tab=x]
@@ -4391,6 +5047,10 @@ function buildCtx() {
     setNavSource: (s) => (navSource = s),
     setPendingFocus: (f) => (pendingFocus = f),
     act,
+    announce,
+    redraw() {
+      render();
+    },
   };
   return ctx;
 }
