@@ -50,7 +50,7 @@ send the answers export, re-check each confirmation with jsonEqual
 against the current package object before you act.
 ```
 
-On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database). On GitHub Pages, set `project.github` and paste a single-repo, Issues-only token once in the browser; answers become comments on an inbox issue: [§ 5c](INSTALL-FOR-AGENTS.md#5c-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
+On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database). Served as a ChatGPT app (Apps SDK), answers reach your MCP server through `callTool`: [§ 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk). On GitHub Pages, set `project.github` and paste a single-repo, Issues-only token once in the browser; answers become comments on an inbox issue: [§ 5c](INSTALL-FOR-AGENTS.md#5c-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
 
 ChatGPT canvas storage may last only until reload — export before you close it. Host-by-host notes: [docs/HOSTS.md](docs/HOSTS.md).
 
@@ -117,7 +117,7 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Stack.** Optional roster and routing. Model and effort stay `auto` or fixed. A change leaves as a `routingOverride` in the answers export. Without those fields, the page explains them.
 - **Roadmap.** Group by lane, by agent, or not at all. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
 - **Project color.** Optional `project.color`, or a stable color from the id. It marks the switcher, the header, and Needs you. A local override stays in this browser.
-- **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub.
+- **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub. A linked pull request without an `updated` time counts in the totals and by group; with `updated` it also lands on the day and hour charts.
 - **Projects.** Several boards on one link. One project hides the switcher. `p` opens the list.
 - **Attachments.** Links in the JSON, or files you add in this browser. They leave with the answers export.
 - **Search and a short tour.** `⌘K` finds a view or an item. The tour runs once. Light, dark, and 375px.

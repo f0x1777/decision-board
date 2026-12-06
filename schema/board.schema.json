@@ -35,6 +35,15 @@
           },
           "additionalProperties": false
         },
+        "chatgpt": {
+          "type": "object",
+          "description": "Only read when the page runs as a ChatGPT app component (window.openai). Names the MCP tools on your server that receive entries and return acks. Defaults: decision_board_submit and decision_board_acks. Without them the page posts entries to the conversation with sendFollowUpMessage.",
+          "properties": {
+            "submitTool": { "type": "string", "pattern": "^[A-Za-z0-9_\\-.]{1,64}$" },
+            "ackTool": { "type": "string", "pattern": "^[A-Za-z0-9_\\-.]{1,64}$" }
+          },
+          "additionalProperties": false
+        },
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },

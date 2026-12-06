@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/f0x1777/decision-board/schema/inbox-acks.schema.json",
+  "title": "Decision board acks (host channel result)",
+  "description": "What an agent returns to the page to mark inbox entries handled when the host has no shared database: the structuredContent of the ChatGPT ack tool, or decisionBoardAcks in the tool output that renders the board. Each ack has the same ackAt and ackBy as an artifact database document.",
+  "type": "object",
+  "properties": {
+    "acks": { "$ref": "#/$defs/list" },
+    "decisionBoardAcks": { "$ref": "#/$defs/list" }
+  },
+  "$defs": {
+    "list": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": ["id", "ackAt"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The entry id that was handled." },
+          "kind": { "enum": ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"] },
+          "ackAt": { "type": "string", "format": "date-time" },
+          "ackBy": { "type": "string", "maxLength": 120, "description": "Agent name or run id. Shown as text." }
+        }
+      }
+    }
+  }
+}

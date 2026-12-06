@@ -206,7 +206,7 @@ pastes one back.
 | Path | Status |
 |---|---|
 | Operator pastes the overlay JSON into the chat | Available. **Send answers to agent** copies it. On memory, the banner stays up; a reload can drop the overlay. |
-| Agent reads the preview's storage | Not available. The preview is a sandbox with no API back to the chat. |
+| Agent reads the preview's storage | Not available. The preview is a sandbox with no API back to the chat. The help articles above describe no way for preview code to send a message, call a tool, or set state the model reads; "When you ask a follow-up question in that chat, ChatGPT can use your latest edits" covers edits to the block's text, not what the running preview does. For automatic delivery, serve the board as a ChatGPT app (next section). |
 
 ### Copy-paste prompt
 
@@ -218,6 +218,46 @@ target="_blank", and do not fetch other origins. When I send the answers
 export, re-check each confirmation with jsonEqual against the current
 package object before you act.
 ```
+
+---
+
+## ChatGPT app (Apps SDK component)
+
+When an MCP server you control serves `decision-board.html` as an Apps SDK
+component, ChatGPT gives the page a `window.openai` bridge and the entries
+reach the agent with no paste. Sources, read on 6 December 2026:
+
+- [Apps SDK reference](https://developers.openai.com/apps-sdk/reference):
+  `callTool(name, args)` "Invoke another MCP tool from the widget (mirrors
+  model-initiated calls)"; `sendFollowUpMessage({ prompt, scrollToBottom })`
+  "Ask ChatGPT to post a message authored by the component";
+  `setWidgetState(state)`, `widgetState`, `toolOutput`. The page notes that
+  `window.openai` is the legacy API and that new UI should prefer the MCP
+  Apps bridge where it has an equivalent.
+- [Build your ChatGPT UI](https://developers.openai.com/apps-sdk/build/chatgpt-ui):
+  widget state `modelContent` is "Text or JSON the model should see";
+  `privateContent` is "UI-only state the model should not see".
+- [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps): the host
+  "MUST reject `tools/call` requests from apps for tools that don't include
+  `"app"` in visibility." Give the submit and ack tools
+  `_meta.ui.visibility: ["app"]` (or `["model", "app"]`); older ChatGPT
+  integrations read `_meta["openai/widgetAccessible"]: true`.
+
+What the page does (detected when `window.openai` is present and there is
+no `window.claude.use`):
+
+| Channel | When | What the agent gets |
+|---|---|---|
+| `callTool(submitTool, { entry })` | Default. `submitTool` is `project.chatgpt.submitTool`, default `decision_board_submit`. | One call per entry. The tool stores it in your server's inbox. |
+| `callTool(ackTool, { projectId })` | After each submit and on `openai:set_globals`. Default `decision_board_acks`. | Returns `{ acks: [{ id, ackAt, ackBy }] }` ([schema](../schema/inbox-acks.schema.json)). The page shows "Received by agent". |
+| `sendFollowUpMessage({ prompt })` | `callTool` is missing, or the submit tool fails or returns `isError`. Batched (600 ms). | A message whose first line starts `decision-board-inbox v1:` and ends with one fenced JSON block `{ "decisionBoardInbox": [entry, ...] }`. |
+| `setWidgetState({ ..., modelContent: { decisionBoardInbox: { <projectId>: [entry, ...] } } })` | Always, for un-acked entries, capped at 12,000 characters (oldest dropped first). | The pending entries, as model-visible widget state. |
+
+Every entry is the same document as the artifact database:
+[`schema/inbox-entry.schema.json`](../schema/inbox-entry.schema.json). In
+follow-up mode the page has no ack channel unless the agent re-renders the
+board with `decisionBoardAcks` in the tool output; the agent replies in
+chat instead. A plain canvas or code preview has none of this.
 
 ---
 
