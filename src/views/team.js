@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { ring } from "../h.js";
-import { dueIn, fmtDay, parseDay } from "../model.js";
+import { dueIn, fmtDay, parseDay, previewDataset } from "../model.js";
 import { face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 
@@ -71,5 +71,5 @@ function agentColumn(ctx, agent, items) {
 }
 
 function task(ctx, it, ico, chips) {
-  return h("a.tk", { href: ctx.itemHref(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
+  return h("a.tk", { href: ctx.itemHref(it), dataset: previewDataset(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
 }

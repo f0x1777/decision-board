@@ -1,5 +1,5 @@
 import { h, icon } from "../h.js";
-import { LINK_STATES, STATUSES, ago, fmtDay, sprintRange } from "../model.js";
+import { LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } from "../model.js";
 
 export function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -8,8 +8,10 @@ export function face(person, cls = "face") {
 
 /** "ink" follows the theme (dark face in light mode, light face in dark mode). */
 export function swatch(color) {
-  if (!color || color === "ink") return { background: "var(--ink)", color: "var(--panel)" };
-  return { background: color };
+  if (color == null || String(color).trim() === "" || String(color).trim().toLowerCase() === "ink") {
+    return { background: "var(--ink)", color: "var(--panel)" };
+  }
+  return { background: safeColor(color) };
 }
 
 export function avatar(person) {
@@ -43,7 +45,7 @@ export function linkPill(state) {
 }
 
 export function laneDot(lane) {
-  return h("span.dot", { style: { background: lane?.color || "var(--faint)" }, "aria-hidden": "true" });
+  return h("span.dot", { style: { background: safeColor(lane?.color) }, "aria-hidden": "true" });
 }
 
 /** Top bar of a view. */

@@ -1,5 +1,5 @@
 import { h } from "../h.js";
-import { addDays, daysBetween, fmtDay, parseDay, sprintRange } from "../model.js";
+import { addDays, daysBetween, fmtDay, parseDay, previewDataset, safeColor, sprintRange } from "../model.js";
 import { laneDot, sprintBanner } from "./common.js";
 import { sprintSeg } from "./overview.js";
 
@@ -46,7 +46,7 @@ export function roadmapView(ctx) {
                   const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
                   const href = ctx.itemHref(it);
                   return [
-                    h("div.rm-l", null, h("a", { href, tabindex: "-1" }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
+                    h("div.rm-l", null, h("a", { href, tabindex: "-1", dataset: previewDataset(it) }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
                     h(
                       "div.rm-r",
                       null,
@@ -56,7 +56,8 @@ export function roadmapView(ctx) {
                             `a.bar${it.status === "done" ? ".done" : ""}`,
                             {
                               href,
-                              style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": lane?.color || "#64748b" },
+                              style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color) },
+                              dataset: previewDataset(it),
                               "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}`,
                             },
                             it.summary || it.title,

@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0 — 2026-12-06
+
+First public release. A static inbox for questions, decisions, and exact confirmations.
+
+- **Confirm as is** stores a deep copy of the package object. The confirmation stays valid only while that copy JSON-equals the current object. A changed field expires it.
+- Answers stay in an overlay: `window.storage`, then `localStorage`, then memory. When only memory works, the page says “Not saved here — copy your answers before closing.”
+- **Send answers to agent** copies the export. When `project.repo` is a `github.com` repository, the same JSON can open a prefilled issue. The page does not call the network.
+- `decision-board.html` is one file for disk and for artifact hosts. The modular page is still `index.html` plus ES modules, with no build step and no runtime dependencies.
+- Light, dark, and auto. The sample board is the fictional project Quarry.

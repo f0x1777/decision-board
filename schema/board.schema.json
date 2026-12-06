@@ -156,7 +156,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "kind": { "enum": ["confirm", "decision", "task"] },
-        "title": { "type": "string" },
+        "title": { "type": "string", "maxLength": 140, "description": "At most 140 characters. A longer title still renders; the list clamps it with an ellipsis." },
         "summary": { "type": "string", "description": "One line for lists." },
         "lede": { "type": "string", "description": "Two or three sentences for the reading pane." },
         "lane": { "type": "string" },
