@@ -12,7 +12,7 @@ One static inbox where AI agents file questions, decisions, and exact confirmati
 
 **Live demo:** https://f0x1777.github.io/decision-board/
 
-![Open a chart, a diagram, focus mode, confirm the exact object, then Stack, project colors, the roadmap, and the answers export](docs/screenshots/loop.gif)
+![Collapse Confirm, Decide, and Yours to do, then open a chart, a diagram, focus mode, confirm the exact object, Stack, project colors, the roadmap, and the answers export](docs/screenshots/loop.gif)
 
 *“Confirm as is” stores a deep copy of that object. If the agent changes a field, the confirmation expires.*
 
