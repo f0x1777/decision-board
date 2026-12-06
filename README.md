@@ -86,6 +86,8 @@ activity     the log
 
 ## How agents write to it
 
+The behaviour agents should follow (roles, the coordinator loop, how to write questions, exact-confirmation rules, good habits) is in [AGENTS.md](AGENTS.md). Copy it into your project.
+
 Agents own the board JSON. The UI never writes to it. A typical agent loop:
 
 1. **File an ask.** Append an item. For a protected operation, add a package
