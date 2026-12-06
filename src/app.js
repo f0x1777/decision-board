@@ -18,7 +18,7 @@ const NAV = [
 ];
 
 const $ = (sel) => document.querySelector(sel);
-const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), live: $("#live") };
+const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), live: $("#live"), toasts: $("#toasts") };
 
 // Data source: ?data=path/to/board.json (same origin only), default data/sample.json.
 function dataUrl() {
@@ -111,20 +111,119 @@ function buildCtx() {
   return ctx;
 }
 
-async function act(fn, message, focusAfter) {
+async function act(fn, message, focusAfter, undoInfo) {
   if (focusAfter) pendingFocus = focusAfter;
   try {
     await fn();
-    if (message) announce(message);
+    if (message) {
+      announce(message);
+      const undo = typeof undoInfo === "function" ? undoInfo() : undoInfo;
+      showToast({ text: message, undo });
+    }
   } catch (err) {
-    announce(err?.message || "That did not work.");
-    window.alert(err?.message || "That did not work.");
+    const errMsg = err?.message || "That did not work.";
+    announce(errMsg);
+    showToast({ text: errMsg, isError: true });
   }
 }
 
 function announce(text) {
   els.live.textContent = "";
   requestAnimationFrame(() => (els.live.textContent = text));
+}
+
+// ---------- toast system ----------
+
+const toastStack = [];
+const TOAST_DURATION = 5000;
+
+function showToast({ text, undo, isError = false }) {
+  const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const toast = { id, text, undo, isError, timeoutId: null, pausedAt: null, remaining: TOAST_DURATION };
+  toastStack.push(toast);
+  renderToasts();
+  startToastTimer(toast);
+}
+
+function startToastTimer(toast) {
+  if (toast.timeoutId) clearTimeout(toast.timeoutId);
+  toast.timeoutId = setTimeout(() => dismissToast(toast.id), toast.remaining);
+  toast.startedAt = Date.now();
+}
+
+function pauseToastTimer(toast) {
+  if (toast.timeoutId) {
+    clearTimeout(toast.timeoutId);
+    toast.timeoutId = null;
+    toast.remaining = Math.max(0, toast.remaining - (Date.now() - toast.startedAt));
+  }
+}
+
+function resumeToastTimer(toast) {
+  if (!toast.timeoutId && toast.remaining > 0) {
+    startToastTimer(toast);
+  }
+}
+
+function dismissToast(id) {
+  const idx = toastStack.findIndex((t) => t.id === id);
+  if (idx >= 0) {
+    const toast = toastStack[idx];
+    if (toast.timeoutId) clearTimeout(toast.timeoutId);
+    toastStack.splice(idx, 1);
+    renderToasts();
+  }
+}
+
+async function handleUndo(toast) {
+  if (!toast.undo) return;
+  dismissToast(toast.id);
+  try {
+    await store.revoke(toast.undo.eventId, toast.undo.itemId, toast.undo.label);
+    showToast({ text: "Undone" });
+  } catch (err) {
+    showToast({ text: err?.message || "Could not undo.", isError: true });
+  }
+}
+
+let toastHoverBound = false;
+function bindToastHover() {
+  if (toastHoverBound || !els.toasts) return;
+  toastHoverBound = true;
+  const pauseAll = () => toastStack.forEach(pauseToastTimer);
+  const resumeAll = () => toastStack.forEach(resumeToastTimer);
+  els.toasts.addEventListener("mouseover", pauseAll);
+  els.toasts.addEventListener("mouseout", (e) => {
+    if (!els.toasts.contains(e.relatedTarget)) resumeAll();
+  });
+  els.toasts.addEventListener("focusin", pauseAll);
+  els.toasts.addEventListener("focusout", (e) => {
+    if (!els.toasts.contains(e.relatedTarget)) resumeAll();
+  });
+}
+
+function renderToasts() {
+  const container = els.toasts;
+  if (!container) return;
+  bindToastHover();
+
+  const n = toastStack.length;
+  const children = toastStack.map((toast, i) => {
+    const depth = n - 1 - i;
+    return h(
+      `div.toast${toast.isError ? ".toast-error" : ""}`,
+      { dataset: { id: toast.id }, style: { "--i": String(depth) } },
+      h("span.toast-text", null, toast.text),
+      toast.undo ? h("span.toast-dot", { "aria-hidden": "true" }, "·") : null,
+      toast.undo
+        ? h("button.toast-undo", { type: "button", onclick: () => handleUndo(toast) }, "Undo")
+        : null,
+      h("button.toast-close", { type: "button", "aria-label": "Dismiss", onclick: () => dismissToast(toast.id) }, icon("close")),
+    );
+  });
+
+  container.replaceChildren(...children);
+  if (container.matches(":hover") || container.matches(":focus-within")) toastStack.forEach(pauseToastTimer);
 }
 
 // ---------- render ----------

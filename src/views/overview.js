@@ -90,7 +90,7 @@ function heroRow(ctx, it) {
   if (it.kind === "confirm") {
     const cs = confirmation(it, ctx.state);
     sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
-    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `${cs.state === "expired" ? "Review" : "Confirm"}: ${it.title}` }, cs.state === "expired" ? "Review" : "Confirm");
+    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
     const q = ctx.state.questions.find((x) => x.id === it.question);
     sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;

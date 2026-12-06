@@ -22,6 +22,7 @@
 //   addNote(itemId, text)               -> state
 //   setStatus(itemId, status)           -> state
 //   saveSprint(sprint)                  -> state
+//   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
 //   reset()                             -> state   optional: drop the overlay
 //
 // See docs/adapters.md for an example adapter backed by a shared database.
@@ -39,6 +40,7 @@ export function emptyOverlay() {
     notes: [],
     statuses: [],
     sprints: [],
+    revocations: [],
   };
 }
 
@@ -79,6 +81,8 @@ export function resolveState(board, overlay) {
   const questions = new Map(state.questions.map((q) => [q.id, q]));
   const derived = [];
 
+  const revokedIds = new Set((ov.revocations || []).map((r) => r.target));
+
   for (const s of ov.sprints) {
     const i = state.sprints.findIndex((x) => x.id === s.sprint.id);
     if (i >= 0) state.sprints[i] = { ...state.sprints[i], ...clone(s.sprint) };
@@ -86,6 +90,7 @@ export function resolveState(board, overlay) {
   }
 
   for (const st of ov.statuses) {
+    if (revokedIds.has(st.id)) continue;
     const it = items.get(st.item);
     if (!it) continue;
     it.status = st.status;
@@ -93,17 +98,20 @@ export function resolveState(board, overlay) {
   }
 
   for (const c of ov.confirmations) {
+    if (revokedIds.has(c.id)) continue;
     state.confirmations.push({ item: c.item, by: operator, at: c.at, object: clone(c.object) });
     derived.push({ id: c.id, at: c.at, actor: operator, item: c.item, text: "confirmed the exact object as is", human: true });
   }
 
   for (const d of ov.decisions) {
+    if (revokedIds.has(d.id)) continue;
     state.decisions.push({ item: d.item, by: operator, at: d.at, decision: d.decision, note: d.note || "" });
     const label = d.decision === "not_yet" ? "said not yet" : `decided: ${d.decision}`;
     derived.push({ id: d.id, at: d.at, actor: operator, item: d.item, text: d.note ? `${label} — ${d.note}` : label, human: true });
   }
 
   for (const a of ov.answers) {
+    if (revokedIds.has(a.id)) continue;
     const q = questions.get(a.question);
     if (!q) continue;
     q.answer = { choice: a.choice, text: a.text || "", at: a.at, by: operator };
@@ -113,7 +121,12 @@ export function resolveState(board, overlay) {
   }
 
   for (const n of ov.notes) {
+    if (revokedIds.has(n.id)) continue;
     derived.push({ id: n.id, at: n.at, actor: operator, item: n.item, text: n.text, kind: "note", human: true });
+  }
+
+  for (const r of ov.revocations || []) {
+    derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -130,6 +143,7 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
   let overlay = emptyOverlay();
   let state = null;
   let key = storageKey;
+  let lastCommittedId = null;
   const listeners = new Set();
 
   function readOverlay() {
@@ -195,17 +209,20 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
       const it = requireItem(itemId);
       const pkg = state.packages.find((p) => p.id === it.package);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
-      // Strict: you can only confirm the object that is current right now.
       if (!jsonEqual(object, pkg.object)) {
         throw new Error("The object changed since it was shown. Review it again.");
       }
-      overlay.confirmations.push({ id: eventId("c"), item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) });
+      const id = eventId("c");
+      overlay.confirmations.push({ id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) });
+      lastCommittedId = id;
       return commit();
     },
 
     async decide(itemId, decision, note = "") {
       requireItem(itemId);
-      overlay.decisions.push({ id: eventId("d"), item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) });
+      const id = eventId("d");
+      overlay.decisions.push({ id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) });
+      lastCommittedId = id;
       return commit();
     },
 
@@ -213,7 +230,9 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
       const q = state.questions.find((x) => x.id === questionId);
       if (!q) throw new Error(`Unknown question ${questionId}`);
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
-      overlay.answers.push({ id: eventId("a"), question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) });
+      const id = eventId("a");
+      overlay.answers.push({ id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) });
+      lastCommittedId = id;
       return commit();
     },
 
@@ -221,14 +240,18 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
       requireItem(itemId);
       const clean = String(text).trim().slice(0, 2000);
       if (!clean) return state;
-      overlay.notes.push({ id: eventId("n"), item: itemId, at: nowIso(), text: clean });
+      const id = eventId("n");
+      overlay.notes.push({ id, item: itemId, at: nowIso(), text: clean });
+      lastCommittedId = id;
       return commit();
     },
 
     async setStatus(itemId, status) {
       requireItem(itemId);
       if (!(status in STATUSES)) throw new Error(`Unknown status ${status}`);
-      overlay.statuses.push({ id: eventId("s"), item: itemId, at: nowIso(), status });
+      const id = eventId("s");
+      overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
+      lastCommittedId = id;
       return commit();
     },
 
@@ -238,6 +261,16 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
       if (sprint.id !== state.currentSprint) throw new Error("Past sprints are read-only.");
       overlay.sprints.push({ id: eventId("p"), at: nowIso(), sprint: clone(sprint) });
       return commit();
+    },
+
+    async revoke(targetId, itemId, label) {
+      overlay.revocations ||= [];
+      overlay.revocations.push({ id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() });
+      return commit();
+    },
+
+    lastCommitted() {
+      return lastCommittedId;
     },
 
     async reset() {
