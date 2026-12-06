@@ -4,6 +4,7 @@
 
 ### 0.2.1
 
+- Analytics no longer shows "No events in this sprint yet" when the board links pull requests without an `updated` time. Those pull requests count in the totals and by group, and a note says how many lack a time. Before, a large board with only undated links looked empty. The selected day defaults to today when nothing is dated.
 - Transport seam (`src/transport.js`): host channels are adapters tried in a fixed order: artifact-db, chatgpt, github, export-only.
 - ChatGPT app channel. With `window.openai`, each entry goes to `callTool("decision_board_submit", {entry})`, acks come from `decision_board_acks`, pending entries sit in widget state `modelContent`, and without the tools the page posts a `decision-board-inbox v1:` follow-up message. Ack shape in `schema/inbox-acks.schema.json`.
 - Optional artifact database sync. On a Claude Artifact with `db` and `user` declared, each answer, confirmation, decision, note, attachment (metadata), revocation and routing override is also written to `inbox/<projectId>/<kind>/<entryId>`, once per action. The agent acks with `ackAt`/`ackBy` and the item shows "Received by agent". Shape in `schema/inbox-entry.schema.json`. Without `db` nothing changes.
