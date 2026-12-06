@@ -79,6 +79,17 @@ export function pendingItems(state, now) {
     .sort((a, b) => comparePending(a, b, state, clock));
 }
 
+/** Label a person can read. A decision uses the option label. "confirm" reads as Confirm as is. */
+export function recommendationName(item, state) {
+  const rec = recommendationOf(item);
+  if (!rec?.option) return "";
+  const q = (state?.questions || []).find((entry) => entry && entry.id === item?.question);
+  const opt = (q?.options || []).find((entry) => entry && entry.id === rec.option);
+  if (opt?.label) return String(opt.label).trim();
+  if (rec.option === "confirm") return "Confirm as is";
+  return rec.option;
+}
+
 export function recommendationOf(item) {
   const raw = item?.recommendation;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;

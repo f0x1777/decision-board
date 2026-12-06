@@ -1,6 +1,6 @@
 {
   "boards": [
-    { "id": "quarry", "name": "Quarry", "src": ["data/sample.json", "data/quarry-group.json"] },
-    { "id": "lumen", "name": "Lumen", "src": "data/lumen.json" }
+    { "id": "quarry", "name": "Quarry", "color": "#2231dd", "src": ["data/sample.json", "data/quarry-group.json"] },
+    { "id": "lumen", "name": "Lumen", "color": "#b45309", "src": "data/lumen.json" }
   ]
 }

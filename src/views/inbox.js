@@ -368,7 +368,7 @@ function confirmCard(ctx, it) {
     ),
     h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
     confirmDiff(it, pkg) ? diffBlock(confirmDiff(it, pkg).before, confirmDiff(it, pkg).after) : null,
-    adviceNote(it),
+    adviceNote(it, ctx.state),
     note,
     h("div.slab-f", null, h(`span.hint${cs.state === "expired" ? ".exp" : ""}`, null, hint), ...buttons),
   );
@@ -440,7 +440,7 @@ function decisionCard(ctx, it) {
       h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
-    adviceNote(it),
+    adviceNote(it, ctx.state),
     opts,
     ta,
     h(

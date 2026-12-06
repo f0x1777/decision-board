@@ -29,6 +29,7 @@ test("a lite board renders, stays quiet, and has an empty state on every sparse 
   await page.locator("a.nav[href='#settings']").click();
   await expect(page.getByRole("heading", { name: "Sprint settings" })).toBeVisible();
   await expect(page.locator(".side")).toContainText("No lanes on this board.");
+  await expect(page.locator(".side")).not.toContainText("null");
 });
 
 test("problems are listed as text and a valid item still renders", async ({ page }) => {

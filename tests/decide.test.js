@@ -13,6 +13,7 @@ import {
   linkLabel,
   linkKind,
   pendingItems,
+  recommendationName,
   recommendationOf,
 } from "../src/decide.js";
 import { normalizeBoard } from "../src/lite.js";
@@ -144,6 +145,7 @@ test("accepting a decision picks that option, and a confirmation stays a confirm
     questions: [{ id: "q", item: "WEB-9", prompt: "Which?", options: [{ id: "A", label: "A" }, { id: "B", label: "B" }] }],
   });
   assert.deepEqual(acceptTarget(decision, state), { kind: "answer", questionId: "q", choice: "B" });
+  assert.equal(recommendationName(decision, state), "B");
 
   const confirm = { id: "DAT-7", kind: "confirm", package: "pkg", recommendation: { option: "confirm", risk: "medium" } };
   const confirmState = board([confirm], {

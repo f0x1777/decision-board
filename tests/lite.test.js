@@ -83,6 +83,21 @@ test("bad items are listed and the valid one stays", () => {
   assert.match(issues[1].message, /nope/);
 });
 
+test("a project color is kept when it is safe and named when it is not", () => {
+  const kept = normalizeBoard(
+    { project: { id: "notes", name: "Notes", color: "#2231DD" }, items: [{ id: "N-1", title: "Keep" }] },
+    NOW,
+  );
+  assert.equal(kept.board.project.color, "#2231dd");
+  assert.deepEqual(kept.issues, []);
+  const dropped = normalizeBoard(
+    { project: { id: "notes", name: "Notes", color: "url(https://evil.example)" }, items: [{ id: "N-1", title: "Keep" }] },
+    NOW,
+  );
+  assert.equal(dropped.board.project.color, undefined);
+  assert.ok(dropped.issues.some((item) => item.path === "/project/color"));
+});
+
 test("freshness stays quiet without updatedAt and speaks once the board is old", () => {
   assert.equal(staleHint({ name: "Notes" }, NOW), null);
   assert.equal(staleHint({ updatedAt: "2026-12-06T10:00:00Z" }, NOW), null);

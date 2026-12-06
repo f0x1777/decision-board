@@ -157,7 +157,7 @@ function kpiRow(kpis, windowLabel) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-kpi" },
-    h("h2", { id: "an-kpi" }, "This sprint", h("span", null, windowLabel)),
+    h("h2", { id: "an-kpi" }, "This sprint", windowLabel === "this sprint" ? null : h("span", null, windowLabel)),
     h(
       "div.kpis.an-kpis",
       null,
@@ -212,7 +212,7 @@ function groupRow(lane, stats) {
     null,
     h("span.nm", null, lane.color ? laneDot(lane) : null, lane.name),
     h(
-      "span.stack",
+      "span.mix",
       { "aria-hidden": "true" },
       stats.prs
         ? segs.map(([n, color]) => (n ? h("i", { style: { width: `${(n / stats.prs) * 100}%`, background: color } }) : null))

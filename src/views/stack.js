@@ -27,12 +27,25 @@ export function stackView(ctx) {
       "div.scroll",
       null,
       h(
-        "div.ov.stack",
+        "div.ov.stack-view",
         null,
-        h("p.stack-lead", null, editable ? "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file." : "The coordinator publishes this roster. This page cannot change it."),
+        routing.length || roster.length
+          ? h("p.stack-lead", null, editable ? "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file." : "The coordinator publishes this roster. This page cannot change it.")
+          : null,
         routing.length ? routingSection(ctx, routing, editable) : null,
         roster.length ? rosterSection(ctx, roster, editable) : null,
-        !routing.length && !roster.length ? h("div.empty", null, h("b", null, "No roster on this board"), "Add roster and routing to the board JSON when a coordinator should publish them.") : null,
+        !routing.length && !roster.length
+          ? h(
+              "div.empty",
+              null,
+              h("b", null, "No roster on this board"),
+              "A coordinator can publish ",
+              h("code", null, "roster"),
+              " (models, agents, and tools) and ",
+              h("code", null, "routing"),
+              " (which member handles each task class). Until those fields are in the board JSON, Stack has nothing to show.",
+            )
+          : null,
       ),
     ),
   );

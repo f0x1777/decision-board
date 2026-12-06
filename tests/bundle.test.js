@@ -27,9 +27,13 @@ test("the single file inlines the board and makes no font or module request", ()
   assert.equal(board.project.id, "quarry");
   assert.ok(board.items.length > 0);
   const index = html.match(/<script type="application\/json" id="board-index">\n([\s\S]*?)\n<\/script>/);
-  assert.deepEqual(JSON.parse(index[1]).boards.map((row) => row.id), ["quarry", "lumen"]);
-  const lumen = html.match(/<script type="application\/json" data-project="lumen">\n([\s\S]*?)\n<\/script>/);
+  const boards = JSON.parse(index[1]).boards;
+  assert.deepEqual(boards.map((row) => row.id), ["quarry", "lumen"]);
+  assert.equal(boards[0].color, "#2231dd");
+  assert.equal(boards[1].color, "#b45309");
+  const lumen = html.match(/<script type="application\/json" data-project="lumen"[^>]*>\n([\s\S]*?)\n<\/script>/);
   assert.equal(JSON.parse(lumen[1]).project.id, "lumen");
+  assert.equal(JSON.parse(lumen[1]).project.color, "#b45309");
   assert.match(html, /<style>/);
   assert.match(html, /system-ui/);
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);

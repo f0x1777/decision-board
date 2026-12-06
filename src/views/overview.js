@@ -191,7 +191,7 @@ function progressCard(ctx, items) {
           "a.lrow",
           { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${li.length} done` },
           h("span.nm", null, laneDot(lane), lane.name),
-          h("span.stack", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
           h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${li.length}`),
         );
       }),

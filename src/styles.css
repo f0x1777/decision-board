@@ -74,7 +74,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .find kbd,.side-act kbd{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .nav{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:var(--r-s);color:color-mix(in srgb,var(--ink) 80%,var(--ground));transition:background-color 160ms ease;width:100%}
 .nav:hover{background:var(--wash2)}
-.nav[aria-current="page"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink);font-weight:500}
+.nav[aria-current="page"]{background:var(--panel);box-shadow:var(--shadow), inset 3px 0 0 var(--project, var(--signal));color:var(--ink);font-weight:500}
+.with-dot{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.wn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav .n{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--mute)}
 .nav .n.hot{color:var(--signal-ink);background:var(--signal);border-radius:9px;padding:1px 6px}
 .sec{margin:14px 8px 4px;font-size:12px;color:var(--mute)}
@@ -143,6 +145,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .hover-card[hidden]{display:none}
 .hover-card .hover-title{margin:0;font-weight:500;font-size:14px;line-height:1.35}
 .hover-card .hover-excerpt{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
+.hover-card .hover-merge{margin:8px 0 0;font-size:12px;font-weight:500;line-height:1.3}
+.hover-card .hover-merge[data-kind="merged"]{color:var(--green)}
 .hover-card .hover-warn{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--amber)}
 .hover-card .hover-visual{margin-top:10px;min-width:0}
 .hover-card .visuals{margin:0}
@@ -224,8 +228,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .visual .node-label{font-size:12px;font-weight:500}
 .visual .edge-label{fill:var(--mute);font-size:10px}
 .visual .edge-label-bg{fill:var(--panel)}
-.visual-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
-.visual-table th,.visual-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--edge);font-weight:400;overflow-wrap:anywhere}
+.visual-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
+.visual-table th,.visual-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--edge);font-weight:400;overflow-wrap:break-word}
 .visual-table thead th{color:var(--mute);font-weight:500;font-size:11px}
 .visual-table tbody th{color:var(--ink);font-weight:500}
 .visual-as-text{margin-top:10px}
@@ -420,8 +424,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .kpi span{color:var(--mute);font-size:12px}
 .lanes .lrow{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:12px;align-items:center;padding:7px 0}
 .lanes .lrow .nm{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stack{height:8px;border-radius:4px;background:var(--wash2);display:flex;overflow:hidden;gap:2px}
-.stack i{display:block;height:100%}
+/* Status mix on Overview and Analytics. Not the Stack view: that class used to clip the page to 8px. */
+.mix{height:8px;border-radius:4px;background:var(--wash2);display:flex;overflow:hidden;gap:2px}
+.mix i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:auto;padding-top:10px;color:var(--mute);font-size:12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:8px;height:8px;border-radius:2px}
@@ -469,7 +474,16 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .stale-hint{display:none;margin:0;padding:6px 16px 7px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--edge)}
 
 /* roadmap */
-.rm{padding:20px 0 40px}
+.rm-tools{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 28px 0;flex:none}
+.rm-line{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.rm-line .lbl{color:var(--mute);font-size:12px;font-weight:500;flex:none}
+.rm-chips{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.rm-chip{height:26px;padding:0 10px;border-radius:13px;background:transparent;color:var(--mute);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.rm-chip[aria-pressed="true"]{background:var(--wash);color:var(--ink)}
+.rm-note{margin:0;color:var(--mute);font-size:12px}
+.rm{padding:12px 0 40px}
+.rm-g{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:0;padding:16px 0 2px;font-size:12px;font-weight:500;letter-spacing:0}
+.rm-g:first-of-type{padding-top:6px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
 .rm-head{display:grid;border-bottom:1px solid var(--edge);height:34px;align-items:end;font:500 11px "Geist Mono",monospace;color:var(--faint)}
@@ -480,8 +494,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .rm-l b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-l .mono{color:var(--mute);font-size:11px;white-space:nowrap;flex:none;margin-left:auto}
 .rm-r{position:relative;height:52px;border-bottom:1px solid var(--edge);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--days)*7 - 1px),var(--edge) calc(100%/var(--days)*7 - 1px) calc(100%/var(--days)*7))}
-.bar{position:absolute;z-index:1;top:12px;height:28px;line-height:28px;border-radius:7px;display:block;padding:0 10px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);min-width:24px}
+.bar{position:absolute;z-index:1;top:12px;height:28px;border-radius:7px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);min-width:24px}
+.bar .bar-t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bar .bar-m{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:11px}
+.bar .bar-m svg{width:12px;height:12px}
+.bar.merged{background:color-mix(in srgb,var(--c) 18%,var(--panel))}
 :root[data-theme="dark"] .bar{color:color-mix(in srgb,var(--c) 45%,var(--ink));background:color-mix(in srgb,var(--c) 22%,var(--panel))}
+:root[data-theme="dark"] .bar.merged{background:color-mix(in srgb,var(--c) 34%,var(--panel))}
 .bar:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 50%,transparent)}
 .bar.done{opacity:.6}
 .today-line{position:absolute;top:0;bottom:0;width:1.5px;background:var(--signal);z-index:0;pointer-events:none}
@@ -621,7 +640,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .app{grid-template-columns:minmax(0,1fr);padding:0;height:auto;min-height:100dvh}
   .mbar{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 12px;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
   .mbar .ws{padding:0;flex:1;min-width:0}
-  .mbar .ws div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .ws div,.mbar .proj-btn>div{white-space:normal;overflow:hidden}
+  .mbar .with-dot{display:flex;max-width:100%}
+  .mbar .with-dot .dot{display:none}
+  .mbar .logo{box-shadow:inset 0 -3px 0 var(--project, transparent)}
+  .mbar .ws small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .qrow{align-items:start}
+  .qrow .s{white-space:normal;overflow:visible;text-overflow:clip}
   .mbar .ib{width:36px;height:36px;border-radius:var(--r-s);display:grid;place-items:center;position:relative}
   .mbar .ib .n{position:absolute;top:3px;right:2px;font:500 10px "Geist Mono",monospace;color:var(--signal-ink);background:var(--signal);border-radius:8px;padding:0 4px}
   .side{display:none;position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:31;background:var(--ground);box-shadow:var(--lift);padding-top:14px}
@@ -642,6 +667,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .read-in{padding:16px 16px 40px}
   .ov,.team,.set{padding-left:16px;padding-right:16px}
   .rm-wrap{padding:0 16px}
+  .rm-tools{padding-left:16px;padding-right:16px}
   .slab dl{grid-template-columns:minmax(0,1fr)}
   .slab .irreversible-row{grid-template-columns:minmax(0,1fr);margin:0 -16px;padding:0 16px}
   .slab dt{padding-bottom:0;border-bottom:0}
@@ -660,7 +686,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale{display:none}
-  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack select{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip{min-height:44px}
+  .swatch{width:44px;height:44px}
+  .proj-tint{width:44px;height:44px}
   .mbar .ib{width:44px;height:44px}
   .find,.side-act,.nav,.lane{height:auto}
 }
@@ -729,7 +757,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .proj-btn .n,.proj-row .n{margin-left:auto;font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mute)}
 .proj-btn .n.hot,.proj-row .n.hot{color:var(--signal-ink);background:var(--signal);border-radius:9px;padding:1px 6px}
 .proj-pop{position:fixed;z-index:36;background:var(--panel);color:var(--ink);border-radius:12px;box-shadow:var(--lift);padding:6px;display:flex;flex-direction:column;gap:2px}
-.proj-row{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 8px;border-radius:8px;text-align:left;color:inherit}
+.proj-item{display:flex;flex-direction:column;min-width:0}
+.proj-line{display:flex;align-items:center;gap:2px;min-width:0}
+.proj-row{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 8px;border-radius:8px;text-align:left;color:inherit;min-width:0}
+.proj-tint{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.proj-tint:hover,.proj-tint:focus-visible{background:var(--wash)}
+.swatches{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 8px 8px}
+.swatch{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent);flex:none}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--ink)}
 .proj-row:hover,.proj-row:focus-visible{background:var(--wash)}
 .proj-row[aria-current="true"]{background:var(--wash)}
 .proj-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
@@ -739,14 +774,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .proj-set{display:flex;align-items:center;min-height:28px;padding:0 8px;margin:2px 0 0;border-radius:8px}
 .proj-set:hover{background:var(--wash);color:var(--ink)}
 .mbar .proj-btn{flex:1;min-width:0}
-.mbar .proj-btn>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbar .proj-btn>div{min-width:0;overflow:hidden}
 .needs{padding:4px 0 24px}
 .need{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:12px 16px;border-top:1px solid var(--edge);color:inherit}
 .need:first-child{border-top:0}
 .need:hover{background:var(--wash)}
-.need .tag{grid-row:1/3;align-self:center;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.need .tag{grid-row:1/3;align-self:center;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .need .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.need .s{color:var(--mute);font-size:12px}
+.need .s{color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .need .id{color:var(--mute)}
 .item.stuck,.need.stuck{box-shadow:inset 3px 0 0 var(--amber)}
 .blockmark{color:var(--mute);font-size:12px}
@@ -760,59 +795,70 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .wchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:4px 10px;border:1px solid var(--edge);border-radius:999px;background:var(--wash);color:inherit}
 .wchip .lab{font-weight:500}
 .wchip .ttl{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.wchip:hover .ttl,.wchip:focus-visible .ttl{max-width:36em;white-space:normal}
 .btn kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--faint);border:1px solid var(--edge);border-radius:4px;padding:0 4px}
-.diff{margin:12px 18px 0;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.diff{margin:12px 18px 0;border:1px solid var(--edge);border-radius:10px;overflow:auto}
 .diff h3{margin:0;padding:10px 12px;font-size:12px;font-weight:500}
-.diff-row{display:grid;grid-template-columns:minmax(8em,0.8fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:6px 12px;border-top:1px solid var(--edge);font:12px/1.45 "Geist Mono",ui-monospace,monospace}
+.diff-row{display:grid;grid-template-columns:minmax(9em,1fr) minmax(12em,1.4fr) minmax(12em,1.4fr);gap:8px;padding:6px 12px;border-top:1px solid var(--edge);font:12px/1.45 "Geist Mono",ui-monospace,monospace;min-width:28em}
 .diff-head{color:var(--faint);border-top:0}
 .diff-row.changed{background:color-mix(in srgb,var(--amber) 16%,var(--panel))}
 .diff-row.added{background:color-mix(in srgb,var(--green) 12%,var(--panel))}
 .diff-row.removed{background:color-mix(in srgb,var(--red) 10%,var(--panel))}
-.diff-row .k{color:var(--ink);overflow-wrap:anywhere}
-.diff-row .v{color:var(--mute);overflow-wrap:anywhere;white-space:pre-wrap}
+.diff-row .k{color:var(--ink);overflow-wrap:break-word}
+.diff-row .v{color:var(--mute);overflow-wrap:break-word;white-space:pre-wrap}
+.diff-more{display:block;width:100%;padding:8px 12px;text-align:left;color:var(--mute);font-size:12px;border-top:1px solid var(--edge)}
+.diff-more:hover,.diff-more:focus-visible{color:var(--ink);background:var(--wash)}
 .dlbl{display:none;color:var(--faint)}
 body.focus-on{overflow:hidden}
-#focus{position:fixed;inset:0;z-index:45;background:var(--ground);color:var(--ink)}
+#focus{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(8,9,12,.56)}
 #focus[hidden]{display:none}
-.focus{height:100%;display:flex;flex-direction:column;background:var(--ground)}
-.focus-bar{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 20px;border-bottom:1px solid var(--edge);background:var(--panel)}
+.focus{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-radius:16px;box-shadow:var(--lift);overflow:hidden}
+.focus:focus{outline:none}
+.focus-bar{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px 0 20px;border-bottom:1px solid var(--edge);background:var(--panel);flex:none}
 .focus-bar .prog{font:500 13px "Geist Mono",ui-monospace,monospace}
-.focus-bar .kind{color:var(--mute);font-size:13px}
 .focus-bar .sp{flex:1}
-.focus-body{flex:1;overflow:auto;display:flex;justify-content:center;padding:40px 20px 28px}
-.focus-card{width:min(640px,100%)}
-.focus-card.stuck{box-shadow:inset 3px 0 0 var(--amber)}
-.focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;margin:8px 0 12px}
-.focus-card .kicker{margin:0;color:var(--mute);font-size:13px}
-.focus-card .lede{font-size:16px;line-height:1.5;margin:0 0 16px}
+.focus-body{flex:1;overflow:auto;padding:28px 32px 8px;min-height:0}
+.focus-card{min-width:0}
+.focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.25;margin:10px 0 14px}
+.focus-card .kicker{display:flex;align-items:center;gap:8px;margin:0;color:var(--mute);font-size:13px;flex-wrap:wrap}
+.focus-card .lane-tag{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.focus-card .kind{color:var(--mute)}
+.focus-card .blockmark{display:inline-flex;margin:0 0 14px}
+.focus-card .lede{font-size:16px;line-height:1.55;margin:0 0 18px}
 .focus-card .visuals{margin:0 0 16px}
 .focus-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
-.focus-card .advice{padding:0 0 12px}
-.focus-card .diff{margin:0 0 16px}
+.focus-card .advice{padding:0 0 16px}
+.focus-card .diff{margin:0 0 18px}
 .focus-card h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--mute)}
 .focus-opts{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px}
 .focus-opts .prompt{margin:0 0 4px}
 .optbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);text-align:left;color:inherit}
 .optbtn kbd{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--mute);min-width:1.2em}
-.optbtn .ol{flex:1}
-.focus-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.focus-links{margin-top:8px}
-.focus-foot{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--edge);background:var(--panel);color:var(--mute);font-size:12px}
-.focus-foot kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
-.focus-card.end{align-self:center;text-align:left}
+.optbtn .ol{flex:1;min-width:0}
+.focus-dock{flex:none;position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--edge)}
+.focus-acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
+.focus-links{margin-top:4px}
+.focus-foot{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 20px 14px;color:var(--mute);font-size:12px}
+.focus-foot kbd,.focus-bar kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
+.focus-card.end{padding-bottom:20px}
 @media (max-width:720px){
-  .diff-row{grid-template-columns:minmax(0,1fr)}
+  .diff-row{grid-template-columns:minmax(0,1fr);min-width:0}
   .diff-head{display:none}
   .dlbl{display:inline}
-  .focus-card h2{font-size:24px}
+  .focus-card h2{font-size:22px}
+  .focus-body{padding:20px 16px 8px}
+  .focus-acts{flex-direction:column;align-items:stretch}
+  .focus-acts .btn{white-space:normal;height:auto;min-height:44px;text-align:center}
+  #focus{padding:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom))}
+  .focus{max-height:calc(100dvh - 16px);border-radius:12px}
   .wchip .ttl{max-width:140px}
 }
 @media (max-width:720px){
   .need{grid-template-columns:minmax(0,1fr) auto}
   .need .tag{grid-row:auto;grid-column:1/3;width:auto}
 }
-.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
-.stack h2{font-size:13px;font-weight:500;margin:0}
+.stack-view{display:flex;flex-direction:column;gap:18px;min-width:0;height:auto;overflow:visible}
+.stack-view h2{font-size:13px;font-weight:500;margin:0}
 .stack-lead,.stack-meta,.stack-hint{margin:0;color:var(--mute);font-size:12px}
 .stack-hint{color:var(--faint)}
 .stack-state{margin:0;font-size:12px;font-weight:500}
@@ -820,14 +866,15 @@ body.focus-on{overflow:hidden}
 .stack-state[data-state="applied"]{color:var(--green)}
 .stack-rows,.stack-cards{display:grid;gap:12px;min-width:0}
 .stack-cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.stack .card{gap:8px}
-.stack .card h3{margin:0}
-.stack .card p{margin:0}
-.stack .chips{display:flex;flex-wrap:wrap;gap:4px}
+.stack-view .card{gap:8px}
+.stack-view .card h3{margin:0}
+.stack-view .card p{margin:0}
+.stack-view .chips{display:flex;flex-wrap:wrap;gap:4px}
 .stack-knobs{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;max-width:100%}
 .stack-knobs label{font-size:12px;color:var(--mute)}
-.stack select{height:28px;max-width:100%;border:0;border-radius:6px;background:var(--wash);padding:0 8px}
-.stack .seg{min-width:0;max-width:100%;flex-wrap:wrap}
+.stack-view select{height:28px;max-width:100%;border:0;border-radius:6px;background:var(--wash);padding:0 8px}
+.stack-view .seg{min-width:0;max-width:100%;flex-wrap:wrap}
+.stack-view code{font:500 12px "Geist Mono",ui-monospace,monospace}
 .roster-counts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .roster-counts li{min-width:0}
 @media (max-width:600px){

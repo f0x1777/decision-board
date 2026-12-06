@@ -11,7 +11,7 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | Key | What it holds |
 |---|---|
 | `version` | Always `1` for now. |
-| `project` | Name, operator id, timezone, optional `repo` (repository URL), optional `asOf` to freeze "now" for demos. A separate `updatedAt` for liveness is proposed below and is not in the schema yet. |
+| `project` | Name, operator id, timezone, optional `repo` (repository URL), optional `color`, optional `asOf` to freeze "now" for demos. A separate `updatedAt` for liveness is proposed below and is not in the schema yet. |
 | `currentSprint` | The sprint agents write to. Other sprints open read-only. |
 | `sprints` | Start date, length (1–8 weeks or `"month"`), key date, week labels, days off. |
 | `lanes` | Workstreams with a colour. |
@@ -33,7 +33,7 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 { "id": "quarry", "name": "Quarry", "src": ["data/coordinator.json", "data/group-a.json"] }
 ```
 
-The page merges those files at load. The first file is the project. Later files add rows. Lists with an `id` (`items`, `packages`, `questions`, `people`, `lanes`, `sprints`, `milestones`, `activity`) are merged by that id. The same id in a second file is a duplicate: the banner names both files and the first copy is kept. On a host that cannot fetch, each entry in `src` is a `data-project` block id, not a URL.
+The page merges those files at load. The first file is the project. Later files add rows. Lists with an `id` (`items`, `packages`, `questions`, `people`, `lanes`, `sprints`, `milestones`, `activity`, `confirmations`, `decisions`, `roster`) are merged by that id. `routing` is merged by `taskClass`. The same key in a second file is a duplicate: the banner names both files and the first copy is kept. A group file that omits `roster` or `routing` does not clear the lists from the first file. On a host that cannot fetch, each entry in `src` is a `data-project` block id, not a URL.
 
 The top coordinator writes only the first file. Each group coordinator writes only its own file. Executing subagents do not write the board. Prefix ids per writer (`GA-12`) so two files do not collide.
 
@@ -53,7 +53,7 @@ The overview draws a tree, coordinator then group then agent, with pending and b
 
 ## Agents and models
 
-`roster` and `routing` are optional. When both are absent, Stack is hidden and Analytics has no roster breakdown.
+`roster` and `routing` are optional. When both are absent, the Stack link is hidden and Analytics has no roster breakdown. Opening the Stack view anyway (a direct `#stack` link) shows an empty state that names those two fields.
 
 `roster` is a list of `{ id, name, kind, provider?, role?, usedFor?, rigor?, fallback?, costTier?, status?, model?, effort?, resolved? }`. `kind` is `model`, `agent`, or `tool`. `usedFor` is a list of task classes such as `audit`, `code`, `review`, `research`, `design`, and `ops`. `rigor.level` is `light`, `standard`, or `strict`. `rigor.review` is `none`, `self`, `second-model`, or `human`. `costTier` is `low`, `mid`, or `high`. `status` is `active`, `trial`, or `retired`.
 
@@ -84,6 +84,14 @@ board was updated. A missing `updatedAt` shows nothing. It does not feed
 Both fields are in [`schema/board.schema.json`](../schema/board.schema.json).
 A board that only has `project.id`, `project.name`, and items of `id` plus
 `title` is described by [`schema/board-lite.schema.json`](../schema/board-lite.schema.json).
+
+### `project.color`
+
+Optional. A hex color (`#rgb`, `#rrggbb`, `#rrggbbaa`) or a named token (`ink`, `faint`, `mute`, `signal`, `panel`, `green`, `red`, `amber`, `violet`, `blue`). Sanitized the same way as a lane or person color. Anything else, including `url()`, is dropped and named in the validation banner.
+
+The same field may sit on a row in `boards.json` (or the inline `#board-index`) and on a `data-color` attribute of a `data-project` block. The page uses the first of: a local override, `project.color`, the index or `data-color` value. When none of those is set, the color is a stable pick from a fixed palette, hashed from `project.id`.
+
+The switcher can override a project's color. That override is stored only in `localStorage` under `decision-board:project-colors`. It is not written to the board JSON and it is not part of the answers export.
 
 ## `repoActivity`
 
@@ -134,6 +142,23 @@ Every item has a `kind`:
 
 `state` is one of `open`, `draft`, `review`, `queued`, `merged`, `closed`.
 The page does not fetch it.
+
+### Roadmap
+
+The roadmap draws each item that has both `start` and `due` (`YYYY-MM-DD`) on the sprint calendar. It is a visual aid for the operator. It does not drive or constrain the development flow. Agents do not reorder, delay, or block work because of a bar's position unless the operator explicitly asked for that.
+
+The operator can group the bars by lane (the workstream) or by `agent`, or turn grouping off. That choice is stored only in `localStorage` under `decision-board:roadmap-group`. It is not written to the board and it is not part of the answers export. Chips hide a group for the current visit. **All** shows every group again.
+
+A merge mark on the bar, and the same words on the hover card, come from links with `type: "pr"`:
+
+| Pull requests | Mark |
+|---|---|
+| Every one `merged` | **Merged**, with a check and a slightly stronger fill |
+| At least one `merged`, and not all | `2/3 merged` |
+| None `merged`, and one is `open`, `draft`, `review`, or `queued` | **In review** |
+| No pull requests, or only `closed` | Nothing |
+
+Issues and other link types do not count. The page does not fetch GitHub.
 
 `type` may also be `linear` or `url`. `number` and `title` are optional when
 `url` is set. A `github.com` issue or pull URL is labeled `repo#123`. A

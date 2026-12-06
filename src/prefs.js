@@ -1,14 +1,18 @@
 // Browser-only flags. The board JSON is never written.
 // A thrown storage (private mode, some canvases) falls back to this session.
 
+import { sanitizeColor } from "./model.js";
+
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
 const MERMAID_KEY = "decision-board:mermaid";
 const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
+const COLOR_KEY = "decision-board:project-colors";
+const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null };
 
 function readRaw(key) {
   try {
@@ -146,6 +150,59 @@ export function noteChecklist(key) {
 }
 
 /** Needs-you count in the tab title. Zero stays unbadged. */
+function colorMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw)) {
+    if (!/^[A-Za-z0-9._-]+$/.test(id)) continue;
+    const color = sanitizeColor(value);
+    if (color) out[id] = color;
+  }
+  return out;
+}
+
+const ROADMAP_GROUPS = new Set(["lane", "agent", "none"]);
+
+/** Lane, agent, or none. Local only. Not part of the answers export. */
+export function readRoadmapGroup() {
+  const raw = readRaw(ROADMAP_GROUP_KEY);
+  if (!raw.ok) return memory.roadmapGroup || "lane";
+  if (ROADMAP_GROUPS.has(raw.value)) return raw.value;
+  return memory.roadmapGroup || "lane";
+}
+
+export function writeRoadmapGroup(value) {
+  const next = ROADMAP_GROUPS.has(value) ? value : "lane";
+  memory.roadmapGroup = next;
+  writeRaw(ROADMAP_GROUP_KEY, next);
+  return next;
+}
+
+/** Per-project color overrides. Local only. Not part of the answers export. */
+export function readProjectColors() {
+  if (memory.colors) return { ...memory.colors };
+  const raw = readRaw(COLOR_KEY);
+  if (!raw.ok) return memory.colors ? { ...memory.colors } : {};
+  if (!raw.value) return {};
+  try {
+    return colorMap(JSON.parse(raw.value));
+  } catch {
+    return {};
+  }
+}
+
+/** Empty color clears the override and the board color shows again. */
+export function writeProjectColor(id, color) {
+  if (!/^[A-Za-z0-9._-]+$/.test(id || "")) return readProjectColors();
+  const next = readProjectColors();
+  const clean = sanitizeColor(color);
+  if (clean) next[id] = clean;
+  else delete next[id];
+  memory.colors = next;
+  writeRaw(COLOR_KEY, JSON.stringify(next));
+  return { ...next };
+}
+
 export function formatTitle(count, viewTitle, projectName) {
   const badge = count > 0 ? `(${count}) ` : "";
   return `${badge}${viewTitle} · ${projectName}`;

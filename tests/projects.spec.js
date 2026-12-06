@@ -14,9 +14,9 @@ test("the switcher lists both projects and the needs-you counts", async ({ page 
   await open.click();
   const pop = page.locator("#proj-pop");
   await expect(pop).toBeVisible();
-  await expect(pop.getByRole("button", { name: "Quarry" })).toBeVisible();
-  await expect(pop.getByRole("button", { name: "Lumen" })).toBeVisible();
-  const lumen = pop.getByRole("button", { name: "Lumen" });
+  await expect(pop.locator("button.proj-row", { hasText: "Quarry" })).toBeVisible();
+  await expect(pop.locator("button.proj-row", { hasText: "Lumen" })).toBeVisible();
+  const lumen = pop.locator("button.proj-row", { hasText: "Lumen" });
   await expect(lumen).toContainText("2");
   await lumen.click();
   await expect(page).toHaveURL(/#\/p\/lumen\/inbox/);
@@ -28,7 +28,7 @@ test("set as main is what a bare inbox link opens", async ({ page }) => {
   await page.goto("/");
   await ready(page);
   await page.locator("[data-proj-switch='side']").click();
-  await page.locator("#proj-pop").getByRole("button", { name: "Lumen" }).click();
+  await page.locator("#proj-pop").locator("button.proj-row", { hasText: "Lumen" }).click();
   await page.locator("[data-proj-switch='side']").click();
   await page.getByRole("button", { name: "Set as main" }).click();
   await expect(page.locator("#proj-pop")).toHaveCount(0);
@@ -79,6 +79,19 @@ test("one board hides the switcher and keeps the old links", async ({ page }) =>
   await expect(page.locator("nav[data-tour='views'] a[href='#analytics']")).toBeVisible();
   await expect(page.locator("nav a", { hasText: "Needs you" })).toHaveCount(0);
   await expect(page).toHaveURL(/#inbox$/);
+});
+
+test("a local color override paints the switcher and stays out of the board", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  await page.locator("[data-proj-switch='side']").click();
+  await page.getByRole("button", { name: "Pick a color for Quarry" }).click();
+  await page.getByRole("button", { name: "#b45309" }).click();
+  await expect(page.locator("[data-proj-switch='side'] .dot")).toHaveCSS("background-color", "rgb(180, 83, 9)");
+  const stored = await page.evaluate(() => localStorage.getItem("decision-board:project-colors"));
+  expect(stored).toContain("b45309");
+  const exported = await page.evaluate(() => localStorage.getItem("decision-board:overlay:quarry") || "");
+  expect(exported).not.toContain("project-colors");
 });
 
 test("the switcher fits a phone width", async ({ page }) => {

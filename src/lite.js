@@ -6,7 +6,7 @@
 // that nowFor uses: project.asOf stays the frozen "today", and project.updatedAt
 // is only a liveness stamp.
 
-import { isoDay } from "./model.js";
+import { isoDay, sanitizeColor } from "./model.js";
 import { cleanStack } from "./stack.js";
 
 const KINDS = new Set(["task", "decision", "confirm"]);
@@ -128,6 +128,13 @@ export function normalizeBoard(raw, now = new Date()) {
       delete project.blockedAfterHours;
     }
   }
+  if (project.color != null && project.color !== "") {
+    const color = sanitizeColor(project.color);
+    if (!color) {
+      issue(issues, "/project/color", "color must be a hex color or a named token.");
+      delete project.color;
+    } else project.color = color;
+  } else if (project.color != null) delete project.color;
   if (board.version == null) board.version = 1;
 
   if (!Array.isArray(board.sprints) || board.sprints.length === 0) {

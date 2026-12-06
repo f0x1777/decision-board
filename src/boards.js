@@ -1,13 +1,14 @@
 // Find the boards for this page. Inline JSON wins, so a single file never fetches.
 
 import { parseManifest, sameOriginBoardUrl } from "./catalog.js";
+import { sanitizeColor } from "./model.js";
 
 function inlineBoards(doc) {
   const map = new Map();
   for (const el of doc.querySelectorAll('script[type="application/json"][data-project]')) {
     const id = el.getAttribute("data-project")?.trim();
     if (!id || map.has(id)) continue;
-    map.set(id, el.textContent || "");
+    map.set(id, { text: el.textContent || "", color: el.getAttribute("data-color") || "" });
   }
   return map;
 }
@@ -19,8 +20,10 @@ function fail(message, inline) {
 }
 
 function oneSource(src, entry, inline, baseHref) {
-  if (inline.has(src)) return { src, text: inline.get(src) };
-  if (inline.has(entry.id) && src === entry.src) return { src, text: inline.get(entry.id) };
+  const block = inline.get(src);
+  if (block) return { src, text: block.text };
+  const byId = inline.get(entry.id);
+  if (byId && src === entry.src) return { src, text: byId.text };
   const url = sameOriginBoardUrl(src, baseHref);
   if (!url) throw fail(`Project ${entry.id} source ${src} is not on this origin.`, false);
   return { src, url };
@@ -32,9 +35,20 @@ function entriesFromManifest(manifest, inline, baseHref, inlineError) {
   return rows.map((entry) => {
     const list = Array.isArray(entry.src) ? entry.src : [entry.src];
     const sources = list.map((src) => oneSource(src, entry, inline, baseHref));
-    if (sources.length === 1 && sources[0].text != null) return { ...entry, text: sources[0].text };
-    if (sources.length === 1) return { ...entry, url: sources[0].url };
-    return { ...entry, sources };
+    let color = entry.color || "";
+    if (!color) {
+      for (const src of list) {
+        color = sanitizeColor(inline.get(src)?.color || "");
+        if (color) break;
+      }
+      if (!color) color = sanitizeColor(inline.get(entry.id)?.color || "");
+    }
+    const base = { ...entry };
+    if (color) base.color = color;
+    else delete base.color;
+    if (sources.length === 1 && sources[0].text != null) return { ...base, text: sources[0].text };
+    if (sources.length === 1) return { ...base, url: sources[0].url };
+    return { ...base, sources };
   });
 }
 
@@ -62,7 +76,10 @@ export async function discoverBoards(doc, loc, fetchImpl = globalThis.fetch.bind
   }
 
   if (inline.size > 1) {
-    const boards = [...inline].map(([id, text]) => ({ id, name: id, src: id, text }));
+    const boards = [...inline].map(([id, block]) => {
+      const color = sanitizeColor(block.color);
+      return { id, name: id, src: id, text: block.text, ...(color ? { color } : {}) };
+    });
     return { boards, single: false };
   }
 

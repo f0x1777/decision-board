@@ -187,6 +187,23 @@ export function linkCountLabel(item) {
   return parts.join(" · ");
 }
 
+/**
+ * Merge mark for a roadmap bar, from pull-request links only.
+ * Every PR merged → Merged. Some merged → "2/3 merged".
+ * An open, draft, review, or queued PR with none merged → In review.
+ * No pull requests, or only closed ones → nothing.
+ */
+export function prMergeStatus(item) {
+  const prs = (item?.links || []).filter((link) => link && link.type === "pr");
+  if (!prs.length) return null;
+  const merged = prs.filter((link) => link.state === "merged").length;
+  if (merged === prs.length) return { kind: "merged", label: "Merged" };
+  if (merged > 0) return { kind: "partial", label: `${merged}/${prs.length} merged` };
+  const moving = prs.some((link) => link.state === "open" || link.state === "draft" || link.state === "review" || link.state === "queued");
+  if (moving) return { kind: "review", label: "In review" };
+  return null;
+}
+
 /** "2 merged / 1 in review" */
 export function linkStateSummary(item) {
   const counts = {};
@@ -233,6 +250,40 @@ export function safeColor(value) {
   const s = value.trim();
   if (HEX_COLOR.test(s)) return s;
   return COLOR_TOKENS[s.toLowerCase()] || NEUTRAL_COLOR;
+}
+
+/** Curated project accents. Stable, distinct, and safe as a small dot on either theme. */
+export const PROJECT_PALETTE = ["#2231dd", "#0b7a55", "#b45309", "#7e22ce", "#0f766e", "#be123c", "#1d4ed8", "#a16207"];
+
+/**
+ * Hex or a named token, or empty. The same allowlist as safeColor.
+ * A bad value, including url(), is dropped. No network request.
+ */
+export function sanitizeColor(value) {
+  if (typeof value !== "string") return "";
+  const s = value.trim();
+  if (HEX_COLOR.test(s)) return s.toLowerCase();
+  const key = s.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(COLOR_TOKENS, key) ? key : "";
+}
+
+/** Same id, same color, in this process and the next. */
+export function hashProjectColor(id) {
+  let hash = 2166136261;
+  const text = String(id ?? "");
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return PROJECT_PALETTE[(hash >>> 0) % PROJECT_PALETTE.length];
+}
+
+/**
+ * Local override, then project.color, then the index color, then the palette.
+ * Each input is sanitized. A bad value is skipped.
+ */
+export function resolveProjectColor({ id, board, index, override } = {}) {
+  return sanitizeColor(override) || sanitizeColor(board) || sanitizeColor(index) || hashProjectColor(id);
 }
 
 /** Empty when the title is within the cap. The item still renders either way. */

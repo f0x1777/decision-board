@@ -16,12 +16,14 @@ export function bindHoverPreview(doc = document, resolveItem = () => null) {
     { hidden: true, role: "tooltip" },
     h("p.hover-title"),
     h("p.hover-excerpt"),
+    h("p.hover-merge", { hidden: true }),
     h("p.hover-warn"),
     visualHost,
   );
   doc.body.append(card);
   const titleEl = card.querySelector(".hover-title");
   const bodyEl = card.querySelector(".hover-excerpt");
+  const mergeEl = card.querySelector(".hover-merge");
   const warnEl = card.querySelector(".hover-warn");
 
   let timer = 0;
@@ -71,6 +73,11 @@ export function bindHoverPreview(doc = document, resolveItem = () => null) {
     const body = el.dataset.previewBody || "";
     bodyEl.textContent = body;
     bodyEl.hidden = !body;
+    const merge = el.dataset.previewMerge || "";
+    mergeEl.textContent = merge;
+    mergeEl.hidden = !merge;
+    if (merge) mergeEl.dataset.kind = el.dataset.previewMergeKind || "";
+    else delete mergeEl.dataset.kind;
     const warn = el.dataset.previewWarn || "";
     warnEl.textContent = warn;
     warnEl.hidden = !warn;
