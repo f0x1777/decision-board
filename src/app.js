@@ -2,6 +2,7 @@ import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
 import { connectTransport } from "./transport.js";
 import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
+import { forgetToken, githubConfig, saveToken } from "./github.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -603,6 +604,7 @@ function answerActions() {
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
     ...syncNotes(),
+    githubInboxControl(),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -622,6 +624,59 @@ function syncNotes() {
     out.push(h("button.nav", { type: "button", id: "local-inbox-connect", onclick: () => connectLocalInbox(project) }, icon("link"), "Connect local inbox"));
   }
   return out;
+}
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** project.github set: connect a token once (kept in this browser only), or forget it. */
+function githubInboxControl() {
+  const cfg = githubConfig(state.project);
+  if (!cfg) return null;
+  if (transport && transport.name !== "github") return null;
+  const project = projects.find((p) => p.store === store);
+  if (transport?.name === "github" && project?.transports?.includes("github")) {
+    return h(
+      "button.nav",
+      {
+        type: "button",
+        id: "github-inbox-forget",
+        onclick: () => {
+          forgetToken(browserStorage(), cfg);
+          location.reload();
+        },
+      },
+      icon("issue"),
+      "Forget GitHub token",
+    );
+  }
+  return h(
+    "button.nav",
+    {
+      type: "button",
+      id: "github-inbox-connect",
+      onclick: async () => {
+        const token = window.prompt(
+          `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
+            "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
+        );
+        if (token == null) return;
+        if (!saveToken(browserStorage(), cfg, token)) {
+          window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
+          return;
+        }
+        await startDbSync();
+        if (transport?.name !== "github") window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
+      },
+    },
+    icon("issue"),
+    "Connect GitHub inbox",
+  );
 }
 
 function memoryBanner() {
@@ -1753,7 +1808,7 @@ const localProbes = new Map();
  * host channel's write fails. Never blocks first paint; a failed probe is silent.
  */
 async function startDbSync() {
-  transport = await connectTransport({ win: window, projects: projects.map((p) => p.state?.project).filter(Boolean) });
+  transport = await connectTransport({ win: window, storage: browserStorage(), projects: projects.map((p) => ({ ...(p.state?.project || {}), id: p.id })) });
   const bridge = window.claude || window.openai;
   for (const project of projects) {
     const cfg = localInboxConfig(project.state);

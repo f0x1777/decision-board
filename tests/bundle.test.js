@@ -41,7 +41,7 @@ test("the single file inlines the board and makes no font or module request", ()
   assert.match(policy[1], /default-src 'self'/);
   assert.match(policy[1], /script-src 'self' 'unsafe-inline' https:\/\/cdn\.jsdelivr\.net/);
   assert.match(policy[1], /style-src 'self' 'unsafe-inline'/);
-  // Loopback only, for the local inbox (scripts/inbox-server.mjs).
-  assert.match(policy[1], /connect-src 'self' http:\/\/127\.0\.0\.1:\*;/);
-  assert.equal(/https?:\/\//.test(policy[1].replace("https://cdn.jsdelivr.net", "").replace("http://127.0.0.1:*", "")), false);
+  // Only GitHub and loopback are allowed for the optional inboxes.
+  assert.match(policy[1], /connect-src 'self' https:\/\/api\.github\.com http:\/\/127\.0\.0\.1:\*;/);
+  assert.equal(/https?:\/\//.test(policy[1].replace("https://cdn.jsdelivr.net", "").replace("https://api.github.com", "").replace("http://127.0.0.1:*", "")), false);
 });

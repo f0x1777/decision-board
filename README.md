@@ -50,7 +50,7 @@ send the answers export, re-check each confirmation with jsonEqual
 against the current package object before you act.
 ```
 
-On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database). Served as a ChatGPT app (Apps SDK), answers reach your MCP server through `callTool`: [§ 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk).
+On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database). Served as a ChatGPT app (Apps SDK), answers reach your MCP server through `callTool`: [§ 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk). On GitHub Pages, set `project.github` and paste a single-repo, Issues-only token once in the browser; answers become comments on an inbox issue: [§ 5d](INSTALL-FOR-AGENTS.md#5d-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
 
 On your own machine, answers can go to a local inbox instead: see [Local inbox](#local-inbox) below.
 
@@ -82,7 +82,7 @@ node scripts/inbox-server.mjs --port 4777 --dir .decision-board/inbox
 
 Then add `"localInbox": { "port": 4777 }` to the board JSON. The page probes `GET http://127.0.0.1:4777/health` after first paint, with an 800 ms timeout. If the probe answers, the side panel shows **Connect local inbox**. Paste the token once and the page keeps it in this browser's `localStorage`. From then on, every entry that goes into the answers export is also posted to `<dir>/<projectId>/<kind>/<entryId>.json`. The export button stays.
 
-**Order of channels.** The page tries the artifact database first (a Claude Artifact with `db`), then the local inbox, then leaves the export. If a database write fails, the same entry goes to the local inbox. If every channel fails, the export still holds the entry.
+**Order of channels.** The page tries the first available host channel (artifact database, ChatGPT, or GitHub), then the local inbox, then leaves the export. If a host write fails, the same entry goes to the local inbox. If every channel fails, the export still holds the entry.
 
 **When the page probes.** Only when it is opted in: the board declares `localInbox`, or this browser already holds a token for that port. `"localInbox": { "enabled": false }` turns it off. Two reasons it is opt-in:
 
@@ -101,7 +101,7 @@ Then add `"localInbox": { "port": 4777 }` to the board JSON. The page probes `GE
 | Claude Artifact (claude.ai) | **No** | The artifact CSP allows fetch only to the page's own origin. The page does not probe there. Answers go through the artifact database or the export. |
 | ChatGPT canvas or an Apps SDK widget | **Unverified; assume no** | Canvas previews run in a sandbox, and network access can be turned off. Apps SDK widgets run in a sandboxed iframe on `oaiusercontent.com` with a declared `connectDomains` list. Nothing documents loopback there. Use the export. |
 
-The page's own CSP allows `connect-src 'self' http://127.0.0.1:*` and no other origin.
+The page's own CSP allows `connect-src 'self' https://api.github.com http://127.0.0.1:*` and no other origin.
 
 **Security.**
 
@@ -166,7 +166,7 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Stack.** Optional roster and routing. Model and effort stay `auto` or fixed. A change leaves as a `routingOverride` in the answers export. Without those fields, the page explains them.
 - **Roadmap.** Group by lane, by agent, or not at all. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
 - **Project color.** Optional `project.color`, or a stable color from the id. It marks the switcher, the header, and Needs you. A local override stays in this browser.
-- **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub.
+- **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub. A linked pull request without an `updated` time counts in the totals and by group; with `updated` it also lands on the day and hour charts.
 - **Projects.** Several boards on one link. One project hides the switcher. `p` opens the list.
 - **Attachments.** Links in the JSON, or files you add in this browser. They leave with the answers export.
 - **Search and a short tour.** `⌘K` finds a view or an item. The tour runs once. Light, dark, and 375px.

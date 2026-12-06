@@ -121,7 +121,7 @@ Every item on a full board has: `id`, `kind`, `title`, `status`, `sprint`. A lit
 }
 ```
 
-`links`, `recommendation`, `blocks`, `blockedSince`, and `diff` are optional.
+`links`, `recommendation`, `blocks`, `blockedSince`, and `diff` are optional. On a pull request link, set `updated` (ISO time of its last change) to place it on the Analytics day and hour charts. Without `updated` it still counts in the Analytics totals and by group.
 Leave them off when you have nothing to say. When you publish a decision,
 attach the issues and pull requests it rests on, or a Linear link when Linear
 is connected. Put `state` in the JSON. The page does not fetch it.
@@ -213,16 +213,23 @@ message starting `decision-board-inbox v1:` with one fenced JSON block
 `{"decisionBoardInbox": [...]}`. Same steps 1–5 as above. Setup:
 [INSTALL-FOR-AGENTS.md § 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk).
 
-Without `db` or `window.openai` (another host, a local file, or the
-capability not granted), the export is the channel, unless the local inbox
-below runs.
+### From a GitHub inbox issue (GitHub Pages or any static host)
+
+With `project.github: {owner, repo}` in the board JSON and a token the
+operator pasted in their browser, each entry is a comment on the issue
+labelled `decision-board-inbox`: a `<!-- decision-board-entry v1 -->` line
+and one fenced `json` block with the same document. Read with
+`gh api repos/<owner>/<repo>/issues/<n>/comments`, keep only comments by
+the operator's login, and ack with a comment line
+`decision-board-ack <entryId>`. Same steps 1–5 as above. Setup:
+[INSTALL-FOR-AGENTS.md § 5d](INSTALL-FOR-AGENTS.md#5d-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
 
 ### From the local inbox (`scripts/inbox-server.mjs`)
 
 When the board declares `"localInbox": { "port": 4777 }` and the user pasted the
 server's token, the same entries land as files at
 `<dir>/<projectId>/<kind>/<entryId>.json`. The page also uses it when the host channel
-(artifact database, ChatGPT) is missing or a write fails.
+(artifact database, ChatGPT, GitHub) is missing or a write fails.
 
 1. Read the files, or `GET http://127.0.0.1:<port>/inbox/<projectId>` with
    `Authorization: Bearer <token>`. Skip entries with `ackAt`.
@@ -232,6 +239,7 @@ server's token, the same entries land as files at
 
 Where it cannot work (Safari from https, Claude Artifacts, ChatGPT): see the
 README section "Local inbox".
+Without a host channel or the local inbox, the export is the only channel.
 
 ---
 
