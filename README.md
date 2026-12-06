@@ -19,17 +19,14 @@ The sample data describes a fictional open-source project called Quarry.
 
 ## Run it anywhere
 
-Decision Board works in any artifact-style host where agents render interactive
-UI. See [docs/HOSTS.md](docs/HOSTS.md) for per-host setup instructions covering:
+Decision Board is a static page, so the same files run on a laptop, on
+GitHub Pages, or inside an artifact host. [docs/HOSTS.md](docs/HOSTS.md) has
+one section per host: how to open the board, how the agent updates the JSON,
+and how answers get back. Hosts that can only hold one HTML file need the
+inlined-board adaptation described there; it is not in this repository yet.
 
-- **Claude Artifacts** — `window.storage` for overlay, inline board JSON
-- **ChatGPT Canvas / Code Preview** — in-memory storage, embedded board
-- **Codex CLI** — file-based board and overlay
-- **Grok Bot** — persistent filesystem at `/workspace`
-- **GitHub Pages** — static hosting with localStorage overlay
-
-For the minimum an agent needs to work with the board, see
-[AGENTS-lite.md](AGENTS-lite.md).
+The one-page agent contract is [AGENTS-lite.md](AGENTS-lite.md). The full
+habits and guardrails stay in [AGENTS.md](AGENTS.md).
 
 ## Run it
 
