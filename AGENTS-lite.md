@@ -213,7 +213,18 @@ message starting `decision-board-inbox v1:` with one fenced JSON block
 `{"decisionBoardInbox": [...]}`. Same steps 1–5 as above. Setup:
 [INSTALL-FOR-AGENTS.md § 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk).
 
-Without `db` or `window.openai` (another host, a local file, or the
+### From a GitHub inbox issue (GitHub Pages or any static host)
+
+With `project.github: {owner, repo}` in the board JSON and a token the
+operator pasted in their browser, each entry is a comment on the issue
+labelled `decision-board-inbox`: a `<!-- decision-board-entry v1 -->` line
+and one fenced `json` block with the same document. Read with
+`gh api repos/<owner>/<repo>/issues/<n>/comments`, keep only comments by
+the operator's login, and ack with a comment line
+`decision-board-ack <entryId>`. Same steps 1–5 as above. Setup:
+[INSTALL-FOR-AGENTS.md § 5c](INSTALL-FOR-AGENTS.md#5c-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
+
+Without `db`, `window.openai`, or a GitHub inbox (another host, a local file, or the
 capability not granted), the export is the only channel.
 
 ---
