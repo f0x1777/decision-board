@@ -285,7 +285,7 @@ function renderToasts() {
 
 // ---------- render ----------
 
-const hoverPreview = bindHoverPreview();
+const hoverPreview = bindHoverPreview(document, (id) => state?.items?.find((it) => it.id === id) || null);
 
 function render() {
   hoverPreview.hide();

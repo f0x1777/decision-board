@@ -166,3 +166,27 @@ test("a bad spec and hostile text stay text", async ({ page }) => {
   expect(result.title).toContain("<img");
   expect(result.title).toContain("onerror");
 });
+
+test("focus mode and the hover card draw the item visual", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("decision-board:mermaid", "off"));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#inbox/WEB-9");
+  await page.waitForSelector(".read [data-visual='bar']");
+  const row = page.locator("a.item[aria-current='true']");
+  await row.hover();
+  const card = page.locator(".hover-card");
+  await expect(card).toBeVisible({ timeout: 1500 });
+  await expect(card.locator("[data-visual-slot='hover'] [data-visual='bar']")).toBeVisible();
+  await expect(card.locator(".hover-title")).toHaveJSProperty("childElementCount", 0);
+
+  await page.keyboard.press("f");
+  const dialog = page.getByRole("dialog", { name: "Focus" });
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 24; i += 1) {
+    const title = await dialog.locator("#focus-title").innerText();
+    if (title.includes("CSV importer")) break;
+    await page.keyboard.press("j");
+  }
+  await expect(dialog.locator("#focus-title")).toContainText("CSV importer");
+  await expect(dialog.locator("[data-visual-slot='item'] [data-visual='compare']")).toBeVisible();
+});

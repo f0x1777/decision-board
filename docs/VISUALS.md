@@ -133,7 +133,9 @@ Labels and titles become text. Bars, lines, and diagrams are SVG elements
 the page creates. A compare visual is an HTML table whose cells are text.
 Each visual has an `aria-label` and a collapsed **Show as text** with the
 same content. A diagram wider than the pane scrolls sideways. The page stays
-within 375px.
+within 375px. Focus mode draws the item visual under the lede, and an
+option visual under that option. The hover card draws the item's first
+visual. Mermaid stays in the reading pane and in focus mode.
 
 Nothing in a visual is inserted as HTML. A label that contains `<script>` is
 shown as those characters.

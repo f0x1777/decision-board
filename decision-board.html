@@ -171,6 +171,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .hover-card .hover-title{margin:0;font-weight:500;font-size:14px;line-height:1.35}
 .hover-card .hover-excerpt{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .hover-card .hover-warn{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--amber)}
+.hover-card .hover-visual{margin-top:10px;min-width:0}
+.hover-card .visuals{margin:0}
+.hover-card .visual{padding:10px 12px 8px;box-shadow:none;background:var(--wash)}
+.hover-card .visual-scroll{max-height:140px}
+.hover-card .visual-as-text,.hover-card .visual-note{display:none}
 @media (hover:none){.hover-card{display:none !important}}
 .item .s{grid-column:2/4;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .w{color:var(--mute);font-size:12px}
@@ -807,6 +812,8 @@ body.focus-on{overflow:hidden}
 .focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;margin:8px 0 12px}
 .focus-card .kicker{margin:0;color:var(--mute);font-size:13px}
 .focus-card .lede{font-size:16px;line-height:1.5;margin:0 0 16px}
+.focus-card .visuals{margin:0 0 16px}
+.focus-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
 .focus-card .advice{padding:0 0 12px}
 .focus-card .diff{margin:0 0 16px}
 .focus-card h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--mute)}
@@ -3672,6 +3679,7 @@ function previewDataset(item) {
     previewTitle: title,
     previewBody: excerpt(item?.summary || item?.lede || ""),
   };
+  if (item?.id) data.previewId = String(item.id);
   const warning = titleWarning(title);
   if (warning) data.previewWarn = warning;
   return data;
@@ -5656,368 +5664,6 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, cleanAttachmentName, classifyFile, dataUrlBytes, attachmentRefusal, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
 })();
 
-// src/views/common.js
-__mods["src/views/common.js"] = (() => {
-const { h, icon } = __mods["src/h.js"];
-const { LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
-function face(person, cls = "face") {
-  const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
-  return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
-}
-
-/** "ink" follows the theme (dark face in light mode, light face in dark mode). */
-function swatch(color) {
-  if (color == null || String(color).trim() === "" || String(color).trim().toLowerCase() === "ink") {
-    return { background: "var(--ink)", color: "var(--panel)" };
-  }
-  return { background: safeColor(color) };
-}
-
-function avatar(person) {
-  return h("span.av", { style: swatch(person?.color), "aria-hidden": "true" }, person?.initials || "?");
-}
-
-const KIND_ICON = { confirm: ["confirm", "exact"], decision: ["decision", "dec"], task: ["you", "op"] };
-
-/** Icon for an inbox row: what kind of ask, or a status mark when it is not your turn. */
-function kindIcon(item, turn) {
-  if (turn === "you") {
-    const [name, cls] = KIND_ICON[item.kind] || KIND_ICON.task;
-    return h(`span.ico.${cls}`, null, icon(name));
-  }
-  if (turn === "resolved") return h("span.ico.s-done", null, icon("done"));
-  return h("span.ico.wait", null, icon("wait"));
-}
-
-function statusIcon(status) {
-  return h(`span.ico.s-${status in STATUSES ? status : "todo"}`, null, icon(status in STATUSES ? status : "todo"));
-}
-
-const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn" };
-function statusPill(status) {
-  return h(`span.pill.${STATUS_PILL[status] || "mut"}`, null, STATUSES[status] || status);
-}
-
-const LINK_PILL = { open: "grn", draft: "mut", review: "sig", queued: "amb", merged: "vio", closed: "red" };
-function linkPill(state) {
-  return h(`span.pill.${LINK_PILL[state] || "mut"}`, null, LINK_STATES[state] || state);
-}
-
-function laneDot(lane) {
-  return h("span.dot", { style: { background: safeColor(lane?.color) }, "aria-hidden": "true" });
-}
-
-/** Top bar of a view. */
-function topbar(title, crumb, ...right) {
-  return h("div.top", null, h("h1", null, title), crumb ? h("span.crumb", null, `· ${crumb}`) : null, h("span.sp"), ...right);
-}
-
-/** Read-only banner when a past sprint is in view. */
-function sprintBanner(ctx) {
-  if (!ctx.readOnly) return null;
-  const r = sprintRange(ctx.sprint);
-  const cur = ctx.state.sprints.find((s) => s.id === ctx.state.currentSprint);
-  return h(
-    "div.banner",
-    { role: "status" },
-    icon("lock"),
-    h("span", null, h("b", null, ctx.sprint.name), ` · ${fmtDay(r.start)} – ${fmtDay(r.end)} · read-only`),
-    h("a", { href: ctx.href(ctx.route.view, null, { sprint: null }) }, `Back to ${cur?.name || "current sprint"}`),
-  );
-}
-
-function agoTime(iso, ctx) {
-  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
-}
-
-/**
- * Turn a button into its own confirm. The first press rewrites the label;
- * the second runs `commit`. Clicking elsewhere or pressing Escape restores it.
- */
-function confirmInPlace(btn, { prompt, commit }) {
-  if (btn.dataset.armed !== "1") {
-    const previous = btn.textContent;
-    btn.dataset.armed = "1";
-    btn.classList.add("confirming");
-    btn.textContent = prompt;
-    const onClick = (ev) => {
-      if (ev.target === btn || btn.contains(ev.target)) return;
-      restore();
-    };
-    const onKey = (ev) => {
-      if (ev.key !== "Escape") return;
-      ev.preventDefault();
-      restore();
-    };
-    function restore() {
-      delete btn.dataset.armed;
-      btn.classList.remove("confirming");
-      btn.textContent = previous;
-      document.removeEventListener("click", onClick, true);
-      document.removeEventListener("keydown", onKey, true);
-    }
-    btn._restoreTwoStep = restore;
-    setTimeout(() => {
-      document.addEventListener("click", onClick, true);
-      document.addEventListener("keydown", onKey, true);
-    }, 0);
-    return;
-  }
-  btn._restoreTwoStep?.();
-  commit();
-}
-
-function dueLabel(days) {
-  if (days == null) return null;
-  if (days < 0) return `${-days}d late`;
-  if (days === 0) return "today";
-  return `${days}d`;
-}
-
-return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
-})();
-
-// src/views/signals.js
-__mods["src/views/signals.js"] = (() => {
-const { h, icon } = __mods["src/h.js"];
-const { safeUrl } = __mods["src/model.js"];
-const { linkPill } = __mods["src/views/common.js"];
-const { blockLabel, diffRows, linkKind, linkLabel, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
-// Small presentational pieces for blockers, recommendations, diffs, and work chips.
-// Every string from the board becomes a text node.
-
-
-function blockingMark(item, state, now) {
-  const info = blockLabel(item, state, now);
-  if (!info) return null;
-  return h(
-    info.stuck ? "span.blockmark.stuck" : "span.blockmark",
-    null,
-    info.text,
-    info.names.length ? h("span.who", null, ` · ${info.names.join(", ")}`) : null,
-  );
-}
-
-const RISK_PILL = { low: "grn", medium: "amb", high: "red" };
-
-function adviceNote(item) {
-  const rec = recommendationOf(item);
-  if (!rec) return null;
-  const risk = riskLabel(rec.risk);
-  const reversible = reversibleLabel(rec.reversible);
-  if (!rec.reason && !risk && !reversible) return null;
-  return h(
-    "div.advice",
-    null,
-    rec.reason ? h("p", null, rec.reason) : null,
-    risk || reversible
-      ? h(
-          "div.chips",
-          null,
-          risk ? h(`span.pill.${RISK_PILL[rec.risk] || "mut"}`, null, risk) : null,
-          reversible ? h(`span.pill.${rec.reversible ? "mut" : "amb"}`, null, reversible) : null,
-        )
-      : null,
-  );
-}
-
-function diffBlock(before, after) {
-  const rows = diffRows(before, after);
-  if (!rows.length) return null;
-  return h(
-    "section.diff",
-    { "aria-label": "Before and after" },
-    h("h3", null, "Before and after"),
-    h(
-      "div.diff-row.diff-head",
-      { "aria-hidden": "true" },
-      h("span", null, "Key"),
-      h("span", null, "Before"),
-      h("span", null, "After"),
-    ),
-    rows.map((row) =>
-      h(
-        `div.diff-row.${row.kind}`,
-        null,
-        h("span.k", null, row.key),
-        h("span.v", null, h("span.dlbl", null, "Before "), row.before),
-        h("span.v", null, h("span.dlbl", null, "After "), row.after),
-      ),
-    ),
-  );
-}
-
-function chipIcon(kind) {
-  if (kind === "pr") return "pr";
-  if (kind === "issue") return "issue";
-  if (kind === "linear") return "linear";
-  return "link";
-}
-
-function workChips(links) {
-  const list = links || [];
-  if (!list.length) return null;
-  return h(
-    "div.wchips",
-    null,
-    list.map((link) => {
-      const kind = linkKind(link);
-      const label = linkLabel(link);
-      const title = typeof link?.title === "string" ? link.title.trim() : "";
-      const href = safeUrl(link?.url);
-      const body = [
-        icon(chipIcon(kind)),
-        h("span.lab", null, label),
-        title && title !== label ? h("span.ttl", null, title) : null,
-        link?.state ? linkPill(link.state) : null,
-      ];
-      if (!href) return h("span.wchip", null, ...body);
-      return h("a.wchip", { href, target: "_blank", rel: "noopener noreferrer" }, ...body);
-    }),
-  );
-}
-
-return { blockingMark, adviceNote, diffBlock, workChips };
-})();
-
-// src/views/focus.js
-__mods["src/views/focus.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const { confirmation, questionFor } = __mods["src/model.js"];
-const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
-const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
-// One pending item at a time. The board JSON is never written from here.
-
-
-const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
-
-function keysLine() {
-  const key = (text) => h("kbd", null, text);
-  return h(
-    "div.focus-foot",
-    null,
-    h("span", null, key("1 2 3"), " option"),
-    h("span", null, key("y"), " confirm"),
-    h("span", null, key("Enter"), " accept"),
-    h("span", null, key("j k"), " move"),
-    h("span", null, key("s"), " skip"),
-    h("span", null, key("Esc"), " exit"),
-  );
-}
-
-function caughtUp(actions, left) {
-  const empty = !left;
-  return h(
-    "div.focus",
-    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
-    h(
-      "div.focus-bar",
-      null,
-      h("span.prog", { id: "focus-progress" }, empty ? "Done" : "End of the list"),
-      h("span.sp"),
-      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
-    ),
-    h(
-      "div.focus-body",
-      null,
-      h(
-        "div.focus-card.end",
-        null,
-        h("h2", { id: "focus-title" }, empty ? "You're all caught up" : "You've seen them all"),
-        h("p.lede", null, empty ? "Nothing on this sprint needs you." : `${left} still need you.`),
-        empty
-          ? h("button.btn", { type: "button", onclick: actions.close }, "Back to the board")
-          : h("button.btn", { type: "button", onclick: actions.restart }, "Review again"),
-      ),
-    ),
-    keysLine(),
-  );
-}
-
-function optionRow(opt, index, rec, actions) {
-  const recommended = rec?.option === opt.id;
-  return h(
-    "button.optbtn",
-    { type: "button", onclick: () => actions.choose(index + 1) },
-    h("kbd", null, String(index + 1)),
-    h("span.ol", null, opt.label),
-    recommended ? h("span.pill.sig", null, "Recommended") : null,
-  );
-}
-
-function focusPanel(ctx, pos, session, actions) {
-  if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
-  const it = pos.item;
-  const rec = recommendationOf(it);
-  const q = it.kind === "decision" ? questionFor(it, ctx.state) : null;
-  const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
-  const pkg = cs?.pkg;
-  const diff = it.kind === "confirm" ? confirmDiff(it, pkg) : null;
-  const canAccept = acceptTarget(it, ctx.state);
-  const stuck = isStuck(it, ctx.state.project, ctx.now);
-  const links = [...(it.links || [])];
-
-  let primary = null;
-  if (it.kind === "confirm" && pkg && cs.state !== "valid" && cs.state !== "none") {
-    primary = h(
-      "button.btn.sig",
-      { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
-      session.armed ? "Confirm — can't be undone?" : "Confirm as is",
-    );
-  } else if (it.kind === "task") {
-    primary = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
-  }
-
-  return h(
-    "div.focus",
-    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
-    h(
-      "div.focus-bar",
-      null,
-      h("span.prog", { id: "focus-progress" }, `${pos.index + 1} of ${pos.total}`),
-      h("span.kind", null, KIND[it.kind] || it.kind),
-      h("span.sp"),
-      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
-    ),
-    h(
-      "div.focus-body",
-      null,
-      h(
-        stuck ? "article.focus-card.stuck" : "article.focus-card",
-        null,
-        h("p.kicker", null, h("span.mono", null, it.id)),
-        h("h2", { id: "focus-title" }, it.title),
-        blockingMark(it, ctx.state, ctx.now),
-        it.lede ? h("p.lede", null, it.lede) : null,
-        adviceNote(it),
-        q
-          ? h(
-              "div.focus-opts",
-              { role: "group", "aria-label": q.prompt || "Options" },
-              q.prompt ? h("p.prompt", null, q.prompt) : null,
-              (q.options || []).map((opt, index) => optionRow(opt, index, rec, actions)),
-            )
-          : null,
-        diff ? diffBlock(diff.before, diff.after) : null,
-        links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
-        h(
-          "div.focus-acts",
-          null,
-          canAccept
-            ? h("button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, "Accept recommendation")
-            : null,
-          primary,
-          h("button.btn.ghost", { type: "button", onclick: actions.skip }, "Skip"),
-        ),
-      ),
-    ),
-    keysLine(),
-  );
-}
-
-return { focusPanel };
-})();
-
 // src/prefs.js
 __mods["src/prefs.js"] = (() => {
 // Browser-only flags. The board JSON is never written.
@@ -6193,197 +5839,6 @@ function checklistItems(state, flags) {
 }
 
 return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
-})();
-
-// src/sound.js
-__mods["src/sound.js"] = (() => {
-const { soundEnabled } = __mods["src/prefs.js"];
-// Opt-in UI tones. Off unless decision-board:sound is "on".
-// Oscillators only — no samples, no network.
-
-
-let ctx = null;
-
-function audio() {
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
-  if (!AC) return null;
-  if (!ctx) ctx = new AC();
-  return ctx;
-}
-
-/** Call from the click that caused the sound, so the context may start. */
-function armSound() {
-  if (!soundEnabled()) return null;
-  const ac = audio();
-  if (ac && ac.state === "suspended") ac.resume();
-  return ac;
-}
-
-function whenRunning(ac, fn) {
-  if (ac.state === "running") fn();
-  else if (ac.state === "suspended") ac.resume().then(() => ac.state === "running" && fn());
-}
-
-function tone(ac, time, freq, dur, gain) {
-  const osc = ac.createOscillator();
-  const amp = ac.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(freq, time);
-  amp.gain.setValueAtTime(gain, time);
-  amp.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-  osc.connect(amp);
-  amp.connect(ac.destination);
-  osc.start(time);
-  osc.stop(time + dur + 0.02);
-}
-
-/** confirm · deny · landed · refused. No-ops when sound is off. */
-function playSound(kind) {
-  if (!soundEnabled()) return;
-  const ac = audio();
-  if (!ac) return;
-  whenRunning(ac, () => playNow(ac, kind));
-}
-
-function playNow(ac, kind) {
-  const t = ac.currentTime;
-  if (kind === "confirm") {
-    tone(ac, t, 523, 0.07, 0.03);
-    tone(ac, t + 0.08, 784, 0.11, 0.028);
-  } else if (kind === "deny") {
-    tone(ac, t, 196, 0.12, 0.035);
-  } else if (kind === "landed") {
-    tone(ac, t, 660, 0.06, 0.03);
-  } else if (kind === "refused") {
-    tone(ac, t, 146, 0.05, 0.04);
-    tone(ac, t + 0.07, 110, 0.08, 0.035);
-  }
-}
-
-return { armSound, playSound };
-})();
-
-// src/preview.js
-__mods["src/preview.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const DELAY_MS = 600;
-
-/**
- * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
- * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
- * Text only: the card is built with text nodes.
- */
-function bindHoverPreview(doc = document) {
-  const card = h(
-    "div.hover-card",
-    { hidden: true, role: "tooltip" },
-    h("p.hover-title"),
-    h("p.hover-excerpt"),
-    h("p.hover-warn"),
-  );
-  doc.body.append(card);
-  const titleEl = card.querySelector(".hover-title");
-  const bodyEl = card.querySelector(".hover-excerpt");
-  const warnEl = card.querySelector(".hover-warn");
-
-  let timer = 0;
-  let pending = null;
-  let current = null;
-
-  function allowed() {
-    return !window.matchMedia("(hover: none)").matches;
-  }
-
-  function hide() {
-    window.clearTimeout(timer);
-    timer = 0;
-    pending = null;
-    current = null;
-    card.hidden = true;
-  }
-
-  function place(el) {
-    const r = el.getBoundingClientRect();
-    const margin = 8;
-    card.hidden = false;
-    card.style.left = `${Math.round(r.left)}px`;
-    card.style.top = `${Math.round(r.bottom + margin)}px`;
-    const box = card.getBoundingClientRect();
-    let left = r.left;
-    let top = r.bottom + margin;
-    if (top + box.height > window.innerHeight - margin) top = r.top - box.height - margin;
-    if (top < margin) top = margin;
-    if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
-    if (left < margin) left = margin;
-    card.style.left = `${Math.round(left)}px`;
-    card.style.top = `${Math.round(top)}px`;
-  }
-
-  function show(el) {
-    if (!allowed() || !el?.isConnected) return hide();
-    const title = el.dataset.previewTitle || "";
-    if (!title) return hide();
-    titleEl.textContent = title;
-    const body = el.dataset.previewBody || "";
-    bodyEl.textContent = body;
-    bodyEl.hidden = !body;
-    const warn = el.dataset.previewWarn || "";
-    warnEl.textContent = warn;
-    warnEl.hidden = !warn;
-    current = el;
-    pending = null;
-    place(el);
-  }
-
-  function hostOf(node) {
-    return node instanceof Element ? node.closest("[data-preview-title]") : null;
-  }
-
-  doc.addEventListener("mouseover", (e) => {
-    const el = hostOf(e.target);
-    if (!el || !allowed()) return;
-    if (el === current || el === pending) return;
-    window.clearTimeout(timer);
-    pending = el;
-    timer = window.setTimeout(() => {
-      if (pending === el) show(el);
-    }, DELAY_MS);
-  });
-
-  doc.addEventListener("mouseout", (e) => {
-    const el = hostOf(e.target);
-    if (!el) return;
-    if (hostOf(e.relatedTarget) === el) return;
-    if (pending === el) {
-      window.clearTimeout(timer);
-      pending = null;
-    }
-    if (current === el) hide();
-  });
-
-  doc.addEventListener("focusin", (e) => {
-    const el = hostOf(e.target);
-    if (!el) return;
-    window.clearTimeout(timer);
-    show(el);
-  });
-
-  doc.addEventListener("focusout", (e) => {
-    const el = hostOf(e.target);
-    if (!el) return;
-    if (hostOf(e.relatedTarget) === el) return;
-    if (current === el || pending === el) hide();
-  });
-
-  doc.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hide();
-  });
-  doc.addEventListener("scroll", hide, true);
-
-  return { hide };
-}
-
-return { bindHoverPreview };
 })();
 
 // src/mermaid.js
@@ -7401,6 +6856,586 @@ function comparePlot(spec) {
 }
 
 return { formatNumber, validateVisual, visualText, layoutDiagram, renderVisual, renderVisuals };
+})();
+
+// src/views/common.js
+__mods["src/views/common.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+function face(person, cls = "face") {
+  const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
+  return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
+}
+
+/** "ink" follows the theme (dark face in light mode, light face in dark mode). */
+function swatch(color) {
+  if (color == null || String(color).trim() === "" || String(color).trim().toLowerCase() === "ink") {
+    return { background: "var(--ink)", color: "var(--panel)" };
+  }
+  return { background: safeColor(color) };
+}
+
+function avatar(person) {
+  return h("span.av", { style: swatch(person?.color), "aria-hidden": "true" }, person?.initials || "?");
+}
+
+const KIND_ICON = { confirm: ["confirm", "exact"], decision: ["decision", "dec"], task: ["you", "op"] };
+
+/** Icon for an inbox row: what kind of ask, or a status mark when it is not your turn. */
+function kindIcon(item, turn) {
+  if (turn === "you") {
+    const [name, cls] = KIND_ICON[item.kind] || KIND_ICON.task;
+    return h(`span.ico.${cls}`, null, icon(name));
+  }
+  if (turn === "resolved") return h("span.ico.s-done", null, icon("done"));
+  return h("span.ico.wait", null, icon("wait"));
+}
+
+function statusIcon(status) {
+  return h(`span.ico.s-${status in STATUSES ? status : "todo"}`, null, icon(status in STATUSES ? status : "todo"));
+}
+
+const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn" };
+function statusPill(status) {
+  return h(`span.pill.${STATUS_PILL[status] || "mut"}`, null, STATUSES[status] || status);
+}
+
+const LINK_PILL = { open: "grn", draft: "mut", review: "sig", queued: "amb", merged: "vio", closed: "red" };
+function linkPill(state) {
+  return h(`span.pill.${LINK_PILL[state] || "mut"}`, null, LINK_STATES[state] || state);
+}
+
+function laneDot(lane) {
+  return h("span.dot", { style: { background: safeColor(lane?.color) }, "aria-hidden": "true" });
+}
+
+/** Top bar of a view. */
+function topbar(title, crumb, ...right) {
+  return h("div.top", null, h("h1", null, title), crumb ? h("span.crumb", null, `· ${crumb}`) : null, h("span.sp"), ...right);
+}
+
+/** Read-only banner when a past sprint is in view. */
+function sprintBanner(ctx) {
+  if (!ctx.readOnly) return null;
+  const r = sprintRange(ctx.sprint);
+  const cur = ctx.state.sprints.find((s) => s.id === ctx.state.currentSprint);
+  return h(
+    "div.banner",
+    { role: "status" },
+    icon("lock"),
+    h("span", null, h("b", null, ctx.sprint.name), ` · ${fmtDay(r.start)} – ${fmtDay(r.end)} · read-only`),
+    h("a", { href: ctx.href(ctx.route.view, null, { sprint: null }) }, `Back to ${cur?.name || "current sprint"}`),
+  );
+}
+
+function agoTime(iso, ctx) {
+  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
+}
+
+/**
+ * Turn a button into its own confirm. The first press rewrites the label;
+ * the second runs `commit`. Clicking elsewhere or pressing Escape restores it.
+ */
+function confirmInPlace(btn, { prompt, commit }) {
+  if (btn.dataset.armed !== "1") {
+    const previous = btn.textContent;
+    btn.dataset.armed = "1";
+    btn.classList.add("confirming");
+    btn.textContent = prompt;
+    const onClick = (ev) => {
+      if (ev.target === btn || btn.contains(ev.target)) return;
+      restore();
+    };
+    const onKey = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      restore();
+    };
+    function restore() {
+      delete btn.dataset.armed;
+      btn.classList.remove("confirming");
+      btn.textContent = previous;
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey, true);
+    }
+    btn._restoreTwoStep = restore;
+    setTimeout(() => {
+      document.addEventListener("click", onClick, true);
+      document.addEventListener("keydown", onKey, true);
+    }, 0);
+    return;
+  }
+  btn._restoreTwoStep?.();
+  commit();
+}
+
+function dueLabel(days) {
+  if (days == null) return null;
+  if (days < 0) return `${-days}d late`;
+  if (days === 0) return "today";
+  return `${days}d`;
+}
+
+return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
+})();
+
+// src/views/signals.js
+__mods["src/views/signals.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { safeUrl } = __mods["src/model.js"];
+const { linkPill } = __mods["src/views/common.js"];
+const { blockLabel, diffRows, linkKind, linkLabel, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
+// Small presentational pieces for blockers, recommendations, diffs, and work chips.
+// Every string from the board becomes a text node.
+
+
+function blockingMark(item, state, now) {
+  const info = blockLabel(item, state, now);
+  if (!info) return null;
+  return h(
+    info.stuck ? "span.blockmark.stuck" : "span.blockmark",
+    null,
+    info.text,
+    info.names.length ? h("span.who", null, ` · ${info.names.join(", ")}`) : null,
+  );
+}
+
+const RISK_PILL = { low: "grn", medium: "amb", high: "red" };
+
+function adviceNote(item) {
+  const rec = recommendationOf(item);
+  if (!rec) return null;
+  const risk = riskLabel(rec.risk);
+  const reversible = reversibleLabel(rec.reversible);
+  if (!rec.reason && !risk && !reversible) return null;
+  return h(
+    "div.advice",
+    null,
+    rec.reason ? h("p", null, rec.reason) : null,
+    risk || reversible
+      ? h(
+          "div.chips",
+          null,
+          risk ? h(`span.pill.${RISK_PILL[rec.risk] || "mut"}`, null, risk) : null,
+          reversible ? h(`span.pill.${rec.reversible ? "mut" : "amb"}`, null, reversible) : null,
+        )
+      : null,
+  );
+}
+
+function diffBlock(before, after) {
+  const rows = diffRows(before, after);
+  if (!rows.length) return null;
+  return h(
+    "section.diff",
+    { "aria-label": "Before and after" },
+    h("h3", null, "Before and after"),
+    h(
+      "div.diff-row.diff-head",
+      { "aria-hidden": "true" },
+      h("span", null, "Key"),
+      h("span", null, "Before"),
+      h("span", null, "After"),
+    ),
+    rows.map((row) =>
+      h(
+        `div.diff-row.${row.kind}`,
+        null,
+        h("span.k", null, row.key),
+        h("span.v", null, h("span.dlbl", null, "Before "), row.before),
+        h("span.v", null, h("span.dlbl", null, "After "), row.after),
+      ),
+    ),
+  );
+}
+
+function chipIcon(kind) {
+  if (kind === "pr") return "pr";
+  if (kind === "issue") return "issue";
+  if (kind === "linear") return "linear";
+  return "link";
+}
+
+function workChips(links) {
+  const list = links || [];
+  if (!list.length) return null;
+  return h(
+    "div.wchips",
+    null,
+    list.map((link) => {
+      const kind = linkKind(link);
+      const label = linkLabel(link);
+      const title = typeof link?.title === "string" ? link.title.trim() : "";
+      const href = safeUrl(link?.url);
+      const body = [
+        icon(chipIcon(kind)),
+        h("span.lab", null, label),
+        title && title !== label ? h("span.ttl", null, title) : null,
+        link?.state ? linkPill(link.state) : null,
+      ];
+      if (!href) return h("span.wchip", null, ...body);
+      return h("a.wchip", { href, target: "_blank", rel: "noopener noreferrer" }, ...body);
+    }),
+  );
+}
+
+return { blockingMark, adviceNote, diffBlock, workChips };
+})();
+
+// src/views/focus.js
+__mods["src/views/focus.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { confirmation, questionFor } = __mods["src/model.js"];
+const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
+const { renderMermaid } = __mods["src/mermaid.js"];
+const { renderVisuals } = __mods["src/visuals.js"];
+const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
+// One pending item at a time. The board JSON is never written from here.
+
+
+const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+
+function keysLine() {
+  const key = (text) => h("kbd", null, text);
+  return h(
+    "div.focus-foot",
+    null,
+    h("span", null, key("1 2 3"), " option"),
+    h("span", null, key("y"), " confirm"),
+    h("span", null, key("Enter"), " accept"),
+    h("span", null, key("j k"), " move"),
+    h("span", null, key("s"), " skip"),
+    h("span", null, key("Esc"), " exit"),
+  );
+}
+
+function caughtUp(actions, left) {
+  const empty = !left;
+  return h(
+    "div.focus",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+    h(
+      "div.focus-bar",
+      null,
+      h("span.prog", { id: "focus-progress" }, empty ? "Done" : "End of the list"),
+      h("span.sp"),
+      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
+    ),
+    h(
+      "div.focus-body",
+      null,
+      h(
+        "div.focus-card.end",
+        null,
+        h("h2", { id: "focus-title" }, empty ? "You're all caught up" : "You've seen them all"),
+        h("p.lede", null, empty ? "Nothing on this sprint needs you." : `${left} still need you.`),
+        empty
+          ? h("button.btn", { type: "button", onclick: actions.close }, "Back to the board")
+          : h("button.btn", { type: "button", onclick: actions.restart }, "Review again"),
+      ),
+    ),
+    keysLine(),
+  );
+}
+
+function optionRow(opt, index, rec, actions) {
+  const recommended = rec?.option === opt.id;
+  return h(
+    "div.focus-opt",
+    null,
+    h(
+      "button.optbtn",
+      { type: "button", onclick: () => actions.choose(index + 1) },
+      h("kbd", null, String(index + 1)),
+      h("span.ol", null, opt.label),
+      recommended ? h("span.pill.sig", null, "Recommended") : null,
+    ),
+    renderVisuals(opt.visuals, "option"),
+  );
+}
+
+function focusPanel(ctx, pos, session, actions) {
+  if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
+  const it = pos.item;
+  const rec = recommendationOf(it);
+  const q = it.kind === "decision" ? questionFor(it, ctx.state) : null;
+  const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
+  const pkg = cs?.pkg;
+  const diff = it.kind === "confirm" ? confirmDiff(it, pkg) : null;
+  const canAccept = acceptTarget(it, ctx.state);
+  const stuck = isStuck(it, ctx.state.project, ctx.now);
+  const links = [...(it.links || [])];
+
+  let primary = null;
+  if (it.kind === "confirm" && pkg && cs.state !== "valid" && cs.state !== "none") {
+    primary = h(
+      "button.btn.sig",
+      { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
+      session.armed ? "Confirm — can't be undone?" : "Confirm as is",
+    );
+  } else if (it.kind === "task") {
+    primary = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+  }
+
+  return h(
+    "div.focus",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+    h(
+      "div.focus-bar",
+      null,
+      h("span.prog", { id: "focus-progress" }, `${pos.index + 1} of ${pos.total}`),
+      h("span.kind", null, KIND[it.kind] || it.kind),
+      h("span.sp"),
+      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
+    ),
+    h(
+      "div.focus-body",
+      null,
+      h(
+        stuck ? "article.focus-card.stuck" : "article.focus-card",
+        null,
+        h("p.kicker", null, h("span.mono", null, it.id)),
+        h("h2", { id: "focus-title" }, it.title),
+        blockingMark(it, ctx.state, ctx.now),
+        it.lede ? h("p.lede", null, it.lede) : null,
+        renderVisuals(it.visuals, "item"),
+        renderMermaid(it.mermaid),
+        adviceNote(it),
+        q
+          ? h(
+              "div.focus-opts",
+              { role: "group", "aria-label": q.prompt || "Options" },
+              q.prompt ? h("p.prompt", null, q.prompt) : null,
+              (q.options || []).map((opt, index) => optionRow(opt, index, rec, actions)),
+            )
+          : null,
+        diff ? diffBlock(diff.before, diff.after) : null,
+        links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
+        h(
+          "div.focus-acts",
+          null,
+          canAccept
+            ? h("button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, "Accept recommendation")
+            : null,
+          primary,
+          h("button.btn.ghost", { type: "button", onclick: actions.skip }, "Skip"),
+        ),
+      ),
+    ),
+    keysLine(),
+  );
+}
+
+return { focusPanel };
+})();
+
+// src/sound.js
+__mods["src/sound.js"] = (() => {
+const { soundEnabled } = __mods["src/prefs.js"];
+// Opt-in UI tones. Off unless decision-board:sound is "on".
+// Oscillators only — no samples, no network.
+
+
+let ctx = null;
+
+function audio() {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) ctx = new AC();
+  return ctx;
+}
+
+/** Call from the click that caused the sound, so the context may start. */
+function armSound() {
+  if (!soundEnabled()) return null;
+  const ac = audio();
+  if (ac && ac.state === "suspended") ac.resume();
+  return ac;
+}
+
+function whenRunning(ac, fn) {
+  if (ac.state === "running") fn();
+  else if (ac.state === "suspended") ac.resume().then(() => ac.state === "running" && fn());
+}
+
+function tone(ac, time, freq, dur, gain) {
+  const osc = ac.createOscillator();
+  const amp = ac.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, time);
+  amp.gain.setValueAtTime(gain, time);
+  amp.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  osc.connect(amp);
+  amp.connect(ac.destination);
+  osc.start(time);
+  osc.stop(time + dur + 0.02);
+}
+
+/** confirm · deny · landed · refused. No-ops when sound is off. */
+function playSound(kind) {
+  if (!soundEnabled()) return;
+  const ac = audio();
+  if (!ac) return;
+  whenRunning(ac, () => playNow(ac, kind));
+}
+
+function playNow(ac, kind) {
+  const t = ac.currentTime;
+  if (kind === "confirm") {
+    tone(ac, t, 523, 0.07, 0.03);
+    tone(ac, t + 0.08, 784, 0.11, 0.028);
+  } else if (kind === "deny") {
+    tone(ac, t, 196, 0.12, 0.035);
+  } else if (kind === "landed") {
+    tone(ac, t, 660, 0.06, 0.03);
+  } else if (kind === "refused") {
+    tone(ac, t, 146, 0.05, 0.04);
+    tone(ac, t + 0.07, 110, 0.08, 0.035);
+  }
+}
+
+return { armSound, playSound };
+})();
+
+// src/preview.js
+__mods["src/preview.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { renderVisuals } = __mods["src/visuals.js"];
+const DELAY_MS = 600;
+
+/**
+ * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
+ * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
+ * The title and excerpt are text. The first visual, when the item has one, is
+ * the same SVG the reading pane draws. Mermaid stays out of the card.
+ */
+function bindHoverPreview(doc = document, resolveItem = () => null) {
+  const visualHost = h("div.hover-visual", { hidden: true });
+  const card = h(
+    "div.hover-card",
+    { hidden: true, role: "tooltip" },
+    h("p.hover-title"),
+    h("p.hover-excerpt"),
+    h("p.hover-warn"),
+    visualHost,
+  );
+  doc.body.append(card);
+  const titleEl = card.querySelector(".hover-title");
+  const bodyEl = card.querySelector(".hover-excerpt");
+  const warnEl = card.querySelector(".hover-warn");
+
+  let timer = 0;
+  let pending = null;
+  let current = null;
+
+  function allowed() {
+    return !window.matchMedia("(hover: none)").matches;
+  }
+
+  function clearVisual() {
+    visualHost.replaceChildren();
+    visualHost.hidden = true;
+  }
+
+  function hide() {
+    window.clearTimeout(timer);
+    timer = 0;
+    pending = null;
+    current = null;
+    card.hidden = true;
+    clearVisual();
+  }
+
+  function place(el) {
+    const r = el.getBoundingClientRect();
+    const margin = 8;
+    card.hidden = false;
+    card.style.left = `${Math.round(r.left)}px`;
+    card.style.top = `${Math.round(r.bottom + margin)}px`;
+    const box = card.getBoundingClientRect();
+    let left = r.left;
+    let top = r.bottom + margin;
+    if (top + box.height > window.innerHeight - margin) top = r.top - box.height - margin;
+    if (top < margin) top = margin;
+    if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
+    if (left < margin) left = margin;
+    card.style.left = `${Math.round(left)}px`;
+    card.style.top = `${Math.round(top)}px`;
+  }
+
+  function show(el) {
+    if (!allowed() || !el?.isConnected) return hide();
+    const title = el.dataset.previewTitle || "";
+    if (!title) return hide();
+    titleEl.textContent = title;
+    const body = el.dataset.previewBody || "";
+    bodyEl.textContent = body;
+    bodyEl.hidden = !body;
+    const warn = el.dataset.previewWarn || "";
+    warnEl.textContent = warn;
+    warnEl.hidden = !warn;
+    clearVisual();
+    const item = resolveItem(el.dataset.previewId || "");
+    const first = item && Array.isArray(item.visuals) ? item.visuals[0] : null;
+    const drawn = first ? renderVisuals([first], "hover") : null;
+    if (drawn) {
+      visualHost.hidden = false;
+      visualHost.append(drawn);
+    }
+    current = el;
+    pending = null;
+    place(el);
+  }
+
+  function hostOf(node) {
+    return node instanceof Element ? node.closest("[data-preview-title]") : null;
+  }
+
+  doc.addEventListener("mouseover", (e) => {
+    const el = hostOf(e.target);
+    if (!el || !allowed()) return;
+    if (el === current || el === pending) return;
+    window.clearTimeout(timer);
+    pending = el;
+    timer = window.setTimeout(() => {
+      if (pending === el) show(el);
+    }, DELAY_MS);
+  });
+
+  doc.addEventListener("mouseout", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    if (hostOf(e.relatedTarget) === el) return;
+    if (pending === el) {
+      window.clearTimeout(timer);
+      pending = null;
+    }
+    if (current === el) hide();
+  });
+
+  doc.addEventListener("focusin", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    window.clearTimeout(timer);
+    show(el);
+  });
+
+  doc.addEventListener("focusout", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    if (hostOf(e.relatedTarget) === el) return;
+    if (current === el || pending === el) hide();
+  });
+
+  doc.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hide();
+  });
+  doc.addEventListener("scroll", hide, true);
+
+  return { hide };
+}
+
+return { bindHoverPreview };
 })();
 
 // src/views/inbox.js
@@ -11160,7 +11195,7 @@ function renderToasts() {
 
 // ---------- render ----------
 
-const hoverPreview = bindHoverPreview();
+const hoverPreview = bindHoverPreview(document, (id) => state?.items?.find((it) => it.id === id) || null);
 
 function render() {
   hoverPreview.hide();

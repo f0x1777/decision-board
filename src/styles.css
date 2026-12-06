@@ -144,6 +144,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .hover-card .hover-title{margin:0;font-weight:500;font-size:14px;line-height:1.35}
 .hover-card .hover-excerpt{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .hover-card .hover-warn{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--amber)}
+.hover-card .hover-visual{margin-top:10px;min-width:0}
+.hover-card .visuals{margin:0}
+.hover-card .visual{padding:10px 12px 8px;box-shadow:none;background:var(--wash)}
+.hover-card .visual-scroll{max-height:140px}
+.hover-card .visual-as-text,.hover-card .visual-note{display:none}
 @media (hover:none){.hover-card{display:none !important}}
 .item .s{grid-column:2/4;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .w{color:var(--mute);font-size:12px}
@@ -780,6 +785,8 @@ body.focus-on{overflow:hidden}
 .focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;margin:8px 0 12px}
 .focus-card .kicker{margin:0;color:var(--mute);font-size:13px}
 .focus-card .lede{font-size:16px;line-height:1.5;margin:0 0 16px}
+.focus-card .visuals{margin:0 0 16px}
+.focus-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
 .focus-card .advice{padding:0 0 12px}
 .focus-card .diff{margin:0 0 16px}
 .focus-card h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--mute)}

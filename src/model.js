@@ -257,6 +257,7 @@ export function previewDataset(item) {
     previewTitle: title,
     previewBody: excerpt(item?.summary || item?.lede || ""),
   };
+  if (item?.id) data.previewId = String(item.id);
   const warning = titleWarning(title);
   if (warning) data.previewWarn = warning;
   return data;
