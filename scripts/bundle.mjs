@@ -159,10 +159,23 @@ function stripOptionalFonts(html) {
     .replace(/<link\b[^>]*(?:fonts\.googleapis\.com|fonts\.gstatic\.com)[^>]*>\s*/gi, "");
 }
 
-function boardJson() {
-  const raw = readFileSync(join(root, "data/sample.json"), "utf8");
-  const value = JSON.parse(raw);
-  return escapeJsonForHtmlScript(JSON.stringify(value, null, 2));
+function jsonBlock(attrs, file) {
+  const value = JSON.parse(readFileSync(join(root, file), "utf8"));
+  return [`<script type="application/json" ${attrs}>`, escapeJsonForHtmlScript(JSON.stringify(value, null, 2)), "</script>"].join("\n");
+}
+
+function boardBlocks() {
+  const index = {
+    boards: [
+      { id: "quarry", name: "Quarry", src: "quarry" },
+      { id: "lumen", name: "Lumen", src: "lumen" },
+    ],
+  };
+  return [
+    `<script type="application/json" id="board-index">\n${escapeJsonForHtmlScript(JSON.stringify(index, null, 2))}\n</script>`,
+    jsonBlock('id="board-data" data-project="quarry"', "data/sample.json"),
+    jsonBlock('data-project="lumen"', "data/lumen.json"),
+  ].join("\n");
 }
 
 export function buildHtml() {
@@ -177,14 +190,7 @@ export function buildHtml() {
   const moduleTag = '<script type="module" src="src/app.js"></script>';
   if (!html.includes(moduleTag)) throw new Error("index.html is missing the module script");
   const script = escapeScript(bundleModules());
-  const block = [
-    '<script type="application/json" id="board-data">',
-    boardJson(),
-    "</script>",
-    '<script type="module">',
-    script.trimEnd(),
-    "</script>",
-  ].join("\n");
+  const block = [boardBlocks(), '<script type="module">', script.trimEnd(), "</script>"].join("\n");
   html = html.replace(moduleTag, block);
   if (html.includes("fonts.googleapis") || html.includes("fonts.gstatic")) {
     throw new Error("bundle still references Google Fonts");
@@ -193,6 +199,8 @@ export function buildHtml() {
     throw new Error("bundle still references a modular asset");
   }
   if (!html.includes('id="board-data"')) throw new Error("bundle is missing board-data");
+  if (!html.includes('id="board-index"')) throw new Error("bundle is missing board-index");
+  if (!html.includes('data-project="lumen"')) throw new Error("bundle is missing the second board");
   checkSyntax(script);
   if (!html.endsWith("\n")) html += "\n";
   return html;

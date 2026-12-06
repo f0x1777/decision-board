@@ -12,16 +12,22 @@ test("script JSON escapes </script and <!-- and still parses", () => {
 
 test("the single file inlines the board and makes no font or module request", () => {
   const html = buildHtml();
-  assert.match(html, /<script type="application\/json" id="board-data">/);
+  assert.match(html, /<script type="application\/json" id="board-data"/);
+  assert.match(html, /<script type="application\/json" id="board-index">/);
+  assert.match(html, /data-project="lumen"/);
   assert.equal(html.includes("fonts.googleapis"), false);
   assert.equal(html.includes("fonts.gstatic"), false);
   assert.equal(html.includes('src="src/'), false);
   assert.equal(/^\s*import\s/m.test(html), false);
-  const block = html.match(/<script type="application\/json" id="board-data">\n([\s\S]*?)\n<\/script>/);
+  const block = html.match(/<script type="application\/json" id="board-data"[^>]*>\n([\s\S]*?)\n<\/script>/);
   assert.ok(block, "board-data block");
   const board = JSON.parse(block[1]);
   assert.equal(board.project.id, "quarry");
   assert.ok(board.items.length > 0);
+  const index = html.match(/<script type="application\/json" id="board-index">\n([\s\S]*?)\n<\/script>/);
+  assert.deepEqual(JSON.parse(index[1]).boards.map((row) => row.id), ["quarry", "lumen"]);
+  const lumen = html.match(/<script type="application\/json" data-project="lumen">\n([\s\S]*?)\n<\/script>/);
+  assert.equal(JSON.parse(lumen[1]).project.id, "lumen");
   assert.match(html, /<style>/);
   assert.match(html, /system-ui/);
 });

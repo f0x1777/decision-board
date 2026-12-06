@@ -1,0 +1,6 @@
+{
+  "boards": [
+    { "id": "quarry", "name": "Quarry", "src": "data/sample.json" },
+    { "id": "lumen", "name": "Lumen", "src": "data/lumen.json" }
+  ]
+}

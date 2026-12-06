@@ -101,9 +101,27 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Decisions** with options, a recommended choice, and an optional note.
 - **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
 - **Overview, Analytics, Who’s doing what, Roadmap, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub.
-- Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens. `?` lists the shortcuts.
+- Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens. `?` lists the shortcuts. With more than one project, `p` opens the project list and the palette can switch to it.
 - A short tour on the first visit. Skip it, or replay it from Sprint settings. Optional feedback sounds stay off until you turn them on there.
 - Light, dark, and auto. Works down to 375px.
+- Several projects on one link. One project looks like the page above: no switcher, and links stay `#inbox`.
+
+## Several projects
+
+`boards.json` lists them:
+
+```json
+{ "boards": [
+  { "id": "quarry", "name": "Quarry", "src": "data/sample.json" },
+  { "id": "lumen", "name": "Lumen", "src": "data/lumen.json" }
+]}
+```
+
+`id` matches `project.id`. `src` is a same-origin JSON file. The modular page loads `boards.json` when nothing else is inline. `?data=` still opens one file. `?boards=` opens a different index.
+
+The address is `#/p/<id>/<view>`. An old `#inbox` link opens the main project, or the first one in the index. **Set as main** stores that choice in `decision-board:last-project`. Each project keeps its own overlay, `decision-board:overlay:<id>`. **Needs you** lists open items from every current sprint, tagged with the project.
+
+The single file does not fetch. It carries `<script type="application/json" id="board-index">` and one block per project (`data-project`). There `src` is the block id, not a URL. One `#board-data` block and no index is still one project. Host notes: [docs/HOSTS.md](docs/HOSTS.md).
 
 The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md).
 
@@ -137,7 +155,6 @@ Planned, not in this repository yet:
 - Attachments on items (agent-provided links; small human files in the overlay)
 - Analytics: PR and commit counts by group, and a day/hour heatmap
 - A skippable first-run tour
-- Several projects on one link, with a switcher
 - A file-backed adapter so agents can read answers without a paste
 - Live GitHub issue/PR state, a CLI to append items, and notifications
 
@@ -185,15 +202,19 @@ index.html            modular app shell (HTTP)
 decision-board.html   single file for disk and artifact hosts
 scripts/bundle.mjs    rebuilds decision-board.html (Node built-ins only)
 src/app.js            routing, sidebar, palette, keyboard
+src/catalog.js        project index and #/p/<id>/<view> routes
+src/boards.js         where the page finds its boards
 src/tour.js           first-run coach marks
-src/prefs.js          onboarded flag, checklist, sound, tab title
+src/prefs.js          onboarded flag, checklist, sound, tab title, main project
 src/sound.js          optional Web Audio tones
 src/store.js          adapter interface and the local adapter
 src/model.js          pure derivations: whose turn, confirmation validity, dates
 src/h.js              DOM helper and icons
 src/views/*.js        one file per screen
 src/styles.css        the design system
-data/sample.json      fictional sample project
+data/sample.json      fictional sample project (Quarry)
+data/lumen.json       second fictional sample (Lumen)
+boards.json           the two-project index
 schema/               JSON Schema for the board
 docs/                 data model, hosts, answer export, adapters, screenshots
 test/                 node --test for the storage chain and the export

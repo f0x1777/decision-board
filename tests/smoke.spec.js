@@ -71,14 +71,14 @@ test("navigation between views works", async ({ page }) => {
 
   const navViews = ["inbox", "overview", "analytics", "team", "roadmap", "log"];
   for (const view of navViews) {
-    const link = page.locator(`nav a[href="#${view}"]`).first();
+    const link = page.locator(`nav a[href="#${view}"], nav a[href$="/${view}"]`).first();
     await link.click();
-    await page.waitForURL(new RegExp(`#${view}`), { timeout: 5000 });
+    await page.waitForURL(new RegExp(`#(?:/p/[^/?#]+/)?${view}(?:$|[/?])`), { timeout: 5000 });
   }
 
-  const settingsLink = page.locator(`a[href="#settings"]`).first();
+  const settingsLink = page.locator(`a[href="#settings"], a[href$="/settings"]`).first();
   await settingsLink.click();
-  await page.waitForURL(/#settings/, { timeout: 5000 });
+  await page.waitForURL(/#(?:\/p\/[^/?#]+\/)?settings(?:$|[/?])/, { timeout: 5000 });
 });
 
 test("inbox shows items", async ({ page }) => {

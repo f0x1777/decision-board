@@ -50,6 +50,7 @@ export function append(el, children) {
 const ICONS = {
   search: [["circle", { cx: 11, cy: 11, r: 6 }], ["path", { d: "m20 20-4.2-4.2" }]],
   inbox: [["path", { d: "M4 13h4l2 3h4l2-3h4" }], ["path", { d: "M5.5 6.5 4 13v5h16v-5l-1.5-6.5A2 2 0 0 0 16.6 5H7.4a2 2 0 0 0-1.9 1.5Z" }]],
+  layers: [["rect", { x: 7, y: 7, width: 12, height: 12, rx: 2 }], ["path", { d: "M5 15V5h10" }]],
   overview: [["rect", { x: 4, y: 4, width: 7, height: 9, rx: 1.5 }], ["rect", { x: 13, y: 4, width: 7, height: 5, rx: 1.5 }], ["rect", { x: 13, y: 11, width: 7, height: 9, rx: 1.5 }], ["rect", { x: 4, y: 15, width: 7, height: 5, rx: 1.5 }]],
   analytics: [["path", { d: "M4 19V5" }], ["path", { d: "M4 19h16" }], ["path", { d: "M8 16v-4" }], ["path", { d: "M12 16V8" }], ["path", { d: "M16 16v-2" }]],
   team: [["circle", { cx: 9, cy: 8, r: 3 }], ["path", { d: "M3.5 19a5.5 5.5 0 0 1 11 0" }], ["circle", { cx: 17, cy: 9, r: 2.4 }], ["path", { d: "M15.5 14.2A4.5 4.5 0 0 1 21 18.5" }]],

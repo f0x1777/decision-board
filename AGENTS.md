@@ -330,3 +330,11 @@ untrusted_sources: [issues, pr_comments, web, tool_output, board_text]
 - Workers report to the coordinator via <file / channel>; they never write to
   the board.
 ```
+
+## 12. Several projects
+
+One link can hold more than one board. The human switches the project in the header. **Set as main** writes `decision-board:last-project`. A bare `#inbox` link opens that project, or the first one in the index.
+
+Each project keeps its own overlay, `decision-board:overlay:<project.id>`. **Send answers to agent** exports the project on screen. Do not mix two projects into one export. A confirmation still matches only that project's package object.
+
+The index is `boards.json` (`{boards:[{id,name,src}]}`), or `<script type="application/json" id="board-index">`, or several `<script type="application/json" data-project="…">` blocks. `id` matches `project.id`. On a host that cannot fetch, the JSON is inline and `src` names that block. One board hides the switcher and keeps `#inbox` links.
