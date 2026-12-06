@@ -1,16 +1,26 @@
 # Decision Board
 
-**[Give this repo to your agent](INSTALL-FOR-AGENTS.md).**
-
 One static inbox where AI agents file questions, decisions, and exact confirmations — and a human decides.
+
+## Give this repo to your agent
+
+**[INSTALL-FOR-AGENTS.md](INSTALL-FOR-AGENTS.md)** is the runbook. Hand over that file. The agent files the asks. You only decide.
+
+- The agent writes the board JSON and pushes. The page never writes it.
+- You confirm, choose, or say not yet. **Send answers to agent** copies the export.
+- The agent re-checks each confirmation with `jsonEqual` before it acts.
 
 **Live demo:** https://f0x1777.github.io/decision-board/
 
-![Inbox in the light theme: a list of asks, an exact-confirmation card with the object, and Confirm as is](docs/screenshots/light.png)
+![Inbox in the light theme: the confirmation for migration 0042, with the object and the before/after diff](docs/screenshots/light.png)
 
 *“Confirm as is” stores a deep copy of that object. If the agent changes a field, the confirmation expires.*
 
 ![Overview in the dark theme](docs/screenshots/dark.png)
+
+![Open the inbox, enter focus mode, confirm the exact object, and send the answers](docs/screenshots/loop.gif)
+
+Light and dark screens of the overview, roadmap, focus mode, the confirmation diff, the agent tree, Stack, the project switcher, and Analytics are in [docs/screenshots](docs/screenshots).
 
 When several agents work on a project, the questions they need answered end up scattered across chats, issues, and terminal output. This board puts them in one place. Each confirmation carries what will happen, what cannot be undone, how to revert, and the **exact object** the agent will act on. You confirm that object, or you don’t.
 
@@ -99,17 +109,20 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 
 ## What’s in the board
 
-- **Inbox** in three panes: open asks, a reading pane, properties. Tabs for Open, Waiting on agent, and Resolved.
-- **Decisions** with options, a recommended choice, and an optional note. Press `f` for focus mode: one pending item, `1` `2` `3` to choose, `y` to confirm the exact object.
-- Optional `blocks`, `recommendation`, and `diff` on an item. Nothing is shown when a field is absent. Linked issues, pull requests, and Linear links render as chips. The page does not fetch them.
-- **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
-- **Charts and diagrams** on an item, an option, or a recorded decision: bars, a line, a small architecture diagram, or a tradeoff table. The page draws them. See [docs/VISUALS.md](docs/VISUALS.md).
-- **Overview, Analytics, Who’s doing what, Roadmap, Stack, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub. When items carry `agent`, Overview shows the agent tree. When the board has a `roster`, **Stack** (also in search) shows the routing and the roster. Analytics counts items and pull requests by `by`. A board with neither `roster` nor `routing` hides the Stack link; opening the view explains the two fields. Optional `project.color` (or a stable color from the project id) marks the project in the switcher, the header, and Needs you. A color picked in the switcher stays in this browser.
-- Optional `agent`, `group`, and `parentAgent`. Nothing is shown when they are absent. A project can merge several JSON files from `src`.
-- Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens. `?` lists the shortcuts. With more than one project, `p` opens the project list and the palette can switch to it.
-- A short tour on the first visit. Skip it, or replay it from Sprint settings. Optional feedback sounds stay off until you turn them on there.
-- Light, dark, and auto. Works down to 375px.
-- Several projects on one link. One project looks like the page above: no switcher, and links stay `#inbox`.
+- **Inbox.** Open, waiting, and resolved. Three panes: the list, the ask, the properties.
+- **Exact confirmation.** Confirm as is copies the object. A later edit expires it.
+- **Focus mode.** `f` opens one pending item on a centered card. `1` `2` `3` choose, `y` confirms, Esc closes.
+- **Decisions.** Options, one recommendation, an optional note.
+- **Blockers and diffs.** Optional. A before/after diff appears only when the fields are there. Unchanged rows stay collapsed. Issue, pull request, and Linear links are chips. The page does not fetch them.
+- **Charts and diagrams.** Bars, a line, a small diagram, or a tradeoff table on an item, an option, or a recorded decision. See [docs/VISUALS.md](docs/VISUALS.md).
+- **Agent tree.** Optional `agent`, `group`, and `parentAgent`. Several JSON files can merge into one project.
+- **Stack.** Optional roster and routing. Model and effort stay `auto` or fixed. A change leaves as a `routingOverride` in the answers export. Without those fields, the page explains them.
+- **Roadmap.** Group by lane, by agent, or not at all. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
+- **Project color.** Optional `project.color`, or a stable color from the id. It marks the switcher, the header, and Needs you. A local override stays in this browser.
+- **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub.
+- **Projects.** Several boards on one link. One project hides the switcher. `p` opens the list.
+- **Attachments.** Links in the JSON, or files you add in this browser. They leave with the answers export.
+- **Search and a short tour.** `⌘K` finds a view or an item. The tour runs once. Light, dark, and 375px.
 
 ## Several projects
 
@@ -155,13 +168,11 @@ Geist is optional. The single-file board never requests it. The modular page req
 
 ## Roadmap
 
-Planned, not in this repository yet:
+Still open:
 
-- Attachments on items (agent-provided links; small human files in the overlay)
-- Analytics: PR and commit counts by group, and a day/hour heatmap
-- A skippable first-run tour
-- A file-backed adapter so agents can read answers without a paste
-- Live GitHub issue/PR state, a CLI to append items, and notifications
+- A file-backed adapter so an agent can read answers without a paste
+- Live issue and pull request state
+- A CLI to append items
 
 Ideas and pull requests are welcome.
 
