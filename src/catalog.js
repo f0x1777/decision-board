@@ -1,6 +1,6 @@
 // Pure routing for one board or several. No DOM, no storage.
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "team", "roadmap", "log", "settings", "needs"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {

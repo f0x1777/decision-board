@@ -8,7 +8,8 @@
     "operator": "you",
     "timezone": "UTC",
     "asOf": "2026-12-09T10:20:00Z",
-    "notesHint": "Agents read notes every 15 min"
+    "notesHint": "Agents read notes every 15 min",
+    "routingEditable": true
   },
   "currentSprint": "s-2026-12",
   "sprints": [
@@ -62,6 +63,19 @@
     { "id": "web-agent", "name": "web-agent", "kind": "agent", "role": "Web · 2 workers", "lane": "web", "model": "Sonnet", "initials": "WA", "color": "#b45309" },
     { "id": "docs-agent", "name": "docs-agent", "kind": "agent", "role": "Docs · 1 worker", "lane": "docs", "model": "Haiku", "initials": "DO", "color": "#7e22ce" }
   ],
+  "roster": [
+    { "id": "opus", "name": "Opus", "kind": "model", "provider": "Anthropic", "role": "Hard calls and reviews", "usedFor": ["audit", "review"], "rigor": { "level": "strict", "review": "second-model", "tests": true }, "fallback": "sonnet", "costTier": "high", "status": "active", "model": "auto", "effort": "high", "resolved": { "model": "opus", "effort": "high" } },
+    { "id": "sonnet", "name": "Sonnet", "kind": "model", "provider": "Anthropic", "role": "Most implementation", "usedFor": ["code"], "rigor": { "level": "standard", "review": "second-model", "tests": true }, "fallback": "opus", "costTier": "mid", "status": "active", "model": "auto", "effort": "auto", "resolved": { "model": "sonnet", "effort": "medium" } },
+    { "id": "grok", "name": "Grok", "kind": "model", "provider": "xAI", "role": "A second look on security", "usedFor": ["review", "audit"], "rigor": { "level": "strict", "review": "human", "tests": true }, "costTier": "mid", "status": "active", "model": "grok", "effort": "high" },
+    { "id": "codex", "name": "Codex", "kind": "model", "provider": "OpenAI", "role": "Mechanical edits", "usedFor": ["code"], "rigor": { "level": "light", "review": "self", "tests": false }, "costTier": "low", "status": "trial", "model": "auto", "effort": "low", "resolved": { "model": "codex", "effort": "low" } },
+    { "id": "auditor", "name": "Auditor agent", "kind": "agent", "role": "Reads the diff and files findings", "usedFor": ["audit", "review"], "rigor": { "level": "strict", "review": "second-model", "tests": false, "notes": "A second model reads the diff." }, "fallback": "opus", "costTier": "high", "status": "active", "model": "opus", "effort": "high" },
+    { "id": "builder-agent", "name": "Builder agent", "kind": "agent", "role": "Implements one task", "usedFor": ["code"], "rigor": { "level": "standard", "review": "second-model", "tests": true }, "fallback": "sonnet", "costTier": "mid", "status": "active", "model": "auto", "effort": "auto", "resolved": { "model": "sonnet", "effort": "medium" } }
+  ],
+  "routing": [
+    { "taskClass": "code", "primary": "builder-agent", "fallback": "sonnet", "reviewer": "auditor", "rigor": { "level": "standard", "review": "second-model", "tests": true }, "model": "auto", "effort": "auto", "resolved": { "model": "sonnet", "effort": "medium" } },
+    { "taskClass": "review", "primary": "auditor", "fallback": "opus", "reviewer": "grok", "rigor": { "level": "strict", "review": "second-model", "tests": true }, "model": "opus", "effort": "high" },
+    { "taskClass": "audit", "primary": "opus", "fallback": "grok", "reviewer": "auditor", "rigor": { "level": "strict", "review": "human", "tests": false }, "model": "auto", "effort": "high", "resolved": { "model": "opus", "effort": "high" } }
+  ],
   "milestones": [
     { "id": "ms-scope", "sprint": "s-2026-12", "date": "2026-12-03", "title": "v1.0 scope frozen" },
     { "id": "ms-key", "sprint": "s-2026-12", "date": "2026-12-11", "title": "Release signing key in place" },
@@ -80,6 +94,7 @@
       "lane": "platform",
       "owner": "coordinator",
       "model": "Opus",
+      "by": "opus",
       "sprint": "s-2026-12",
       "week": 2,
       "start": "2026-12-07",
@@ -107,6 +122,7 @@
       "group": "data",
       "parentAgent": "coordinator",
       "model": "Sonnet",
+      "by": ["sonnet", "builder-agent"],
       "sprint": "s-2026-12",
       "week": 2,
       "start": "2026-12-08",
@@ -164,6 +180,7 @@
       "group": "web",
       "parentAgent": "coordinator",
       "model": "Sonnet",
+      "by": "sonnet",
       "sprint": "s-2026-12",
       "week": 2,
       "start": "2026-12-04",

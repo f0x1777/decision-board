@@ -8,6 +8,7 @@ import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, spr
 import { armSound, playSound } from "../sound.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
+import { byList, rosterName } from "../stack.js";
 
 const TABS = [
   ["open", "Open"],
@@ -574,6 +575,7 @@ export function propsPane(ctx, it) {
       it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
+      byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
         : null,

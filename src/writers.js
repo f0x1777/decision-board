@@ -3,7 +3,7 @@
 import { turn, nowFor } from "./model.js";
 import { isStuck } from "./decide.js";
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -11,6 +11,11 @@ function clone(value) {
 
 function rowId(row) {
   return row && typeof row.id === "string" ? row.id.trim() : "";
+}
+
+function rowKey(key, row) {
+  if (key === "routing" && row && typeof row.taskClass === "string") return row.taskClass.trim();
+  return rowId(row);
 }
 
 /**
@@ -46,7 +51,7 @@ export function mergeBoards(parts) {
       const rows = Array.isArray(source[key]) ? source[key] : [];
       for (const row of rows) {
         if (!row || typeof row !== "object" || Array.isArray(row)) continue;
-        const id = rowId(row);
+        const id = rowKey(key, row);
         if (!id) {
           board[key].push(clone(row));
           continue;

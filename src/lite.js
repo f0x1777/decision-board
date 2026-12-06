@@ -7,6 +7,7 @@
 // is only a liveness stamp.
 
 import { isoDay } from "./model.js";
+import { cleanStack } from "./stack.js";
 
 const KINDS = new Set(["task", "decision", "confirm"]);
 const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done"]);
@@ -219,6 +220,7 @@ export function normalizeBoard(raw, now = new Date()) {
     items.push(item);
   });
   board.items = items;
+  cleanStack(board, issues);
   return { board, issues };
 }
 

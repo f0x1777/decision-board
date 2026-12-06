@@ -35,9 +35,10 @@ The coordinator runs a short, fixed loop on a schedule (every 10–15 minutes
 works well):
 
 1. **Read human actions** since the last run: confirmations, answers, notes,
-   status changes, sprint edits. Process each exactly once and mark it as
-   read in your own log. When an answer, confirmation, or note carries
-   `agent`, hand it to that agent.
+   status changes, sprint edits, and `routingOverrides`. Process each exactly
+   once and mark it as read in your own log. When an answer, confirmation, or
+   note carries `agent`, hand it to that agent. Apply each routing override
+   as in [Choosing a model](#13-choosing-a-model).
 2. **Act** on each one: dispatch the work, close the item, or hand it to the
    lane that owns it.
 3. **Sync worker results** into items: status, a one-line note, updated
@@ -359,3 +360,25 @@ One link can hold more than one board. The human switches the project in the hea
 Each project keeps its own overlay, `decision-board:overlay:<project.id>`. **Send answers to agent** exports the project on screen. Do not mix two projects into one export. A confirmation still matches only that project's package object.
 
 The index is `boards.json` (`{boards:[{id,name,src}]}`), or `<script type="application/json" id="board-index">`, or several `<script type="application/json" data-project="…">` blocks. `id` matches `project.id`. `src` is one file or a list of files. A list is merged at load by id; a duplicate id is shown in the validation banner and the first copy is kept. On a host that cannot fetch, the JSON is inline and each `src` entry names a `data-project` block. One board hides the switcher and keeps `#inbox` links.
+
+## 13. Choosing a model
+
+The playbook says which kind of model does which job. The board's `roster` and `routing` are the live copy of that choice. Read them on every loop.
+
+- Pick the row whose `taskClass` matches the work (`code`, `review`, `audit`, `research`, `design`, `ops`, or a class you added).
+- Use `primary`. If that member is unavailable, use `fallback`. Use `reviewer` for the review, and follow `rigor`.
+- `model` and `effort` are independent. Each is `auto` or a fixed value. `auto` means you choose, then write what you chose in `resolved` (`{ model, effort }`, with `model` a roster id and `effort` one of `low`, `medium`, `high`, `max`). A fixed `model` is a roster id. A fixed `effort` is `low`, `medium`, `high`, or `max`.
+- Record who did the work on the item as `by`: one roster id, or a list when more than one member did it.
+- A change to the roster itself (add a member, retire one, change a role) is a `decision` item. Do not sneak it into a routing override.
+
+When `project.routingEditable` is true, the operator can change `model` and `effort` in Stack. That click is not a write to the board file. It is a `routingOverride` in the answers export:
+
+```json
+{ "taskClass": "code", "model": "opus", "effort": "high", "at": "2026-12-06T16:00:00.000Z" }
+```
+
+A roster member uses `agentId` instead of `taskClass`. `model: "auto"` and `effort: "auto"` means reset that choice to auto.
+
+On each loop, read `routingOverrides`. The latest entry for a task class or roster member wins. Write that `model` and `effort` onto the matching `routing` row or `roster` member, add an activity line that names the change, and publish. Until the board shows the same pair, Stack says pending. When it matches, Stack says applied. A missing `model` or `effort` on the board counts as `auto`.
+
+If `routingEditable` is absent or false, do not expect overrides. Stack is read-only. A board with no `roster` and no `routing` has no Stack section.

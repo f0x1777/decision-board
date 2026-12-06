@@ -14,6 +14,7 @@ import {
 import { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } from "../model.js";
 import { laneDot, linkPill, sprintBanner, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
+import { rosterBreakdown, rosterName } from "../stack.js";
 
 const TYPES = [
   ["both", "Both"],
@@ -56,7 +57,23 @@ export function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
         events.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        rosterBlock(ctx),
       ),
+    ),
+  );
+}
+
+function rosterBlock(ctx) {
+  const rows = rosterBreakdown(ctx.state);
+  if (!rows.length) return null;
+  return h(
+    "section.an-sec",
+    { "aria-label": "Roster" },
+    h("h2", null, "Roster"),
+    h(
+      "ul.roster-counts",
+      null,
+      rows.map((row) => h("li", null, `${rosterName(ctx.state, row.id)} · ${row.items === 1 ? "1 item" : `${row.items} items`} · ${row.prs === 1 ? "1 PR" : `${row.prs} PRs`}`)),
     ),
   );
 }

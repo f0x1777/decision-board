@@ -51,6 +51,22 @@ These fields are optional. Nothing is shown when they are absent.
 
 The overview draws a tree, coordinator then group then agent, with pending and blocked counts. The inbox can filter by any of those ids. A board with none of the fields has no Agents section.
 
+## Agents and models
+
+`roster` and `routing` are optional. When both are absent, Stack is hidden and Analytics has no roster breakdown.
+
+`roster` is a list of `{ id, name, kind, provider?, role?, usedFor?, rigor?, fallback?, costTier?, status?, model?, effort?, resolved? }`. `kind` is `model`, `agent`, or `tool`. `usedFor` is a list of task classes such as `audit`, `code`, `review`, `research`, `design`, and `ops`. `rigor.level` is `light`, `standard`, or `strict`. `rigor.review` is `none`, `self`, `second-model`, or `human`. `costTier` is `low`, `mid`, or `high`. `status` is `active`, `trial`, or `retired`.
+
+`routing` is a list of `{ taskClass, primary, fallback?, reviewer?, rigor?, model?, effort?, resolved? }`. `primary`, `fallback`, and `reviewer` are roster ids.
+
+`model` and `effort` are independent. Each may be `auto` or fixed. A fixed `model` is a roster id. `effort` is `auto`, `low`, `medium`, `high`, or `max`. When a choice is `auto`, `resolved` may say what the coordinator actually used: `{ model, effort }` with `effort` one of `low`, `medium`, `high`, `max`. The page shows that as a hint. It does not treat `resolved` as the setting.
+
+`project.routingEditable: true` lets the operator change `model` and `effort` in Stack. The page stores that as a `routingOverride` in the overlay and includes it in the answers export. It does not write the board file. The shape is `{ id, at, taskClass?, agentId?, model, effort }`. One of `taskClass` or `agentId` is set. The latest entry for that target is the one that counts. Stack says **Pending · sent to coordinator** until the board's `model` and `effort` equal that pair (a missing value counts as `auto`), then **Applied**. Absent or false `routingEditable` shows the same roster read-only.
+
+An item may set `by` to a roster id or a list of them. That is who did or proposed the item. The roster card and Analytics count items and linked pull requests from it. Nothing is shown when `by` is absent.
+
+Example names for a roster are Opus, Sonnet, Grok, Codex, Auditor agent, and Builder agent. Do not copy private names into the sample.
+
 ### `asOf` and `updatedAt`
 
 `project.asOf` freezes "now" for demos and snapshots. `nowFor` in
