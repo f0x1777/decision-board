@@ -1,5 +1,6 @@
 import { h } from "../h.js";
 import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
+import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
@@ -48,9 +49,40 @@ export function overviewView(ctx) {
         "div.ov",
         null,
         h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
+        progressChecklist(ctx),
         h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
       ),
     ),
+  );
+}
+
+function progressChecklist(ctx) {
+  const flags = readChecklist();
+  if (flags.dismissed) return null;
+  const items = checklistItems(ctx.state, flags);
+  const done = items.filter((item) => item.done).length;
+  return h(
+    "section.card.check",
+    { "aria-label": "Getting started" },
+    h("h3", null, "Getting started", h("span.more", null, `${done} of ${items.length}`)),
+    h(
+      "ul",
+      null,
+      items.map((item) =>
+        h(
+          "li",
+          null,
+          h(
+            item.href ? "a" : "span",
+            { href: item.href || null, class: item.done ? "done" : "", "data-check": item.id, "data-done": item.done ? "true" : "false" },
+            h("span.tick", { "aria-hidden": "true" }),
+            h("span.sr-only", null, item.done ? "Done. " : "Not done. "),
+            item.label,
+          ),
+        ),
+      ),
+    ),
+    h("div.foot", null, h("button.btn.ghost", { type: "button", onclick: () => { writeChecklist({ dismissed: true }); ctx.redraw(); } }, "Dismiss")),
   );
 }
 

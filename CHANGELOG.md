@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- First-run tour. It spotlights the views, search, inbox, exact confirmation, attachments, send, Analytics and Settings. Skip or finish stores `decision-board:onboarded`. Replay it from Sprint settings.
+- The tab title shows `(n)` when the current sprint has items that need you. `?` opens the keyboard sheet. Overview keeps a dismissible getting-started list. Feedback sounds are off until Sprint settings turns them on.
 - Items can list `attachments` (`name`, `url`, optional `type` and `size`). Human files stay in the overlay, with a 400 KB file cap, 5 files per item, and 2 MB of data URLs. **Send answers to agent** includes them.
 - **Analytics** reads optional `repoActivity` (pull requests and commits by lane) and linked pull requests that have an `updated` time. Decisions you make in this browser are counted there too. The page does not call GitHub.
 

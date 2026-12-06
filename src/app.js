@@ -9,6 +9,8 @@ import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
+import { formatTitle, isOnboarded, noteChecklist } from "./prefs.js";
+import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
 const NAV = [
@@ -263,14 +265,20 @@ function render() {
   renderMbar(ctx);
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
-  document.title = `${titleFor(ctx)} · ${state.project.name}`;
+  if (ctx.route.view === "inbox") noteChecklist("inbox");
+  document.title = formatTitle(needsYouCount(), titleFor(ctx), state.project.name);
 
   if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
   else window.scrollTo(0, 0);
 
   afterRender(ctx, focusKey, sameRoute);
+  if (isTourOpen()) tourAfterRender();
   prevRoute = ctx.route;
   navSource = null;
+}
+
+function needsYouCount() {
+  return state.items.filter((it) => it.sprint === state.currentSprint && turn(it, state) === "you").length;
 }
 
 function titleFor(ctx) {
@@ -298,6 +306,7 @@ function afterRender(ctx, focusKey, sameRoute) {
 
   const f = pendingFocus;
   pendingFocus = null;
+  if (isTourOpen()) return;
   if (f === "confirm") return focusConfirm();
   if (f === "detail") return document.querySelector("#detail-title")?.focus();
   if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
@@ -334,11 +343,11 @@ function renderSide(ctx) {
 
   els.side.replaceChildren(
     h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, name.slice(0, 1).toUpperCase()), h("div", null, name, h("small", null, state.project.tagline || "Decision board"))),
-    h("button.find", { type: "button", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
     answerActions(),
     h(
       "nav",
-      { "aria-label": "Views", style: "display:flex;flex-direction:column;gap:2px" },
+      { "aria-label": "Views", "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
       NAV.map(([v, label, ic]) =>
         h(
           "a.nav",
@@ -395,7 +404,7 @@ function answerActions() {
   return h(
     "div.side-acts",
     null,
-    h("button.nav", { type: "button", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -418,11 +427,11 @@ function renderMbar(ctx) {
     ...[
       h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
       h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
-      h("button.ib", { type: "button", "aria-label": "Send answers to agent", onclick: () => sendAnswers() }, icon("copy")),
+      h("button.ib", { type: "button", "aria-label": "Send answers to agent", "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
       githubRepoTarget(state.project?.repo)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
         : null,
-      h("button.ib", { type: "button", "aria-label": "Search", onclick: openPalette }, icon("search")),
+      h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
       h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
   );
@@ -432,7 +441,7 @@ function toggleSheet(force) {
   const open = force ?? !els.side.classList.contains("open");
   els.side.classList.toggle("open", open);
   els.scrim.classList.toggle("open", open);
-  if (open) {
+  if (open && !isTourOpen()) {
     els.side.setAttribute("role", "dialog");
     els.side.setAttribute("aria-modal", "true");
     els.side.querySelector("a,button")?.focus();
@@ -512,10 +521,12 @@ async function sendAnswers() {
   }
   closeExportDialog(false);
   if (await copyText(text)) {
+    noteChecklist("sent");
     announce("Answers copied");
     showToast({ text: "Answers copied" });
     return;
   }
+  noteChecklist("sent");
   announce("Clipboard isn't available. Answers are in the dialog.");
   openExportDialog(text);
 }
@@ -630,6 +641,7 @@ function paletteEntries() {
 
 function openPalette() {
   if (!state) return;
+  closeKeys(false);
   closeExportDialog(false);
   toggleSheet(false);
   const returnFocus = document.activeElement;
@@ -761,6 +773,55 @@ function closePalette(restore = true) {
   if (restore && rf?.isConnected) rf.focus();
 }
 
+// ---------- keyboard cheat sheet ----------
+
+const KEYS = [
+  ["⌘K or Ctrl K", "Search"],
+  ["/", "Search"],
+  ["j  k", "Next and previous item"],
+  ["Enter", "Open the selected item"],
+  ["c", "Focus Confirm as is"],
+  ["?", "This sheet"],
+  ["Esc", "Close"],
+];
+
+let keysState = null;
+
+function openKeys() {
+  if (keysState || palState || exportState || isTourOpen() || !state) return;
+  const returnFocus = document.activeElement;
+  const scrim = h(
+    "div.pal-scrim",
+    { id: "keys" },
+    h(
+      "div.pal.keys",
+      { role: "dialog", "aria-modal": "true", "aria-labelledby": "keys-title" },
+      h(
+        "div.export-h",
+        null,
+        h("h2", { id: "keys-title" }, "Keyboard"),
+        h("button.btn.ghost", { type: "button", onclick: () => closeKeys(true) }, "Close"),
+      ),
+      h("ul.keys-list", null, KEYS.map(([key, what]) => h("li", null, h("kbd", null, key), h("span", null, what)))),
+      h("p.sub", { style: "margin:0;padding:0 16px 14px" }, "Shortcuts stay quiet while you are typing."),
+    ),
+  );
+  scrim.addEventListener("click", (e) => {
+    if (e.target === scrim) closeKeys(true);
+  });
+  document.body.append(scrim);
+  keysState = { returnFocus };
+  scrim.querySelector("button")?.focus();
+}
+
+function closeKeys(restore = true) {
+  if (!keysState) return;
+  const rf = keysState.returnFocus;
+  keysState = null;
+  document.getElementById("keys")?.remove();
+  if (restore && rf?.isConnected) rf.focus();
+}
+
 // ---------- keyboard ----------
 
 function typing(el) {
@@ -768,8 +829,10 @@ function typing(el) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (isTourOpen()) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
+    closeKeys(false);
     palState ? closePalette() : openPalette();
     return;
   }
@@ -780,6 +843,11 @@ document.addEventListener("keydown", (e) => {
       closeExportDialog(true);
       return;
     }
+    if (keysState) {
+      e.preventDefault();
+      closeKeys(true);
+      return;
+    }
     if (els.side.classList.contains("open")) {
       toggleSheet(false);
       els.mbar.querySelector("[aria-controls='side']")?.focus();
@@ -787,6 +855,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "?") {
+    e.preventDefault();
+    if (exportState) return;
+    keysState ? closeKeys(true) : openKeys();
+    return;
+  }
   if (e.key === "/") {
     e.preventDefault();
     openPalette();
@@ -829,9 +903,22 @@ window.addEventListener("hashchange", () => {
   toggleSheet(false);
   render();
 });
+bindTour({
+  ctx: () => buildCtx(),
+  sheet: toggleSheet,
+  announce,
+  closePalette: () => closePalette(false),
+  closeKeys: () => closeKeys(false),
+  focusMain: () => els.main.focus(),
+});
+let tourBooted = false;
 store.subscribe((s) => {
   state = s;
   render();
+  if (!tourBooted) {
+    tourBooted = true;
+    if (!isOnboarded()) startTour();
+  }
 });
 
 applyTheme(readTheme());

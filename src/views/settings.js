@@ -1,5 +1,8 @@
 import { h } from "../h.js";
 import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
+import { setSoundEnabled, soundEnabled } from "../prefs.js";
+import { armSound, playSound } from "../sound.js";
+import { replayTour } from "../tour.js";
 import { confirmInPlace, sprintBanner } from "./common.js";
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
@@ -90,7 +93,28 @@ export function settingsView(ctx) {
         h("h3", null, "Local data"),
         h(
           "div.sbox",
-          null,
+          { "data-tour": "settings" },
+          row(
+            h("div.lbl", null, "Guided tour", h("small", null, "A short walk through the board. You can skip it.")),
+            h("button.btn", { type: "button", onclick: () => replayTour() }, "Replay the guided tour"),
+          ),
+          row(
+            h("label", { for: "sound-on" }, "Feedback sounds", h("small", null, "Quiet tones when you confirm, decline, or attach a file. Off until you turn them on.")),
+            h("input.toggle", {
+              id: "sound-on",
+              type: "checkbox",
+              role: "switch",
+              checked: soundEnabled(),
+              onchange: (e) => {
+                const on = e.target.checked;
+                setSoundEnabled(on);
+                if (on) {
+                  armSound();
+                  playSound("landed");
+                }
+              },
+            }),
+          ),
           row(
             h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored on this host. The board JSON is not touched.")),
             h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: "Clear everything?", commit: () => ctx.act(() => ctx.store.reset(), "Local decisions cleared") }) }, "Clear"),

@@ -53,7 +53,7 @@ export function analyticsView(ctx) {
       h(
         "div.ov",
         null,
-        h("p.an-lead", { id: "an-hot" }, summary.caption),
+        h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
         events.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
       ),
