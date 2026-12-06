@@ -10,9 +10,10 @@ const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
+const SECTIONS_KEY = "decision-board:collapsed-sections";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, sections: null };
 
 function readRaw(key) {
   try {
@@ -176,6 +177,78 @@ export function writeRoadmapGroup(value) {
   memory.roadmapGroup = next;
   writeRaw(ROADMAP_GROUP_KEY, next);
   return next;
+}
+
+const SECTION_ID = /^[A-Za-z0-9._-]{1,128}$/;
+
+function sectionMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [projectId, keys] of Object.entries(raw)) {
+    if (!SECTION_ID.test(projectId)) continue;
+    if (!keys || typeof keys !== "object" || Array.isArray(keys)) continue;
+    const collapsed = {};
+    for (const [key, value] of Object.entries(keys)) {
+      if (value === true && SECTION_ID.test(key)) collapsed[key] = true;
+    }
+    if (Object.keys(collapsed).length) out[projectId] = collapsed;
+  }
+  return out;
+}
+
+function cloneSections(map) {
+  const out = {};
+  for (const [id, keys] of Object.entries(map || {})) out[id] = { ...keys };
+  return out;
+}
+
+/** Collapsed inbox sections, per project. Local only. The board JSON is not written. */
+export function readCollapsedSections() {
+  const raw = readRaw(SECTIONS_KEY);
+  if (!raw.ok) return cloneSections(memory.sections);
+  if (!raw.value) return {};
+  try {
+    return sectionMap(JSON.parse(raw.value));
+  } catch {
+    return {};
+  }
+}
+
+export function isSectionCollapsed(projectId, sectionKey) {
+  if (!SECTION_ID.test(projectId || "") || !SECTION_ID.test(sectionKey || "")) return false;
+  return readCollapsedSections()[projectId]?.[sectionKey] === true;
+}
+
+function storeSections(next) {
+  memory.sections = cloneSections(next);
+  writeRaw(SECTIONS_KEY, Object.keys(next).length ? JSON.stringify(next) : null);
+  return cloneSections(next);
+}
+
+export function writeSectionCollapsed(projectId, sectionKey, collapsed) {
+  if (!SECTION_ID.test(projectId || "") || !SECTION_ID.test(sectionKey || "")) return readCollapsedSections();
+  const next = readCollapsedSections();
+  const bucket = { ...(next[projectId] || {}) };
+  if (collapsed) bucket[sectionKey] = true;
+  else delete bucket[sectionKey];
+  if (Object.keys(bucket).length) next[projectId] = bucket;
+  else delete next[projectId];
+  return storeSections(next);
+}
+
+/** Set the same collapsed state on every named section of one project. */
+export function writeSectionsCollapsed(projectId, sectionKeys, collapsed) {
+  if (!SECTION_ID.test(projectId || "")) return readCollapsedSections();
+  const next = readCollapsedSections();
+  const bucket = { ...(next[projectId] || {}) };
+  for (const sectionKey of sectionKeys || []) {
+    if (!SECTION_ID.test(sectionKey || "")) continue;
+    if (collapsed) bucket[sectionKey] = true;
+    else delete bucket[sectionKey];
+  }
+  if (Object.keys(bucket).length) next[projectId] = bucket;
+  else delete next[projectId];
+  return storeSections(next);
 }
 
 /** Per-project color overrides. Local only. Not part of the answers export. */
