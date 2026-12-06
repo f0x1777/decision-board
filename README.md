@@ -142,6 +142,35 @@ Writing your own takes one file. Human actions stay in an overlay that is
 merged with the board on load, so agents can rewrite the board without losing
 decisions.
 
+## Development
+
+Install dev dependencies (only needed for running tests):
+
+```sh
+npm install
+```
+
+Run unit tests for the model and store modules:
+
+```sh
+npm test
+```
+
+Validate the sample data against the JSON Schema:
+
+```sh
+npm run validate-schema
+```
+
+Run Playwright smoke tests (loads each view at multiple widths in light/dark):
+
+```sh
+npm run test:smoke
+```
+
+The runtime has zero dependencies: `npm install` is only needed for the test
+tooling, and all tests run in CI on every pull request.
+
 ## Project layout
 
 ```text
