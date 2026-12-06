@@ -374,11 +374,12 @@ function globalLocalStorage() {
 const KIND_ORDER = ["artifact", "local", "memory"];
 
 /**
- * Default adapter. Loads the board JSON and keeps the human overlay in the
- * first host that works: window.storage (Claude artifacts), then localStorage,
- * then memory for this page only. The UI never writes the board JSON.
+ * Default adapter. Loads the board JSON it was given (`board` or `boardText`,
+ * otherwise `url`) and keeps the human overlay in the first host that works:
+ * window.storage (Claude artifacts), then localStorage, then memory for this
+ * page only. The UI never writes the board JSON.
  */
-export function createLocalStore({ url = "data/sample.json", storageKey, env } = {}) {
+export function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, storageKey, env } = {}) {
   let board = null;
   let overlay = emptyOverlay();
   let state = null;
@@ -461,9 +462,21 @@ export function createLocalStore({ url = "data/sample.json", storageKey, env } =
 
   return {
     async load() {
-      const res = await fetchImpl(url, { cache: "no-store" });
-      if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-      board = await res.json();
+      if (boardText != null) {
+        try {
+          board = JSON.parse(boardText);
+        } catch (err) {
+          const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
+          failure.inline = true;
+          throw failure;
+        }
+      } else if (providedBoard !== undefined) {
+        board = clone(providedBoard);
+      } else {
+        const res = await fetchImpl(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
+        board = await res.json();
+      }
       key ||= overlayKey(board.project?.id);
       await useBackend(key);
       overlay = await readOverlay();

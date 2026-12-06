@@ -2,7 +2,7 @@
    IDEA    the inbox of a premium issue tracker: agents file, you decide
    PICTURE the decision itself, open in the reading pane, with its exact object
    COLOUR  neutral greys, ink #17181a, one signal blue #2231dd, status hues only on marks
-   TYPE    Geist 13/14px UI + Geist Mono for ids and numbers
+   TYPE    Geist when the optional font stylesheet loads; otherwise the system stack
    LAYOUT  app shell: sidebar · list · reading pane · properties; stacks below 900px */
 
 :root{
@@ -47,13 +47,13 @@
 
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--ground);color:var(--ink);font:400 13px/1.45 Geist,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+body{background:var(--ground);color:var(--ink);font:400 13px/1.45 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer}
 button:disabled{cursor:not-allowed;opacity:.5}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:4px}
-.mono{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+.mono{font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
 svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .skip{position:fixed;left:8px;top:-40px;z-index:50;height:30px;padding:0 12px;border-radius:var(--r-s);background:var(--signal);color:var(--signal-ink);font-weight:500}

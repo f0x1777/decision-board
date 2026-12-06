@@ -19,11 +19,28 @@ The sample data describes a fictional open-source project called Quarry.
 
 ## Run it anywhere
 
-Decision Board is a static page, so the same files run on a laptop, on
-GitHub Pages, or inside an artifact host. [docs/HOSTS.md](docs/HOSTS.md) has
-one section per host: how to open the board, how the agent updates the JSON,
-and how answers get back. Hosts that can only hold one HTML file need the
-inlined-board adaptation described there; it is not in this repository yet.
+`decision-board.html` is one file: the CSS, the modules, and the sample board.
+It makes no network requests. Open it from disk, or paste it into Claude
+Artifacts, a ChatGPT canvas, Codex, or Grok Bot.
+
+```sh
+npm run bundle
+```
+
+That rebuilds `decision-board.html` from `index.html`, `src/`, and
+`data/sample.json`. The modular page is still `index.html` plus the modules,
+with no build step and no runtime dependencies. `npm run bundle` is only the
+convenience artifact.
+
+The page loads the board in this order: the inline `#board-data` block, then
+`?data=<same-origin url>`, then `data/sample.json`. On an artifact host, copy
+`decision-board.html` and replace only the `board-data` block. Leave the rest
+of the file as it is. [docs/HOSTS.md](docs/HOSTS.md) has the short prompt to
+give an agent.
+
+Geist is optional. The modular page requests it only over `http` or `https`,
+and skips it when the document sets `data-fonts="off"`. The system font stack
+is the fallback, including in the single file, which never requests a font.
 
 The one-page agent contract is [AGENTS-lite.md](AGENTS-lite.md). The full
 habits and guardrails stay in [AGENTS.md](AGENTS.md).
@@ -38,9 +55,9 @@ python3 -m http.server 8000
 ```
 
 Any static server works. Opening `index.html` from disk does not, because the
-browser blocks `fetch` on `file://`.
-
-To load your own board: `http://localhost:8000/?data=data/my-board.json`.
+browser blocks `fetch` on `file://`. Open `decision-board.html` from disk
+instead. To load your own board on the modular page:
+`http://localhost:8000/?data=data/my-board.json`.
 
 ## Features
 
@@ -164,7 +181,13 @@ Validate the sample data against the JSON Schema:
 npm run validate-schema
 ```
 
-Run Playwright smoke tests (loads each view at multiple widths in light/dark):
+Rebuild the single-file board (also checked in CI):
+
+```sh
+npm run bundle
+```
+
+Run Playwright smoke tests (loads each view at multiple widths in light/dark, and opens `decision-board.html` from disk):
 
 ```sh
 npm run test:smoke
@@ -176,7 +199,9 @@ tooling, and all tests run in CI on every pull request.
 ## Project layout
 
 ```text
-index.html            app shell
+index.html            modular app shell (HTTP)
+decision-board.html   single file for disk and artifact hosts
+scripts/bundle.mjs    rebuilds decision-board.html (Node built-ins only)
 src/app.js            routing, sidebar, palette, keyboard
 src/store.js          adapter interface and the local adapter
 src/model.js          pure derivations: whose turn, confirmation validity, dates
@@ -187,6 +212,7 @@ data/sample.json      fictional sample project
 schema/               JSON Schema for the board
 docs/                 data model, hosts, answer export, adapters, screenshots
 test/                 node --test for the storage chain and the export
+tests/                model, schema, and Playwright smoke
 ```
 
 ## Roadmap
