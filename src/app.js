@@ -19,8 +19,10 @@ import { discoverBoards } from "./boards.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
+import { hasStack } from "./stack.js";
+import { stackView } from "./views/stack.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -338,7 +340,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -467,8 +469,13 @@ function workspaceBlock(name, detail, where) {
 }
 
 function navEntries() {
-  if (!multi) return NAV;
-  return [NAV[0], ["needs", "Needs you", "layers"], ...NAV.slice(1)];
+  const base = NAV.slice();
+  if (hasStack(state)) {
+    const at = base.findIndex((entry) => entry[0] === "analytics");
+    base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+  }
+  if (!multi) return base;
+  return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];
 }
 
 function renderSide(ctx) {
@@ -769,6 +776,7 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
+    ...(hasStack(state) ? [{ type: "action", action: "stack", icon: "layers", id: "Stack", title: "Open the stack", hint: "models", hay: "stack roster routing models agents effort" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
       action: "agent",
@@ -969,6 +977,7 @@ function choose(i) {
   }
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
+    else if (e.action === "stack") location.hash = buildCtx().href("stack", null, { lane: null, tab: null, agent: null });
     else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });

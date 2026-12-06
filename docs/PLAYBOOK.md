@@ -103,6 +103,8 @@ family.
 | Coordinator (reads the board, dispatches, merges) | **Strong, steady model** | Opus or Sonnet at high effort; it makes many small judgments |
 | Reviewer | **Different from the author** | Never the same session; prefer another family for tier S |
 
+When a board publishes `roster` and `routing`, that table is the one the coordinator follows. `model` and `effort` on each row are independent, and each is `auto` or fixed. The contract is [Choosing a model](../AGENTS.md#13-choosing-a-model).
+
 ### Escalation
 
 1. Start on the fast coding model.

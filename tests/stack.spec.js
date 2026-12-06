@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+
+test("stack shows routing and a change stays pending until it is sent", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#stack");
+  await page.waitForSelector(".app");
+  const code = page.locator("[data-task='code']");
+  await expect(code.getByRole("heading", { name: "Code" })).toBeVisible();
+  await expect(code.getByText(/using Sonnet, medium effort/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Opus" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Builder agent" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Auditor agent" })).toBeVisible();
+  await code.locator("select").selectOption("opus");
+  await expect(code.locator("[data-state='pending']")).toHaveText("Pending · sent to coordinator");
+  await code.getByRole("button", { name: "High" }).click();
+  await expect(code.locator("[data-state='pending']")).toBeVisible();
+  await page.getByRole("button", { name: "Send answers to agent" }).first().click();
+  const copied = page.getByText("Answers copied");
+  const dialog = page.getByRole("dialog", { name: "Send answers to agent" });
+  await expect(copied.or(dialog)).toBeVisible();
+  const text = (await copied.isVisible())
+    ? await page.evaluate(() => navigator.clipboard.readText())
+    : await page.getByRole("textbox", { name: "Answers for the agent" }).inputValue();
+  expect(text).toContain('"routingOverrides"');
+  expect(text).toContain('"taskClass": "code"');
+  expect(text).toContain('"model": "opus"');
+  expect(text).toContain('"effort": "high"');
+});
+
+test("search opens the stack and a project without a roster stays quiet", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#inbox");
+  await page.waitForSelector(".app");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Search items, issues and pull requests" }).fill("stack");
+  await page.getByRole("option", { name: /Open the stack/ }).click();
+  await expect(page).toHaveURL(/#(?:\/p\/[^/?#]+\/)?stack$/);
+  await page.goto("/#/p/lumen/overview");
+  await expect(page.getByRole("link", { name: "Stack", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Roster" })).toHaveCount(0);
+});
+
+test("stack fits a phone and stays readable in the dark", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/#stack");
+  await page.waitForSelector("[data-task='code']");
+  const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(docWidth).toBeLessThanOrEqual(375);
+  await page.locator("[data-task='review']").getByRole("button", { name: "Reset to auto" }).click();
+  await expect(page.locator("[data-task='review'] [data-state='pending']")).toBeVisible();
+  const after = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(after).toBeLessThanOrEqual(375);
+});

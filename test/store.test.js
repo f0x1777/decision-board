@@ -249,7 +249,7 @@ test("buildExport deep-copies confirmation objects and omits statuses and sprint
     revocations: [{ id: "r1", target: "c1", item: "DAT-7", label: "confirmed", at: AT }],
   };
   const exp = buildExport(overlay, { projectId: "quarry", exportedAt: AT });
-  assert.deepEqual(Object.keys(exp), ["project", "exportedAt", "confirmations", "answers", "decisions", "notes", "attachments", "revocations"]);
+  assert.deepEqual(Object.keys(exp), ["project", "exportedAt", "confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]);
   assert.deepEqual(exp.project, { id: "quarry" });
   assert.equal(exp.exportedAt, AT);
   assert.equal(jsonEqual(exp.confirmations[0].object, overlay.confirmations[0].object), true);
@@ -275,6 +275,7 @@ test("an empty overlay exports empty lists", () => {
     notes: [],
     attachments: [],
     revocations: [],
+    routingOverrides: [],
   });
 });
 

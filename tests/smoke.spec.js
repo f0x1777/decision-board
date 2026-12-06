@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const VIEWS = ["inbox", "overview", "analytics", "team", "roadmap", "log", "settings"];
+const VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings"];
 const WIDTHS = [375, 720, 1280];
 const THEMES = ["light", "dark"];
 
@@ -69,7 +69,7 @@ test("navigation between views works", async ({ page }) => {
     { timeout: 10000 }
   );
 
-  const navViews = ["inbox", "overview", "analytics", "team", "roadmap", "log"];
+  const navViews = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "log"];
   for (const view of navViews) {
     const link = page.locator(`nav a[href="#${view}"], nav a[href$="/${view}"]`).first();
     await link.click();

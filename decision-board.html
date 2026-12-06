@@ -607,7 +607,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale{display:none}
-  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack select{min-height:44px}
   .mbar .ib{width:44px;height:44px}
   .find,.side-act,.nav,.lane{height:auto}
 }
@@ -756,6 +756,28 @@ body.focus-on{overflow:hidden}
   .need{grid-template-columns:minmax(0,1fr) auto}
   .need .tag{grid-row:auto;grid-column:1/3;width:auto}
 }
+.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.stack h2{font-size:13px;font-weight:500;margin:0}
+.stack-lead,.stack-meta,.stack-hint{margin:0;color:var(--mute);font-size:12px}
+.stack-hint{color:var(--faint)}
+.stack-state{margin:0;font-size:12px;font-weight:500}
+.stack-state[data-state="pending"]{color:var(--amber)}
+.stack-state[data-state="applied"]{color:var(--green)}
+.stack-rows,.stack-cards{display:grid;gap:12px;min-width:0}
+.stack-cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.stack .card{gap:8px}
+.stack .card h3{margin:0}
+.stack .card p{margin:0}
+.stack .chips{display:flex;flex-wrap:wrap;gap:4px}
+.stack-knobs{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;max-width:100%}
+.stack-knobs label{font-size:12px;color:var(--mute)}
+.stack select{height:28px;max-width:100%;border:0;border-radius:6px;background:var(--wash);padding:0 8px}
+.stack .seg{min-width:0;max-width:100%;flex-wrap:wrap}
+.roster-counts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.roster-counts li{min-width:0}
+@media (max-width:600px){
+  .stack-cards{grid-template-columns:minmax(0,1fr)}
+}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -805,7 +827,8 @@ body.focus-on{overflow:hidden}
     "operator": "you",
     "timezone": "UTC",
     "asOf": "2026-12-09T10:20:00Z",
-    "notesHint": "Agents read notes every 15 min"
+    "notesHint": "Agents read notes every 15 min",
+    "routingEditable": true
   },
   "currentSprint": "s-2026-12",
   "sprints": [
@@ -938,6 +961,193 @@ body.focus-on{overflow:hidden}
       "color": "#7e22ce"
     }
   ],
+  "roster": [
+    {
+      "id": "opus",
+      "name": "Opus",
+      "kind": "model",
+      "provider": "Anthropic",
+      "role": "Hard calls and reviews",
+      "usedFor": [
+        "audit",
+        "review"
+      ],
+      "rigor": {
+        "level": "strict",
+        "review": "second-model",
+        "tests": true
+      },
+      "fallback": "sonnet",
+      "costTier": "high",
+      "status": "active",
+      "model": "auto",
+      "effort": "high",
+      "resolved": {
+        "model": "opus",
+        "effort": "high"
+      }
+    },
+    {
+      "id": "sonnet",
+      "name": "Sonnet",
+      "kind": "model",
+      "provider": "Anthropic",
+      "role": "Most implementation",
+      "usedFor": [
+        "code"
+      ],
+      "rigor": {
+        "level": "standard",
+        "review": "second-model",
+        "tests": true
+      },
+      "fallback": "opus",
+      "costTier": "mid",
+      "status": "active",
+      "model": "auto",
+      "effort": "auto",
+      "resolved": {
+        "model": "sonnet",
+        "effort": "medium"
+      }
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "kind": "model",
+      "provider": "xAI",
+      "role": "A second look on security",
+      "usedFor": [
+        "review",
+        "audit"
+      ],
+      "rigor": {
+        "level": "strict",
+        "review": "human",
+        "tests": true
+      },
+      "costTier": "mid",
+      "status": "active",
+      "model": "grok",
+      "effort": "high"
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "kind": "model",
+      "provider": "OpenAI",
+      "role": "Mechanical edits",
+      "usedFor": [
+        "code"
+      ],
+      "rigor": {
+        "level": "light",
+        "review": "self",
+        "tests": false
+      },
+      "costTier": "low",
+      "status": "trial",
+      "model": "auto",
+      "effort": "low",
+      "resolved": {
+        "model": "codex",
+        "effort": "low"
+      }
+    },
+    {
+      "id": "auditor",
+      "name": "Auditor agent",
+      "kind": "agent",
+      "role": "Reads the diff and files findings",
+      "usedFor": [
+        "audit",
+        "review"
+      ],
+      "rigor": {
+        "level": "strict",
+        "review": "second-model",
+        "tests": false,
+        "notes": "A second model reads the diff."
+      },
+      "fallback": "opus",
+      "costTier": "high",
+      "status": "active",
+      "model": "opus",
+      "effort": "high"
+    },
+    {
+      "id": "builder-agent",
+      "name": "Builder agent",
+      "kind": "agent",
+      "role": "Implements one task",
+      "usedFor": [
+        "code"
+      ],
+      "rigor": {
+        "level": "standard",
+        "review": "second-model",
+        "tests": true
+      },
+      "fallback": "sonnet",
+      "costTier": "mid",
+      "status": "active",
+      "model": "auto",
+      "effort": "auto",
+      "resolved": {
+        "model": "sonnet",
+        "effort": "medium"
+      }
+    }
+  ],
+  "routing": [
+    {
+      "taskClass": "code",
+      "primary": "builder-agent",
+      "fallback": "sonnet",
+      "reviewer": "auditor",
+      "rigor": {
+        "level": "standard",
+        "review": "second-model",
+        "tests": true
+      },
+      "model": "auto",
+      "effort": "auto",
+      "resolved": {
+        "model": "sonnet",
+        "effort": "medium"
+      }
+    },
+    {
+      "taskClass": "review",
+      "primary": "auditor",
+      "fallback": "opus",
+      "reviewer": "grok",
+      "rigor": {
+        "level": "strict",
+        "review": "second-model",
+        "tests": true
+      },
+      "model": "opus",
+      "effort": "high"
+    },
+    {
+      "taskClass": "audit",
+      "primary": "opus",
+      "fallback": "grok",
+      "reviewer": "auditor",
+      "rigor": {
+        "level": "strict",
+        "review": "human",
+        "tests": false
+      },
+      "model": "auto",
+      "effort": "high",
+      "resolved": {
+        "model": "opus",
+        "effort": "high"
+      }
+    }
+  ],
   "milestones": [
     {
       "id": "ms-scope",
@@ -988,6 +1198,7 @@ body.focus-on{overflow:hidden}
       "lane": "platform",
       "owner": "coordinator",
       "model": "Opus",
+      "by": "opus",
       "sprint": "s-2026-12",
       "week": 2,
       "start": "2026-12-07",
@@ -1047,6 +1258,10 @@ body.focus-on{overflow:hidden}
       "group": "data",
       "parentAgent": "coordinator",
       "model": "Sonnet",
+      "by": [
+        "sonnet",
+        "builder-agent"
+      ],
       "sprint": "s-2026-12",
       "week": 2,
       "start": "2026-12-08",
@@ -1150,6 +1365,7 @@ body.focus-on{overflow:hidden}
       "group": "web",
       "parentAgent": "coordinator",
       "model": "Sonnet",
+      "by": "sonnet",
       "sprint": "s-2026-12",
       "week": 2,
       "start": "2026-12-04",
@@ -3254,9 +3470,422 @@ function formatByteCount(n) {
 return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
+// src/stack.js
+__mods["src/stack.js"] = (() => {
+// Roster and routing. The page only reads the board. An operator change is an
+// overlay action, exported with the answers, until the coordinator writes it back.
+
+const ID_RE = /^[A-Za-z0-9._-]+$/;
+const KINDS = new Set(["model", "agent", "tool"]);
+const LEVELS = new Set(["light", "standard", "strict"]);
+const REVIEWS = new Set(["none", "self", "second-model", "human"]);
+const COSTS = new Set(["low", "mid", "high"]);
+const MEMBER_STATUS = new Set(["active", "trial", "retired"]);
+
+const EFFORTS = ["auto", "low", "medium", "high", "max"];
+const EFFORT_SET = new Set(EFFORTS);
+
+const CLASS_LABEL = { audit: "Audit", code: "Code", review: "Review", research: "Research", design: "Design", ops: "Ops" };
+const EFFORT_LABEL = { auto: "Auto", low: "Low", medium: "Medium", high: "High", max: "Max" };
+
+function issue(issues, path, message) {
+  issues.push({ path, message });
+}
+
+function cleanToken(value) {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  return ID_RE.test(text) ? text : "";
+}
+
+function cleanLine(value, max) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function cleanChoice(row, path, issues) {
+  if (row.model != null && row.model !== "") {
+    if (row.model === "auto") {
+      /* a fixed "auto" is the coordinator leaving the choice open */
+    } else {
+      const id = cleanToken(row.model);
+      if (!id || id === "auto") {
+        issue(issues, `${path}/model`, "model must be auto or a roster id.");
+        delete row.model;
+      } else row.model = id;
+    }
+  }
+  if (row.effort != null && row.effort !== "") {
+    if (!EFFORT_SET.has(row.effort)) {
+      issue(issues, `${path}/effort`, "effort must be auto, low, medium, high, or max.");
+      delete row.effort;
+    }
+  }
+}
+
+function cleanResolved(row, path, issues) {
+  if (row.resolved == null) return;
+  const resolved = row.resolved;
+  if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) {
+    issue(issues, `${path}/resolved`, "resolved must be an object.");
+    delete row.resolved;
+    return;
+  }
+  if (resolved.model != null && resolved.model !== "") {
+    const id = cleanToken(resolved.model);
+    if (!id || id === "auto") {
+      issue(issues, `${path}/resolved/model`, "resolved.model must be a roster id.");
+      delete resolved.model;
+    } else resolved.model = id;
+  }
+  if (resolved.effort != null && resolved.effort !== "") {
+    if (!EFFORT_SET.has(resolved.effort) || resolved.effort === "auto") {
+      issue(issues, `${path}/resolved/effort`, "resolved.effort must be low, medium, high, or max.");
+      delete resolved.effort;
+    }
+  }
+}
+
+function cleanRigor(row, path, issues) {
+  if (row.rigor == null) return;
+  const rigor = row.rigor;
+  if (!rigor || typeof rigor !== "object" || Array.isArray(rigor)) {
+    issue(issues, `${path}/rigor`, "rigor must be an object.");
+    delete row.rigor;
+    return;
+  }
+  if (rigor.level != null && rigor.level !== "" && !LEVELS.has(rigor.level)) {
+    issue(issues, `${path}/rigor/level`, "rigor.level must be light, standard, or strict.");
+    delete rigor.level;
+  }
+  if (rigor.review != null && rigor.review !== "" && !REVIEWS.has(rigor.review)) {
+    issue(issues, `${path}/rigor/review`, "rigor.review must be none, self, second-model, or human.");
+    delete rigor.review;
+  }
+  if (rigor.tests != null && typeof rigor.tests !== "boolean") {
+    issue(issues, `${path}/rigor/tests`, "rigor.tests must be true or false.");
+    delete rigor.tests;
+  }
+  if (rigor.notes != null && rigor.notes !== "") {
+    const notes = cleanLine(rigor.notes, 200);
+    if (!notes) delete rigor.notes;
+    else rigor.notes = notes;
+  }
+}
+
+function cleanMember(member, path, issues) {
+  if (!member || typeof member !== "object" || Array.isArray(member)) {
+    issue(issues, path, "A roster entry must be an object.");
+    return false;
+  }
+  const id = cleanToken(member.id);
+  if (!id || id === "auto") {
+    issue(issues, `${path}/id`, "A roster id is required, and it cannot be auto.");
+    return false;
+  }
+  member.id = id;
+  if (!KINDS.has(member.kind)) {
+    issue(issues, `${path}/kind`, "kind must be model, agent, or tool.");
+    return false;
+  }
+  const name = cleanLine(member.name, 80);
+  member.name = name || id;
+  if (member.provider != null && member.provider !== "") {
+    const provider = cleanLine(member.provider, 80);
+    if (!provider) delete member.provider;
+    else member.provider = provider;
+  }
+  if (member.role != null && member.role !== "") {
+    const role = cleanLine(member.role, 160);
+    if (!role) delete member.role;
+    else member.role = role;
+  }
+  if (member.usedFor != null) {
+    if (!Array.isArray(member.usedFor)) {
+      issue(issues, `${path}/usedFor`, "usedFor must be a list of task classes.");
+      delete member.usedFor;
+    } else {
+      const used = [];
+      let dropped = false;
+      for (const entry of member.usedFor) {
+        const token = cleanToken(entry);
+        if (!token || token === "auto") dropped = true;
+        else used.push(token);
+      }
+      if (dropped) issue(issues, `${path}/usedFor`, "A task class must be an id.");
+      if (used.length) member.usedFor = used;
+      else delete member.usedFor;
+    }
+  }
+  cleanRigor(member, path, issues);
+  if (member.fallback != null && member.fallback !== "") {
+    const fallback = cleanToken(member.fallback);
+    if (!fallback || fallback === "auto" || fallback === member.id) {
+      issue(issues, `${path}/fallback`, "fallback must be a different roster id.");
+      delete member.fallback;
+    } else member.fallback = fallback;
+  }
+  if (member.costTier != null && member.costTier !== "" && !COSTS.has(member.costTier)) {
+    issue(issues, `${path}/costTier`, "costTier must be low, mid, or high.");
+    delete member.costTier;
+  }
+  if (member.status != null && member.status !== "" && !MEMBER_STATUS.has(member.status)) {
+    issue(issues, `${path}/status`, "status must be active, trial, or retired.");
+    delete member.status;
+  }
+  cleanChoice(member, path, issues);
+  cleanResolved(member, path, issues);
+  return true;
+}
+
+function cleanRoute(row, path, issues) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) {
+    issue(issues, path, "A routing row must be an object.");
+    return false;
+  }
+  const taskClass = cleanToken(row.taskClass);
+  if (!taskClass || taskClass === "auto") {
+    issue(issues, `${path}/taskClass`, "taskClass is required.");
+    return false;
+  }
+  row.taskClass = taskClass;
+  const primary = cleanToken(row.primary);
+  if (!primary || primary === "auto") {
+    issue(issues, `${path}/primary`, "primary must be a roster id.");
+    return false;
+  }
+  row.primary = primary;
+  for (const key of ["fallback", "reviewer"]) {
+    if (row[key] == null || row[key] === "") continue;
+    const id = cleanToken(row[key]);
+    if (!id || id === "auto") {
+      issue(issues, `${path}/${key}`, `${key} must be a roster id.`);
+      delete row[key];
+    } else row[key] = id;
+  }
+  cleanRigor(row, path, issues);
+  cleanChoice(row, path, issues);
+  cleanResolved(row, path, issues);
+  return true;
+}
+
+function cleanBy(item, path, issues) {
+  if (item.by == null || item.by === "") return;
+  if (typeof item.by === "string") {
+    const id = cleanToken(item.by);
+    if (!id || id === "auto") {
+      issue(issues, `${path}/by`, "by must be a roster id.");
+      delete item.by;
+    } else item.by = id;
+    return;
+  }
+  if (!Array.isArray(item.by)) {
+    issue(issues, `${path}/by`, "by must be a roster id or a list of them.");
+    delete item.by;
+    return;
+  }
+  const ids = [];
+  let dropped = false;
+  for (const entry of item.by) {
+    const id = cleanToken(entry);
+    if (!id || id === "auto") dropped = true;
+    else ids.push(id);
+  }
+  if (dropped) issue(issues, `${path}/by`, "by must be a list of roster ids.");
+  if (ids.length) item.by = ids;
+  else delete item.by;
+}
+
+/**
+ * Drop roster and routing rows the page cannot show. Absent stays absent.
+ * Does not invent model or effort: a missing choice displays as auto.
+ */
+function cleanStack(board, issues) {
+  if (!board || typeof board !== "object") return;
+  const project = board.project;
+  if (project && typeof project === "object" && project.routingEditable != null && typeof project.routingEditable !== "boolean") {
+    issue(issues, "/project/routingEditable", "routingEditable must be true or false.");
+    delete project.routingEditable;
+  }
+  if (board.roster != null) {
+    if (!Array.isArray(board.roster)) {
+      issue(issues, "/roster", "roster must be a list.");
+      delete board.roster;
+    } else {
+      const seen = new Set();
+      const kept = [];
+      board.roster.forEach((member, index) => {
+        const path = `/roster/${index}`;
+        if (!cleanMember(member, path, issues)) return;
+        if (seen.has(member.id)) {
+          issue(issues, path, `Duplicate roster id "${member.id}".`);
+          return;
+        }
+        seen.add(member.id);
+        kept.push(member);
+      });
+      board.roster = kept;
+    }
+  }
+  if (board.routing != null) {
+    if (!Array.isArray(board.routing)) {
+      issue(issues, "/routing", "routing must be a list.");
+      delete board.routing;
+    } else {
+      const seen = new Set();
+      const kept = [];
+      board.routing.forEach((row, index) => {
+        const path = `/routing/${index}`;
+        if (!cleanRoute(row, path, issues)) return;
+        if (seen.has(row.taskClass)) {
+          issue(issues, path, `Duplicate task class "${row.taskClass}".`);
+          return;
+        }
+        seen.add(row.taskClass);
+        kept.push(row);
+      });
+      board.routing = kept;
+    }
+  }
+  if (Array.isArray(board.items)) {
+    board.items.forEach((item, index) => {
+      if (item && typeof item === "object") cleanBy(item, `/items/${index}`, issues);
+    });
+  }
+}
+
+function hasStack(state) {
+  return (Array.isArray(state?.roster) && state.roster.length > 0) || (Array.isArray(state?.routing) && state.routing.length > 0);
+}
+
+function byList(item) {
+  if (!item || item.by == null || item.by === "") return [];
+  const raw = Array.isArray(item.by) ? item.by : [item.by];
+  const out = [];
+  for (const entry of raw) {
+    const id = cleanToken(entry);
+    if (id && id !== "auto" && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+function rosterName(state, id) {
+  const member = (state?.roster || []).find((entry) => entry && entry.id === id);
+  return member?.name || id || "";
+}
+
+function shown(row, key) {
+  const value = row?.[key];
+  if (typeof value !== "string" || !value.trim()) return "auto";
+  return value.trim();
+}
+
+function latestOverride(overrides, target) {
+  let found = null;
+  for (const entry of overrides || []) {
+    if (!entry) continue;
+    if (target?.taskClass && entry.taskClass === target.taskClass) found = entry;
+    if (target?.agentId && entry.agentId === target.agentId) found = entry;
+  }
+  return found;
+}
+
+/** "pending" until the board row shows the same model and effort, then "applied". */
+function overrideStatus(row, override) {
+  if (!override) return "";
+  const model = override.model || "auto";
+  const effort = override.effort || "auto";
+  return shown(row, "model") === model && shown(row, "effort") === effort ? "applied" : "pending";
+}
+
+function classLabel(taskClass) {
+  return CLASS_LABEL[taskClass] || taskClass || "";
+}
+
+function effortLabel(effort) {
+  return EFFORT_LABEL[effort] || effort || "";
+}
+
+function rigorLabels(rigor) {
+  if (!rigor || typeof rigor !== "object") return [];
+  const out = [];
+  if (typeof rigor.level === "string" && rigor.level) out.push(rigor.level);
+  if (rigor.review && rigor.review !== "none") out.push(rigor.review === "second-model" ? "second model" : rigor.review);
+  if (rigor.tests === true) out.push("tests");
+  return out;
+}
+
+/** Subtle hint for a choice that is still auto. Empty when the choice is fixed. */
+function resolvedHint(state, row, model, effort) {
+  const resolved = row?.resolved;
+  if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) return "";
+  const bits = [];
+  if (model === "auto" && typeof resolved.model === "string" && resolved.model && resolved.model !== "auto") {
+    bits.push(rosterName(state, resolved.model));
+  }
+  if (effort === "auto" && typeof resolved.effort === "string" && resolved.effort && resolved.effort !== "auto") {
+    bits.push(`${resolved.effort} effort`);
+  }
+  return bits.length ? `using ${bits.join(", ")}` : "";
+}
+
+function memberStats(state) {
+  const roster = Array.isArray(state?.roster) ? state.roster : [];
+  const counts = new Map(roster.map((member) => [member.id, { id: member.id, items: 0, prs: 0 }]));
+  for (const item of state?.items || []) {
+    const ids = byList(item);
+    const prs = (item?.links || []).filter((link) => link && link.type === "pr").length;
+    const seen = new Set();
+    for (const id of ids) {
+      if (seen.has(id) || !counts.has(id)) continue;
+      seen.add(id);
+      const row = counts.get(id);
+      row.items += 1;
+      row.prs += prs;
+    }
+  }
+  return roster.map((member) => counts.get(member.id));
+}
+
+/** Members that actually did or proposed something. Empty when `by` is absent. */
+function rosterBreakdown(state) {
+  if (!Array.isArray(state?.roster) || !state.roster.length) return [];
+  return memberStats(state).filter((row) => row.items || row.prs);
+}
+
+/**
+ * One operator change. Names a task class or a roster member, never both.
+ * model is "auto" or a roster id. effort is auto, low, medium, high, or max.
+ */
+function routingChange(board, input) {
+  if (board?.project?.routingEditable !== true) throw new Error("Routing on this board is read-only.");
+  const taskClass = cleanToken(input?.taskClass);
+  const agentId = cleanToken(input?.agentId);
+  if (Boolean(taskClass) === Boolean(agentId)) throw new Error("Name a task class or a roster member.");
+  const roster = new Set((board.roster || []).map((member) => member && member.id).filter(Boolean));
+  const routes = new Set((board.routing || []).map((row) => row && row.taskClass).filter(Boolean));
+  if (taskClass && !routes.has(taskClass)) throw new Error(`Unknown task class ${taskClass}.`);
+  if (agentId && !roster.has(agentId)) throw new Error(`Unknown roster member ${agentId}.`);
+  const model = input?.model === "auto" ? "auto" : cleanToken(input?.model);
+  if (!model || (model !== "auto" && !roster.has(model))) throw new Error("Pick auto or a roster id.");
+  if (!EFFORT_SET.has(input?.effort)) throw new Error("Pick an effort.");
+  const out = { model, effort: input.effort };
+  if (taskClass) out.taskClass = taskClass;
+  else out.agentId = agentId;
+  return out;
+}
+
+return { EFFORTS, cleanStack, hasStack, byList, rosterName, shown, latestOverride, overrideStatus, classLabel, effortLabel, rigorLabels, resolvedHint, memberStats, rosterBreakdown, routingChange };
+})();
+
 // src/lite.js
 __mods["src/lite.js"] = (() => {
 const { isoDay } = __mods["src/model.js"];
+const { cleanStack } = __mods["src/stack.js"];
 // Lite boards and freshness.
 //
 // A minimal document is project.id, project.name, and items of id + title.
@@ -3477,6 +4106,7 @@ function normalizeBoard(raw, now = new Date()) {
     items.push(item);
   });
   board.items = items;
+  cleanStack(board, issues);
   return { board, issues };
 }
 
@@ -3745,7 +4375,7 @@ const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -3753,6 +4383,11 @@ function clone(value) {
 
 function rowId(row) {
   return row && typeof row.id === "string" ? row.id.trim() : "";
+}
+
+function rowKey(key, row) {
+  if (key === "routing" && row && typeof row.taskClass === "string") return row.taskClass.trim();
+  return rowId(row);
 }
 
 /**
@@ -3788,7 +4423,7 @@ function mergeBoards(parts) {
       const rows = Array.isArray(source[key]) ? source[key] : [];
       for (const row of rows) {
         if (!row || typeof row !== "object" || Array.isArray(row)) continue;
-        const id = rowId(row);
+        const id = rowKey(key, row);
         if (!id) {
           board[key].push(clone(row));
           continue;
@@ -3931,6 +4566,7 @@ __mods["src/store.js"] = (() => {
 const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
 const { normalizeBoard } = __mods["src/lite.js"];
 const { annotateAnswers, mergeBoards } = __mods["src/writers.js"];
+const { routingChange } = __mods["src/stack.js"];
 // Storage adapters for the decision board.
 //
 // The board separates two kinds of data:
@@ -3980,6 +4616,7 @@ function emptyOverlay() {
     statuses: [],
     sprints: [],
     revocations: [],
+    routingOverrides: [],
   };
 }
 
@@ -4113,7 +4750,7 @@ function parseOverlay(raw) {
   }
   if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
   const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
-  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations"]) {
+  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
   return overlay;
@@ -4130,7 +4767,7 @@ function buildExport(overlay, { projectId = "default", exportedAt = new Date().t
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -4400,6 +5037,15 @@ function resolveState(board, overlay) {
 
   for (const r of ov.revocations || []) {
     derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
+  }
+
+  state.routingOverrides = [];
+  for (const change of ov.routingOverrides || []) {
+    if (!change || typeof change !== "object") continue;
+    const copy = clone(change);
+    state.routingOverrides.push(copy);
+    const who = copy.taskClass || copy.agentId || "routing";
+    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`, human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -4675,6 +5321,15 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       if (errors.length) throw new Error(errors.join(" "));
       if (sprint.id !== state.currentSprint) throw new Error("Past sprints are read-only.");
       overlay.sprints.push({ id: eventId("p"), at: nowIso(), sprint: clone(sprint) });
+      return commit();
+    },
+
+    async setRouting(input) {
+      const change = routingChange(board, input);
+      overlay.routingOverrides ||= [];
+      const entry = { id: eventId("o"), at: nowIso(), ...change };
+      overlay.routingOverrides.push(entry);
+      lastCommittedId = entry.id;
       return commit();
     },
 
@@ -5436,6 +6091,7 @@ const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, spri
 const { armSound, playSound } = __mods["src/sound.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
+const { byList, rosterName } = __mods["src/stack.js"];
 const TABS = [
   ["open", "Open"],
   ["waiting", "Waiting on agent"],
@@ -6001,6 +6657,7 @@ function propsPane(ctx, it) {
       it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
+      byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
         : null,
@@ -7053,6 +7710,7 @@ const { EMPTY_COPY, WEEKDAYS, collectActivity, countPhrase, filterEvents, heatLe
 const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
 const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
+const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const TYPES = [
   ["both", "Both"],
   ["pr", "PRs"],
@@ -7094,7 +7752,23 @@ function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
         events.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        rosterBlock(ctx),
       ),
+    ),
+  );
+}
+
+function rosterBlock(ctx) {
+  const rows = rosterBreakdown(ctx.state);
+  if (!rows.length) return null;
+  return h(
+    "section.an-sec",
+    { "aria-label": "Roster" },
+    h("h2", null, "Roster"),
+    h(
+      "ul.roster-counts",
+      null,
+      rows.map((row) => h("li", null, `${rosterName(ctx.state, row.id)} · ${row.items === 1 ? "1 item" : `${row.items} items`} · ${row.prs === 1 ? "1 PR" : `${row.prs} PRs`}`)),
     ),
   );
 }
@@ -8329,7 +9003,7 @@ return { settingsView };
 __mods["src/catalog.js"] = (() => {
 // Pure routing for one board or several. No DOM, no storage.
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "team", "roadmap", "log", "settings", "needs"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {
@@ -8670,6 +9344,172 @@ function needsView(ctx) {
 return { needsRows, needsView };
 })();
 
+// src/views/stack.js
+__mods["src/views/stack.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { topbar } = __mods["src/views/common.js"];
+const { EFFORTS, classLabel, effortLabel, latestOverride, memberStats, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } = __mods["src/stack.js"];
+const STATUS = { pending: "Pending · sent to coordinator", applied: "Applied" };
+
+function stackView(ctx) {
+  const roster = Array.isArray(ctx.state.roster) ? ctx.state.roster : [];
+  const routing = Array.isArray(ctx.state.routing) ? ctx.state.routing : [];
+  const editable = ctx.state.project?.routingEditable === true;
+  return h(
+    "section.view",
+    { "aria-label": "Stack" },
+    topbar("Stack"),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.ov.stack",
+        null,
+        h("p.stack-lead", null, editable ? "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file." : "The coordinator publishes this roster. This page cannot change it."),
+        routing.length ? routingSection(ctx, routing, editable) : null,
+        roster.length ? rosterSection(ctx, roster, editable) : null,
+        !routing.length && !roster.length ? h("div.empty", null, h("b", null, "No roster on this board"), "Add roster and routing to the board JSON when a coordinator should publish them.") : null,
+      ),
+    ),
+  );
+}
+
+function routingSection(ctx, routing, editable) {
+  return h(
+    "section",
+    { "aria-label": "Routing" },
+    h("h2", null, "Routing"),
+    h(
+      "div.stack-rows",
+      null,
+      routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, editable, classLabel(row.taskClass), routeFacts(ctx, row))),
+    ),
+  );
+}
+
+function rosterSection(ctx, roster, editable) {
+  const stats = new Map(memberStats(ctx.state).map((row) => [row.id, row]));
+  return h(
+    "section",
+    { "aria-label": "Roster" },
+    h("h2", null, "Roster"),
+    h(
+      "div.stack-cards",
+      null,
+      roster.map((member) => rowCard(ctx, member, { agentId: member.id }, editable, member.name, memberFacts(ctx, member, stats.get(member.id)))),
+    ),
+  );
+}
+
+function routeFacts(ctx, row) {
+  const facts = [fact("Primary", rosterName(ctx.state, row.primary))];
+  if (row.fallback) facts.push(fact("Fallback", rosterName(ctx.state, row.fallback)));
+  if (row.reviewer) facts.push(fact("Reviewer", rosterName(ctx.state, row.reviewer)));
+  return facts;
+}
+
+function memberFacts(ctx, member, stat) {
+  const facts = [];
+  const kind = member.kind === "model" ? "Model" : member.kind === "agent" ? "Agent" : member.kind === "tool" ? "Tool" : "";
+  const who = [kind, member.provider].filter(Boolean).join(" · ");
+  if (who) facts.push(h("p.stack-meta", null, who));
+  if (member.role) facts.push(h("p", null, member.role));
+  if (Array.isArray(member.usedFor) && member.usedFor.length) facts.push(h("p.stack-meta", null, member.usedFor.join(" · ")));
+  if (member.fallback) facts.push(fact("Fallback", rosterName(ctx.state, member.fallback)));
+  if (member.costTier) facts.push(fact("Cost", member.costTier));
+  if (member.status && member.status !== "active") facts.push(fact("Status", member.status));
+  if (stat && (stat.items || stat.prs)) facts.push(h("p.stack-meta", null, `${phrase(stat.items, "item", "items")} · ${phrase(stat.prs, "PR", "PRs")}`));
+  if (member.rigor?.notes) facts.push(h("p.stack-meta", null, member.rigor.notes));
+  return facts;
+}
+
+function fact(label, value) {
+  return h("p.stack-meta", null, `${label} · ${value}`);
+}
+
+function phrase(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function rowCard(ctx, row, target, editable, title, facts) {
+  const override = latestOverride(ctx.state.routingOverrides, target);
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const hint = resolvedHint(ctx.state, row, model, effort);
+  const status = overrideStatus(row, override);
+  const chips = rigorLabels(row.rigor);
+  const mark = target.taskClass ? { task: target.taskClass } : { agent: target.agentId };
+  return h(
+    "article.card",
+    { dataset: mark },
+    h("h3", null, title),
+    ...facts,
+    chips.length ? h("p.chips", null, chips.map((chip) => h("span.chip", null, chip))) : null,
+    editable ? controls(ctx, target, row, model, effort) : readOut(ctx, model, effort),
+    hint ? h("p.stack-hint", null, hint) : null,
+    status ? h("p.stack-state", { dataset: { state: status } }, STATUS[status]) : null,
+  );
+}
+
+function readOut(ctx, model, effort) {
+  return h("p.stack-meta", null, `Model · ${model === "auto" ? "Auto" : rosterName(ctx.state, model)} · Effort · ${effortLabel(effort)}`);
+}
+
+function controls(ctx, target, row, model, effort) {
+  const ids = (ctx.state.roster || []).map((member) => member.id);
+  if (model !== "auto" && !ids.includes(model)) ids.push(model);
+  const selectId = `model-${target.taskClass || target.agentId}`;
+  return h(
+    "div.stack-knobs",
+    null,
+    h("label", { for: selectId }, "Model"),
+    h(
+      "select",
+      {
+        id: selectId,
+        onchange: (e) => {
+          const next = e.target.value;
+          if (next === model) return;
+          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), "Asked the coordinator to update routing");
+        },
+      },
+      h("option", { value: "auto", selected: model === "auto" }, "Auto"),
+      ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
+    ),
+    h(
+      "div.seg",
+      { role: "group", "aria-label": `Effort for ${target.taskClass || target.agentId}` },
+      EFFORTS.map((next) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": effort === next ? "true" : "false",
+            onclick: () => {
+              if (next === effort) return;
+              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), "Asked the coordinator to update routing");
+            },
+          },
+          effortLabel(next),
+        ),
+      ),
+    ),
+    model !== "auto" || effort !== "auto"
+      ? h(
+          "button.btn",
+          {
+            type: "button",
+            onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), "Asked the coordinator to use auto"),
+          },
+          "Reset to auto",
+        )
+      : null,
+  );
+}
+
+return { stackView };
+})();
+
 // src/app.js
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -8693,7 +9533,9 @@ const { discoverBoards } = __mods["src/boards.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
+const { hasStack } = __mods["src/stack.js"];
+const { stackView } = __mods["src/views/stack.js"];
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -9011,7 +9853,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -9140,8 +9982,13 @@ function workspaceBlock(name, detail, where) {
 }
 
 function navEntries() {
-  if (!multi) return NAV;
-  return [NAV[0], ["needs", "Needs you", "layers"], ...NAV.slice(1)];
+  const base = NAV.slice();
+  if (hasStack(state)) {
+    const at = base.findIndex((entry) => entry[0] === "analytics");
+    base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+  }
+  if (!multi) return base;
+  return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];
 }
 
 function renderSide(ctx) {
@@ -9442,6 +10289,7 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
+    ...(hasStack(state) ? [{ type: "action", action: "stack", icon: "layers", id: "Stack", title: "Open the stack", hint: "models", hay: "stack roster routing models agents effort" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
       action: "agent",
@@ -9642,6 +10490,7 @@ function choose(i) {
   }
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
+    else if (e.action === "stack") location.hash = buildCtx().href("stack", null, { lane: null, tab: null, agent: null });
     else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });

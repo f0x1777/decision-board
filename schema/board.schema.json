@@ -21,7 +21,8 @@
         "updatedAt": { "type": "string", "format": "date-time", "description": "When an agent last published this board. The page may show a stale hint from the wall clock. It does not change nowFor." },
         "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
         "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
-        "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." }
+        "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." },
+        "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },
     "currentSprint": { "type": "string", "description": "Sprint id agents write to. Every other sprint is read-only in the UI." },
@@ -119,6 +120,16 @@
       "type": "array",
       "description": "Pull requests and commits for Analytics. This is not the activity log. group is a lane id. The UI only reads this array.",
       "items": { "$ref": "#/$defs/repoActivity" }
+    },
+    "roster": {
+      "type": "array",
+      "description": "Optional models, agents, and tools. Absent means Stack and the roster breakdown stay hidden.",
+      "items": { "$ref": "#/$defs/rosterMember" }
+    },
+    "routing": {
+      "type": "array",
+      "description": "Optional task class to primary, fallback, and reviewer. Absent means the routing matrix stays hidden.",
+      "items": { "$ref": "#/$defs/routingRow" }
     }
   },
   "$defs": {
@@ -220,6 +231,13 @@
         "group": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Group coordinator this item belongs to. Optional." },
         "parentAgent": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The coordinator above agent. Optional." },
         "model": { "type": "string" },
+        "by": {
+          "description": "Roster id, or a list of them, for who did or proposed this item. Omitted means the page shows nothing.",
+          "oneOf": [
+            { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+            { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }, "minItems": 1 }
+          ]
+        },
         "sprint": { "type": "string" },
         "week": { "type": "integer", "minimum": 1 },
         "start": { "$ref": "#/$defs/day" },
@@ -296,6 +314,61 @@
             "text": { "type": "string" },
             "at": { "type": "string", "format": "date-time" },
             "by": { "type": "string" }
+          }
+        }
+      }
+    },
+    "rigor": {
+      "type": "object",
+      "properties": {
+        "level": { "enum": ["light", "standard", "strict"] },
+        "review": { "enum": ["none", "self", "second-model", "human"] },
+        "tests": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "rosterMember": {
+      "type": "object",
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "name": { "type": "string" },
+        "kind": { "enum": ["model", "agent", "tool"] },
+        "provider": { "type": "string" },
+        "role": { "type": "string" },
+        "usedFor": { "type": "array", "items": { "type": "string" } },
+        "rigor": { "$ref": "#/$defs/rigor" },
+        "fallback": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "costTier": { "enum": ["low", "mid", "high"] },
+        "status": { "enum": ["active", "trial", "retired"] },
+        "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "auto, or a roster id. Independent of effort. Omitted displays as auto." },
+        "effort": { "enum": ["auto", "low", "medium", "high", "max"] },
+        "resolved": {
+          "type": "object",
+          "description": "What the coordinator used when model or effort is auto.",
+          "properties": {
+            "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+            "effort": { "enum": ["low", "medium", "high", "max"] }
+          }
+        }
+      }
+    },
+    "routingRow": {
+      "type": "object",
+      "required": ["taskClass", "primary"],
+      "properties": {
+        "taskClass": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "primary": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "fallback": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "reviewer": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "rigor": { "$ref": "#/$defs/rigor" },
+        "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "auto, or a roster id. Independent of effort. Omitted displays as auto." },
+        "effort": { "enum": ["auto", "low", "medium", "high", "max"] },
+        "resolved": {
+          "type": "object",
+          "properties": {
+            "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+            "effort": { "enum": ["low", "medium", "high", "max"] }
           }
         }
       }

@@ -18,6 +18,8 @@ Follow these on every loop. The rest of this page is detail.
 
 The top coordinator and each group coordinator write only their own source file. Executing subagents do not write the board; they report to their group coordinator. Prefix item ids per writer (`GA-12`). Only the top coordinator talks to the operator about priorities across groups.
 
+When the board has `routing`, follow it. `model` and `effort` are each `auto` or fixed. Read `routingOverrides` in the answers export, write the latest pair back onto that row, and set `by` on the item to the roster id that did the work. The full contract is [Choosing a model](AGENTS.md#13-choosing-a-model).
+
 ---
 
 ## Smallest board

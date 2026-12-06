@@ -36,6 +36,7 @@
 import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } from "./model.js";
 import { normalizeBoard } from "./lite.js";
 import { annotateAnswers, mergeBoards } from "./writers.js";
+import { routingChange } from "./stack.js";
 
 const OVERLAY_VERSION = 1;
 
@@ -50,6 +51,7 @@ export function emptyOverlay() {
     statuses: [],
     sprints: [],
     revocations: [],
+    routingOverrides: [],
   };
 }
 
@@ -183,7 +185,7 @@ export function parseOverlay(raw) {
   }
   if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
   const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
-  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations"]) {
+  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
   return overlay;
@@ -200,7 +202,7 @@ export function buildExport(overlay, { projectId = "default", exportedAt = new D
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -470,6 +472,15 @@ export function resolveState(board, overlay) {
 
   for (const r of ov.revocations || []) {
     derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
+  }
+
+  state.routingOverrides = [];
+  for (const change of ov.routingOverrides || []) {
+    if (!change || typeof change !== "object") continue;
+    const copy = clone(change);
+    state.routingOverrides.push(copy);
+    const who = copy.taskClass || copy.agentId || "routing";
+    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`, human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -745,6 +756,15 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       if (errors.length) throw new Error(errors.join(" "));
       if (sprint.id !== state.currentSprint) throw new Error("Past sprints are read-only.");
       overlay.sprints.push({ id: eventId("p"), at: nowIso(), sprint: clone(sprint) });
+      return commit();
+    },
+
+    async setRouting(input) {
+      const change = routingChange(board, input);
+      overlay.routingOverrides ||= [];
+      const entry = { id: eventId("o"), at: nowIso(), ...change };
+      overlay.routingOverrides.push(entry);
+      lastCommittedId = entry.id;
       return commit();
     },
 
