@@ -13,27 +13,51 @@ or `https`. `index.html` loads `src/*.js` and fetches the board JSON
 (`data/sample.json`, or another same-origin file with `?data=`). Opening the
 file from disk does not work: the browser blocks `fetch` on `file://`.
 
-The default adapter stores the overlay in `localStorage` under
-`decision-board:overlay:<project.id>`. Rewriting the board JSON does not
-erase that overlay. The agent cannot read `localStorage`. Today the operator
-copies the value out (browser devtools → Application → Local Storage) and
-pastes it back into the chat, an issue, or a file the agent can read.
+Rewriting the board JSON does not erase the overlay. The agent cannot read
+the overlay by itself. The human sends it with **Send answers to agent**.
 
-There is no export button, no file-backed overlay, and no reader for an
-inlined board document. Those are planned, below.
+## Storage and export
+
+`createLocalStore` in [`src/store.js`](../src/store.js) tries hosts in this order:
+
+1. **`window.storage`** — the Claude artifacts async key-value API. Used only when `get` and `set` are both functions and the key is legal for that API (no spaces, slashes, or quotes, at most 200 characters). Calls pass `shared: false`, so the value stays with this visitor. A missing key throws; that means the overlay is empty, not that the host failed. A hard failure (quota, an internal error) skips this host.
+2. **`localStorage`** — browsers and GitHub Pages, and any webview that actually persists it. A host that allows reads and throws on writes is skipped.
+3. **Memory** — this page only. Reloading clears it.
+
+The key is always `decision-board:overlay:<project.id>`. The value shape does not change: `v`, `confirmations`, `decisions`, `answers`, `notes`, `statuses`, `sprints`, `revocations`.
+
+When the page is on memory, a banner stays up: **Not saved here — copy your answers before closing**, with an Export button. It does not block the board.
+
+**Send answers to agent** is in the sidebar, the mobile header, and the command palette:
+
+- The page builds one JSON export and copies it to the clipboard. A toast says “Answers copied”.
+- If the clipboard is blocked, the same JSON opens in a dialog, in a read-only text box the human can select.
+- If `project.repo` is an `http` or `https` URL on `github.com` (`owner/name`, optional `.git`), **Open as GitHub issue** opens a prefilled new-issue page. The page does not call the network. The link is passed through `safeUrl`. A body that would make the URL longer than 7,500 characters stays in the dialog instead.
+
+The export is only these fields:
+
+```json
+{
+  "project": { "id": "quarry" },
+  "exportedAt": "2026-12-06T12:00:00.000Z",
+  "confirmations": [{ "id": "c-…", "item": "DAT-7", "at": "…", "object": {} }],
+  "answers": [],
+  "decisions": [],
+  "notes": [],
+  "revocations": []
+}
+```
+
+`confirmations[].object` is a deep copy of the package object at the moment of confirmation. Statuses and sprint edits stay on the host; they are not part of the handoff. The procedure for reading this JSON is [AGENTS-lite.md](AGENTS-lite.md). The sample board’s `project.repo` is `https://git.example.org/quarry/quarry`, so **Open as GitHub issue** stays hidden there.
 
 ## Planned, not in this repository yet
 
 | Feature | What it will do |
 |---|---|
 | Inline board | A single HTML file carries the board in `<script type="application/json" id="board-data">…</script>`. The loader reads that element when it is present, and uses `fetch` otherwise. |
-| Storage chain | Overlay writes try `window.storage`, then `localStorage`, then memory. If only memory is available, the page shows a "not saved" banner. |
-| Send answers | A control copies the overlay JSON for the operator to paste to the agent. |
-| Prefilled issue | On a GitHub remote, that control can open a new issue whose body is the overlay JSON. |
+| File-backed overlay | A file the agent can read on each loop, instead of a paste. |
 
-Until those land, a host that cannot serve the module files or cannot
-`fetch` a sibling JSON file needs a one-off adaptation in that host. Say so
-in the prompt. Do not tell the operator the upstream page already does it.
+A host that cannot serve the module files or cannot `fetch` a sibling JSON file still needs a one-off adaptation for the inline board. Say so in the prompt. Do not tell the operator the upstream page already inlines the board. The storage chain and **Send answers to agent** are in the source the adaptation copies.
 
 ---
 
@@ -85,20 +109,18 @@ actually stores them there.
 
 | Path | Status |
 |---|---|
-| Operator copies the overlay JSON out of the page and pastes it into the chat | Available, once the page can show it. Today the upstream UI has no copy control, and Claude cannot read the artifact's `window.storage` from the public constraints page. |
-| "Send answers to agent" copies the overlay JSON | Planned |
-| Agent reads `window.storage` back through an artifact capability | Not documented on the public constraints page. Do not depend on it. |
+| Operator copies the overlay JSON out of the page and pastes it into the chat | Available. **Send answers to agent** copies it. If the clipboard is blocked, the same JSON is in the dialog. |
+| Agent reads `window.storage` from outside the page | Not documented on the public constraints page. Do not depend on it. The key, if an adaptation can call the API, is `decision-board:overlay:<project.id>` with `shared: false`. |
 
 ### Copy-paste prompt
 
 ```
 Publish one HTML artifact of https://github.com/f0x1777/decision-board.
-Inline the CSS and the ES modules. Put the board JSON in
-<script type="application/json" id="board-data"> and load it from that
-element (this repo still fetches data/sample.json; that fetch will fail here).
-Store the human overlay with window.storage when it exists, otherwise memory,
-and show a "not saved" banner in the memory case. Do not call fetch for
-the board or for any other origin.
+Inline the CSS and the ES modules. The source already stores the overlay
+with window.storage, then localStorage, then memory, and it already has
+Send answers to agent. This repo still fetches data/sample.json. Put the
+board JSON in <script type="application/json" id="board-data"> and load it
+from that element instead. Do not call fetch for the board or for any other origin.
 ```
 
 ---
@@ -148,8 +170,7 @@ pastes one back.
 
 | Path | Status |
 |---|---|
-| Operator pastes the overlay JSON into the chat | Available, if the page still has it in memory. A reload can drop it. |
-| "Send answers to agent" | Planned |
+| Operator pastes the overlay JSON into the chat | Available. **Send answers to agent** copies it. On memory, the banner stays up; a reload can drop the overlay. |
 | Agent reads the preview's storage | Not available. The preview is a sandbox with no API back to the chat. |
 
 ### Copy-paste prompt
@@ -191,9 +212,9 @@ wants the change kept. It does not write the overlay.
 
 | Path | Status |
 |---|---|
-| Operator pastes the `localStorage` overlay into the chat, or saves it as a file in the workspace | Available |
+| Operator uses **Send answers to agent** and pastes the export, or saves that JSON as a file in the workspace | Available |
 | A file the agent commits and reads on each loop | Planned (file-backed adapter) |
-| Prefilled GitHub issue | Planned |
+| Prefilled GitHub issue | Available when `project.repo` is an http(s) `github.com` repository. The page does not call the network. |
 
 `localStorage` belongs to the browser, not to the workspace. Codex will not
 see a click until the operator puts the overlay somewhere it can read.
@@ -240,10 +261,10 @@ stay in the overlay.
 
 | Path | Status |
 |---|---|
-| Operator pastes the overlay JSON into the Bot chat | Available |
+| Operator uses **Send answers to agent** and pastes the export into the Bot chat | Available |
 | Bot reads a file the operator saved into `/workspace` | Available, if you save it there yourself |
 | File-backed overlay the UI writes and the Bot reads | Planned |
-| Prefilled GitHub issue | Planned |
+| Prefilled GitHub issue | Available when `project.repo` is an http(s) `github.com` repository. The page does not call the network. |
 
 ### Copy-paste prompt
 
@@ -296,8 +317,8 @@ after the deploy. The overlay in the operator's browser is untouched.
 
 | Path | Status |
 |---|---|
-| Operator pastes the overlay into chat, or opens a new issue and pastes it | Available |
-| Prefilled "new issue" link whose body is the overlay | Planned |
+| Operator uses **Send answers to agent** and pastes the export, or files it as an issue | Available |
+| Prefilled "new issue" link whose body is the export | Available when `project.repo` is an http(s) `github.com` repository. The page does not call the network. |
 | Agent reads `localStorage` from the published site | Not available. The agent sees the repository, not the browser. |
 
 ### Copy-paste prompt
@@ -316,8 +337,8 @@ object differs from the current package.
 
 If the host can serve the files at one origin (a laptop, a container, Pages
 on another vendor), use the same loop as GitHub Pages: the agent writes the
-JSON, the human decides in the browser, the overlay comes back as pasted
-JSON until the export control exists.
+JSON, the human decides in the browser, and **Send answers to agent**
+brings the export back as pasted JSON.
 
 If the host only accepts one HTML blob (another artifact or canvas product),
 use the Claude prompt: inline the assets, read `#board-data`, and do not

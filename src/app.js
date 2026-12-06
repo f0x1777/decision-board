@@ -1,6 +1,6 @@
 import { h, icon } from "./h.js";
-import { createLocalStore } from "./store.js";
-import { daysBetween, nowFor, parseDay, sprintRange, todayFor, turn } from "./model.js";
+import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
+import { daysBetween, nowFor, parseDay, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { inboxGroups, inboxView, selectedItem } from "./views/inbox.js";
 import { overviewView } from "./views/overview.js";
 import { teamView } from "./views/team.js";
@@ -18,7 +18,7 @@ const NAV = [
 ];
 
 const $ = (sel) => document.querySelector(sel);
-const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), live: $("#live"), toasts: $("#toasts") };
+const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
 
 // Data source: ?data=path/to/board.json (same origin only), default data/sample.json.
 function dataUrl() {
@@ -240,7 +240,8 @@ function render() {
 
   renderSide(ctx);
   renderMbar(ctx);
-  els.main.replaceChildren(VIEWS[ctx.route.view](ctx));
+  const memory = typeof store.persistence === "function" && store.persistence() === "memory";
+  els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
   document.title = `${titleFor(ctx)} · ${state.project.name}`;
 
   if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
@@ -313,6 +314,7 @@ function renderSide(ctx) {
   els.side.replaceChildren(
     h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, name.slice(0, 1).toUpperCase()), h("div", null, name, h("small", null, state.project.tagline || "Decision board"))),
     h("button.find", { type: "button", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    answerActions(),
     h(
       "nav",
       { "aria-label": "Views", style: "display:flex;flex-direction:column;gap:2px" },
@@ -368,14 +370,40 @@ function shortLabel(s = "") {
   return s.split(/\s+/).slice(0, 2).join(" ") || "Key date";
 }
 
+function answerActions() {
+  return h(
+    "div.side-acts",
+    null,
+    h("button.nav", { type: "button", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    githubRepoTarget(state.project?.repo)
+      ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
+      : null,
+  );
+}
+
+function memoryBanner() {
+  return h(
+    "div.banner.warn",
+    { id: "memory-banner", role: "status" },
+    h("span", null, "Not saved here — copy your answers before closing"),
+    h("button.btn", { type: "button", onclick: () => sendAnswers() }, "Export"),
+  );
+}
+
 function renderMbar(ctx) {
   const c = counts(ctx);
   const open = els.side.classList.contains("open");
   els.mbar.replaceChildren(
-    h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
-    h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
-    h("button.ib", { type: "button", "aria-label": "Search", onclick: openPalette }, icon("search")),
-    h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+    ...[
+      h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
+      h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
+      h("button.ib", { type: "button", "aria-label": "Send answers to agent", onclick: () => sendAnswers() }, icon("copy")),
+      githubRepoTarget(state.project?.repo)
+        ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
+        : null,
+      h("button.ib", { type: "button", "aria-label": "Search", onclick: openPalette }, icon("search")),
+      h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+    ].filter(Boolean),
   );
 }
 
@@ -398,22 +426,27 @@ els.scrim.addEventListener("click", () => toggleSheet(false));
 // ---------- theme ----------
 
 const THEME_KEY = "decision-board:theme";
-function readTheme() {
+function readStoredTheme() {
   try {
     return localStorage.getItem(THEME_KEY) || "auto";
   } catch {
     return "auto";
   }
 }
+let themeChoice = readStoredTheme();
+function readTheme() {
+  return themeChoice;
+}
 function applyTheme(choice) {
   const dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 function setTheme(choice) {
+  themeChoice = choice;
   try {
     localStorage.setItem(THEME_KEY, choice);
   } catch {
-    /* storage blocked: still apply for this page */
+    /* storage blocked: the choice still applies for this page */
   }
   applyTheme(choice);
   render();
@@ -428,13 +461,137 @@ function themeToggle() {
   );
 }
 
+// ---------- handoff: copy the overlay, or open a prefilled GitHub issue ----------
+
+const GITHUB_URL_LIMIT = 7500;
+let exportState = null;
+
+function answersText() {
+  if (typeof store.exportAnswers !== "function") return null;
+  return formatExport(store.exportAnswers());
+}
+
+async function copyText(text) {
+  try {
+    const clip = navigator.clipboard;
+    if (!clip || typeof clip.writeText !== "function") return false;
+    await clip.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function sendAnswers() {
+  if (!state) return;
+  const text = answersText();
+  if (text == null) {
+    showToast({ text: "This adapter has no answer export.", isError: true });
+    return;
+  }
+  closeExportDialog(false);
+  if (await copyText(text)) {
+    announce("Answers copied");
+    showToast({ text: "Answers copied" });
+    return;
+  }
+  announce("Clipboard isn't available. Answers are in the dialog.");
+  openExportDialog(text);
+}
+
+function openGithubIssue() {
+  if (!state) return;
+  const payload = typeof store.exportAnswers === "function" ? store.exportAnswers() : null;
+  if (!payload) {
+    showToast({ text: "This adapter has no answer export.", isError: true });
+    return;
+  }
+  const text = formatExport(payload);
+  const raw = githubNewIssueUrl(state.project?.repo, {
+    title: `Decision board answers · ${payload.project.id}`,
+    body: text,
+  });
+  const href = raw && safeUrl(raw);
+  if (!href) {
+    showToast({ text: "This board has no GitHub repo URL.", isError: true });
+    return;
+  }
+  if (href.length > GITHUB_URL_LIMIT) {
+    announce("The export is too long for a GitHub link.");
+    showToast({ text: "Too long for a GitHub link. Copy it instead.", isError: true });
+    openExportDialog(text);
+    return;
+  }
+  const opened = window.open(href, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    announce("The browser blocked the new tab. Copy the answers instead.");
+    openExportDialog(text);
+  }
+}
+
+function openExportDialog(text) {
+  if (!els.exp) return;
+  const returnFocus = document.activeElement;
+  const area = h("textarea", {
+    readonly: true,
+    spellcheck: "false",
+    "aria-label": "Answers for the agent",
+    value: text,
+  });
+  const close = () => closeExportDialog(true);
+  const dialog = h(
+    "div.pal.export-dialog",
+    { role: "dialog", "aria-modal": "true", "aria-labelledby": "export-title" },
+    h(
+      "div.export-h",
+      null,
+      h("h2", { id: "export-title" }, "Send answers to agent"),
+      h("button.btn.ghost", { type: "button", "aria-label": "Close", onclick: close }, icon("close")),
+    ),
+    h("p", null, "Clipboard isn't available. Select the text and copy it."),
+    area,
+    h(
+      "div.pal-f",
+      null,
+      h("button.btn", { type: "button", onclick: () => { area.focus(); area.select(); } }, "Select all"),
+    ),
+  );
+  els.exp.replaceChildren(dialog);
+  els.exp.hidden = false;
+  els.exp.onclick = (e) => {
+    if (e.target === els.exp) close();
+  };
+  exportState = { returnFocus, area };
+  requestAnimationFrame(() => {
+    area.focus();
+    area.setSelectionRange(0, area.value.length);
+    requestAnimationFrame(() => {
+      area.scrollTop = 0;
+    });
+  });
+}
+
+function closeExportDialog(restore = true) {
+  if (!exportState || !els.exp) return;
+  const rf = exportState.returnFocus;
+  exportState = null;
+  els.exp.hidden = true;
+  els.exp.replaceChildren();
+  if (restore && rf?.isConnected) rf.focus();
+}
+
 // ---------- command palette ----------
 
 let palState = null;
 
 function paletteEntries() {
   const ctx = buildCtx();
-  const entries = [];
+  const entries = [
+    { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
+  ];
+  if (githubRepoTarget(state.project?.repo)) {
+    entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: "Open as GitHub issue", hint: "prefilled", hay: "open as github issue export answers" });
+  }
   for (const it of state.items) {
     entries.push({ type: "item", item: it, id: it.id, title: it.title, hay: `${it.id} ${it.title} ${it.summary || ""} ${it.lane}`.toLowerCase(), turn: ctx.turn(it), ctx });
   }
@@ -452,6 +609,7 @@ function paletteEntries() {
 
 function openPalette() {
   if (!state) return;
+  closeExportDialog(false);
   toggleSheet(false);
   const returnFocus = document.activeElement;
   const all = paletteEntries();
@@ -491,12 +649,19 @@ function filterPalette() {
   let results;
   if (!terms.length) {
     const rank = { you: 0, waiting: 1, resolved: 2 };
-    results = palState.all.filter((e) => e.type === "item" && e.item.sprint === state.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn]);
+    const actions = palState.all.filter((e) => e.type === "action");
+    const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === state.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn]);
+    results = [...actions, ...items];
   } else {
     results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
   }
   palState.results = results.slice(0, 40);
-  palState.index = 0;
+  if (!terms.length) {
+    const actionCount = palState.results.filter((e) => e.type === "action").length;
+    palState.index = actionCount < palState.results.length ? actionCount : 0;
+  } else {
+    palState.index = 0;
+  }
   drawPalette();
 }
 
@@ -505,7 +670,7 @@ function drawPalette() {
   const rows = [];
   let lastGroup = null;
   results.forEach((e, i) => {
-    const group = e.type === "item" ? "Items" : "Issues and pull requests";
+    const group = e.type === "action" ? "Actions" : e.type === "item" ? "Items" : "Issues and pull requests";
     if (group !== lastGroup) {
       rows.push(h("li.pgh", { role: "presentation" }, group));
       lastGroup = group;
@@ -514,10 +679,10 @@ function drawPalette() {
       h(
         "li",
         { id: `pal-${i}`, role: "option", "aria-selected": String(i === palState.index), onclick: () => choose(i), onmousemove: () => i !== palState.index && ((palState.index = i), drawPalette()) },
-        icon(e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
+        icon(e.type === "action" ? e.icon : e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
         h("span.id.mono", null, e.id),
         h("span.tt", null, e.title),
-        h("span.kind", null, e.type === "item" ? (e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
+        h("span.kind", null, e.type === "action" ? e.hint : e.type === "item" ? (e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
       ),
     );
   });
@@ -552,6 +717,11 @@ function choose(i) {
   const e = palState.results[i];
   closePalette(false);
   if (!e) return;
+  if (e.type === "action") {
+    if (e.action === "issue") openGithubIssue();
+    else sendAnswers();
+    return;
+  }
   const ctx = buildCtx();
   const target = ctx.itemHref(e.item);
   pendingFocus = "detail";
@@ -584,6 +754,11 @@ document.addEventListener("keydown", (e) => {
   }
   if (palState) return;
   if (e.key === "Escape") {
+    if (exportState) {
+      e.preventDefault();
+      closeExportDialog(true);
+      return;
+    }
     if (els.side.classList.contains("open")) {
       toggleSheet(false);
       els.mbar.querySelector("[aria-controls='side']")?.focus();

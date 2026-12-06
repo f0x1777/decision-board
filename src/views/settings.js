@@ -92,7 +92,7 @@ export function settingsView(ctx) {
           "div.sbox",
           null,
           row(
-            h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored in this browser. The board JSON is not touched.")),
+            h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored on this host. The board JSON is not touched.")),
             h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: "Clear everything?", commit: () => ctx.act(() => ctx.store.reset(), "Local decisions cleared") }) }, "Clear"),
           ),
         ),
