@@ -666,6 +666,370 @@
     }
   ],
   "decisions": [],
+  "repoActivity": [
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-01T15:04:00Z",
+      "sha": "a1b2c3d",
+      "url": "https://git.example.org/quarry/quarry/commit/a1b2c3d",
+      "title": "fix: retry the ruleset check",
+      "item": "PLT-12"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-01T15:11:00Z",
+      "sha": "b2c3d4e",
+      "url": "https://git.example.org/quarry/quarry/commit/b2c3d4e",
+      "title": "fix: resume token after a dropped batch",
+      "item": "DAT-7"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-01T15:22:00Z",
+      "state": "merged",
+      "number": 150,
+      "url": "https://git.example.org/quarry/quarry/pull/150",
+      "title": "Pin the CI image digest",
+      "item": "PLT-12"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-01T15:41:00Z",
+      "sha": "c3d4e5f",
+      "url": "https://git.example.org/quarry/quarry/commit/c3d4e5f",
+      "title": "fix: keep the preview column from jumping"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-08T15:06:00Z",
+      "sha": "d4e5f6a",
+      "url": "https://git.example.org/quarry/quarry/commit/d4e5f6a",
+      "title": "docs: note the protected-branch steps"
+    },
+    {
+      "type": "pr",
+      "group": "web",
+      "at": "2026-12-08T15:19:00Z",
+      "state": "review",
+      "number": 151,
+      "url": "https://git.example.org/quarry/quarry/pull/151",
+      "title": "Tighten the results keyboard model"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-08T15:28:00Z",
+      "sha": "e5f6a7b",
+      "url": "https://git.example.org/quarry/quarry/commit/e5f6a7b",
+      "title": "fix: count short documents in the fallback",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-08T15:47:00Z",
+      "sha": "f6a7b8c",
+      "url": "https://git.example.org/quarry/quarry/commit/f6a7b8c",
+      "title": "chore: split the e2e shard list",
+      "item": "PLT-10"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-01T09:15:00Z",
+      "state": "open",
+      "number": 158,
+      "url": "https://git.example.org/quarry/quarry/pull/158",
+      "title": "Expose the ruleset name in the check",
+      "item": "PLT-12"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-01T11:40:00Z",
+      "sha": "11aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/11aa001",
+      "title": "chore: log batch boundaries",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-01T13:05:00Z",
+      "sha": "11aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/11aa002",
+      "title": "fix: restore focus after the palette closes"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-01T17:30:00Z",
+      "sha": "11aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/11aa003",
+      "title": "docs: describe the exact-object check"
+    },
+    {
+      "type": "pr",
+      "group": "web",
+      "at": "2026-12-01T19:02:00Z",
+      "state": "draft",
+      "number": 159,
+      "url": "https://git.example.org/quarry/quarry/pull/159",
+      "title": "Sketch the two-column results layout"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-08T08:50:00Z",
+      "sha": "18aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa001",
+      "title": "chore: bump the action pin"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-08T10:22:00Z",
+      "state": "queued",
+      "number": 160,
+      "url": "https://git.example.org/quarry/quarry/pull/160",
+      "title": "Queue the language backfill behind 0042",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-08T12:15:00Z",
+      "sha": "18aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa002",
+      "title": "fix: clamp the result title"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-08T14:08:00Z",
+      "sha": "18aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa003",
+      "title": "docs: add the upgrade note for checks"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-08T16:33:00Z",
+      "state": "closed",
+      "number": 161,
+      "url": "https://git.example.org/quarry/quarry/pull/161",
+      "title": "Combine lint and typecheck",
+      "item": "PLT-10"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-08T18:12:00Z",
+      "sha": "18aa004",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa004",
+      "title": "fix: skip empty language rows",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-07T09:12:00Z",
+      "sha": "17aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/17aa001",
+      "title": "fix: wait for the required check",
+      "item": "PLT-12"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-07T10:04:00Z",
+      "state": "open",
+      "number": 152,
+      "url": "https://git.example.org/quarry/quarry/pull/152",
+      "title": "Report rows still missing a language",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-07T11:30:00Z",
+      "sha": "17aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/17aa002",
+      "title": "fix: announce the selected result"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-07T14:02:00Z",
+      "sha": "17aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/17aa003",
+      "title": "docs: list the four lanes"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-07T16:40:00Z",
+      "state": "review",
+      "number": 153,
+      "url": "https://git.example.org/quarry/quarry/pull/153",
+      "title": "Require a review on the release workflow",
+      "item": "PLT-8"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-02T09:20:00Z",
+      "sha": "02aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa001",
+      "title": "fix: hold the indexer during 0042",
+      "item": "DAT-7"
+    },
+    {
+      "type": "pr",
+      "group": "web",
+      "at": "2026-12-02T10:15:00Z",
+      "state": "merged",
+      "number": 154,
+      "url": "https://git.example.org/quarry/quarry/pull/154",
+      "title": "Ship the admin theme tokens",
+      "item": "WEB-5"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-02T13:05:00Z",
+      "sha": "02aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa002",
+      "title": "chore: cache the dependency layer key",
+      "item": "PLT-10"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-02T16:22:00Z",
+      "sha": "02aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa003",
+      "title": "docs: write the December week labels"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-02T18:01:00Z",
+      "sha": "02aa004",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa004",
+      "title": "fix: respect reduced motion on the toast"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-09T08:10:00Z",
+      "sha": "09aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/09aa001",
+      "title": "chore: record the morning check"
+    },
+    {
+      "type": "pr",
+      "group": "docs",
+      "at": "2026-12-09T09:05:00Z",
+      "state": "open",
+      "number": 155,
+      "url": "https://git.example.org/quarry/quarry/pull/155",
+      "title": "Draft the launch checklist"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-09T09:40:00Z",
+      "sha": "09aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/09aa002",
+      "title": "fix: stop the backfill at the cap",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-03T11:12:00Z",
+      "sha": "03aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/03aa001",
+      "title": "fix: name the lint job after the ruleset",
+      "item": "PLT-12"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-03T14:33:00Z",
+      "state": "merged",
+      "number": 156,
+      "url": "https://git.example.org/quarry/quarry/pull/156",
+      "title": "Add documents.language in 0042",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-03T17:05:00Z",
+      "sha": "03aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/03aa002",
+      "title": "fix: show the merged count on the card"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-04T10:18:00Z",
+      "sha": "04aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/04aa001",
+      "title": "docs: explain confirmation expiry"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-04T12:44:00Z",
+      "state": "review",
+      "number": 157,
+      "url": "https://git.example.org/quarry/quarry/pull/157",
+      "title": "Cover short documents in the fallback",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-04T15:02:00Z",
+      "sha": "04aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/04aa002",
+      "title": "fix: keep the calendar from overflowing"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-04T16:55:00Z",
+      "sha": "04aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/04aa003",
+      "title": "chore: drop the unused cache key",
+      "item": "PLT-10"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-05T11:08:00Z",
+      "sha": "05aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/05aa001",
+      "title": "fix: retry a single failed batch",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-06T18:22:00Z",
+      "sha": "06aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/06aa001",
+      "title": "docs: note the holiday buffer week"
+    }
+  ],
   "activity": [
     { "id": "a-01", "at": "2026-12-09T10:02:00Z", "actor": "docs-agent", "item": "DOC-3", "text": "opened #144 for the migrations section of the upgrade guide" },
     { "id": "a-02", "at": "2026-12-09T09:58:00Z", "actor": "web-agent", "item": "WEB-12", "text": "requested your review on #143, landing copy for v1.0" },

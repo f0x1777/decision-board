@@ -118,7 +118,7 @@ function progressCard(ctx, items) {
   return h(
     "section.card.c-a",
     { "aria-labelledby": "h-prog" },
-    h("h3", { id: "h-prog" }, "Sprint progress", h("span.more", null, `${items.length} items`)),
+    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`)),
     h(
       "div.kpis",
       null,
@@ -160,7 +160,7 @@ function prCard(ctx, items) {
   return h(
     "section.card.c-b",
     { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
     h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
     h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
   );

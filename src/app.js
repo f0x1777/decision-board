@@ -4,15 +4,17 @@ import { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFo
 import { bindHoverPreview } from "./preview.js";
 import { inboxGroups, inboxView, selectedItem } from "./views/inbox.js";
 import { overviewView } from "./views/overview.js";
+import { analyticsView } from "./views/analytics.js";
 import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
 const NAV = [
   ["inbox", "Inbox", "inbox"],
   ["overview", "Overview", "overview"],
+  ["analytics", "Analytics", "analytics"],
   ["team", "Who's doing what", "team"],
   ["roadmap", "Roadmap", "roadmap"],
   ["log", "Log", "log"],
@@ -48,7 +50,7 @@ let state = null;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {} };
+const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } };
 
 // ---------- routing ----------
 // #view[/itemId][?sprint=id&lane=id&tab=x]
@@ -68,7 +70,8 @@ function parseRoute() {
 
 function makeHref(route, view, id, params) {
   // Keep the sprint in view across views; lane and tab are per-view.
-  const keep = { sprint: route.sprint, lane: view === "inbox" ? route.lane : null, tab: view === route.view ? route.tab : null };
+  const keepLane = view === "inbox" || view === "analytics";
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v);
@@ -272,7 +275,7 @@ function render() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {

@@ -100,7 +100,7 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Inbox** in three panes: open asks, a reading pane, properties. Tabs for Open, Waiting on agent, and Resolved.
 - **Decisions** with options, a recommended choice, and an optional note.
 - **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
-- **Overview, Who’s doing what, Roadmap, and Log** for context. Linked issues and PRs are metadata the agent writes; the board does not call GitHub.
+- **Overview, Analytics, Who’s doing what, Roadmap, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub.
 - Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens.
 - Light, dark, and auto. Works down to 375px.
 
