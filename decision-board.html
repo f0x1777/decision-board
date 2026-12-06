@@ -337,6 +337,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ov-h p{margin:4px 0 0;color:var(--mute)}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:16px;min-width:0;display:flex;flex-direction:column}
+.agents{margin:0 0 12px}
+.tree a.node{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 8px;border-radius:var(--r-s);color:var(--ink);flex-wrap:wrap}
+.tree a.node:hover{background:var(--wash)}
+.tree .meta{margin-left:auto;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.tree .kids{margin-left:16px}
 .card h3{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:0 0 12px}
 .card h3 .more{margin-left:auto;color:var(--mute);font-weight:400;font-size:12px}
 .card h3 a.more:hover{color:var(--ink)}
@@ -602,7 +607,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale{display:none}
-  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node{min-height:44px}
   .mbar .ib{width:44px;height:44px}
   .find,.side-act,.nav,.lane{height:auto}
 }
@@ -776,7 +781,10 @@ body.focus-on{overflow:hidden}
     {
       "id": "quarry",
       "name": "Quarry",
-      "src": "quarry"
+      "src": [
+        "quarry",
+        "quarry-group"
+      ]
     },
     {
       "id": "lumen",
@@ -1035,6 +1043,9 @@ body.focus-on{overflow:hidden}
       "lede": "Migration 0042 fills the new language column for every stored document. It was replayed on a production snapshot in 41 minutes with zero errors. The indexer pauses during the window so search results stay consistent.",
       "lane": "data",
       "owner": "data-agent",
+      "agent": "data-agent",
+      "group": "data",
+      "parentAgent": "coordinator",
       "model": "Sonnet",
       "sprint": "s-2026-12",
       "week": 2,
@@ -1135,6 +1146,9 @@ body.focus-on{overflow:hidden}
       "lede": "Both prototypes pass the accessibility checks. B groups results by source, which tested better on large workspaces; C adds a preview pane but costs about a week.",
       "lane": "web",
       "owner": "web-agent",
+      "agent": "web-agent",
+      "group": "web",
+      "parentAgent": "coordinator",
       "model": "Sonnet",
       "sprint": "s-2026-12",
       "week": 2,
@@ -1193,6 +1207,9 @@ body.focus-on{overflow:hidden}
       "lede": "The CSV importer still handles 11% of imports, mostly from self-hosted installs on 0.8. Dropping it in v1.0 unblocks the schema cleanup; keeping it costs one more release of dual writes.",
       "lane": "data",
       "owner": "data-agent",
+      "agent": "data-agent",
+      "group": "data",
+      "parentAgent": "coordinator",
       "model": "Sonnet",
       "sprint": "s-2026-12",
       "week": 2,
@@ -2553,6 +2570,40 @@ body.focus-on{overflow:hidden}
   ]
 }
 </script>
+<script type="application/json" data-project="quarry-group">
+{
+  "project": {
+    "id": "quarry",
+    "name": "Quarry"
+  },
+  "people": [
+    {
+      "id": "builder",
+      "name": "builder",
+      "kind": "agent",
+      "role": "Group A"
+    }
+  ],
+  "items": [
+    {
+      "id": "GA-12",
+      "kind": "task",
+      "title": "Note the rows the group backfill will skip",
+      "summary": "Group A writes this file. The coordinator does not.",
+      "lede": "The group coordinator files the rows the backfill will skip. The executing agent reports here and does not write the board.",
+      "lane": "data",
+      "owner": "data-agent",
+      "sprint": "s-2026-12",
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "agent": "builder",
+      "group": "group-a",
+      "parentAgent": "coordinator"
+    }
+  ]
+}
+</script>
 <script type="application/json" data-project="lumen">
 {
   "version": 1,
@@ -3273,6 +3324,17 @@ function checkDecideFields(item, path, issues) {
   }
 }
 
+function checkWriterFields(item, path, issues) {
+  for (const key of ["agent", "group", "parentAgent"]) {
+    if (item[key] == null || item[key] === "") continue;
+    const value = typeof item[key] === "string" ? item[key].trim() : "";
+    if (!value || !ID_RE.test(value)) {
+      issue(issues, `${path}/${key}`, `${key} must be an id like GA-12.`);
+      delete item[key];
+    } else item[key] = value;
+  }
+}
+
 function positiveHours(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -3411,6 +3473,7 @@ function normalizeBoard(raw, now = new Date()) {
       issue(issues, `${path}/sprint`, `Sprint "${item.sprint}" is not on this board.`);
     }
     checkDecideFields(item, path, issues);
+    checkWriterFields(item, path, issues);
     items.push(item);
   });
   board.items = items;
@@ -3445,10 +3508,429 @@ function staleHint(project, now = new Date()) {
 return { normalizeBoard, staleHint };
 })();
 
+// src/decide.js
+__mods["src/decide.js"] = (() => {
+const { ago, nowFor, turn } = __mods["src/model.js"];
+// Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
+// No DOM. The page only reads these fields. Absent fields render nothing.
+
+
+const DEFAULT_BLOCKED_HOURS = 4;
+
+const RISKS = new Set(["low", "medium", "high"]);
+
+function blockedAfterHours(project) {
+  const n = Number(project?.blockedAfterHours);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_BLOCKED_HOURS;
+}
+
+function blockEntries(item) {
+  if (!Array.isArray(item?.blocks)) return [];
+  return item.blocks.map((entry) => String(entry ?? "").trim()).filter(Boolean);
+}
+
+function blockImpact(item) {
+  return blockEntries(item).length;
+}
+
+/** Milliseconds since blockedSince. Items without that field have age 0. */
+function ageMs(item, now) {
+  if (!item?.blockedSince || !(now instanceof Date)) return 0;
+  const t = new Date(item.blockedSince).getTime();
+  if (Number.isNaN(t)) return 0;
+  return Math.max(0, now.getTime() - t);
+}
+
+function isStuck(item, project, now) {
+  if (!item?.blockedSince) return false;
+  const age = ageMs(item, now);
+  if (age <= 0) return false;
+  return age > blockedAfterHours(project) * 3600000;
+}
+
+function blockNames(item, state) {
+  const ids = new Set((state?.items || []).map((it) => it?.id).filter(Boolean));
+  const people = new Map((state?.people || []).filter((p) => p && p.id).map((p) => [p.id, p.name || p.id]));
+  return blockEntries(item).map((entry) => (ids.has(entry) ? entry : people.get(entry) || entry));
+}
+
+/**
+ * "Blocking 3 · 2h" plus the names the agent listed.
+ * Null when `blocks` is missing or empty, so the page stays quiet.
+ */
+function blockLabel(item, state, now) {
+  const names = blockNames(item, state);
+  if (!names.length) return null;
+  let text = `Blocking ${names.length}`;
+  if (item?.blockedSince && !Number.isNaN(new Date(item.blockedSince).getTime())) {
+    const age = ago(item.blockedSince, now instanceof Date ? now : new Date());
+    if (age) text += ` · ${age}`;
+  }
+  return {
+    text,
+    names,
+    stuck: isStuck(item, state?.project, now instanceof Date ? now : new Date()),
+  };
+}
+
+/** Higher blocking impact first, then older blockedSince, then id. */
+function comparePending(a, b, state, now) {
+  const impact = blockImpact(b) - blockImpact(a);
+  if (impact) return impact;
+  const age = ageMs(b, now) - ageMs(a, now);
+  if (age) return age;
+  return String(a?.id || "").localeCompare(String(b?.id || ""));
+}
+
+/** Items on the current sprint that still need the human, in focus order. */
+function pendingItems(state, now) {
+  const clock = now instanceof Date ? now : nowFor(state);
+  const sprint = state?.currentSprint;
+  return (state?.items || [])
+    .filter((it) => it && it.sprint === sprint && turn(it, state) === "you")
+    .sort((a, b) => comparePending(a, b, state, clock));
+}
+
+function recommendationOf(item) {
+  const raw = item?.recommendation;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const option = raw.option == null ? "" : String(raw.option).trim();
+  const reason = raw.reason == null ? "" : String(raw.reason).trim();
+  const risk = RISKS.has(raw.risk) ? raw.risk : null;
+  const reversible = typeof raw.reversible === "boolean" ? raw.reversible : null;
+  if (!option && !reason && !risk && reversible == null) return null;
+  return { option, reason, risk, reversible };
+}
+
+function riskLabel(risk) {
+  if (risk === "low") return "Low risk";
+  if (risk === "medium") return "Medium risk";
+  if (risk === "high") return "High risk";
+  return "";
+}
+
+function reversibleLabel(value) {
+  if (value === true) return "Reversible";
+  if (value === false) return "Not reversible";
+  return "";
+}
+
+/**
+ * Where a one-step accept lands.
+ * A confirmation still returns the package object so the caller runs confirm().
+ */
+function acceptTarget(item, state) {
+  const rec = recommendationOf(item);
+  if (!rec || !item) return null;
+  if (item.kind === "decision") {
+    const q = (state?.questions || []).find((entry) => entry.id === item.question);
+    if (!q) return null;
+    const opt = (q.options || []).find((entry) => entry.id === rec.option);
+    if (!opt) return null;
+    if (q.answer?.choice === opt.id) return null;
+    return { kind: "answer", questionId: q.id, choice: opt.id };
+  }
+  if (item.kind === "confirm") {
+    const pkg = (state?.packages || []).find((entry) => entry.id === item.package);
+    if (!pkg) return null;
+    return { kind: "confirm" };
+  }
+  return null;
+}
+
+function hasOwn(obj, key) {
+  return !!obj && typeof obj === "object" && !Array.isArray(obj) && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+/** Item diff, package diff, or package.before beside the exact object. */
+function confirmDiff(item, pkg) {
+  for (const diff of [item?.diff, pkg?.diff]) {
+    if (hasOwn(diff, "before") || hasOwn(diff, "after")) {
+      return { before: diff.before, after: hasOwn(diff, "after") ? diff.after : pkg?.object };
+    }
+  }
+  if (hasOwn(pkg, "before")) return { before: pkg.before, after: pkg.object };
+  return null;
+}
+
+function flatValue(value) {
+  if (value == null) return "null";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return JSON.stringify(value);
+}
+
+function flatten(value, prefix, out) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const keys = Object.keys(value);
+    if (!keys.length) out.push([prefix || "(empty)", "{}"]);
+    for (const key of keys) flatten(value[key], prefix ? `${prefix}.${key}` : key, out);
+    return;
+  }
+  out.push([prefix || "(value)", flatValue(value)]);
+}
+
+/** Rows of key, before, after, and same | changed | added | removed. Text only. */
+function diffRows(before, after) {
+  const left = [];
+  const right = [];
+  flatten(before, "", left);
+  flatten(after, "", right);
+  const keys = [];
+  const seen = new Set();
+  for (const [key] of left) if (!seen.has(key)) { seen.add(key); keys.push(key); }
+  for (const [key] of right) if (!seen.has(key)) { seen.add(key); keys.push(key); }
+  const L = new Map(left);
+  const R = new Map(right);
+  return keys.map((key) => {
+    const hasL = L.has(key);
+    const hasR = R.has(key);
+    let kind = "same";
+    if (!hasL) kind = "added";
+    else if (!hasR) kind = "removed";
+    else if (L.get(key) !== R.get(key)) kind = "changed";
+    return { key, before: hasL ? L.get(key) : "", after: hasR ? R.get(key) : "", kind };
+  });
+}
+
+const WORK_TYPES = new Set(["pr", "issue", "linear", "url"]);
+
+/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
+function detectWorkUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "github.com") {
+    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
+    if (!match) return null;
+    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
+  }
+  if (host === "linear.app") {
+    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
+    if (!match) return { type: "linear", label: "Linear" };
+    return { type: "linear", label: match[1].toUpperCase() };
+  }
+  return null;
+}
+
+function linkKind(link) {
+  const explicit = link?.type;
+  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
+  return detectWorkUrl(link?.url)?.type || "url";
+}
+
+function linkLabel(link) {
+  const detected = detectWorkUrl(link?.url);
+  if (detected?.label) return detected.label;
+  if (WORK_TYPES.has(link?.type) && Number.isInteger(link?.number)) return `#${link.number}`;
+  if (link?.type === "linear") return "Linear";
+  const title = typeof link?.title === "string" ? link.title.trim() : "";
+  if (title) return title.length > 42 ? `${title.slice(0, 41)}…` : title;
+  return "Link";
+}
+
+return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
+})();
+
+// src/writers.js
+__mods["src/writers.js"] = (() => {
+const { turn, nowFor } = __mods["src/model.js"];
+const { isStuck } = __mods["src/decide.js"];
+// Several writers, one project. Each file is merged by id. The page only reads.
+
+
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions"];
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function rowId(row) {
+  return row && typeof row.id === "string" ? row.id.trim() : "";
+}
+
+/**
+ * Merge board files in order. The first file is the project. Later files add
+ * rows. The same id in a later file is reported and dropped, so one writer
+ * cannot overwrite another.
+ */
+function mergeBoards(parts) {
+  const issues = [];
+  const list = Array.isArray(parts) ? parts.filter((part) => part && part.board && typeof part.board === "object" && !Array.isArray(part.board)) : [];
+  if (!list.length) {
+    issues.push({ path: "/", message: "No board file to merge." });
+    return { board: {}, issues };
+  }
+  for (const part of parts || []) {
+    if (!part || !part.board || typeof part.board !== "object" || Array.isArray(part.board)) {
+      issues.push({ path: String(part?.src || "/"), message: `${part?.src || "A source"} is not a board object.` });
+    }
+  }
+  const board = clone(list[0].board);
+  const seen = new Map(LISTS.map((key) => [key, new Map()]));
+  for (const key of LISTS) board[key] = [];
+  const times = [];
+  for (const part of list) {
+    const src = String(part.src || "board");
+    const source = part.board;
+    if (source !== list[0].board && source.project?.id && board.project?.id && source.project.id !== board.project.id) {
+      issues.push({ path: src, message: `${src} says project ${source.project.id}. This project is ${board.project.id}. Its rows are still merged.` });
+    }
+    const stamp = source.project?.updatedAt;
+    if (typeof stamp === "string" && !Number.isNaN(Date.parse(stamp))) times.push(Date.parse(stamp));
+    for (const key of LISTS) {
+      const rows = Array.isArray(source[key]) ? source[key] : [];
+      for (const row of rows) {
+        if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+        const id = rowId(row);
+        if (!id) {
+          board[key].push(clone(row));
+          continue;
+        }
+        const prior = seen.get(key).get(id);
+        if (prior) {
+          issues.push({ path: `/${key}/${id}`, message: `Duplicate id "${id}" in ${src}; kept the copy from ${prior}.` });
+          continue;
+        }
+        seen.get(key).set(id, src);
+        board[key].push(clone(row));
+      }
+    }
+    if (!board.repoActivity && source.repoActivity) board.repoActivity = clone(source.repoActivity);
+  }
+  if (times.length && board.project && typeof board.project === "object") {
+    board.project.updatedAt = new Date(Math.min(...times)).toISOString();
+  }
+  return { board, issues };
+}
+
+function personName(state, id) {
+  const person = (state?.people || []).find((entry) => entry && entry.id === id);
+  return person?.name || id;
+}
+
+function tally(item, state, now) {
+  if (!item || item.sprint !== state?.currentSprint || item.status === "done") return { pending: 0, blocked: 0 };
+  return {
+    pending: turn(item, state) === "you" ? 1 : 0,
+    blocked: item.status === "blocked" || isStuck(item, state?.project, now) ? 1 : 0,
+  };
+}
+
+function place(roots, chain) {
+  let map = roots;
+  let node = null;
+  for (const id of chain) {
+    node = map.get(id);
+    if (!node) {
+      node = { id, pending: 0, blocked: 0, kids: new Map() };
+      map.set(id, node);
+    }
+    map = node.kids;
+  }
+  return node;
+}
+
+function freeze(node, state) {
+  const children = [...node.kids.values()].map((kid) => freeze(kid, state)).sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    id: node.id,
+    name: personName(state, node.id),
+    pending: node.pending + children.reduce((sum, kid) => sum + kid.pending, 0),
+    blocked: node.blocked + children.reduce((sum, kid) => sum + kid.blocked, 0),
+    children,
+  };
+}
+
+/**
+ * coordinator, then group, then the agent that filed the item.
+ * Empty when no item carries agent, group, or parentAgent.
+ */
+function agentTree(state, now) {
+  const clock = now instanceof Date ? now : nowFor(state);
+  const items = (state?.items || []).filter((item) => item && (item.agent || item.group || item.parentAgent));
+  if (!items.length) return [];
+  const roots = new Map();
+  for (const item of items) {
+    const chain = [];
+    if (item.parentAgent) chain.push(item.parentAgent);
+    if (item.group && item.group !== item.parentAgent && item.group !== item.agent) chain.push(item.group);
+    if (item.agent && item.agent !== item.group && item.agent !== item.parentAgent) chain.push(item.agent);
+    if (!chain.length && item.agent) chain.push(item.agent);
+    if (!chain.length && item.group) chain.push(item.group);
+    const node = place(roots, chain);
+    if (!node) continue;
+    const count = tally(item, state, clock);
+    node.pending += count.pending;
+    node.blocked += count.blocked;
+  }
+  return [...roots.values()].map((node) => freeze(node, state)).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function flattenAgents(nodes, out = []) {
+  for (const node of nodes || []) {
+    out.push(node);
+    flattenAgents(node.children, out);
+  }
+  return out;
+}
+
+function countLabel(node) {
+  const parts = [];
+  if (node?.pending) parts.push(`${node.pending} pending`);
+  if (node?.blocked) parts.push(`${node.blocked} blocked`);
+  return parts.join(" · ");
+}
+
+/** Items on the current sprint that are holding other work up. */
+function blockingItems(state) {
+  return (state?.items || []).filter((item) => {
+    if (!item || item.sprint !== state?.currentSprint || item.status === "done") return false;
+    return Array.isArray(item.blocks) && item.blocks.some((entry) => String(entry ?? "").trim());
+  });
+}
+
+/**
+ * Stamp `agent` onto the export when the item names one.
+ * Absent means the field is left off.
+ */
+function annotateAnswers(payload, board) {
+  const items = Array.isArray(board?.items) ? board.items : [];
+  const byQuestion = new Map();
+  const byId = new Map();
+  for (const item of items) {
+    if (!item || !item.agent) continue;
+    if (item.id) byId.set(item.id, item.agent);
+    if (item.question) byQuestion.set(item.question, item.agent);
+  }
+  const out = payload && typeof payload === "object" ? payload : {};
+  for (const answer of out.answers || []) {
+    const agent = byQuestion.get(answer?.question);
+    if (agent) answer.agent = agent;
+  }
+  for (const key of ["confirmations", "decisions", "notes", "attachments", "revocations"]) {
+    for (const entry of out[key] || []) {
+      const agent = byId.get(entry?.item);
+      if (agent) entry.agent = agent;
+    }
+  }
+  return out;
+}
+
+return { mergeBoards, agentTree, flattenAgents, countLabel, blockingItems, annotateAnswers };
+})();
+
 // src/store.js
 __mods["src/store.js"] = (() => {
 const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
 const { normalizeBoard } = __mods["src/lite.js"];
+const { annotateAnswers, mergeBoards } = __mods["src/writers.js"];
 // Storage adapters for the decision board.
 //
 // The board separates two kinds of data:
@@ -3949,7 +4431,7 @@ const KIND_ORDER = ["artifact", "local", "memory"];
  * window.storage (Claude artifacts), then localStorage, then memory for this
  * page only. The UI never writes the board JSON.
  */
-function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, storageKey, env } = {}) {
+function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, sources, storageKey, env } = {}) {
   let board = null;
   let dataIssues = [];
   let overlay = emptyOverlay();
@@ -3959,6 +4441,13 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
   let lastCommittedId = null;
   const listeners = new Set();
   const fetchImpl = env?.fetch || ((...args) => globalThis.fetch(...args));
+  const sourceList = Array.isArray(sources) && sources.length
+    ? sources
+    : boardText != null
+      ? [{ src: "inline", text: boardText }]
+      : providedBoard !== undefined
+        ? [{ src: "inline", board: providedBoard }]
+        : [{ src: url, url }];
 
   function backendsFor(storageKey) {
     if (typeof env?.backends === "function") return env.backends(storageKey).filter(Boolean);
@@ -4003,12 +4492,37 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     }
   }
 
-  function takeBoard(value) {
+  function takeBoard(value, extraIssues = []) {
     const stamp = value?.project?.asOf ? new Date(value.project.asOf) : new Date();
     const clock = Number.isNaN(stamp.getTime()) ? new Date() : stamp;
     const next = normalizeBoard(value, clock);
     board = next.board;
-    dataIssues = next.issues;
+    dataIssues = [...extraIssues, ...next.issues];
+  }
+
+  async function readPart(source) {
+    if (source.board !== undefined) return source.board;
+    if (source.text != null) {
+      try {
+        return JSON.parse(source.text);
+      } catch (err) {
+        const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
+        failure.inline = true;
+        throw failure;
+      }
+    }
+    const res = await fetchImpl(source.url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Could not load ${source.url} (${res.status})`);
+    return res.json();
+  }
+
+  async function loadSources() {
+    const parts = [];
+    for (const source of sourceList) {
+      parts.push({ src: source.src || source.url || "inline", board: await readPart(source) });
+    }
+    if (parts.length === 1) return { board: parts[0].board, issues: [] };
+    return mergeBoards(parts);
   }
 
   function emit() {
@@ -4048,24 +4562,22 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 
   return {
     async load() {
-      if (boardText != null) {
-        try {
-          takeBoard(JSON.parse(boardText));
-        } catch (err) {
-          const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
-          failure.inline = true;
-          throw failure;
-        }
-      } else if (providedBoard !== undefined) {
-        takeBoard(providedBoard);
-      } else {
-        const res = await fetchImpl(url, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-        takeBoard(await res.json());
-      }
+      const merged = await loadSources();
+      takeBoard(merged.board, merged.issues);
       key ||= overlayKey(board.project?.id);
       await useBackend(key);
       overlay = await readOverlay();
+      return emit();
+    },
+
+    canFetch() {
+      return sourceList.some((source) => source.url);
+    },
+
+    async reload() {
+      if (!sourceList.some((source) => source.url)) return state;
+      const merged = await loadSources();
+      takeBoard(merged.board, merged.issues);
       return emit();
     },
 
@@ -4181,7 +4693,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     },
 
     exportAnswers(exportedAt) {
-      return buildExport(overlay, { projectId: board?.project?.id || "default", exportedAt });
+      return annotateAnswers(buildExport(overlay, { projectId: board?.project?.id || "default", exportedAt }), board);
     },
 
     async reset() {
@@ -4197,236 +4709,6 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 }
 
 return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, cleanAttachmentName, classifyFile, dataUrlBytes, attachmentRefusal, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
-})();
-
-// src/decide.js
-__mods["src/decide.js"] = (() => {
-const { ago, nowFor, turn } = __mods["src/model.js"];
-// Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
-// No DOM. The page only reads these fields. Absent fields render nothing.
-
-
-const DEFAULT_BLOCKED_HOURS = 4;
-
-const RISKS = new Set(["low", "medium", "high"]);
-
-function blockedAfterHours(project) {
-  const n = Number(project?.blockedAfterHours);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_BLOCKED_HOURS;
-}
-
-function blockEntries(item) {
-  if (!Array.isArray(item?.blocks)) return [];
-  return item.blocks.map((entry) => String(entry ?? "").trim()).filter(Boolean);
-}
-
-function blockImpact(item) {
-  return blockEntries(item).length;
-}
-
-/** Milliseconds since blockedSince. Items without that field have age 0. */
-function ageMs(item, now) {
-  if (!item?.blockedSince || !(now instanceof Date)) return 0;
-  const t = new Date(item.blockedSince).getTime();
-  if (Number.isNaN(t)) return 0;
-  return Math.max(0, now.getTime() - t);
-}
-
-function isStuck(item, project, now) {
-  if (!item?.blockedSince) return false;
-  const age = ageMs(item, now);
-  if (age <= 0) return false;
-  return age > blockedAfterHours(project) * 3600000;
-}
-
-function blockNames(item, state) {
-  const ids = new Set((state?.items || []).map((it) => it?.id).filter(Boolean));
-  const people = new Map((state?.people || []).filter((p) => p && p.id).map((p) => [p.id, p.name || p.id]));
-  return blockEntries(item).map((entry) => (ids.has(entry) ? entry : people.get(entry) || entry));
-}
-
-/**
- * "Blocking 3 · 2h" plus the names the agent listed.
- * Null when `blocks` is missing or empty, so the page stays quiet.
- */
-function blockLabel(item, state, now) {
-  const names = blockNames(item, state);
-  if (!names.length) return null;
-  let text = `Blocking ${names.length}`;
-  if (item?.blockedSince && !Number.isNaN(new Date(item.blockedSince).getTime())) {
-    const age = ago(item.blockedSince, now instanceof Date ? now : new Date());
-    if (age) text += ` · ${age}`;
-  }
-  return {
-    text,
-    names,
-    stuck: isStuck(item, state?.project, now instanceof Date ? now : new Date()),
-  };
-}
-
-/** Higher blocking impact first, then older blockedSince, then id. */
-function comparePending(a, b, state, now) {
-  const impact = blockImpact(b) - blockImpact(a);
-  if (impact) return impact;
-  const age = ageMs(b, now) - ageMs(a, now);
-  if (age) return age;
-  return String(a?.id || "").localeCompare(String(b?.id || ""));
-}
-
-/** Items on the current sprint that still need the human, in focus order. */
-function pendingItems(state, now) {
-  const clock = now instanceof Date ? now : nowFor(state);
-  const sprint = state?.currentSprint;
-  return (state?.items || [])
-    .filter((it) => it && it.sprint === sprint && turn(it, state) === "you")
-    .sort((a, b) => comparePending(a, b, state, clock));
-}
-
-function recommendationOf(item) {
-  const raw = item?.recommendation;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const option = raw.option == null ? "" : String(raw.option).trim();
-  const reason = raw.reason == null ? "" : String(raw.reason).trim();
-  const risk = RISKS.has(raw.risk) ? raw.risk : null;
-  const reversible = typeof raw.reversible === "boolean" ? raw.reversible : null;
-  if (!option && !reason && !risk && reversible == null) return null;
-  return { option, reason, risk, reversible };
-}
-
-function riskLabel(risk) {
-  if (risk === "low") return "Low risk";
-  if (risk === "medium") return "Medium risk";
-  if (risk === "high") return "High risk";
-  return "";
-}
-
-function reversibleLabel(value) {
-  if (value === true) return "Reversible";
-  if (value === false) return "Not reversible";
-  return "";
-}
-
-/**
- * Where a one-step accept lands.
- * A confirmation still returns the package object so the caller runs confirm().
- */
-function acceptTarget(item, state) {
-  const rec = recommendationOf(item);
-  if (!rec || !item) return null;
-  if (item.kind === "decision") {
-    const q = (state?.questions || []).find((entry) => entry.id === item.question);
-    if (!q) return null;
-    const opt = (q.options || []).find((entry) => entry.id === rec.option);
-    if (!opt) return null;
-    if (q.answer?.choice === opt.id) return null;
-    return { kind: "answer", questionId: q.id, choice: opt.id };
-  }
-  if (item.kind === "confirm") {
-    const pkg = (state?.packages || []).find((entry) => entry.id === item.package);
-    if (!pkg) return null;
-    return { kind: "confirm" };
-  }
-  return null;
-}
-
-function hasOwn(obj, key) {
-  return !!obj && typeof obj === "object" && !Array.isArray(obj) && Object.prototype.hasOwnProperty.call(obj, key);
-}
-
-/** Item diff, package diff, or package.before beside the exact object. */
-function confirmDiff(item, pkg) {
-  for (const diff of [item?.diff, pkg?.diff]) {
-    if (hasOwn(diff, "before") || hasOwn(diff, "after")) {
-      return { before: diff.before, after: hasOwn(diff, "after") ? diff.after : pkg?.object };
-    }
-  }
-  if (hasOwn(pkg, "before")) return { before: pkg.before, after: pkg.object };
-  return null;
-}
-
-function flatValue(value) {
-  if (value == null) return "null";
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
-  return JSON.stringify(value);
-}
-
-function flatten(value, prefix, out) {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const keys = Object.keys(value);
-    if (!keys.length) out.push([prefix || "(empty)", "{}"]);
-    for (const key of keys) flatten(value[key], prefix ? `${prefix}.${key}` : key, out);
-    return;
-  }
-  out.push([prefix || "(value)", flatValue(value)]);
-}
-
-/** Rows of key, before, after, and same | changed | added | removed. Text only. */
-function diffRows(before, after) {
-  const left = [];
-  const right = [];
-  flatten(before, "", left);
-  flatten(after, "", right);
-  const keys = [];
-  const seen = new Set();
-  for (const [key] of left) if (!seen.has(key)) { seen.add(key); keys.push(key); }
-  for (const [key] of right) if (!seen.has(key)) { seen.add(key); keys.push(key); }
-  const L = new Map(left);
-  const R = new Map(right);
-  return keys.map((key) => {
-    const hasL = L.has(key);
-    const hasR = R.has(key);
-    let kind = "same";
-    if (!hasL) kind = "added";
-    else if (!hasR) kind = "removed";
-    else if (L.get(key) !== R.get(key)) kind = "changed";
-    return { key, before: hasL ? L.get(key) : "", after: hasR ? R.get(key) : "", kind };
-  });
-}
-
-const WORK_TYPES = new Set(["pr", "issue", "linear", "url"]);
-
-/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
-function detectWorkUrl(raw) {
-  const text = String(raw ?? "").trim();
-  if (!text) return null;
-  let url;
-  try {
-    url = new URL(text);
-  } catch {
-    return null;
-  }
-  const host = url.hostname.replace(/^www\./, "").toLowerCase();
-  if (host === "github.com") {
-    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
-    if (!match) return null;
-    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
-  }
-  if (host === "linear.app") {
-    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
-    if (!match) return { type: "linear", label: "Linear" };
-    return { type: "linear", label: match[1].toUpperCase() };
-  }
-  return null;
-}
-
-function linkKind(link) {
-  const explicit = link?.type;
-  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
-  return detectWorkUrl(link?.url)?.type || "url";
-}
-
-function linkLabel(link) {
-  const detected = detectWorkUrl(link?.url);
-  if (detected?.label) return detected.label;
-  if (WORK_TYPES.has(link?.type) && Number.isInteger(link?.number)) return `#${link.number}`;
-  if (link?.type === "linear") return "Linear";
-  const title = typeof link?.title === "string" ? link.title.trim() : "";
-  if (title) return title.length > 42 ? `${title.slice(0, 41)}…` : title;
-  return "Link";
-}
-
-return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
 })();
 
 // src/views/common.js
@@ -4799,9 +5081,10 @@ __mods["src/prefs.js"] = (() => {
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
 const CHECK_KEY = "decision-board:checklist";
+const PING_KEY = "decision-board:pings";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false };
+const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
 
 function readRaw(key) {
   try {
@@ -4864,6 +5147,34 @@ function setSoundEnabled(on) {
   writeRaw(SOUND_KEY, on ? "on" : "off");
 }
 
+function pingSeconds(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 60;
+  return Math.min(300, Math.max(15, Math.round(n)));
+}
+
+/** Opt-in board polling. Off until the operator turns it on. The board JSON is not written. */
+function readPings() {
+  const raw = readRaw(PING_KEY);
+  if (!raw.ok) return memory.pings ? { ...memory.pings } : { on: false, seconds: 60 };
+  if (!raw.value) return { on: false, seconds: 60 };
+  try {
+    const parsed = JSON.parse(raw.value);
+    return { on: parsed.on === true, seconds: pingSeconds(parsed.seconds) };
+  } catch {
+    return { on: false, seconds: 60 };
+  }
+}
+
+function writePings(patch) {
+  const next = { ...readPings(), ...patch };
+  next.on = next.on === true;
+  next.seconds = pingSeconds(next.seconds);
+  memory.pings = next;
+  writeRaw(PING_KEY, JSON.stringify(next));
+  return next;
+}
+
 function checkMemory() {
   return { ...memory.check };
 }
@@ -4922,7 +5233,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
 })();
 
 // src/sound.js
@@ -5207,6 +5518,11 @@ function inboxView(ctx) {
   const laneChip = lane
     ? h("span.chipf", null, laneDot(lane), lane.name, h("button", { type: "button", "aria-label": `Clear lane filter ${lane.name}`, onclick: () => ctx.go(ctx.href("inbox", null, { lane: null })) }, icon("close")))
     : null;
+  const agent = ctx.route.agent;
+  const agentName = agent ? ctx.person(agent)?.name || agent : "";
+  const agentChip = agent
+    ? h("span.chipf", null, agentName, h("button", { type: "button", "aria-label": `Clear agent filter ${agentName}`, onclick: () => ctx.go(ctx.href("inbox", null, { agent: null })) }, icon("close")))
+    : null;
 
   const view = h(
     "section.view",
@@ -5217,6 +5533,7 @@ function inboxView(ctx) {
       h("h1", { id: "h-inbox" }, "Inbox"),
       h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
       laneChip,
+      agentChip,
       h("span.sp"),
       h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
       seg,
@@ -5680,6 +5997,9 @@ function propsPane(ctx, it) {
       ),
       h("div.prop", null, h("span", null, "Needs"), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? "Agent" : "Nothing")),
       h("div.prop", null, h("span", null, "Owner"), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
+      it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
+      it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
+      it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
@@ -6127,6 +6447,7 @@ __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
+const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
 const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } = __mods["src/views/common.js"];
@@ -6178,6 +6499,7 @@ function overviewView(ctx) {
         null,
         h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
         progressChecklist(ctx),
+        agentCard(ctx),
         h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
       ),
     ),
@@ -6211,6 +6533,22 @@ function progressChecklist(ctx) {
       ),
     ),
     h("div.foot", null, h("button.btn.ghost", { type: "button", onclick: () => { writeChecklist({ dismissed: true }); ctx.redraw(); } }, "Dismiss")),
+  );
+}
+
+function agentCard(ctx) {
+  const nodes = agentTree(ctx.state, ctx.now);
+  if (!nodes.length) return null;
+  return h("section.card.agents", { "aria-label": "Agents" }, h("h3", null, "Agents"), h("div.tree", null, nodes.map((node) => agentNode(ctx, node))));
+}
+
+function agentNode(ctx, node) {
+  const meta = countLabel(node);
+  return h(
+    "div",
+    null,
+    h("a.node", { href: ctx.href("inbox", null, { agent: node.id, lane: null, tab: null }) }, h("span", null, node.name), meta ? h("span.meta", null, meta) : null),
+    node.children.length ? h("div.kids", null, node.children.map((kid) => agentNode(ctx, kid))) : null,
   );
 }
 
@@ -7818,7 +8156,7 @@ return { TOUR_STEPS, nextIndex, isTourOpen, bindTour, startTour, replayTour, tou
 __mods["src/views/settings.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } = __mods["src/model.js"];
-const { setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
+const { readPings, setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { replayTour } = __mods["src/tour.js"];
 const { confirmInPlace, sprintBanner } = __mods["src/views/common.js"];
@@ -7915,6 +8253,7 @@ function settingsView(ctx) {
             h("div.lbl", null, "Guided tour", h("small", null, "A short walk through the board. You can skip it.")),
             h("button.btn", { type: "button", onclick: () => replayTour() }, "Replay the guided tour"),
           ),
+          pingRows(ctx),
           row(
             h("label", { for: "sound-on" }, "Feedback sounds", h("small", null, "Quiet tones when you confirm, decline, or attach a file. Off until you turn them on.")),
             h("input.toggle", {
@@ -7942,6 +8281,37 @@ function settingsView(ctx) {
   );
 }
 
+function pingRows(ctx) {
+  const pings = readPings();
+  const canPing = ctx.store.canFetch?.() === true;
+  return [
+    row(
+      h("label", { for: "ping-on" }, "Board pings", h("small", null, canPing ? "Every few seconds, look for a new item that blocks other work. This browser can show a notification. The board JSON is not written." : "This page has the board inline, so there is nothing to poll.")),
+      h("input.toggle", {
+        id: "ping-on",
+        type: "checkbox",
+        role: "switch",
+        checked: canPing && pings.on,
+        disabled: !canPing,
+        onchange: (e) => ctx.onPings(e.target.checked, Number(document.getElementById("ping-seconds")?.value || pings.seconds)),
+      }),
+    ),
+    row(
+      h("label", { for: "ping-seconds" }, "Every", h("small", null, "Seconds between checks. 15 to 300.")),
+      h("input.sel.mono", {
+        id: "ping-seconds",
+        type: "number",
+        min: "15",
+        max: "300",
+        step: "15",
+        value: String(pings.seconds),
+        disabled: !canPing,
+        onchange: (e) => ctx.onPings(readPings().on, Number(e.target.value)),
+      }),
+    ),
+  ];
+}
+
 function row(label, control) {
   return h("div.srow", null, label, control);
 }
@@ -7962,6 +8332,17 @@ __mods["src/catalog.js"] = (() => {
 const VIEWS = new Set(["inbox", "overview", "analytics", "team", "roadmap", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
 
+function sourceOf(src) {
+  if (typeof src === "string" && src.trim()) return src.trim();
+  if (!Array.isArray(src) || !src.length) return null;
+  const list = [];
+  for (const entry of src) {
+    if (typeof entry !== "string" || !entry.trim()) return null;
+    list.push(entry.trim());
+  }
+  return list;
+}
+
 function parseManifest(value) {
   if (!value || typeof value !== "object" || !Array.isArray(value.boards)) return [];
   const out = [];
@@ -7969,7 +8350,7 @@ function parseManifest(value) {
   for (const row of value.boards) {
     if (!row || typeof row !== "object") continue;
     const id = typeof row.id === "string" ? row.id.trim() : "";
-    const src = typeof row.src === "string" ? row.src.trim() : "";
+    const src = sourceOf(row.src);
     const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
     if (!ID.test(id) || !src || seen.has(id)) continue;
     seen.add(id);
@@ -7997,12 +8378,18 @@ function sameOriginBoardUrl(src, baseHref) {
   }
 }
 
-function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab }) {
+function queryId(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return ID.test(text) ? text : null;
+}
+
+function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent }) {
   const v = VIEWS.has(view) ? view : "inbox";
   const qs = new URLSearchParams();
   if (sprint) qs.set("sprint", sprint);
   if (lane) qs.set("lane", lane);
   if (tab) qs.set("tab", tab);
+  if (queryId(agent)) qs.set("agent", queryId(agent));
   const q = qs.toString();
   const item = v === "inbox" && itemId ? `/${encodeURIComponent(itemId)}` : "";
   const tail = `${item}${q ? `?${q}` : ""}`;
@@ -8026,6 +8413,7 @@ function splitHash(hash) {
     sprint: params.get("sprint"),
     lane: params.get("lane"),
     tab: params.get("tab"),
+    agent: params.get("agent"),
   };
 }
 
@@ -8036,7 +8424,8 @@ function splitHash(hash) {
  */
 function parseLocationHash(hash, { multi = false, ids = [], mainId = null } = {}) {
   const fallback = chooseMain(ids, mainId);
-  const { parts, sprint, lane, tab } = splitHash(hash);
+  const { parts, sprint, lane, tab, agent } = splitHash(hash);
+  const agentId = queryId(agent);
   let projectId = fallback;
   let view = "inbox";
   let itemId = null;
@@ -8063,7 +8452,7 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null } = {}
   if (!multi && view === "needs") view = "inbox";
   if (multi && !ids.includes(projectId)) projectId = fallback;
 
-  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab });
+  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId });
   const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
   let redirect = null;
   if (multi) {
@@ -8071,7 +8460,7 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null } = {}
   } else if (!shaped) {
     redirect = canonical;
   }
-  return { projectId, view, itemId, sprint, lane, tab, redirect };
+  return { projectId, view, itemId, sprint, lane, tab, agent: agentId, redirect };
 }
 
 return { parseManifest, chooseMain, sameOriginBoardUrl, formatProjectHash, parseLocationHash };
@@ -8099,15 +8488,23 @@ function fail(message, inline) {
   return err;
 }
 
+function oneSource(src, entry, inline, baseHref) {
+  if (inline.has(src)) return { src, text: inline.get(src) };
+  if (inline.has(entry.id) && src === entry.src) return { src, text: inline.get(entry.id) };
+  const url = sameOriginBoardUrl(src, baseHref);
+  if (!url) throw fail(`Project ${entry.id} source ${src} is not on this origin.`, false);
+  return { src, url };
+}
+
 function entriesFromManifest(manifest, inline, baseHref, inlineError) {
   const rows = parseManifest(manifest);
   if (!rows.length) throw fail("The board index has no projects.", inlineError);
   return rows.map((entry) => {
-    if (inline.has(entry.src)) return { ...entry, text: inline.get(entry.src) };
-    if (inline.has(entry.id)) return { ...entry, text: inline.get(entry.id) };
-    const url = sameOriginBoardUrl(entry.src, baseHref);
-    if (!url) throw fail(`Project ${entry.id} is not on this origin.`, false);
-    return { ...entry, url };
+    const list = Array.isArray(entry.src) ? entry.src : [entry.src];
+    const sources = list.map((src) => oneSource(src, entry, inline, baseHref));
+    if (sources.length === 1 && sources[0].text != null) return { ...entry, text: sources[0].text };
+    if (sources.length === 1) return { ...entry, url: sources[0].url };
+    return { ...entry, sources };
   });
 }
 
@@ -8290,11 +8687,12 @@ const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
-const { formatTitle, isOnboarded, noteChecklist, readLastProject, writeLastProject } = __mods["src/prefs.js"];
+const { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, writeLastProject, writePings } = __mods["src/prefs.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
+const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
@@ -8358,13 +8756,14 @@ function parseRoute() {
     sprint: parsed.sprint,
     lane: parsed.lane,
     tab: parsed.tab,
+    agent: parsed.agent,
     projectId: parsed.projectId,
   };
 }
 
 function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
-  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, tab: view === route.view ? route.tab : null };
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   return formatProjectHash({
     multi,
@@ -8374,6 +8773,7 @@ function makeHref(route, view, id, params, projectId = route.projectId) {
     sprint: merged.sprint,
     lane: merged.lane,
     tab: merged.tab,
+    agent: merged.agent,
   });
 }
 
@@ -8392,6 +8792,9 @@ function buildCtx() {
 
   const turnCache = new Map();
   const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
+  let visibleItems = sprintItems;
+  if (route.lane) visibleItems = visibleItems.filter((item) => item.lane === route.lane);
+  if (route.agent) visibleItems = visibleItems.filter((item) => item.agent === route.agent || item.group === route.agent || item.parentAgent === route.agent);
   const ctx = {
     state,
     store,
@@ -8403,7 +8806,7 @@ function buildCtx() {
     today: todayFor(state),
     tz: state.project.timezone || "UTC",
     sprintItems,
-    visibleItems: route.lane ? sprintItems.filter((i) => i.lane === route.lane) : sprintItems,
+    visibleItems,
     person: (id) => people.get(id),
     lane: (id) => lanes.get(id),
     item: (id) => items.get(id),
@@ -8414,7 +8817,13 @@ function buildCtx() {
     projects,
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null }),
+    onPings: (on, seconds) => {
+      writePings({ on, seconds });
+      if (on) requestPingPermission();
+      syncPings();
+      render();
+    },
     go: (hash) => {
       location.hash = hash;
     },
@@ -8644,6 +9053,31 @@ function focusConfirm() {
 
 // ---------- sidebar and mobile bar ----------
 
+function agentNav(ctx, cur) {
+  const nodes = flattenAgents(agentTree(ctx.state, ctx.now));
+  if (!nodes.length) return null;
+  return h(
+    "div",
+    null,
+    h("div.sec", { id: "agents-h" }, "Agents"),
+    h(
+      "nav",
+      { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
+      nodes.map((node) =>
+        h(
+          "a.lane",
+          {
+            href: ctx.href("inbox", null, { agent: ctx.route.agent === node.id && cur === "inbox" ? null : node.id, lane: null, tab: null }),
+            aria: { label: countLabel(node) ? `${node.name}, ${countLabel(node)}` : node.name, current: cur === "inbox" && ctx.route.agent === node.id ? "true" : null },
+          },
+          node.name,
+          node.pending ? h("span.n.mono", null, String(node.pending)) : null,
+        ),
+      ),
+    ),
+  );
+}
+
 function counts(ctx) {
   return { you: ctx.sprintItems.filter((i) => ctx.turn(i) === "you").length };
 }
@@ -8734,7 +9168,7 @@ function renderSide(ctx) {
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
-          { href: ctx.href(v, null, { lane: null, tab: null }), aria: { current: cur === v ? "page" : null } },
+          { href: ctx.href(v, null, { lane: null, tab: null, agent: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
           label,
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
@@ -8759,6 +9193,7 @@ function renderSide(ctx) {
           ),
         )
       : h("p.empty-line", null, "No lanes on this board."),
+    agentNav(ctx, cur),
     h(
       "div.sprintcard",
       null,
@@ -9007,6 +9442,16 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
+    ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
+      type: "action",
+      action: "agent",
+      agentId: node.id,
+      icon: "layers",
+      id: node.name,
+      title: "Filter by agent",
+      hint: countLabel(node) || "open",
+      hay: `agent filter ${node.name} ${node.id} ${countLabel(node)}`.toLowerCase(),
+    })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
   ];
   if (githubRepoTarget(state.project?.repo)) {
@@ -9197,6 +9642,7 @@ function choose(i) {
   }
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
+    else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });
     else if (e.action === "main") setMain(state.project.id);
@@ -9754,7 +10200,7 @@ async function boot() {
   try {
     const loaded = await Promise.all(
       found.boards.map(async (entry) => {
-        const next = createLocalStore(entry.text != null ? { boardText: entry.text } : { url: entry.url });
+        const next = createLocalStore(entry.sources ? { sources: entry.sources } : entry.text != null ? { boardText: entry.text } : { url: entry.url });
         const boardState = await next.load();
         return { entry, next, boardState };
       }),
@@ -9783,7 +10229,55 @@ async function boot() {
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
   render();
+  syncPings();
   if (!isOnboarded()) startTour();
+}
+
+const seenBlocking = new Map();
+let pingTimer = null;
+
+function requestPingPermission() {
+  if (typeof Notification === "undefined" || Notification.permission !== "default") return;
+  Notification.requestPermission().catch(() => {});
+}
+
+function syncPings() {
+  if (pingTimer) clearInterval(pingTimer);
+  pingTimer = null;
+  const pref = readPings();
+  if (!pref.on) return;
+  for (const project of projects) seenBlocking.set(project.id, new Set(blockingItems(project.state).map((item) => item.id)));
+  pingTimer = setInterval(tickPings, pref.seconds * 1000);
+}
+
+async function tickPings() {
+  if (!readPings().on) return;
+  for (const project of projects) {
+    if (!project.store.canFetch?.()) continue;
+    let next;
+    try {
+      next = await project.store.reload();
+    } catch {
+      continue;
+    }
+    const ids = new Set(blockingItems(next).map((item) => item.id));
+    const prev = seenBlocking.get(project.id) || new Set();
+    const fresh = [...ids].filter((id) => !prev.has(id));
+    seenBlocking.set(project.id, ids);
+    if (!fresh.length) continue;
+    const item = next.items.find((entry) => entry.id === fresh[0]);
+    const count = fresh.length;
+    const title = count === 1 ? "1 new blocking item" : `${count} new blocking items`;
+    const body = item ? `${item.id} · ${item.title}` : project.name;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        new Notification(title, { body });
+      } catch {
+        /* the host refused the notification */
+      }
+    }
+    if (project.id === live?.projectId || live?.view === "needs") render();
+  }
 }
 
 boot();

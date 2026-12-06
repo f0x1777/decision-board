@@ -66,6 +66,17 @@ function checkDecideFields(item, path, issues) {
   }
 }
 
+function checkWriterFields(item, path, issues) {
+  for (const key of ["agent", "group", "parentAgent"]) {
+    if (item[key] == null || item[key] === "") continue;
+    const value = typeof item[key] === "string" ? item[key].trim() : "";
+    if (!value || !ID_RE.test(value)) {
+      issue(issues, `${path}/${key}`, `${key} must be an id like GA-12.`);
+      delete item[key];
+    } else item[key] = value;
+  }
+}
+
 function positiveHours(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -204,6 +215,7 @@ export function normalizeBoard(raw, now = new Date()) {
       issue(issues, `${path}/sprint`, `Sprint "${item.sprint}" is not on this board.`);
     }
     checkDecideFields(item, path, issues);
+    checkWriterFields(item, path, issues);
     items.push(item);
   });
   board.items = items;

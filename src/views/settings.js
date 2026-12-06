@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
-import { setSoundEnabled, soundEnabled } from "../prefs.js";
+import { readPings, setSoundEnabled, soundEnabled } from "../prefs.js";
 import { armSound, playSound } from "../sound.js";
 import { replayTour } from "../tour.js";
 import { confirmInPlace, sprintBanner } from "./common.js";
@@ -98,6 +98,7 @@ export function settingsView(ctx) {
             h("div.lbl", null, "Guided tour", h("small", null, "A short walk through the board. You can skip it.")),
             h("button.btn", { type: "button", onclick: () => replayTour() }, "Replay the guided tour"),
           ),
+          pingRows(ctx),
           row(
             h("label", { for: "sound-on" }, "Feedback sounds", h("small", null, "Quiet tones when you confirm, decline, or attach a file. Off until you turn them on.")),
             h("input.toggle", {
@@ -123,6 +124,37 @@ export function settingsView(ctx) {
       ),
     ),
   );
+}
+
+function pingRows(ctx) {
+  const pings = readPings();
+  const canPing = ctx.store.canFetch?.() === true;
+  return [
+    row(
+      h("label", { for: "ping-on" }, "Board pings", h("small", null, canPing ? "Every few seconds, look for a new item that blocks other work. This browser can show a notification. The board JSON is not written." : "This page has the board inline, so there is nothing to poll.")),
+      h("input.toggle", {
+        id: "ping-on",
+        type: "checkbox",
+        role: "switch",
+        checked: canPing && pings.on,
+        disabled: !canPing,
+        onchange: (e) => ctx.onPings(e.target.checked, Number(document.getElementById("ping-seconds")?.value || pings.seconds)),
+      }),
+    ),
+    row(
+      h("label", { for: "ping-seconds" }, "Every", h("small", null, "Seconds between checks. 15 to 300.")),
+      h("input.sel.mono", {
+        id: "ping-seconds",
+        type: "number",
+        min: "15",
+        max: "300",
+        step: "15",
+        value: String(pings.seconds),
+        disabled: !canPing,
+        onchange: (e) => ctx.onPings(readPings().on, Number(e.target.value)),
+      }),
+    ),
+  ];
 }
 
 function row(label, control) {

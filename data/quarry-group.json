@@ -1,0 +1,24 @@
+{
+  "project": { "id": "quarry", "name": "Quarry" },
+  "people": [
+    { "id": "builder", "name": "builder", "kind": "agent", "role": "Group A" }
+  ],
+  "items": [
+    {
+      "id": "GA-12",
+      "kind": "task",
+      "title": "Note the rows the group backfill will skip",
+      "summary": "Group A writes this file. The coordinator does not.",
+      "lede": "The group coordinator files the rows the backfill will skip. The executing agent reports here and does not write the board.",
+      "lane": "data",
+      "owner": "data-agent",
+      "sprint": "s-2026-12",
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "agent": "builder",
+      "group": "group-a",
+      "parentAgent": "coordinator"
+    }
+  ]
+}

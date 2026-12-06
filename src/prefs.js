@@ -4,9 +4,10 @@
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
 const CHECK_KEY = "decision-board:checklist";
+const PING_KEY = "decision-board:pings";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false };
+const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
 
 function readRaw(key) {
   try {
@@ -67,6 +68,34 @@ export function soundEnabled() {
 export function setSoundEnabled(on) {
   memory.sound = Boolean(on);
   writeRaw(SOUND_KEY, on ? "on" : "off");
+}
+
+function pingSeconds(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 60;
+  return Math.min(300, Math.max(15, Math.round(n)));
+}
+
+/** Opt-in board polling. Off until the operator turns it on. The board JSON is not written. */
+export function readPings() {
+  const raw = readRaw(PING_KEY);
+  if (!raw.ok) return memory.pings ? { ...memory.pings } : { on: false, seconds: 60 };
+  if (!raw.value) return { on: false, seconds: 60 };
+  try {
+    const parsed = JSON.parse(raw.value);
+    return { on: parsed.on === true, seconds: pingSeconds(parsed.seconds) };
+  } catch {
+    return { on: false, seconds: 60 };
+  }
+}
+
+export function writePings(patch) {
+  const next = { ...readPings(), ...patch };
+  next.on = next.on === true;
+  next.seconds = pingSeconds(next.seconds);
+  memory.pings = next;
+  writeRaw(PING_KEY, JSON.stringify(next));
+  return next;
 }
 
 function checkMemory() {

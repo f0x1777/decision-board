@@ -18,15 +18,23 @@ function fail(message, inline) {
   return err;
 }
 
+function oneSource(src, entry, inline, baseHref) {
+  if (inline.has(src)) return { src, text: inline.get(src) };
+  if (inline.has(entry.id) && src === entry.src) return { src, text: inline.get(entry.id) };
+  const url = sameOriginBoardUrl(src, baseHref);
+  if (!url) throw fail(`Project ${entry.id} source ${src} is not on this origin.`, false);
+  return { src, url };
+}
+
 function entriesFromManifest(manifest, inline, baseHref, inlineError) {
   const rows = parseManifest(manifest);
   if (!rows.length) throw fail("The board index has no projects.", inlineError);
   return rows.map((entry) => {
-    if (inline.has(entry.src)) return { ...entry, text: inline.get(entry.src) };
-    if (inline.has(entry.id)) return { ...entry, text: inline.get(entry.id) };
-    const url = sameOriginBoardUrl(entry.src, baseHref);
-    if (!url) throw fail(`Project ${entry.id} is not on this origin.`, false);
-    return { ...entry, url };
+    const list = Array.isArray(entry.src) ? entry.src : [entry.src];
+    const sources = list.map((src) => oneSource(src, entry, inline, baseHref));
+    if (sources.length === 1 && sources[0].text != null) return { ...entry, text: sources[0].text };
+    if (sources.length === 1) return { ...entry, url: sources[0].url };
+    return { ...entry, sources };
   });
 }
 

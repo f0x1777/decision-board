@@ -1,5 +1,7 @@
 # Decision Board
 
+**[Give this repo to your agent](INSTALL-FOR-AGENTS.md).**
+
 One static inbox where AI agents file questions, decisions, and exact confirmations — and a human decides.
 
 **Live demo:** https://f0x1777.github.io/decision-board/
@@ -101,7 +103,8 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Decisions** with options, a recommended choice, and an optional note. Press `f` for focus mode: one pending item, `1` `2` `3` to choose, `y` to confirm the exact object.
 - Optional `blocks`, `recommendation`, and `diff` on an item. Nothing is shown when a field is absent. Linked issues, pull requests, and Linear links render as chips. The page does not fetch them.
 - **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
-- **Overview, Analytics, Who’s doing what, Roadmap, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub.
+- **Overview, Analytics, Who’s doing what, Roadmap, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub. When items carry `agent`, Overview shows the agent tree.
+- Optional `agent`, `group`, and `parentAgent`. Nothing is shown when they are absent. A project can merge several JSON files from `src`.
 - Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens. `?` lists the shortcuts. With more than one project, `p` opens the project list and the palette can switch to it.
 - A short tour on the first visit. Skip it, or replay it from Sprint settings. Optional feedback sounds stay off until you turn them on there.
 - Light, dark, and auto. Works down to 375px.
@@ -113,16 +116,16 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 
 ```json
 { "boards": [
-  { "id": "quarry", "name": "Quarry", "src": "data/sample.json" },
+  { "id": "quarry", "name": "Quarry", "src": ["data/sample.json", "data/quarry-group.json"] },
   { "id": "lumen", "name": "Lumen", "src": "data/lumen.json" }
 ]}
 ```
 
-`id` matches `project.id`. `src` is a same-origin JSON file. The modular page loads `boards.json` when nothing else is inline. `?data=` still opens one file. `?boards=` opens a different index.
+`id` matches `project.id`. `src` is one same-origin JSON file, or a list of them. A list is one project: the files merge by id, and each coordinator writes only its own file. The modular page loads `boards.json` when nothing else is inline. `?data=` still opens one file. `?boards=` opens a different index.
 
 The address is `#/p/<id>/<view>`. An old `#inbox` link opens the main project, or the first one in the index. **Set as main** stores that choice in `decision-board:last-project`. Each project keeps its own overlay, `decision-board:overlay:<id>`. **Needs you** lists open items from every current sprint, tagged with the project.
 
-The single file does not fetch. It carries `<script type="application/json" id="board-index">` and one block per project (`data-project`). There `src` is the block id, not a URL. One `#board-data` block and no index is still one project. Host notes: [docs/HOSTS.md](docs/HOSTS.md).
+The single file does not fetch. It carries `<script type="application/json" id="board-index">` and one block per source (`data-project`). There each `src` entry is the block id, not a URL. One `#board-data` block and no index is still one project. Host notes: [docs/HOSTS.md](docs/HOSTS.md). Pings and the example webhook are in [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 
 The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md). A file with only `project.id`, `project.name`, and items of `id` plus `title` also opens. The page fills a sprint and the other defaults. See [AGENTS-lite.md](AGENTS-lite.md) and [data/lite-example.json](data/lite-example.json).
 
@@ -213,9 +216,11 @@ src/model.js          pure derivations: whose turn, confirmation validity, dates
 src/h.js              DOM helper and icons
 src/views/*.js        one file per screen
 src/styles.css        the design system
-data/sample.json      fictional sample project (Quarry)
+data/sample.json      fictional sample project (Quarry), the top coordinator's file
+data/quarry-group.json  group coordinator file merged into Quarry
 data/lumen.json       second fictional sample (Lumen)
 boards.json           the two-project index
+INSTALL-FOR-AGENTS.md give this file to an agent to install the board
 schema/               JSON Schema for the board
 docs/                 data model, hosts, answer export, adapters, screenshots
 test/                 node --test for the storage chain and the export

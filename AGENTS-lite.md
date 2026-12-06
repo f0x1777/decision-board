@@ -4,6 +4,20 @@ This is the one-page reference for agents working with a decision board. For
 the full guide with guardrails, escalation rules, and templates, see
 [AGENTS.md](AGENTS.md).
 
+## Minimum rules
+
+Follow these on every loop. The rest of this page is detail.
+
+1. Read the answers export every loop. Route each answer by its `agent` field.
+2. One question per item.
+3. Recommend an option.
+4. Get an exact confirmation before a protected operation.
+5. Link the issues and pull requests. Add Linear links when Linear is connected.
+6. Bump `updatedAt` when you publish.
+7. Decide yourself when it is inside your mandate. Do not file that question.
+
+The top coordinator and each group coordinator write only their own source file. Executing subagents do not write the board; they report to their group coordinator. Prefix item ids per writer (`GA-12`). Only the top coordinator talks to the operator about priorities across groups.
+
 ---
 
 ## Smallest board

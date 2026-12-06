@@ -91,6 +91,11 @@ export function inboxView(ctx) {
   const laneChip = lane
     ? h("span.chipf", null, laneDot(lane), lane.name, h("button", { type: "button", "aria-label": `Clear lane filter ${lane.name}`, onclick: () => ctx.go(ctx.href("inbox", null, { lane: null })) }, icon("close")))
     : null;
+  const agent = ctx.route.agent;
+  const agentName = agent ? ctx.person(agent)?.name || agent : "";
+  const agentChip = agent
+    ? h("span.chipf", null, agentName, h("button", { type: "button", "aria-label": `Clear agent filter ${agentName}`, onclick: () => ctx.go(ctx.href("inbox", null, { agent: null })) }, icon("close")))
+    : null;
 
   const view = h(
     "section.view",
@@ -101,6 +106,7 @@ export function inboxView(ctx) {
       h("h1", { id: "h-inbox" }, "Inbox"),
       h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
       laneChip,
+      agentChip,
       h("span.sp"),
       h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
       seg,
@@ -564,6 +570,9 @@ export function propsPane(ctx, it) {
       ),
       h("div.prop", null, h("span", null, "Needs"), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? "Agent" : "Nothing")),
       h("div.prop", null, h("span", null, "Owner"), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
+      it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
+      it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
+      it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))

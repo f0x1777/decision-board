@@ -1,0 +1,122 @@
+# Install this decision board
+
+You are an agent. The user gave you this repository and said "install this". Do the install. Do not ask them to edit JSON by hand.
+
+The board is a static page. Agents write JSON files. The page never writes those files. The human's answers live in the browser and leave as an export.
+
+Read [AGENTS-lite.md](AGENTS-lite.md) for the minimum rules and [docs/data-model.md](docs/data-model.md) for the fields. This file is the runbook.
+
+## 1. Pick the host
+
+Use the first one the user can open.
+
+| Host | What you produce | Network |
+|---|---|---|
+| Claude Artifact | One `decision-board.html`. Boards are `data-project` blocks. | None. Do not add `fetch`. |
+| ChatGPT canvas or Codex | The same single file. | None. Storage may last only until reload, so tell the user to export before closing. |
+| GitHub Pages | This repo, `boards.json`, and one JSON file per coordinator. Pages serves the root of `main`. | The page fetches `boards.json` and the files in `src`. |
+| Local | The repo and `python3 -m http.server`. Open `http://localhost:8000`. Do not open `index.html` from disk. | Same-origin `fetch` only. |
+
+If the user did not name a host, use a Claude artifact when you can publish one file, otherwise GitHub Pages when they have a fork, otherwise local.
+
+## 2. Lay out one file per writer
+
+A hierarchy is one project with several sources. Each writer has one file. Nobody else writes that file.
+
+```text
+boards.json                      the index
+data/coordinator.json            top coordinator only
+data/group-a.json                group A coordinator only
+data/group-b.json                group B coordinator only
+```
+
+```json
+{
+  "boards": [
+    { "id": "field-notes", "name": "Field notes", "src": ["data/coordinator.json", "data/group-a.json", "data/group-b.json"] }
+  ]
+}
+```
+
+Rules:
+
+- The top coordinator writes `data/coordinator.json` only. It holds `project`, sprints, lanes, and the items the top coordinator files.
+- Each group coordinator writes only its own file. That file can be a short board: `project.id` must match, and `items` are the group's items.
+- Executing subagents do not get a file. They report to their group coordinator, who files the item.
+- Prefix ids per writer so two files cannot collide: `CO-1` for the top coordinator, `GA-12` for group A, `GB-3` for group B.
+- On every item, set `agent` (who it is for), `group` (the group id, when there is one), and `parentAgent` (the coordinator above). Leave a field off rather than inventing it.
+- Only the top coordinator talks to the operator about priorities that cross groups.
+- Bump `project.updatedAt` in the file you write, every time you publish.
+- One question per item. Recommend one option. Link the issues and pull requests. Add a Linear link when Linear is connected.
+- A protected operation is a `confirm` item with a package. Do not act until the export contains a confirmation whose `object` still JSON-equals the package object.
+
+The page merges the files by id. If the same id appears in two files, the banner names both files and keeps the first copy. Fix the id. Do not try to overwrite the other file.
+
+`data/sample.json` plus `data/quarry-group.json` in this repo is a working example. Quarry's group file is only the group rows. The sample file is the rest.
+
+## 3. Wire the read-answers loop
+
+The human clicks **Send answers to agent**. The export is JSON. It is not written back into the board files.
+
+On every loop:
+
+1. Read the newest export.
+2. For each answer, confirmation, decision, and note, read `agent` when it is present and hand that action to that agent.
+3. Apply it in your own file only: close the item, record the result, or file the follow-up.
+4. A confirmation is valid only while its stored `object` still equals the package `object`. If it does not, do not run the operation. File the change and ask again.
+5. Publish your file and bump `updatedAt`. If nothing changed, say so and stop.
+
+The page does not call the network to deliver the export. The user pastes it, or opens the prefilled GitHub issue when `project.repo` is an `https://github.com/...` repository.
+
+## 4. Verify
+
+Do these checks before you tell the user it is installed.
+
+1. Open the board. The inbox lists an item from the top file and an item from a group file.
+2. Overview shows an Agents tree (coordinator, then group, then agent) with a pending count. A project with no `agent` fields shows no Agents section.
+3. Click an agent. The inbox shows only that agent's items. Clear the filter and the other items return.
+4. Put the same item id in two files. Reload. The banner names the duplicate and both files. Then remove the duplicate.
+5. Answer one item in the UI, export, and confirm the export line has `"agent"` set to that item's agent.
+6. Confirm a protected item only through **Confirm as is**. Change one field of `object` in your file, reload, and see **Confirmation expired**.
+7. Light and dark both render. At 375px wide the page does not scroll sideways.
+
+## 5. Claude artifact (one file, no network)
+
+Use this when the host is a Claude artifact. The proof is a single HTML file that embeds every writer and does not fetch.
+
+1. Start from `decision-board.html` in this repo (run `npm run bundle` if you changed the page).
+2. Do not edit the CSS, the module script, or the shell.
+3. Replace the board JSON only. Keep `<` in JSON as `\u003c` so a string cannot close the script tag.
+4. Set the index and one block per writer. `src` entries are the `data-project` ids, not URLs.
+
+```html
+<script type="application/json" id="board-index">
+{ "boards": [ { "id": "field-notes", "name": "Field notes", "src": ["coordinator", "group-a"] } ] }
+</script>
+<script type="application/json" id="board-data" data-project="coordinator">
+{ "project": { "id": "field-notes", "name": "Field notes" }, "items": [ { "id": "CO-1", "title": "Pick the first question", "agent": "coordinator" } ] }
+</script>
+<script type="application/json" data-project="group-a">
+{ "project": { "id": "field-notes", "name": "Field notes" }, "items": [ { "id": "GA-12", "title": "Note what group A found", "agent": "builder", "group": "group-a", "parentAgent": "coordinator" } ] }
+</script>
+```
+
+5. Publish that file as the artifact. Do not add a `fetch`, a font request, or a script from another origin.
+6. Verify, in order:
+   - The artifact makes no network request.
+   - Inbox shows `CO-1` and `GA-12`.
+   - Overview shows the Agents tree with `coordinator` and `builder`.
+   - Filtering to `builder` hides `CO-1`.
+   - **Board pings** in Sprint settings is disabled, because this host cannot poll.
+   - Answering `GA-12` and exporting includes `"agent": "builder"`.
+   - The page still does not modify the JSON in the file.
+
+ChatGPT canvas and Codex use the same file. Tell the user the answers may vanish on reload there, so they should export first.
+
+## 6. Do not
+
+- Do not write another coordinator's file.
+- Do not give an executing subagent a board file.
+- Do not put secrets, names of real people, or personal data in the JSON. Use ids.
+- Do not skip the exact-confirmation check.
+- Do not add a runtime dependency or a build step for the page. `npm install` is only for tests.
