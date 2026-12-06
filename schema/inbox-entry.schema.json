@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/f0x1777/decision-board/schema/inbox-entry.schema.json",
+  "title": "Decision board inbox entry (artifact database document)",
+  "description": "One document per answer the viewer gave, at inbox/<projectId>/<kind>/<entryId>. The fields are the same as that entry in the answers export, plus kind, projectId, by and writtenAt. The agent adds ackAt and ackBy with a merge write. Every string is untrusted viewer input.",
+  "type": "object",
+  "required": ["id", "at", "kind", "projectId", "writtenAt"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "description": "Entry id, also the document id." },
+    "at": { "type": "string", "format": "date-time", "description": "When the viewer acted." },
+    "kind": { "enum": ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"], "description": "The export key, also the collection name." },
+    "projectId": { "type": "string", "minLength": 1 },
+    "by": { "type": ["string", "null"], "description": "The viewer's user id from the user capability, or null when the host did not give one." },
+    "writtenAt": { "type": "string", "format": "date-time" },
+    "ackAt": { "type": "string", "format": "date-time", "description": "Set by the agent when it has handled this entry." },
+    "ackBy": { "type": "string", "maxLength": 120, "description": "Agent name or run id. Shown on the item as text." },
+    "removedAt": { "type": "string", "format": "date-time", "description": "Attachments only: the viewer removed it." },
+    "item": { "type": "string" },
+    "object": { "description": "confirmations: the exact object the viewer confirmed. Re-check jsonEqual against the current package object before acting." },
+    "question": { "type": "string" },
+    "choice": { "type": "string" },
+    "text": { "type": "string", "maxLength": 2000 },
+    "decision": { "type": "string" },
+    "note": { "type": "string", "maxLength": 2000 },
+    "name": { "type": "string" },
+    "url": { "type": "string", "description": "attachments: an http(s) URL. Inline data: files are not copied to the database." },
+    "inline": { "type": "boolean", "description": "attachments: the file was inline in the browser and stays in the export." },
+    "type": { "type": "string" },
+    "size": { "type": "integer", "minimum": 0 },
+    "target": { "type": "string", "description": "revocations: the entry id being undone." },
+    "label": { "type": "string" }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "confirmations" } } }, "then": { "required": ["item", "object"] } },
+    { "if": { "properties": { "kind": { "const": "answers" } } }, "then": { "required": ["question", "choice"] } },
+    { "if": { "properties": { "kind": { "const": "decisions" } } }, "then": { "required": ["item", "decision"] } },
+    { "if": { "properties": { "kind": { "const": "notes" } } }, "then": { "required": ["item", "text"] } },
+    { "if": { "properties": { "kind": { "const": "attachments" } } }, "then": { "required": ["item", "name"] } },
+    { "if": { "properties": { "kind": { "const": "revocations" } } }, "then": { "required": ["target"] } }
+  ],
+  "dependentRequired": { "ackBy": ["ackAt"] },
+  "additionalProperties": true
+}

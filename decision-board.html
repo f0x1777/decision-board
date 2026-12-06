@@ -916,6 +916,8 @@ body.focus-on{overflow:hidden}
 @media (max-width:600px){
   .stack-cards{grid-template-columns:minmax(0,1fr)}
 }
+.sync-note{margin:2px 10px 4px;color:var(--mute);font-size:11px;line-height:1.35}
+.ack-line{margin:10px 0 0;color:var(--green);font-size:12px;font-weight:500}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -5567,6 +5569,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
   let key = storageKey;
   let backend = memoryBackend();
   let lastCommittedId = null;
+  let sync = null;
   const listeners = new Set();
   const fetchImpl = env?.fetch || ((...args) => globalThis.fetch(...args));
   const sourceList = Array.isArray(sources) && sources.length
@@ -5665,6 +5668,22 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     return emit();
   }
 
+  /** Mirror one export entry to the artifact database, when connected. Never blocks or throws. */
+  function syncEntry(kind, entry) {
+    if (!sync || !entry) return;
+    try {
+      Promise.resolve(sync.write(kind, clone(entry))).catch(() => {});
+    } catch {
+      /* the export still carries this entry */
+    }
+  }
+
+  async function commitAndSync(kind, entry) {
+    const next = await commit();
+    syncEntry(kind, entry);
+    return next;
+  }
+
   function requireItem(itemId) {
     const it = state.items.find((x) => x.id === itemId);
     if (!it) throw new Error(`Unknown item ${itemId}`);
@@ -5722,17 +5741,19 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
         throw new Error("The object changed since it was shown. Review it again.");
       }
       const id = eventId("c");
-      overlay.confirmations.push({ id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) });
+      const entry = { id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) };
+      overlay.confirmations.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("confirmations", entry);
     },
 
     async decide(itemId, decision, note = "") {
       requireItem(itemId);
       const id = eventId("d");
-      overlay.decisions.push({ id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) });
+      const entry = { id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) };
+      overlay.decisions.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("decisions", entry);
     },
 
     async answer(questionId, choice, text = "") {
@@ -5740,9 +5761,10 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       if (!q) throw new Error(`Unknown question ${questionId}`);
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
       const id = eventId("a");
-      overlay.answers.push({ id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) });
+      const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };
+      overlay.answers.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("answers", entry);
     },
 
     async addNote(itemId, text) {
@@ -5750,9 +5772,10 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       const clean = String(text).trim().slice(0, 2000);
       if (!clean) return state;
       const id = eventId("n");
-      overlay.notes.push({ id, item: itemId, at: nowIso(), text: clean });
+      const entry = { id, item: itemId, at: nowIso(), text: clean };
+      overlay.notes.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("notes", entry);
     },
 
     async addAttachment(itemId, file) {
@@ -5777,7 +5800,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       if (Number.isFinite(Number(file.size)) && Number(file.size) >= 0) entry.size = Math.round(Number(file.size));
       overlay.attachments.push(entry);
       lastCommittedId = entry.id;
-      return commit();
+      return commitAndSync("attachments", entry);
     },
 
     async removeAttachment(itemId, attachmentId) {
@@ -5786,7 +5809,9 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       const next = list.filter((entry) => !(entry && entry.id === attachmentId && entry.item === itemId));
       if (next.length === list.length) return state;
       overlay.attachments = next;
-      return commit();
+      const result = await commit();
+      if (sync) Promise.resolve(sync.markRemoved?.("attachments", attachmentId)).catch(() => {});
+      return result;
     },
 
     async setStatus(itemId, status) {
@@ -5812,13 +5837,23 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       const entry = { id: eventId("o"), at: nowIso(), ...change };
       overlay.routingOverrides.push(entry);
       lastCommittedId = entry.id;
-      return commit();
+      return commitAndSync("routingOverrides", entry);
     },
 
     async revoke(targetId, itemId, label) {
       overlay.revocations ||= [];
-      overlay.revocations.push({ id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() });
-      return commit();
+      const entry = { id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() };
+      overlay.revocations.push(entry);
+      return commitAndSync("revocations", entry);
+    },
+
+    /** Attach a db sync (from dbsync.js createDbSync), or null to detach. Past entries are not replayed. */
+    setSync(next) {
+      sync = next && typeof next.write === "function" ? next : null;
+    },
+
+    syncing() {
+      return Boolean(sync);
     },
 
     lastCommitted() {
@@ -5846,6 +5881,191 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 }
 
 return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, cleanAttachmentName, classifyFile, dataUrlBytes, attachmentRefusal, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
+})();
+
+// src/dbsync.js
+__mods["src/dbsync.js"] = (() => {
+// Optional sync of the viewer's answers to the artifact database.
+//
+// When the page is published as a Claude Artifact that declares the `db` and
+// `user` capabilities, every entry that also goes into the answers export is
+// written as one document, so the agent reads answers itself instead of
+// waiting for a pasted export. Anywhere else (`claude.use` missing, or it
+// resolves null) nothing here runs and the export stays the only channel.
+//
+// Paths: inbox/<projectId>/<kind>/<entryId>, where <kind> is an export key.
+// The agent marks an entry handled by merging `ackAt` and `ackBy` into it.
+
+const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"];
+
+const CONNECT_TIMEOUT_MS = 10000;
+
+const SEGMENT_CHARS = /[^A-Za-z0-9_\-.~:@+]/g;
+
+/** One path segment in the db grammar: letters, digits and `_ - . ~ : @ +`, never `.` or `..` alone. */
+function pathSegment(value) {
+  let seg = String(value ?? "").replace(SEGMENT_CHARS, "_").slice(0, 120);
+  if (!seg || seg === "." || seg === "..") seg = `_${seg}`;
+  return seg;
+}
+
+function inboxCollection(projectId, kind) {
+  if (!SYNC_KINDS.includes(kind)) throw new Error(`Unknown inbox kind ${kind}`);
+  return `inbox/${pathSegment(projectId || "default")}/${kind}`;
+}
+
+function inboxDocPath(projectId, kind, entryId) {
+  return `${inboxCollection(projectId, kind)}/${pathSegment(entryId)}`;
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+/**
+ * The document body for one export entry: the same fields as the export
+ * entry plus `kind`, `projectId`, `by` and `writtenAt`. An attachment keeps
+ * its metadata only; an inline `data:` URL is dropped (the document limit is
+ * 256 KiB and the file stays in the viewer's export).
+ */
+function entryDocument(kind, entry, { projectId, by, writtenAt }) {
+  if (!SYNC_KINDS.includes(kind)) throw new Error(`Unknown inbox kind ${kind}`);
+  const body = clone(entry || {});
+  if (kind === "attachments" && typeof body.url === "string" && body.url.startsWith("data:")) {
+    delete body.url;
+    body.inline = true;
+  }
+  delete body.ackAt;
+  delete body.ackBy;
+  return { ...body, kind, projectId: String(projectId || "default"), by: by || null, writtenAt };
+}
+
+/** True when a document carries a well-formed acknowledgement. */
+function ackOf(data) {
+  if (!data || typeof data !== "object") return null;
+  if (typeof data.ackAt !== "string" || Number.isNaN(new Date(data.ackAt).getTime())) return null;
+  return { ackAt: data.ackAt, ackBy: typeof data.ackBy === "string" ? data.ackBy.slice(0, 120) : "" };
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => clearTimeout(timer)),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), ms);
+    }),
+  ]);
+}
+
+/**
+ * Ask the host for `db` and `user`. Resolves `{ db, user, uid }` or null.
+ * Never throws, never blocks first paint: call it after the board renders.
+ */
+async function connectArtifactDb(claude = globalThis.window?.claude, { timeoutMs = CONNECT_TIMEOUT_MS } = {}) {
+  if (!claude || typeof claude.use !== "function") return null;
+  try {
+    const [db, user] = await Promise.all([
+      withTimeout(claude.use("db"), timeoutMs).catch(() => null),
+      withTimeout(claude.use("user"), timeoutMs).catch(() => null),
+    ]);
+    if (!db || typeof db.doc !== "function" || typeof db.collection !== "function") return null;
+    let uid = null;
+    try {
+      uid = user && typeof user.id === "function" ? await withTimeout(user.id(), timeoutMs) : null;
+    } catch {
+      uid = null;
+    }
+    let canWrite = null;
+    try {
+      canWrite = user && typeof user.can === "function" ? await withTimeout(user.can("data.write"), timeoutMs) : null;
+    } catch {
+      canWrite = null;
+    }
+    return { db, user, uid: typeof uid === "string" ? uid : null, canWrite };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Writer and ack listener for one project.
+ * `write(kind, entry)` sets the document once; `markRemoved(kind, entryId)`
+ * merges `removedAt`. Writes to the same document run one at a time.
+ * `onAcks(fn)` calls fn(Map<entryId, {ackAt, ackBy, kind}>) on every change.
+ */
+function createDbSync({ db, uid = null, projectId, now = () => new Date().toISOString() }) {
+  const chains = new Map();
+  const acks = new Map();
+  const perKind = new Map(SYNC_KINDS.map((kind) => [kind, new Map()]));
+  let readOnly = false;
+  let lastError = null;
+
+  function queue(path, task) {
+    const prev = chains.get(path) || Promise.resolve();
+    const next = prev.then(task, task);
+    chains.set(path, next.catch(() => {}));
+    return next;
+  }
+
+  async function run(path, task) {
+    if (readOnly) return false;
+    try {
+      await queue(path, task);
+      lastError = null;
+      return true;
+    } catch (err) {
+      lastError = err?.code || "unavailable";
+      // A well-formed write refused for access: stop writing for this visit.
+      if (err?.code === "invalid_argument" || err?.code === "not_granted" || err?.code === "revoked") readOnly = true;
+      return false;
+    }
+  }
+
+  return {
+    write(kind, entry) {
+      if (!entry || typeof entry.id !== "string") return Promise.resolve(false);
+      const path = inboxDocPath(projectId, kind, entry.id);
+      const body = entryDocument(kind, entry, { projectId, by: uid, writtenAt: now() });
+      return run(path, () => db.doc(path).set(body));
+    },
+
+    markRemoved(kind, entryId) {
+      const path = inboxDocPath(projectId, kind, entryId);
+      return run(path, () => db.doc(path).update({ removedAt: now() }));
+    },
+
+    onAcks(fn) {
+      const emit = () => {
+        acks.clear();
+        for (const [kind, map] of perKind) for (const [id, ack] of map) acks.set(id, { ...ack, kind });
+        fn(new Map(acks));
+      };
+      const stops = SYNC_KINDS.map((kind) =>
+        db.collection(inboxCollection(projectId, kind)).onSnapshot(
+          (snap) => {
+            const map = perKind.get(kind);
+            map.clear();
+            for (const doc of snap.docs || []) {
+              const ack = ackOf(doc.data?.());
+              if (ack) map.set(doc.id, ack);
+            }
+            emit();
+          },
+          () => {
+            /* this listener ended; the export still works */
+          },
+        ),
+      );
+      return () => stops.forEach((stop) => typeof stop === "function" && stop());
+    },
+
+    status() {
+      return { readOnly, lastError };
+    },
+  };
+}
+
+return { SYNC_KINDS, CONNECT_TIMEOUT_MS, pathSegment, inboxCollection, inboxDocPath, entryDocument, ackOf, connectArtifactDb, createDbSync };
 })();
 
 // src/prefs.js
@@ -8071,12 +8291,30 @@ function readPane(ctx, it) {
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
+    ackLine(ctx, it),
     recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
   );
+}
+
+/** The agent read an answer on this item from the artifact database. Text only: db values are untrusted. */
+function ackLine(ctx, it) {
+  if (!ctx.acks || !ctx.acks.size) return null;
+  const ov = ctx.store.exportAnswers?.() || {};
+  const questionIds = new Set([it.question, ...(ctx.state.questions || []).filter((q) => q.item === it.id).map((q) => q.id)].filter(Boolean));
+  const mine = [];
+  for (const kind of ["confirmations", "decisions", "notes", "attachments", "revocations"]) {
+    for (const entry of ov[kind] || []) if (entry?.item === it.id) mine.push(entry.id);
+  }
+  for (const entry of ov.answers || []) if (questionIds.has(entry?.question)) mine.push(entry.id);
+  const acked = mine.map((id) => ctx.acks.get(id)).filter(Boolean).sort((a, b) => (a.ackAt < b.ackAt ? 1 : -1));
+  if (!acked.length) return null;
+  const last = acked[0];
+  const who = last.ackBy ? ` · ${last.ackBy}` : "";
+  return h("p.ack-line", { role: "status" }, `Received by agent${who} · ${fmtStamp(last.ackAt, ctx.tz)}`);
 }
 
 function recordedDecisionVisuals(ctx, it) {
@@ -11594,6 +11832,7 @@ return { stackView };
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
+const { connectArtifactDb, createDbSync } = __mods["src/dbsync.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -11717,9 +11956,11 @@ function buildCtx() {
   let visibleItems = sprintItems;
   if (route.lane) visibleItems = visibleItems.filter((item) => item.lane === route.lane);
   if (route.agent) visibleItems = visibleItems.filter((item) => item.agent === route.agent || item.group === route.agent || item.parentAgent === route.agent);
+  const acks = projects.find((p) => p.store === store)?.acks || null;
   const ctx = {
     state,
     store,
+    acks,
     route,
     ui,
     sprint,
@@ -12191,6 +12432,7 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note" }, "Answers also reach the agent through this artifact's database.") : null,
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -13312,6 +13554,27 @@ async function boot() {
   render();
   syncPings();
   if (!isOnboarded()) startTour();
+  startDbSync();
+}
+
+/** Claude Artifact with `db`: mirror answers there and show the agent's acks. Never blocks first paint. */
+async function startDbSync() {
+  const conn = await connectArtifactDb(window.claude);
+  if (!conn || conn.canWrite === false) return;
+  for (const project of projects) {
+    const sync = createDbSync({ db: conn.db, uid: conn.uid, projectId: project.id });
+    project.store.setSync(sync);
+    project.acks = new Map();
+    try {
+      sync.onAcks((map) => {
+        project.acks = map;
+        if (project.id === live?.projectId) render();
+      });
+    } catch {
+      /* acks stay hidden; writes still go out */
+    }
+  }
+  render();
 }
 
 const seenBlocking = new Map();

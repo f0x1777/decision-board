@@ -1,5 +1,6 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
+import { connectArtifactDb, createDbSync } from "./dbsync.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -124,9 +125,11 @@ function buildCtx() {
   let visibleItems = sprintItems;
   if (route.lane) visibleItems = visibleItems.filter((item) => item.lane === route.lane);
   if (route.agent) visibleItems = visibleItems.filter((item) => item.agent === route.agent || item.group === route.agent || item.parentAgent === route.agent);
+  const acks = projects.find((p) => p.store === store)?.acks || null;
   const ctx = {
     state,
     store,
+    acks,
     route,
     ui,
     sprint,
@@ -598,6 +601,7 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note" }, "Answers also reach the agent through this artifact's database.") : null,
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -1719,6 +1723,27 @@ async function boot() {
   render();
   syncPings();
   if (!isOnboarded()) startTour();
+  startDbSync();
+}
+
+/** Claude Artifact with `db`: mirror answers there and show the agent's acks. Never blocks first paint. */
+async function startDbSync() {
+  const conn = await connectArtifactDb(window.claude);
+  if (!conn || conn.canWrite === false) return;
+  for (const project of projects) {
+    const sync = createDbSync({ db: conn.db, uid: conn.uid, projectId: project.id });
+    project.store.setSync(sync);
+    project.acks = new Map();
+    try {
+      sync.onAcks((map) => {
+        project.acks = map;
+        if (project.id === live?.projectId) render();
+      });
+    } catch {
+      /* acks stay hidden; writes still go out */
+    }
+  }
+  render();
 }
 
 const seenBlocking = new Map();

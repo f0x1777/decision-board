@@ -5,6 +5,7 @@
 ### 0.2.1
 
 - Analytics no longer shows "No events in this sprint yet" when the board links pull requests without an `updated` time. Those pull requests count in the totals and by group, and a note says how many lack a time. Before, a large board with only undated links looked empty. The selected day defaults to today when nothing is dated.
+- Optional artifact database sync. On a Claude Artifact with `db` and `user` declared, each answer, confirmation, decision, note, attachment (metadata), revocation and routing override is also written to `inbox/<projectId>/<kind>/<entryId>`, once per action. The agent acks with `ackAt`/`ackBy` and the item shows "Received by agent". Shape in `schema/inbox-entry.schema.json`. Without `db` nothing changes.
 - Inbox section headers collapse and expand every item in that section. Confirm, Decide, Yours to do, and the same headers on the other inbox tabs. The state is `decision-board:collapsed-sections`, scoped per project. The board JSON is not written. Alt-click toggles every section in the list. Opening an item inside a collapsed section expands it.
 - The README shows the loop animation only. Stills stay in [docs/screenshots](docs/screenshots).
 - The demo loop is a new take. It folds Confirm, Decide, and Yours to do, then keeps the previous path: a chart, a diagram, focus mode, the exact confirmation, Stack, a project color, the grouped roadmap, and the answers export. `docs/screenshots/loop.gif` stays under 3 MB. `loop.webm` matches that take.

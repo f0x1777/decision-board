@@ -270,12 +270,30 @@ function readPane(ctx, it) {
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
+    ackLine(ctx, it),
     recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
   );
+}
+
+/** The agent read an answer on this item from the artifact database. Text only: db values are untrusted. */
+function ackLine(ctx, it) {
+  if (!ctx.acks || !ctx.acks.size) return null;
+  const ov = ctx.store.exportAnswers?.() || {};
+  const questionIds = new Set([it.question, ...(ctx.state.questions || []).filter((q) => q.item === it.id).map((q) => q.id)].filter(Boolean));
+  const mine = [];
+  for (const kind of ["confirmations", "decisions", "notes", "attachments", "revocations"]) {
+    for (const entry of ov[kind] || []) if (entry?.item === it.id) mine.push(entry.id);
+  }
+  for (const entry of ov.answers || []) if (questionIds.has(entry?.question)) mine.push(entry.id);
+  const acked = mine.map((id) => ctx.acks.get(id)).filter(Boolean).sort((a, b) => (a.ackAt < b.ackAt ? 1 : -1));
+  if (!acked.length) return null;
+  const last = acked[0];
+  const who = last.ackBy ? ` · ${last.ackBy}` : "";
+  return h("p.ack-line", { role: "status" }, `Received by agent${who} · ${fmtStamp(last.ackAt, ctx.tz)}`);
 }
 
 function recordedDecisionVisuals(ctx, it) {

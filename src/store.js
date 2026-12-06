@@ -520,6 +520,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
   let key = storageKey;
   let backend = memoryBackend();
   let lastCommittedId = null;
+  let sync = null;
   const listeners = new Set();
   const fetchImpl = env?.fetch || ((...args) => globalThis.fetch(...args));
   const sourceList = Array.isArray(sources) && sources.length
@@ -618,6 +619,22 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     return emit();
   }
 
+  /** Mirror one export entry to the artifact database, when connected. Never blocks or throws. */
+  function syncEntry(kind, entry) {
+    if (!sync || !entry) return;
+    try {
+      Promise.resolve(sync.write(kind, clone(entry))).catch(() => {});
+    } catch {
+      /* the export still carries this entry */
+    }
+  }
+
+  async function commitAndSync(kind, entry) {
+    const next = await commit();
+    syncEntry(kind, entry);
+    return next;
+  }
+
   function requireItem(itemId) {
     const it = state.items.find((x) => x.id === itemId);
     if (!it) throw new Error(`Unknown item ${itemId}`);
@@ -675,17 +692,19 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
         throw new Error("The object changed since it was shown. Review it again.");
       }
       const id = eventId("c");
-      overlay.confirmations.push({ id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) });
+      const entry = { id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) };
+      overlay.confirmations.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("confirmations", entry);
     },
 
     async decide(itemId, decision, note = "") {
       requireItem(itemId);
       const id = eventId("d");
-      overlay.decisions.push({ id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) });
+      const entry = { id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) };
+      overlay.decisions.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("decisions", entry);
     },
 
     async answer(questionId, choice, text = "") {
@@ -693,9 +712,10 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       if (!q) throw new Error(`Unknown question ${questionId}`);
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
       const id = eventId("a");
-      overlay.answers.push({ id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) });
+      const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };
+      overlay.answers.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("answers", entry);
     },
 
     async addNote(itemId, text) {
@@ -703,9 +723,10 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const clean = String(text).trim().slice(0, 2000);
       if (!clean) return state;
       const id = eventId("n");
-      overlay.notes.push({ id, item: itemId, at: nowIso(), text: clean });
+      const entry = { id, item: itemId, at: nowIso(), text: clean };
+      overlay.notes.push(entry);
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("notes", entry);
     },
 
     async addAttachment(itemId, file) {
@@ -730,7 +751,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       if (Number.isFinite(Number(file.size)) && Number(file.size) >= 0) entry.size = Math.round(Number(file.size));
       overlay.attachments.push(entry);
       lastCommittedId = entry.id;
-      return commit();
+      return commitAndSync("attachments", entry);
     },
 
     async removeAttachment(itemId, attachmentId) {
@@ -739,7 +760,9 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const next = list.filter((entry) => !(entry && entry.id === attachmentId && entry.item === itemId));
       if (next.length === list.length) return state;
       overlay.attachments = next;
-      return commit();
+      const result = await commit();
+      if (sync) Promise.resolve(sync.markRemoved?.("attachments", attachmentId)).catch(() => {});
+      return result;
     },
 
     async setStatus(itemId, status) {
@@ -765,13 +788,23 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const entry = { id: eventId("o"), at: nowIso(), ...change };
       overlay.routingOverrides.push(entry);
       lastCommittedId = entry.id;
-      return commit();
+      return commitAndSync("routingOverrides", entry);
     },
 
     async revoke(targetId, itemId, label) {
       overlay.revocations ||= [];
-      overlay.revocations.push({ id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() });
-      return commit();
+      const entry = { id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() };
+      overlay.revocations.push(entry);
+      return commitAndSync("revocations", entry);
+    },
+
+    /** Attach a db sync (from dbsync.js createDbSync), or null to detach. Past entries are not replayed. */
+    setSync(next) {
+      sync = next && typeof next.write === "function" ? next : null;
+    },
+
+    syncing() {
+      return Boolean(sync);
     },
 
     lastCommitted() {
