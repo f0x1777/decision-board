@@ -17,6 +17,17 @@ don't.
 It is a static page: plain ES modules, no build step, no runtime dependencies.
 The sample data describes a fictional open-source project called Quarry.
 
+## Run it anywhere
+
+Decision Board is a static page, so the same files run on a laptop, on
+GitHub Pages, or inside an artifact host. [docs/HOSTS.md](docs/HOSTS.md) has
+one section per host: how to open the board, how the agent updates the JSON,
+and how answers get back. Hosts that can only hold one HTML file need the
+inlined-board adaptation described there; it is not in this repository yet.
+
+The one-page agent contract is [AGENTS-lite.md](AGENTS-lite.md). The full
+habits and guardrails stay in [AGENTS.md](AGENTS.md).
+
 ## Run it
 
 ```sh
@@ -86,7 +97,7 @@ activity     the log
 
 ## How agents write to it
 
-The behaviour agents should follow (roles, the coordinator loop, how to write questions, exact-confirmation rules, good habits) is in [AGENTS.md](AGENTS.md), including the guardrails that make it safe: least privilege, dry-runs, kill switch, prompt-injection rules, budgets and escalation. Copy it into your project. How the agent team does the work (task classification, model routing, reviews, CI and test requirements, specs, migrations, releases) is in [PLAYBOOK.md](PLAYBOOK.md).
+The behaviour agents should follow (roles, the coordinator loop, how to write questions, exact-confirmation rules, good habits) is in [AGENTS.md](AGENTS.md), including the guardrails that make it safe: least privilege, dry-runs, kill switch, prompt-injection rules, budgets and escalation. Copy it into your project. How the agent team does the work (task classification, model routing, reviews, CI and test requirements, specs, migrations, releases) is in [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 
 Agents own the board JSON. The UI never writes to it. A typical agent loop:
 

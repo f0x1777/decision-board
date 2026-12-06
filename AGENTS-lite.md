@@ -1,0 +1,179 @@
+# AGENTS-lite.md — the minimum an agent needs
+
+This is the one-page reference for agents working with a decision board. For
+the full guide with guardrails, escalation rules, and templates, see
+[AGENTS.md](AGENTS.md).
+
+---
+
+## Board shape
+
+The board is a single JSON document with this structure:
+
+```
+project          id, name, operator, timezone
+currentSprint    the sprint agents write to
+sprints          start, length, week labels
+lanes            workstreams with a colour
+people           the operator and the agents
+items            everything on the board
+packages         exact-confirmation payloads (kind: confirm)
+questions        options for decisions (kind: decision)
+confirmations    recorded confirmations
+activity         the log
+```
+
+Schema: [`schema/board.schema.json`](schema/board.schema.json).
+Full spec: [`docs/data-model.md`](docs/data-model.md).
+
+---
+
+## Item kinds
+
+| Kind | Purpose | Required | Points to |
+|------|---------|----------|-----------|
+| `confirm` | Protected operation needing sign-off | `package` | `packages[]` entry |
+| `decision` | Question with options | `question` | `questions[]` entry |
+| `task` | Work | `needs` ("you" or "agent") | — |
+
+Every item has: `id`, `kind`, `title`, `status`, `sprint`.
+
+---
+
+## How to add a question (`decision`)
+
+1. **Add a question** to `questions[]`:
+
+```json
+{
+  "id": "q-123",
+  "item": "ITEM-1",
+  "askedBy": "my-agent",
+  "prompt": "Which layout ships in v1.0?",
+  "options": [
+    { "id": "A", "label": "Keep the compact list" },
+    { "id": "B", "label": "Group by source" }
+  ],
+  "recommended": "B"
+}
+```
+
+2. **Add an item** to `items[]`:
+
+```json
+{
+  "id": "ITEM-1",
+  "kind": "decision",
+  "title": "Pick the search results layout",
+  "status": "todo",
+  "sprint": "s-2026-12",
+  "needs": "you",
+  "question": "q-123"
+}
+```
+
+---
+
+## How to add a confirmation (`confirm`)
+
+1. **Add a package** to `packages[]`:
+
+```json
+{
+  "id": "pkg-123",
+  "item": "ITEM-2",
+  "requestedBy": "my-agent",
+  "what": "Migration 0042 runs on production.",
+  "changes": "language column filled for all rows.",
+  "irreversible": "The batch writes.",
+  "undo": "Run 0042_down.",
+  "object": {
+    "database": "prod-primary",
+    "migration": "0042_backfill",
+    "batch_size": 5000
+  }
+}
+```
+
+2. **Add an item** to `items[]`:
+
+```json
+{
+  "id": "ITEM-2",
+  "kind": "confirm",
+  "title": "Run the backfill migration",
+  "status": "in_progress",
+  "sprint": "s-2026-12",
+  "needs": "you",
+  "package": "pkg-123"
+}
+```
+
+---
+
+## How to read answers
+
+The human's actions are stored in an overlay, keyed by `project.id`. The
+default adapter uses `localStorage` at `decision-board:overlay:<project.id>`.
+
+Overlay structure:
+
+```json
+{
+  "v": 1,
+  "confirmations": [{ "id": "c-...", "item": "ITEM-2", "at": "...", "object": {...} }],
+  "answers": [{ "id": "a-...", "question": "q-123", "at": "...", "choice": "B", "text": "" }],
+  "decisions": [{ "id": "d-...", "item": "ITEM-2", "at": "...", "decision": "not_yet", "note": "" }],
+  "notes": [{ "id": "n-...", "item": "ITEM-2", "at": "...", "text": "Run after 02:00." }],
+  "statuses": [{ "id": "s-...", "item": "ITEM-2", "at": "...", "status": "done" }]
+}
+```
+
+Read from your adapter. See [docs/adapters.md](docs/adapters.md) for adapter
+options.
+
+---
+
+## Exact-confirmation rule
+
+When the human clicks "Confirm as is", the UI stores a **deep copy** of the
+package's `object`. The confirmation is valid **only while that copy
+JSON-equals the current object** (keys sorted, arrays in order).
+
+**Before executing**, always:
+
+1. Read the latest confirmation for the item
+2. Compare `confirmation.object` with the current `package.object`
+3. If they differ, do not execute — re-present the item
+
+```js
+import { jsonEqual } from "./src/model.js";
+
+const pkg = packages.find(p => p.id === item.package);
+const conf = confirmations.filter(c => c.item === item.id).at(-1);
+const valid = conf && jsonEqual(conf.object, pkg.object);
+// valid === true → safe to execute
+```
+
+Changing `object` after confirmation **expires** the confirmation. Never patch
+an object and proceed.
+
+---
+
+## Never invent fields
+
+The schema defines every allowed field. Do not add fields not in the schema.
+Do not guess values. If something is missing, ask the human with a `decision`
+item.
+
+---
+
+## Quick checklist
+
+- [ ] Every item has `id`, `kind`, `title`, `status`, `sprint`
+- [ ] `confirm` items have a `package` pointing to `packages[]`
+- [ ] `decision` items have a `question` pointing to `questions[]`
+- [ ] Options are mutually exclusive; one is `recommended`
+- [ ] `object` in a package is immutable after confirmation
+- [ ] Check `jsonEqual(confirmation.object, package.object)` before executing
+- [ ] Append to `activity[]` with plain text; it renders as text, not HTML

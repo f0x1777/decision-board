@@ -1,6 +1,6 @@
 # PLAYBOOK.md — how an agent team ships
 
-[AGENTS.md](AGENTS.md) covers how agents talk to the human through the board.
+[AGENTS.md](../AGENTS.md) covers how agents talk to the human through the board.
 This file covers how they do the work. Everything here comes from running
 many agents in parallel on one production codebase for months. Adapt the
 names and numbers; keep the shape.
@@ -48,7 +48,7 @@ the tier and the missing reviews run on the current head.
 | **S — sensitive** | Database and migrations; auth and sessions; payments, billing and invoices; identity and tax data; personal data and secrets; outbound email to customers; admin and internal endpoints; cron jobs; CI that holds production secrets or write tokens. | A migration; a webhook handler; a password-reset flow. |
 
 Keep the S path list in your repo and enforce it with a hook or CI check
-(see [AGENTS.md § Guardrails](AGENTS.md#10-guardrails)).
+(see [AGENTS.md § Guardrails](../AGENTS.md#10-guardrails)).
 
 ## 2. What each class requires
 

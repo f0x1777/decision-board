@@ -11,7 +11,7 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | Key | What it holds |
 |---|---|
 | `version` | Always `1` for now. |
-| `project` | Name, operator id, timezone, optional `asOf` to freeze "now" for demos. |
+| `project` | Name, operator id, timezone, optional `asOf` to freeze "now" for demos. A separate `updatedAt` for liveness is proposed below and is not in the schema yet. |
 | `currentSprint` | The sprint agents write to. Other sprints open read-only. |
 | `sprints` | Start date, length (1–8 weeks or `"month"`), key date, week labels, days off. |
 | `lanes` | Workstreams with a colour. |
@@ -23,6 +23,31 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | `confirmations` | Confirmations recorded outside the UI (optional). |
 | `decisions` | Other recorded decisions, such as `not_yet` (optional). |
 | `activity` | The log. Plain text, newest first after merge. |
+
+### Note on `asOf` vs `updatedAt` (proposal, schema unchanged)
+
+`project.asOf` is defined in [`schema/board.schema.json`](../schema/board.schema.json)
+as "Freeze 'now' for demos and snapshots. Omit in real use." `nowFor` in
+[`src/model.js`](../src/model.js) uses it as the clock for "today", relative
+times, and the sprint phase. Setting it on a live board freezes those
+displays on the snapshot instant.
+
+An earlier draft of [AGENTS.md](../AGENTS.md) told the coordinator to bump
+`project.asOf` so the operator could see the board was alive. That fights
+the schema. **Leave `asOf` as it is.** Do not write it on a board that should
+track the real clock.
+
+Liveness wants a different field, proposed here and not added to the schema
+in this change:
+
+- `project.updatedAt` — ISO-8601 timestamp. The coordinator sets it on each
+  publish, including a publish where no item changed, so the operator can
+  see when the board was last checked.
+- The UI would show it as a "last checked" time. It would not feed `nowFor`.
+
+Until `updatedAt` is in the schema, record the last check in `activity` or
+in the coordinator's own log. Do not overload `asOf`. Reviewers: this PR
+does not add the field; say if it should.
 
 ## Items
 
