@@ -101,7 +101,8 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Decisions** with options, a recommended choice, and an optional note.
 - **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
 - **Overview, Analytics, Who’s doing what, Roadmap, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub.
-- Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens.
+- Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens. `?` lists the shortcuts.
+- A short tour on the first visit. Skip it, or replay it from Sprint settings. Optional feedback sounds stay off until you turn them on there.
 - Light, dark, and auto. Works down to 375px.
 
 The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md).
@@ -184,6 +185,9 @@ index.html            modular app shell (HTTP)
 decision-board.html   single file for disk and artifact hosts
 scripts/bundle.mjs    rebuilds decision-board.html (Node built-ins only)
 src/app.js            routing, sidebar, palette, keyboard
+src/tour.js           first-run coach marks
+src/prefs.js          onboarded flag, checklist, sound, tab title
+src/sound.js          optional Web Audio tones
 src/store.js          adapter interface and the local adapter
 src/model.js          pure derivations: whose turn, confirmation validity, dates
 src/h.js              DOM helper and icons

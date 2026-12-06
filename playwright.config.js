@@ -12,6 +12,16 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:8000",
     trace: "on-first-retry",
+    // Existing smokes assume the first-run tour is already dismissed.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://localhost:8000",
+          localStorage: [{ name: "decision-board:onboarded", value: "1" }],
+        },
+      ],
+    },
   },
   webServer: {
     command: "python3 -m http.server 8000",

@@ -585,3 +585,44 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .toast{transform:none;opacity:1;position:relative;grid-area:auto;margin-top:8px}
   .toasts{display:flex;flex-direction:column-reverse;align-items:stretch}
 }
+
+/* first-run tour. The cutout shadow stays inside #tour so it cannot widen the page. */
+#tour{position:fixed;inset:0;z-index:45;overflow:hidden;pointer-events:none}
+.tour-shade{position:absolute;inset:0;background:color-mix(in srgb,var(--ink) 48%,transparent);pointer-events:auto}
+.tour-hole{position:absolute;border-radius:10px;pointer-events:none;box-shadow:0 0 0 9999px color-mix(in srgb,var(--ink) 48%,transparent)}
+.tour-band{position:absolute;pointer-events:auto}
+.tour-card{position:absolute;z-index:2;pointer-events:auto;max-width:320px;padding:16px 40px 14px 16px;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+.tour-card h2{margin:0 0 6px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.tour-card p{margin:0;color:var(--mute);font-size:13px;line-height:1.45}
+.tour-k{margin:0 0 6px;font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--faint)}
+.tour-actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.tour-actions .sp{flex:1}
+.tour-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.tour-x:hover{background:var(--wash);color:var(--ink)}
+@media (max-width:900px){
+  .tour-card{max-width:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tour-hole{animation:tour-pulse 1.6s var(--ease) infinite}
+}
+@keyframes tour-pulse{
+  0%,100%{box-shadow:0 0 0 9999px color-mix(in srgb,var(--ink) 48%,transparent),0 0 0 2px var(--signal)}
+  50%{box-shadow:0 0 0 9999px color-mix(in srgb,var(--ink) 48%,transparent),0 0 0 6px color-mix(in srgb,var(--signal) 55%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){
+  .tour-hole{outline:2px solid var(--signal);outline-offset:0}
+}
+
+.keys{width:min(420px,100%)}
+.keys-list{list-style:none;margin:0;padding:4px 16px 8px}
+.keys-list li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:8px 0;border-top:1px solid var(--edge);font-size:13px}
+.keys-list li:first-child{border-top:0}
+.keys-list kbd{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--ink);flex:none}
+
+.check ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.check li a,.check li>span{display:flex;align-items:center;gap:8px;min-width:0}
+.check .tick{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge2);flex:none;display:grid;place-items:center}
+.check .done{color:var(--mute)}
+.check .done .tick{background:var(--signal);box-shadow:none}
+.check .done .tick:after{content:"";width:4px;height:7px;border:solid var(--signal-ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.check .foot{display:flex;justify-content:flex-end;margin-top:4px}

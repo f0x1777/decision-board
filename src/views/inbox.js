@@ -5,6 +5,7 @@ import {
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } from "./common.js";
+import { armSound, playSound } from "../sound.js";
 
 const TABS = [
   ["open", "Open"],
@@ -98,7 +99,7 @@ export function inboxView(ctx) {
       `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
-      h("div.read", { role: "region", "aria-label": "Selected item" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
+      h("div.read", { role: "region", "aria-label": "Selected item", "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
       sel ? h("aside.props", { "aria-label": "Properties" }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": "Properties" }),
     ),
   );
@@ -116,7 +117,7 @@ function listPane(ctx, groups, sel, tab) {
   }
   return h(
     "nav.list",
-    { "aria-label": "Inbox items" },
+    { "aria-label": "Inbox items", "data-tour": "list" },
     groups.map((g) => [
       h("h2.grp", { id: `g-${g.key}` }, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
       h("ul", { "aria-labelledby": `g-${g.key}` }, g.items.map((it) => h("li", null, listRow(ctx, it, sel)))),
@@ -254,10 +255,12 @@ function confirmCard(ctx, it) {
   const irreversible = needsSecondConfirm(pkg.irreversible);
 
   const commitConfirm = () => {
+    armSound();
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
       async () => {
         await ctx.store.confirm(it.id, pkg.object);
+        playSound("confirm");
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
@@ -273,10 +276,12 @@ function confirmCard(ctx, it) {
   };
 
   const handleNotYet = () => {
+    armSound();
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
       async () => {
         await ctx.store.decide(it.id, "not_yet", "");
+        playSound("deny");
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
@@ -300,7 +305,7 @@ function confirmCard(ctx, it) {
 
   return h(
     "section.slab",
-    { "aria-label": "Exact confirmation", dataset: { flash: "" } },
+    { "aria-label": "Exact confirmation", "data-tour": "confirm", dataset: { flash: "" } },
     h(
       "div.slab-h",
       null,
@@ -571,6 +576,7 @@ function thread(ctx, it) {
       const files = filesFromData(e.clipboardData);
       if (!files.length) return;
       e.preventDefault();
+      armSound();
       takeFiles(ctx, it.id, files);
     },
     onkeydown: (e) => {
@@ -596,6 +602,7 @@ function thread(ctx, it) {
     onchange: (e) => {
       const files = [...(e.target.files || [])];
       e.target.value = "";
+      armSound();
       takeFiles(ctx, it.id, files);
     },
   });
@@ -627,6 +634,7 @@ function thread(ctx, it) {
         e.preventDefault();
         dragDepth = 0;
         form.classList.remove("drop");
+        armSound();
         takeFiles(ctx, it.id, filesFromData(e.dataTransfer));
       },
     },
@@ -643,7 +651,7 @@ function thread(ctx, it) {
         fileInput,
         h(
           "button.clip",
-          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
+          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, "data-tour": "attachments", disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
           icon("clip"),
         ),
         h(
@@ -768,6 +776,7 @@ function previewImage(src) {
 }
 
 function showAttachError(ctx, itemId, message) {
+  playSound("refused");
   ctx.ui.attachError[itemId] = message;
   if (/paste a link/i.test(message)) {
     ctx.ui.attachLinkOpen[itemId] = true;
@@ -802,6 +811,7 @@ async function storeAttachment(ctx, itemId, file) {
   try {
     ctx.ui.attachError[itemId] = "";
     await ctx.store.addAttachment(itemId, file);
+    playSound("landed");
     ctx.announce?.(`Attached ${file.name}`);
     return true;
   } catch (err) {
@@ -839,6 +849,7 @@ async function takeFiles(ctx, itemId, files) {
 }
 
 async function submitLink(ctx, itemId) {
+  armSound();
   if (ctx.readOnly) {
     showAttachError(ctx, itemId, "This sprint is read-only.");
     return;

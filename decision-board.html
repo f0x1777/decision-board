@@ -611,6 +611,47 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .toasts{display:flex;flex-direction:column-reverse;align-items:stretch}
 }
 
+/* first-run tour. The cutout shadow stays inside #tour so it cannot widen the page. */
+#tour{position:fixed;inset:0;z-index:45;overflow:hidden;pointer-events:none}
+.tour-shade{position:absolute;inset:0;background:color-mix(in srgb,var(--ink) 48%,transparent);pointer-events:auto}
+.tour-hole{position:absolute;border-radius:10px;pointer-events:none;box-shadow:0 0 0 9999px color-mix(in srgb,var(--ink) 48%,transparent)}
+.tour-band{position:absolute;pointer-events:auto}
+.tour-card{position:absolute;z-index:2;pointer-events:auto;max-width:320px;padding:16px 40px 14px 16px;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+.tour-card h2{margin:0 0 6px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.tour-card p{margin:0;color:var(--mute);font-size:13px;line-height:1.45}
+.tour-k{margin:0 0 6px;font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--faint)}
+.tour-actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.tour-actions .sp{flex:1}
+.tour-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.tour-x:hover{background:var(--wash);color:var(--ink)}
+@media (max-width:900px){
+  .tour-card{max-width:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tour-hole{animation:tour-pulse 1.6s var(--ease) infinite}
+}
+@keyframes tour-pulse{
+  0%,100%{box-shadow:0 0 0 9999px color-mix(in srgb,var(--ink) 48%,transparent),0 0 0 2px var(--signal)}
+  50%{box-shadow:0 0 0 9999px color-mix(in srgb,var(--ink) 48%,transparent),0 0 0 6px color-mix(in srgb,var(--signal) 55%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){
+  .tour-hole{outline:2px solid var(--signal);outline-offset:0}
+}
+
+.keys{width:min(420px,100%)}
+.keys-list{list-style:none;margin:0;padding:4px 16px 8px}
+.keys-list li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:8px 0;border-top:1px solid var(--edge);font-size:13px}
+.keys-list li:first-child{border-top:0}
+.keys-list kbd{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--ink);flex:none}
+
+.check ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.check li a,.check li>span{display:flex;align-items:center;gap:8px;min-width:0}
+.check .tick{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge2);flex:none;display:grid;place-items:center}
+.check .done{color:var(--mute)}
+.check .done .tick{background:var(--signal);box-shadow:none}
+.check .done .tick:after{content:"";width:4px;height:7px;border:solid var(--signal-ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.check .foot{display:flex;justify-content:flex-end;margin-top:4px}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -3799,12 +3840,199 @@ function dueLabel(days) {
 return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
 })();
 
+// src/prefs.js
+__mods["src/prefs.js"] = (() => {
+// Browser-only flags. The board JSON is never written.
+// A thrown storage (private mode, some canvases) falls back to this session.
+
+const ONBOARD_KEY = "decision-board:onboarded";
+const SOUND_KEY = "decision-board:sound";
+const CHECK_KEY = "decision-board:checklist";
+
+const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false } };
+
+function readRaw(key) {
+  try {
+    return { ok: true, value: localStorage.getItem(key) };
+  } catch {
+    return { ok: false, value: null };
+  }
+}
+
+function writeRaw(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isOnboarded() {
+  if (memory.onboarded) return true;
+  const raw = readRaw(ONBOARD_KEY);
+  if (!raw.ok) return false;
+  return raw.value === "1";
+}
+
+function setOnboarded() {
+  memory.onboarded = true;
+  writeRaw(ONBOARD_KEY, "1");
+}
+
+function clearOnboarded() {
+  memory.onboarded = false;
+  writeRaw(ONBOARD_KEY, null);
+}
+
+function soundEnabled() {
+  const raw = readRaw(SOUND_KEY);
+  if (!raw.ok) return memory.sound;
+  return raw.value === "on";
+}
+
+function setSoundEnabled(on) {
+  memory.sound = Boolean(on);
+  writeRaw(SOUND_KEY, on ? "on" : "off");
+}
+
+function checkMemory() {
+  return { ...memory.check };
+}
+
+function readChecklist() {
+  const raw = readRaw(CHECK_KEY);
+  if (!raw.ok) return checkMemory();
+  if (!raw.value) return { dismissed: false, inbox: false, sent: false };
+  try {
+    const parsed = JSON.parse(raw.value);
+    return {
+      dismissed: parsed.dismissed === true,
+      inbox: parsed.inbox === true,
+      sent: parsed.sent === true,
+    };
+  } catch {
+    return { dismissed: false, inbox: false, sent: false };
+  }
+}
+
+function writeChecklist(patch) {
+  const next = { ...readChecklist(), ...patch };
+  memory.check = next;
+  writeRaw(CHECK_KEY, JSON.stringify(next));
+  return next;
+}
+
+function noteChecklist(key) {
+  const cur = readChecklist();
+  if (cur[key]) return cur;
+  return writeChecklist({ [key]: true });
+}
+
+/** Needs-you count in the tab title. Zero stays unbadged. */
+function formatTitle(count, viewTitle, projectName) {
+  const badge = count > 0 ? `(${count}) ` : "";
+  return `${badge}${viewTitle} · ${projectName}`;
+}
+
+/**
+ * Overview checklist. Confirmations and notes count only from this browser's
+ * overlay (`human` activity), not from history in the board file.
+ */
+function checklistItems(state, flags) {
+  const human = (state?.activity || []).filter((entry) => entry?.human);
+  const decided = human.some((entry) => {
+    const text = entry.text || "";
+    return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
+  });
+  const noted = human.some((entry) => entry.kind === "note");
+  return [
+    { id: "inbox", label: "Open Inbox", done: Boolean(flags.inbox), href: "#inbox" },
+    { id: "decide", label: "Confirm or decide once", done: decided, href: "#inbox" },
+    { id: "note", label: "Leave a note", done: noted, href: "#inbox" },
+    { id: "send", label: "Send answers to the agent", done: Boolean(flags.sent) },
+  ];
+}
+
+return { isOnboarded, setOnboarded, clearOnboarded, soundEnabled, setSoundEnabled, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
+})();
+
+// src/sound.js
+__mods["src/sound.js"] = (() => {
+const { soundEnabled } = __mods["src/prefs.js"];
+// Opt-in UI tones. Off unless decision-board:sound is "on".
+// Oscillators only — no samples, no network.
+
+
+let ctx = null;
+
+function audio() {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) ctx = new AC();
+  return ctx;
+}
+
+/** Call from the click that caused the sound, so the context may start. */
+function armSound() {
+  if (!soundEnabled()) return null;
+  const ac = audio();
+  if (ac && ac.state === "suspended") ac.resume();
+  return ac;
+}
+
+function whenRunning(ac, fn) {
+  if (ac.state === "running") fn();
+  else if (ac.state === "suspended") ac.resume().then(() => ac.state === "running" && fn());
+}
+
+function tone(ac, time, freq, dur, gain) {
+  const osc = ac.createOscillator();
+  const amp = ac.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, time);
+  amp.gain.setValueAtTime(gain, time);
+  amp.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  osc.connect(amp);
+  amp.connect(ac.destination);
+  osc.start(time);
+  osc.stop(time + dur + 0.02);
+}
+
+/** confirm · deny · landed · refused. No-ops when sound is off. */
+function playSound(kind) {
+  if (!soundEnabled()) return;
+  const ac = audio();
+  if (!ac) return;
+  whenRunning(ac, () => playNow(ac, kind));
+}
+
+function playNow(ac, kind) {
+  const t = ac.currentTime;
+  if (kind === "confirm") {
+    tone(ac, t, 523, 0.07, 0.03);
+    tone(ac, t + 0.08, 784, 0.11, 0.028);
+  } else if (kind === "deny") {
+    tone(ac, t, 196, 0.12, 0.035);
+  } else if (kind === "landed") {
+    tone(ac, t, 660, 0.06, 0.03);
+  } else if (kind === "refused") {
+    tone(ac, t, 146, 0.05, 0.04);
+    tone(ac, t + 0.07, 110, 0.08, 0.035);
+  }
+}
+
+return { armSound, playSound };
+})();
+
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { armSound, playSound } = __mods["src/sound.js"];
 const TABS = [
   ["open", "Open"],
   ["waiting", "Waiting on agent"],
@@ -3897,7 +4125,7 @@ function inboxView(ctx) {
       `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
-      h("div.read", { role: "region", "aria-label": "Selected item" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
+      h("div.read", { role: "region", "aria-label": "Selected item", "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
       sel ? h("aside.props", { "aria-label": "Properties" }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": "Properties" }),
     ),
   );
@@ -3915,7 +4143,7 @@ function listPane(ctx, groups, sel, tab) {
   }
   return h(
     "nav.list",
-    { "aria-label": "Inbox items" },
+    { "aria-label": "Inbox items", "data-tour": "list" },
     groups.map((g) => [
       h("h2.grp", { id: `g-${g.key}` }, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
       h("ul", { "aria-labelledby": `g-${g.key}` }, g.items.map((it) => h("li", null, listRow(ctx, it, sel)))),
@@ -4053,10 +4281,12 @@ function confirmCard(ctx, it) {
   const irreversible = needsSecondConfirm(pkg.irreversible);
 
   const commitConfirm = () => {
+    armSound();
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
       async () => {
         await ctx.store.confirm(it.id, pkg.object);
+        playSound("confirm");
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
@@ -4072,10 +4302,12 @@ function confirmCard(ctx, it) {
   };
 
   const handleNotYet = () => {
+    armSound();
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
       async () => {
         await ctx.store.decide(it.id, "not_yet", "");
+        playSound("deny");
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
@@ -4099,7 +4331,7 @@ function confirmCard(ctx, it) {
 
   return h(
     "section.slab",
-    { "aria-label": "Exact confirmation", dataset: { flash: "" } },
+    { "aria-label": "Exact confirmation", "data-tour": "confirm", dataset: { flash: "" } },
     h(
       "div.slab-h",
       null,
@@ -4370,6 +4602,7 @@ function thread(ctx, it) {
       const files = filesFromData(e.clipboardData);
       if (!files.length) return;
       e.preventDefault();
+      armSound();
       takeFiles(ctx, it.id, files);
     },
     onkeydown: (e) => {
@@ -4395,6 +4628,7 @@ function thread(ctx, it) {
     onchange: (e) => {
       const files = [...(e.target.files || [])];
       e.target.value = "";
+      armSound();
       takeFiles(ctx, it.id, files);
     },
   });
@@ -4426,6 +4660,7 @@ function thread(ctx, it) {
         e.preventDefault();
         dragDepth = 0;
         form.classList.remove("drop");
+        armSound();
         takeFiles(ctx, it.id, filesFromData(e.dataTransfer));
       },
     },
@@ -4442,7 +4677,7 @@ function thread(ctx, it) {
         fileInput,
         h(
           "button.clip",
-          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
+          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, "data-tour": "attachments", disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
           icon("clip"),
         ),
         h(
@@ -4567,6 +4802,7 @@ function previewImage(src) {
 }
 
 function showAttachError(ctx, itemId, message) {
+  playSound("refused");
   ctx.ui.attachError[itemId] = message;
   if (/paste a link/i.test(message)) {
     ctx.ui.attachLinkOpen[itemId] = true;
@@ -4601,6 +4837,7 @@ async function storeAttachment(ctx, itemId, file) {
   try {
     ctx.ui.attachError[itemId] = "";
     await ctx.store.addAttachment(itemId, file);
+    playSound("landed");
     ctx.announce?.(`Attached ${file.name}`);
     return true;
   } catch (err) {
@@ -4638,6 +4875,7 @@ async function takeFiles(ctx, itemId, files) {
 }
 
 async function submitLink(ctx, itemId) {
+  armSound();
   if (ctx.readOnly) {
     showAttachError(ctx, itemId, "This sprint is read-only.");
     return;
@@ -4771,6 +5009,7 @@ return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
+const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
 const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -4818,9 +5057,40 @@ function overviewView(ctx) {
         "div.ov",
         null,
         h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
+        progressChecklist(ctx),
         h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
       ),
     ),
+  );
+}
+
+function progressChecklist(ctx) {
+  const flags = readChecklist();
+  if (flags.dismissed) return null;
+  const items = checklistItems(ctx.state, flags);
+  const done = items.filter((item) => item.done).length;
+  return h(
+    "section.card.check",
+    { "aria-label": "Getting started" },
+    h("h3", null, "Getting started", h("span.more", null, `${done} of ${items.length}`)),
+    h(
+      "ul",
+      null,
+      items.map((item) =>
+        h(
+          "li",
+          null,
+          h(
+            item.href ? "a" : "span",
+            { href: item.href || null, class: item.done ? "done" : "", "data-check": item.id, "data-done": item.done ? "true" : "false" },
+            h("span.tick", { "aria-hidden": "true" }),
+            h("span.sr-only", null, item.done ? "Done. " : "Not done. "),
+            item.label,
+          ),
+        ),
+      ),
+    ),
+    h("div.foot", null, h("button.btn.ghost", { type: "button", onclick: () => { writeChecklist({ dismissed: true }); ctx.redraw(); } }, "Dismiss")),
   );
 }
 
@@ -5363,7 +5633,7 @@ function analyticsView(ctx) {
       h(
         "div.ov",
         null,
-        h("p.an-lead", { id: "an-hot" }, summary.caption),
+        h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
         events.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
       ),
@@ -6019,10 +6289,409 @@ function logView(ctx) {
 return { logView };
 })();
 
+// src/tour.js
+__mods["src/tour.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { clearOnboarded, setOnboarded } = __mods["src/prefs.js"];
+// First-run coach marks. One flag for the whole UI, not per project.
+
+
+const TOUR_STEPS = [
+  {
+    id: "welcome",
+    title: "Welcome to the board",
+    body: "Agents publish questions, decisions and exact confirmations here. You decide. Skip anytime, or replay this from Sprint settings.",
+    center: true,
+    primary: "Start tour",
+  },
+  {
+    id: "views",
+    title: "Views",
+    body: "Inbox is where work waits on you. Overview, Analytics, Who's doing what, Roadmap and Log are there for context.",
+    hook: "views",
+    sheet: "open",
+  },
+  {
+    id: "search",
+    title: "Search",
+    body: "Jump to any item, issue or pull request. Press ⌘K or /. Type an id like DAT-7 or #137, then Enter.",
+    hook: "search",
+    mobile: "search-mobile",
+    sheet: "close",
+  },
+  {
+    id: "list",
+    title: "The list",
+    body: "Each row is one ask. j and k move, Enter opens. Open is yours. Waiting on agent is in their court. Resolved is done.",
+    hook: "list",
+    go: "inbox",
+    sheet: "close",
+  },
+  {
+    id: "detail",
+    title: "Item detail",
+    body: "The reading pane is the ask: what it is, who filed it, and what is expected of you.",
+    hook: "detail",
+    go: "item",
+    sheet: "close",
+  },
+  {
+    id: "confirm",
+    title: "Exact confirmation",
+    body: "Confirm as is stores a copy of this object in this browser. It stays valid only while the object does not change. Not yet leaves it open.",
+    hook: "confirm",
+    go: "confirm",
+    sheet: "close",
+  },
+  {
+    id: "attachments",
+    title: "Attachments",
+    body: "The paperclip adds a file for the agent. It stays in this browser and goes out when you send your answers.",
+    hook: "attachments",
+    go: "item",
+    sheet: "close",
+  },
+  {
+    id: "send",
+    title: "Send answers to agent",
+    body: "This copies your confirmations, answers, notes and files. Agents cannot read this browser. This is how they receive what you decided.",
+    hook: "send",
+    mobile: "send-mobile",
+    sheet: "close",
+  },
+  {
+    id: "analytics",
+    title: "Analytics",
+    body: "Pull requests, commits and your decisions, by lane and by hour. Agents fill repoActivity. You only read it.",
+    hook: "analytics",
+    go: "analytics",
+    sheet: "close",
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    body: "Sprint length and the key date live here. Replay this tour, or clear local decisions, under Local data. The board file is not edited.",
+    hook: "settings",
+    go: "settings",
+    sheet: "close",
+  },
+  {
+    id: "done",
+    title: "You are set",
+    body: "When something needs you, it lands in Inbox and on Overview. Replay this tour anytime from Sprint settings.",
+    center: true,
+    primary: "Done",
+  },
+];
+
+/** Next index in `dir` (+1 / -1). `steps.length` means finish. Going back from 0 stays put. */
+function nextIndex(steps, index, dir) {
+  const next = index + dir;
+  if (next >= steps.length) return steps.length;
+  if (next < 0) return index;
+  return next;
+}
+
+let tour = null;
+let hooks = null;
+
+function isTourOpen() {
+  return Boolean(tour);
+}
+
+function bindTour(api) {
+  hooks = api;
+  document.addEventListener("keydown", onKey, true);
+  window.addEventListener("resize", () => tour && measure({ keepFocus: true }));
+  document.addEventListener("scroll", () => tour && measure({ keepFocus: true }), true);
+}
+
+function startTour() {
+  if (!hooks) return;
+  hooks.closePalette?.();
+  hooks.closeKeys?.();
+  tour = { index: 0, hops: 0, returnFocus: document.activeElement };
+  enter(0);
+}
+
+function replayTour() {
+  clearOnboarded();
+  startTour();
+}
+
+function finish() {
+  setOnboarded();
+  const back = tour?.returnFocus;
+  tour = null;
+  document.getElementById("tour")?.remove();
+  if (back && back.isConnected && typeof back.focus === "function") back.focus();
+  else hooks?.focusMain?.();
+}
+
+function enter(index) {
+  if (!tour) return;
+  tour.index = index;
+  const step = TOUR_STEPS[index];
+  const before = location.hash;
+  prepare(step);
+  if (location.hash === before) measure({ scroll: true });
+}
+
+function prepare(step) {
+  const ctx = hooks.ctx();
+  const narrow = window.matchMedia("(max-width: 900px)").matches;
+  if (step.sheet === "open" && narrow) hooks.sheet(true);
+  if (step.sheet === "close") hooks.sheet(false);
+  let hash = null;
+  if (step.go === "inbox") hash = ctx.href("inbox", null, { lane: null, tab: null });
+  if (step.go === "item" || step.go === "confirm") {
+    const it = pickItem(ctx, step.go);
+    if (it) hash = ctx.href("inbox", it.id, { lane: null, tab: null });
+  }
+  if (step.go === "analytics") hash = ctx.href("analytics", null, { lane: null, tab: null });
+  if (step.go === "settings") hash = ctx.href("settings", null, { lane: null, tab: null });
+  if (hash && location.hash !== hash) location.hash = hash;
+}
+
+function pickItem(ctx, go) {
+  const items = ctx.sprintItems || [];
+  if (go === "confirm") {
+    return items.find((it) => it.kind === "confirm" && ctx.turn(it) === "you")
+      || items.find((it) => it.kind === "confirm")
+      || null;
+  }
+  return items.find((it) => ctx.turn(it) === "you") || items[0] || null;
+}
+
+/** Reposition after a render the tour itself caused. */
+function tourAfterRender() {
+  if (tour) measure({ scroll: true });
+}
+
+function measure(opts = {}) {
+  if (!tour) return;
+  const step = TOUR_STEPS[tour.index];
+  if (!step) return finish();
+  let rect = null;
+  if (!step.center) {
+    rect = locate(step, Boolean(opts.scroll));
+    if (!rect) {
+      if (opts.keepFocus) return;
+      return skipAuto(1);
+    }
+  }
+  if (opts.keepFocus && tour.placed === tour.index && sameRect(tour.rect, rect)) return;
+  tour.placed = tour.index;
+  tour.rect = rect;
+  draw(step, rect, opts);
+}
+
+function skipAuto(dir) {
+  tour.hops += 1;
+  if (tour.hops > TOUR_STEPS.length) return finish();
+  const next = tour.index + dir;
+  if (next >= TOUR_STEPS.length) return finish();
+  if (next < 0) return;
+  enter(next);
+}
+
+function locate(step, scroll) {
+  const narrow = window.matchMedia("(max-width: 900px)").matches;
+  const names = [];
+  if (narrow && step.mobile) names.push(step.mobile);
+  if (step.hook) names.push(step.hook);
+  if (step.mobile) names.push(step.mobile);
+  const seen = new Set();
+  for (const name of names) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const el = document.querySelector(`[data-tour="${name}"]`);
+    if (!el) continue;
+    if (scroll) bringIntoView(el);
+    const rect = visibleRect(el);
+    if (rect) return rect;
+  }
+  return null;
+}
+
+function bringIntoView(el) {
+  const r = el.getBoundingClientRect();
+  const inView = r.width >= 2 && r.height >= 2 && r.bottom > 8 && r.top < window.innerHeight - 8 && r.left < window.innerWidth && r.right > 0;
+  if (!inView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function sameRect(a, b) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return Math.abs(a.top - b.top) < 2 && Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2;
+}
+
+function visibleRect(el) {
+  const r = el.getBoundingClientRect();
+  const top = Math.max(r.top, 0);
+  const left = Math.max(r.left, 0);
+  const bottom = Math.min(r.bottom, window.innerHeight);
+  const right = Math.min(r.right, window.innerWidth);
+  if (right - left < 2 || bottom - top < 2) return null;
+  return { top, left, width: right - left, height: bottom - top };
+}
+
+function draw(step, rect, opts) {
+  tour.hops = 0;
+  const root = ensureRoot();
+  const focused = opts.keepFocus ? document.activeElement?.getAttribute?.("data-tour-act") : null;
+  const pad = 6;
+  root.replaceChildren();
+  if (!rect) {
+    root.append(h("div.tour-shade", null));
+  } else {
+    const hole = {
+      top: rect.top - pad,
+      left: rect.left - pad,
+      width: rect.width + pad * 2,
+      height: rect.height + pad * 2,
+    };
+    root.append(h("div.tour-hole", { style: holeStyle(hole) }));
+    for (const band of bands(hole)) root.append(h("div.tour-band", { style: band }));
+  }
+  const last = tour.index === TOUR_STEPS.length - 1;
+  const primary = step.primary || "Next";
+  const card = h(
+    "div.tour-card",
+    { role: "dialog", "aria-modal": "true", "aria-labelledby": "tour-title", "aria-describedby": "tour-body" },
+    h("button.tour-x", { type: "button", "data-tour-act": "close", "aria-label": "Skip tour", onclick: finish }, icon("close")),
+    h("p.tour-k", null, `${tour.index + 1} of ${TOUR_STEPS.length}`),
+    h("h2", { id: "tour-title" }, step.title),
+    h("p", { id: "tour-body" }, step.body),
+    h(
+      "div.tour-actions",
+      null,
+      h("button.btn.ghost", { type: "button", "data-tour-act": "skip", onclick: finish }, "Skip"),
+      h("span.sp", null),
+      h("button.btn", { type: "button", "data-tour-act": "back", disabled: tour.index === 0, onclick: () => userMove(-1) }, "Back"),
+      h("button.btn.sig", { type: "button", "data-tour-act": "next", "data-tour-next": "1", onclick: () => (last ? finish() : userMove(1)) }, primary),
+    ),
+  );
+  root.append(card);
+  placeCard(card, rect);
+  const restore = focused && card.querySelector(`[data-tour-act="${focused}"]`);
+  if (restore && !restore.disabled) restore.focus({ preventScroll: true });
+  else if (!opts.keepFocus) card.querySelector("[data-tour-next]")?.focus({ preventScroll: true });
+  hooks.announce?.(step.title);
+}
+
+function userMove(dir) {
+  if (!tour) return;
+  tour.hops = 0;
+  const next = nextIndex(TOUR_STEPS, tour.index, dir);
+  if (next === tour.index) return;
+  if (next >= TOUR_STEPS.length) return finish();
+  enter(next);
+}
+
+function ensureRoot() {
+  let root = document.getElementById("tour");
+  if (!root) {
+    root = h("div", { id: "tour" });
+    document.body.append(root);
+  }
+  return root;
+}
+
+function holeStyle(hole) {
+  return { top: `${hole.top}px`, left: `${hole.left}px`, width: `${hole.width}px`, height: `${hole.height}px` };
+}
+
+function bands(hole) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const right = hole.left + hole.width;
+  const bottom = hole.top + hole.height;
+  return [
+    { top: "0px", left: "0px", width: `${vw}px`, height: `${Math.max(0, hole.top)}px` },
+    { top: `${hole.top}px`, left: "0px", width: `${Math.max(0, hole.left)}px`, height: `${Math.max(0, hole.height)}px` },
+    { top: `${hole.top}px`, left: `${right}px`, width: `${Math.max(0, vw - right)}px`, height: `${Math.max(0, hole.height)}px` },
+    { top: `${bottom}px`, left: "0px", width: `${vw}px`, height: `${Math.max(0, vh - bottom)}px` },
+  ];
+}
+
+function placeCard(card, rect) {
+  const narrow = window.matchMedia("(max-width: 900px)").matches;
+  const margin = 16;
+  const width = Math.min(320, window.innerWidth - margin * 2);
+  card.style.width = `${width}px`;
+  if (!rect) {
+    card.style.top = "50%";
+    card.style.left = "50%";
+    card.style.transform = "translate(-50%, -50%)";
+    return;
+  }
+  card.style.transform = "none";
+  const height = card.offsetHeight || 200;
+  const gap = 12;
+  let top = rect.top + rect.height + gap;
+  let left = Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin);
+  const minTop = narrow ? 60 : margin;
+  if (top + height > window.innerHeight - margin) top = rect.top - gap - height;
+  if (top < minTop) {
+    top = Math.max(minTop, Math.min(rect.top, window.innerHeight - height - margin));
+    left = rect.left + rect.width + gap;
+    if (left + width > window.innerWidth - margin) left = rect.left - gap - width;
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+  }
+  top = Math.max(minTop, Math.min(top, window.innerHeight - height - margin));
+  card.style.top = `${top}px`;
+  card.style.left = `${left}px`;
+}
+
+function onKey(e) {
+  if (!tour) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    finish();
+    return;
+  }
+  if (e.key === "ArrowRight" || e.key === "Enter") {
+    e.preventDefault();
+    e.stopPropagation();
+    if (tour.index === TOUR_STEPS.length - 1) finish();
+    else userMove(1);
+    return;
+  }
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    e.stopPropagation();
+    userMove(-1);
+    return;
+  }
+  if (e.key === "Tab") {
+    const card = document.querySelector(".tour-card");
+    const items = [...(card?.querySelectorAll("button:not(:disabled)") || [])];
+    e.preventDefault();
+    e.stopPropagation();
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
+    const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : i < 0 || i >= items.length - 1 ? 0 : i + 1;
+    items[next].focus();
+    return;
+  }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}
+
+return { TOUR_STEPS, nextIndex, isTourOpen, bindTour, startTour, replayTour, tourAfterRender, measure };
+})();
+
 // src/views/settings.js
 __mods["src/views/settings.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } = __mods["src/model.js"];
+const { setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
+const { armSound, playSound } = __mods["src/sound.js"];
+const { replayTour } = __mods["src/tour.js"];
 const { confirmInPlace, sprintBanner } = __mods["src/views/common.js"];
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
 
@@ -6112,7 +6781,28 @@ function settingsView(ctx) {
         h("h3", null, "Local data"),
         h(
           "div.sbox",
-          null,
+          { "data-tour": "settings" },
+          row(
+            h("div.lbl", null, "Guided tour", h("small", null, "A short walk through the board. You can skip it.")),
+            h("button.btn", { type: "button", onclick: () => replayTour() }, "Replay the guided tour"),
+          ),
+          row(
+            h("label", { for: "sound-on" }, "Feedback sounds", h("small", null, "Quiet tones when you confirm, decline, or attach a file. Off until you turn them on.")),
+            h("input.toggle", {
+              id: "sound-on",
+              type: "checkbox",
+              role: "switch",
+              checked: soundEnabled(),
+              onchange: (e) => {
+                const on = e.target.checked;
+                setSoundEnabled(on);
+                if (on) {
+                  armSound();
+                  playSound("landed");
+                }
+              },
+            }),
+          ),
           row(
             h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored on this host. The board JSON is not touched.")),
             h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: "Clear everything?", commit: () => ctx.act(() => ctx.store.reset(), "Local decisions cleared") }) }, "Clear"),
@@ -6149,6 +6839,8 @@ const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
+const { formatTitle, isOnboarded, noteChecklist } = __mods["src/prefs.js"];
+const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
 const NAV = [
   ["inbox", "Inbox", "inbox"],
@@ -6402,14 +7094,20 @@ function render() {
   renderMbar(ctx);
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
-  document.title = `${titleFor(ctx)} · ${state.project.name}`;
+  if (ctx.route.view === "inbox") noteChecklist("inbox");
+  document.title = formatTitle(needsYouCount(), titleFor(ctx), state.project.name);
 
   if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
   else window.scrollTo(0, 0);
 
   afterRender(ctx, focusKey, sameRoute);
+  if (isTourOpen()) tourAfterRender();
   prevRoute = ctx.route;
   navSource = null;
+}
+
+function needsYouCount() {
+  return state.items.filter((it) => it.sprint === state.currentSprint && turn(it, state) === "you").length;
 }
 
 function titleFor(ctx) {
@@ -6437,6 +7135,7 @@ function afterRender(ctx, focusKey, sameRoute) {
 
   const f = pendingFocus;
   pendingFocus = null;
+  if (isTourOpen()) return;
   if (f === "confirm") return focusConfirm();
   if (f === "detail") return document.querySelector("#detail-title")?.focus();
   if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
@@ -6473,11 +7172,11 @@ function renderSide(ctx) {
 
   els.side.replaceChildren(
     h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, name.slice(0, 1).toUpperCase()), h("div", null, name, h("small", null, state.project.tagline || "Decision board"))),
-    h("button.find", { type: "button", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
     answerActions(),
     h(
       "nav",
-      { "aria-label": "Views", style: "display:flex;flex-direction:column;gap:2px" },
+      { "aria-label": "Views", "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
       NAV.map(([v, label, ic]) =>
         h(
           "a.nav",
@@ -6534,7 +7233,7 @@ function answerActions() {
   return h(
     "div.side-acts",
     null,
-    h("button.nav", { type: "button", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -6557,11 +7256,11 @@ function renderMbar(ctx) {
     ...[
       h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
       h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
-      h("button.ib", { type: "button", "aria-label": "Send answers to agent", onclick: () => sendAnswers() }, icon("copy")),
+      h("button.ib", { type: "button", "aria-label": "Send answers to agent", "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
       githubRepoTarget(state.project?.repo)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
         : null,
-      h("button.ib", { type: "button", "aria-label": "Search", onclick: openPalette }, icon("search")),
+      h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
       h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
   );
@@ -6571,7 +7270,7 @@ function toggleSheet(force) {
   const open = force ?? !els.side.classList.contains("open");
   els.side.classList.toggle("open", open);
   els.scrim.classList.toggle("open", open);
-  if (open) {
+  if (open && !isTourOpen()) {
     els.side.setAttribute("role", "dialog");
     els.side.setAttribute("aria-modal", "true");
     els.side.querySelector("a,button")?.focus();
@@ -6651,10 +7350,12 @@ async function sendAnswers() {
   }
   closeExportDialog(false);
   if (await copyText(text)) {
+    noteChecklist("sent");
     announce("Answers copied");
     showToast({ text: "Answers copied" });
     return;
   }
+  noteChecklist("sent");
   announce("Clipboard isn't available. Answers are in the dialog.");
   openExportDialog(text);
 }
@@ -6769,6 +7470,7 @@ function paletteEntries() {
 
 function openPalette() {
   if (!state) return;
+  closeKeys(false);
   closeExportDialog(false);
   toggleSheet(false);
   const returnFocus = document.activeElement;
@@ -6900,6 +7602,55 @@ function closePalette(restore = true) {
   if (restore && rf?.isConnected) rf.focus();
 }
 
+// ---------- keyboard cheat sheet ----------
+
+const KEYS = [
+  ["⌘K or Ctrl K", "Search"],
+  ["/", "Search"],
+  ["j  k", "Next and previous item"],
+  ["Enter", "Open the selected item"],
+  ["c", "Focus Confirm as is"],
+  ["?", "This sheet"],
+  ["Esc", "Close"],
+];
+
+let keysState = null;
+
+function openKeys() {
+  if (keysState || palState || exportState || isTourOpen() || !state) return;
+  const returnFocus = document.activeElement;
+  const scrim = h(
+    "div.pal-scrim",
+    { id: "keys" },
+    h(
+      "div.pal.keys",
+      { role: "dialog", "aria-modal": "true", "aria-labelledby": "keys-title" },
+      h(
+        "div.export-h",
+        null,
+        h("h2", { id: "keys-title" }, "Keyboard"),
+        h("button.btn.ghost", { type: "button", onclick: () => closeKeys(true) }, "Close"),
+      ),
+      h("ul.keys-list", null, KEYS.map(([key, what]) => h("li", null, h("kbd", null, key), h("span", null, what)))),
+      h("p.sub", { style: "margin:0;padding:0 16px 14px" }, "Shortcuts stay quiet while you are typing."),
+    ),
+  );
+  scrim.addEventListener("click", (e) => {
+    if (e.target === scrim) closeKeys(true);
+  });
+  document.body.append(scrim);
+  keysState = { returnFocus };
+  scrim.querySelector("button")?.focus();
+}
+
+function closeKeys(restore = true) {
+  if (!keysState) return;
+  const rf = keysState.returnFocus;
+  keysState = null;
+  document.getElementById("keys")?.remove();
+  if (restore && rf?.isConnected) rf.focus();
+}
+
 // ---------- keyboard ----------
 
 function typing(el) {
@@ -6907,8 +7658,10 @@ function typing(el) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (isTourOpen()) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
+    closeKeys(false);
     palState ? closePalette() : openPalette();
     return;
   }
@@ -6919,6 +7672,11 @@ document.addEventListener("keydown", (e) => {
       closeExportDialog(true);
       return;
     }
+    if (keysState) {
+      e.preventDefault();
+      closeKeys(true);
+      return;
+    }
     if (els.side.classList.contains("open")) {
       toggleSheet(false);
       els.mbar.querySelector("[aria-controls='side']")?.focus();
@@ -6926,6 +7684,12 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "?") {
+    e.preventDefault();
+    if (exportState) return;
+    keysState ? closeKeys(true) : openKeys();
+    return;
+  }
   if (e.key === "/") {
     e.preventDefault();
     openPalette();
@@ -6968,9 +7732,22 @@ window.addEventListener("hashchange", () => {
   toggleSheet(false);
   render();
 });
+bindTour({
+  ctx: () => buildCtx(),
+  sheet: toggleSheet,
+  announce,
+  closePalette: () => closePalette(false),
+  closeKeys: () => closeKeys(false),
+  focusMain: () => els.main.focus(),
+});
+let tourBooted = false;
 store.subscribe((s) => {
   state = s;
   render();
+  if (!tourBooted) {
+    tourBooted = true;
+    if (!isOnboarded()) startTour();
+  }
 });
 
 applyTheme(readTheme());
