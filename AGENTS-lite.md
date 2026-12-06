@@ -214,7 +214,24 @@ message starting `decision-board-inbox v1:` with one fenced JSON block
 [INSTALL-FOR-AGENTS.md § 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk).
 
 Without `db` or `window.openai` (another host, a local file, or the
-capability not granted), the export is the only channel.
+capability not granted), the export is the channel, unless the local inbox
+below runs.
+
+### From the local inbox (`scripts/inbox-server.mjs`)
+
+When the board declares `"localInbox": { "port": 4777 }` and the user pasted the
+server's token, the same entries land as files at
+`<dir>/<projectId>/<kind>/<entryId>.json`. The page also uses it when the host channel
+(artifact database, ChatGPT) is missing or a write fails.
+
+1. Read the files, or `GET http://127.0.0.1:<port>/inbox/<projectId>` with
+   `Authorization: Bearer <token>`. Skip entries with `ackAt`.
+2. Same order and rules as above: revocations first, oldest `at` first, the
+   exact-confirmation rule for confirmations.
+3. Ack with `PATCH /inbox/<projectId>/<kind>/<entryId>` and `{ "ackBy": "<id>" }`.
+
+Where it cannot work (Safari from https, Claude Artifacts, ChatGPT): see the
+README section "Local inbox".
 
 ---
 

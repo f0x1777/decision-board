@@ -133,6 +133,8 @@ test("the page carries a self and inline content security policy", async ({ page
   const content = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(content).toContain("default-src 'self'");
   expect(content).toContain("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net");
-  expect(content.replace("https://cdn.jsdelivr.net", "")).not.toMatch(/https?:\/\//);
+  // The only other origin is loopback, for the local inbox (scripts/inbox-server.mjs).
+  expect(content).toContain("connect-src 'self' http://127.0.0.1:*;");
+  expect(content.replace("https://cdn.jsdelivr.net", "").replace("http://127.0.0.1:*", "")).not.toMatch(/https?:\/\//);
   await expect(page.locator(".item").first()).toBeVisible();
 });

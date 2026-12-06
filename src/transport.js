@@ -10,6 +10,10 @@
 //   chatgpt      window.openai present (ChatGPT app component)
 //   github       board project.github {owner, repo} and a token in this browser
 //   export-only  nothing else: the export button is the only channel
+//
+// The local inbox (localinbox.js, scripts/inbox-server.mjs) is not in this
+// list: it is a fallback that app.js chains after whichever adapter connected,
+// so an entry the host channel fails to write still reaches the agent.
 
 import { connectArtifactDb, createDbSync } from "./dbsync.js";
 import { chatgptAdapter } from "./chatgpt.js";
