@@ -2,9 +2,18 @@
   "name": "decision-board",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "One board where AI agents file questions, approvals and exact confirmations, and a human decides.",
   "license": "MIT",
   "scripts": {
-    "dev": "python3 -m http.server 8000"
+    "dev": "python3 -m http.server 8000",
+    "test": "node --test tests/model.test.js tests/store.test.js",
+    "test:smoke": "playwright test",
+    "validate-schema": "node tests/validate-schema.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
   }
 }

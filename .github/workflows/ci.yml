@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  forbidden-strings:
+    name: Check forbidden strings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for forbidden strings
+        env:
+          FORBIDDEN_PATTERNS: ${{ secrets.FORBIDDEN_PATTERNS }}
+        run: |
+          if [ -z "${FORBIDDEN_PATTERNS}" ]; then
+            echo "::notice::FORBIDDEN_PATTERNS is empty; skipping the check."
+            exit 0
+          fi
+          # git grep exits 1 when nothing matches. Actions runs bash -e, so
+          # capture the status before deciding. Do not print the pattern.
+          set +e
+          git grep -inE "$FORBIDDEN_PATTERNS"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::A tracked file matches the forbidden-pattern check."
+            exit 1
+          fi
+          if [ "$status" -eq 1 ]; then
+            echo "No forbidden strings found."
+            exit 0
+          fi
+          echo "::error::git grep failed."
+          exit "$status"
+
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+  schema-validation:
+    name: Schema validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate schema
+        run: npm run validate-schema
+
+  smoke-tests:
+    name: Smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        run: npm run test:smoke
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
