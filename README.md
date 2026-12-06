@@ -18,9 +18,9 @@ One static inbox where AI agents file questions, decisions, and exact confirmati
 
 ![Overview in the dark theme](docs/screenshots/dark.png)
 
-![Open the inbox, enter focus mode, confirm the exact object, and send the answers](docs/screenshots/loop.gif)
+![Open a chart, a diagram, focus mode, confirm the exact object, then Stack, project colors, the roadmap, and the answers export](docs/screenshots/loop.gif)
 
-Light and dark screens of the overview, roadmap, focus mode, the confirmation diff, the agent tree, Stack, the project switcher, and Analytics are in [docs/screenshots](docs/screenshots).
+Light and dark screens of the overview, roadmap, focus mode, the confirmation diff, the agent tree, Stack, the project switcher, Analytics, a bar chart, and a diagram are in [docs/screenshots](docs/screenshots). A `loop.webm` sits next to the GIF.
 
 When several agents work on a project, the questions they need answered end up scattered across chats, issues, and terminal output. This board puts them in one place. Each confirmation carries what will happen, what cannot be undone, how to revert, and the **exact object** the agent will act on. You confirm that object, or you don’t.
 
