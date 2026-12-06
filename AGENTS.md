@@ -10,7 +10,7 @@ happens.**
 
 The data contract is in [docs/data-model.md](docs/data-model.md). This file
 covers how to behave. How the team does the work itself (task classes, model
-routing, reviews, CI, specs) is in [PLAYBOOK.md](PLAYBOOK.md).
+routing, reviews, CI, specs) is in [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 
 ---
 
@@ -37,8 +37,10 @@ works well):
    lane that owns it.
 3. **Sync worker results** into items: status, a one-line note, updated
    links to issues and pull requests.
-4. **Publish** the new board document and bump `project.asOf` or your
-   "last checked" timestamp, so the operator can see the board is alive.
+4. **Publish** the new board document and bump your "last checked" timestamp
+   (e.g., `project.updatedAt`, proposed), so the operator can see the board
+   is alive. See [docs/data-model.md](docs/data-model.md) for the distinction
+   between `asOf` (freezes "now" for demos) and `updatedAt` (liveness signal).
 5. If nothing changed, say so in one line and stop.
 
 Do not wait on the operator between steps. If something needs them, file it
