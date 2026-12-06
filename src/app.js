@@ -48,7 +48,7 @@ let state = null;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {} };
+const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {} };
 
 // ---------- routing ----------
 // #view[/itemId][?sprint=id&lane=id&tab=x]
@@ -118,6 +118,10 @@ function buildCtx() {
     setNavSource: (s) => (navSource = s),
     setPendingFocus: (f) => (pendingFocus = f),
     act,
+    announce,
+    redraw() {
+      render();
+    },
   };
   return ctx;
 }

@@ -5,7 +5,7 @@
 //   1. The board JSON (data/sample.json or your own file). Agents own it:
 //      they write items, packages, questions, links and activity.
 //   2. The human overlay: confirmations, decisions, answers, notes, status
-//      changes and sprint edits made in the UI.
+//      changes, sprint edits, and attachments made in the UI.
 //
 // An adapter loads (1), keeps (2), and merges them into one resolved state.
 // Keeping the overlay separate means an agent can rewrite the board JSON at
@@ -20,6 +20,8 @@
 //   decide(itemId, decision, note)      -> state   e.g. "not_yet", "approve", "decline"
 //   answer(questionId, choice, text)    -> state
 //   addNote(itemId, text)               -> state
+//   addAttachment(itemId, file)         -> state   overlay only; refuses over the caps
+//   removeAttachment(itemId, id)        -> state   deletes that overlay entry
 //   setStatus(itemId, status)           -> state
 //   saveSprint(sprint)                  -> state
 //   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
@@ -31,7 +33,7 @@
 // See docs/HOSTS.md for where the overlay lives, and docs/AGENTS-lite.md for
 // how an agent reads the export.
 
-import { canonical, jsonEqual, STATUSES, validateSprint } from "./model.js";
+import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } from "./model.js";
 
 const OVERLAY_VERSION = 1;
 
@@ -42,10 +44,117 @@ export function emptyOverlay() {
     decisions: [],
     answers: [],
     notes: [],
+    attachments: [],
     statuses: [],
     sprints: [],
     revocations: [],
   };
+}
+
+export const ATTACH_FILE_CAP = 400 * 1024;
+export const ATTACH_ITEM_CAP = 5;
+export const ATTACH_TOTAL_CAP = 2 * 1024 * 1024;
+
+const FILE_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  pdf: "application/pdf",
+  txt: "text/plain",
+  csv: "text/csv",
+  json: "application/json",
+};
+const ALLOWED_FILE_TYPES = new Set(Object.values(FILE_TYPES));
+
+export function cleanAttachmentName(name) {
+  return String(name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+}
+
+function extensionOf(name) {
+  const base = String(name ?? "");
+  const dot = base.lastIndexOf(".");
+  if (dot <= 0 || dot === base.length - 1) return "";
+  return base.slice(dot + 1).toLowerCase();
+}
+
+/** `{ name, type, size }` or `{ message }` when the file cannot be attached. */
+export function classifyFile({ name, type, size } = {}) {
+  const ext = extensionOf(name);
+  const given = String(type || "").split(";")[0].trim().toLowerCase();
+  if (ext === "svg" || given === "image/svg+xml" || given.includes("svg")) {
+    return { message: "SVG files are not attached. Use a PNG, JPEG, GIF, or WebP, or paste a link." };
+  }
+  let mime = given === "image/jpg" ? "image/jpeg" : given;
+  if (FILE_TYPES[ext]) mime = FILE_TYPES[ext];
+  if (!ALLOWED_FILE_TYPES.has(mime)) {
+    return { message: "That file type is not attached. Use PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON, or paste a link." };
+  }
+  const bytes = Number(size);
+  if (Number.isFinite(bytes) && bytes > ATTACH_FILE_CAP) {
+    return { message: `That file is ${formatByteCount(bytes)}. The cap is 400 KB per file. Paste a link instead.` };
+  }
+  const clean = cleanAttachmentName(name) || "file";
+  return { name: clean, type: mime, size: Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes) : 0 };
+}
+
+function decodedDataBytes(url) {
+  const comma = String(url).indexOf(",");
+  if (comma < 0) return String(url).length;
+  const meta = url.slice(0, comma);
+  const body = url.slice(comma + 1);
+  if (/;base64/i.test(meta)) return Math.floor((body.replace(/\s/g, "").length * 3) / 4);
+  return body.length;
+}
+
+export function dataUrlBytes(attachments) {
+  let total = 0;
+  for (const entry of attachments || []) {
+    if (entry && typeof entry.url === "string" && entry.url.startsWith("data:")) total += entry.url.length;
+  }
+  return total;
+}
+
+function absoluteHttpUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!/^https?:\/\//i.test(raw)) return null;
+  return safeUrl(raw);
+}
+
+/**
+ * Empty string when the attachment may be stored.
+ * Human attachments only. Does not look at agent files on the board.
+ */
+export function attachmentRefusal(attachments, itemId, candidate = {}) {
+  const list = Array.isArray(attachments) ? attachments : [];
+  const url = String(candidate.url ?? "").trim();
+  const data = url.startsWith("data:");
+  if (data) {
+    if (/svg/i.test(url.slice(0, url.indexOf(",") >>> 0)) || /^data:image\/svg/i.test(url)) {
+      return "SVG files are not attached. Use a PNG, JPEG, GIF, or WebP, or paste a link.";
+    }
+    if (!isAllowedDataUrl(url)) {
+      return "That file type is not attached. Use PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON, or paste a link.";
+    }
+    const declared = Number(candidate.size);
+    const decoded = decodedDataBytes(url);
+    const bytes = Math.max(decoded, Number.isFinite(declared) ? declared : 0);
+    if (bytes > ATTACH_FILE_CAP) {
+      return `That file is ${formatByteCount(bytes)}. The cap is 400 KB per file. Paste a link instead.`;
+    }
+  } else if (!absoluteHttpUrl(url)) {
+    return "That link needs to be an http or https URL.";
+  }
+  if (!cleanAttachmentName(candidate.name)) return "A file name is required.";
+  const mine = list.filter((entry) => entry && entry.item === itemId);
+  if (mine.length >= ATTACH_ITEM_CAP) {
+    return "This item already has 5 files. The cap is 5 per item. Remove one, or paste a link.";
+  }
+  if (data && dataUrlBytes(list) + url.length > ATTACH_TOTAL_CAP) {
+    return "That would pass the 2 MB limit for files kept in this browser. Paste a link instead.";
+  }
+  return "";
 }
 
 function clone(value) {
@@ -72,7 +181,7 @@ export function parseOverlay(raw) {
   }
   if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
   const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
-  for (const name of ["confirmations", "decisions", "answers", "notes", "statuses", "sprints", "revocations"]) {
+  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
   return overlay;
@@ -80,8 +189,8 @@ export function parseOverlay(raw) {
 
 /**
  * Compact handoff for an agent. Confirmations carry a deep copy of the object
- * that was confirmed. Statuses and sprint edits stay in the overlay; they are
- * not part of the handoff.
+ * that was confirmed. Attachments are included, data URLs and all.
+ * Statuses and sprint edits stay in the overlay; they are not part of the handoff.
  */
 export function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
   const ov = overlay && typeof overlay === "object" ? overlay : {};
@@ -89,7 +198,7 @@ export function buildExport(overlay, { projectId = "default", exportedAt = new D
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "revocations"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -346,6 +455,17 @@ export function resolveState(board, overlay) {
     derived.push({ id: n.id, at: n.at, actor: operator, item: n.item, text: n.text, kind: "note", human: true });
   }
 
+  state.overlayAttachments = [];
+  const attached = Array.isArray(ov.attachments) ? ov.attachments : [];
+  for (const file of attached) {
+    if (!file || revokedIds.has(file.id)) continue;
+    const copy = clone(file);
+    state.overlayAttachments.push(copy);
+    if (copy.name) {
+      derived.push({ id: copy.id, at: copy.at, actor: operator, item: copy.item, text: `attached ${copy.name}`, human: true });
+    }
+  }
+
   for (const r of ov.revocations || []) {
     derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
   }
@@ -449,6 +569,12 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     return it;
   }
 
+  function requireCurrentItem(itemId) {
+    const it = requireItem(itemId);
+    if (it.sprint !== state.currentSprint) throw new Error("This sprint is read-only.");
+    return it;
+  }
+
   const listen = env?.addEventListener || (typeof window !== "undefined" && window.addEventListener?.bind(window));
   if (typeof listen === "function") {
     listen("storage", (e) => {
@@ -526,6 +652,40 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const id = eventId("n");
       overlay.notes.push({ id, item: itemId, at: nowIso(), text: clean });
       lastCommittedId = id;
+      return commit();
+    },
+
+    async addAttachment(itemId, file) {
+      requireCurrentItem(itemId);
+      overlay.attachments ||= [];
+      const message = attachmentRefusal(overlay.attachments, itemId, file);
+      if (message) {
+        const err = new Error(message);
+        err.inline = true;
+        throw err;
+      }
+      const rawUrl = String(file.url).trim();
+      const url = rawUrl.startsWith("data:") ? rawUrl : absoluteHttpUrl(rawUrl);
+      const entry = {
+        id: eventId("f"),
+        item: itemId,
+        at: nowIso(),
+        name: cleanAttachmentName(file.name),
+        url,
+      };
+      if (file.type) entry.type = String(file.type).slice(0, 120);
+      if (Number.isFinite(Number(file.size)) && Number(file.size) >= 0) entry.size = Math.round(Number(file.size));
+      overlay.attachments.push(entry);
+      lastCommittedId = entry.id;
+      return commit();
+    },
+
+    async removeAttachment(itemId, attachmentId) {
+      requireCurrentItem(itemId);
+      const list = overlay.attachments || [];
+      const next = list.filter((entry) => !(entry && entry.id === attachmentId && entry.item === itemId));
+      if (next.length === list.length) return state;
+      overlay.attachments = next;
       return commit();
     },
 

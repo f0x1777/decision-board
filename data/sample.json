@@ -116,6 +116,10 @@
         { "type": "issue", "number": 121, "title": "Backfill document language for existing rows", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/121", "lane": "data", "updated": "2026-12-09T07:55:00Z" },
         { "type": "pr", "number": 129, "title": "Migration 0042: add documents.language", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/129", "lane": "data", "updated": "2026-12-05T13:30:00Z" },
         { "type": "pr", "number": 137, "title": "Batched backfill script with resume token", "state": "queued", "url": "https://git.example.org/quarry/quarry/pull/137", "lane": "data", "updated": "2026-12-09T09:41:00Z" }
+      ],
+      "attachments": [
+        { "name": "backfill-plan.pdf", "url": "https://git.example.org/quarry/files/backfill-plan.pdf", "type": "application/pdf", "size": 248110 },
+        { "name": "batch-notes.txt", "url": "https://git.example.org/quarry/files/batch-notes.txt", "type": "text/plain", "size": 840 }
       ]
     },
     {

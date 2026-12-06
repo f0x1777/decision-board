@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { jsonEqual, safeUrl } from "../src/model.js";
 import {
+  ATTACH_FILE_CAP,
+  ATTACH_TOTAL_CAP,
   artifactBackend,
   artifactKeyAllowed,
+  attachmentRefusal,
   buildExport,
+  classifyFile,
   createLocalStore,
   emptyOverlay,
   firstWorkingBackend,
@@ -15,6 +19,7 @@ import {
   memoryBackend,
   overlayKey,
   parseOverlay,
+  resolveState,
   unwrapStorageValue,
 } from "../src/store.js";
 
@@ -244,7 +249,7 @@ test("buildExport deep-copies confirmation objects and omits statuses and sprint
     revocations: [{ id: "r1", target: "c1", item: "DAT-7", label: "confirmed", at: AT }],
   };
   const exp = buildExport(overlay, { projectId: "quarry", exportedAt: AT });
-  assert.deepEqual(Object.keys(exp), ["project", "exportedAt", "confirmations", "answers", "decisions", "notes", "revocations"]);
+  assert.deepEqual(Object.keys(exp), ["project", "exportedAt", "confirmations", "answers", "decisions", "notes", "attachments", "revocations"]);
   assert.deepEqual(exp.project, { id: "quarry" });
   assert.equal(exp.exportedAt, AT);
   assert.equal(jsonEqual(exp.confirmations[0].object, overlay.confirmations[0].object), true);
@@ -268,6 +273,7 @@ test("an empty overlay exports empty lists", () => {
     answers: [],
     decisions: [],
     notes: [],
+    attachments: [],
     revocations: [],
   });
 });
@@ -381,4 +387,80 @@ test("github issue URL is built only for a github.com repository and carries the
   globalThis.location = { href: "http://127.0.0.1:8000/index.html" };
   assert.equal(safeUrl(href), href);
   assert.equal(safeUrl("javascript:alert(1)"), null);
+});
+
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+function dataUrl(bytes) {
+  return `data:text/plain;base64,${"A".repeat(bytes)}`;
+}
+
+test("human attachments stay in the overlay, export with the answers, and do not change a confirmation", async () => {
+  globalThis.location = { href: "http://127.0.0.1:8000/index.html" };
+  const doc = board();
+  doc.items[0].attachments = [{ name: "plan.pdf", url: "https://git.example.org/quarry/files/plan.pdf", type: "application/pdf", size: 12 }];
+  const before = JSON.stringify(doc);
+  const local = fakeLocal();
+  const store = storeFor(doc, { storage: undefined, localStorage: local });
+  await store.load();
+  const obj = { nested: { a: true }, n: 1, database: "prod" };
+  await store.confirm("DAT-7", obj);
+  await store.addAttachment("DAT-7", { name: "shot.png", type: "image/png", size: 68, url: PNG });
+  await store.addAttachment("DAT-7", { name: "extra.txt", url: "https://example.org/files/extra.txt" });
+  const id = store.lastCommitted();
+  await store.removeAttachment("DAT-7", id);
+  const saved = JSON.parse(local.data[overlayKey("quarry")]);
+  assert.equal(saved.attachments.length, 1);
+  assert.equal(saved.attachments[0].name, "shot.png");
+  assert.equal(saved.attachments[0].url, PNG);
+  assert.equal(JSON.stringify(doc), before);
+  const exp = store.exportAnswers(AT);
+  assert.equal(exp.attachments.length, 1);
+  assert.equal(exp.attachments[0].url, PNG);
+  assert.equal(jsonEqual(exp.confirmations[0].object, obj), true);
+  const resolved = resolveState(doc, saved);
+  assert.equal(resolved.overlayAttachments.length, 1);
+  assert.equal(resolved.items.find((item) => item.id === "DAT-7").attachments[0].name, "plan.pdf");
+  assert.equal(resolved.activity.some((entry) => entry.text === "attached shot.png"), true);
+  assert.equal(resolved.activity.some((entry) => entry.text === "attached extra.txt"), false);
+});
+
+test("attachment caps refuse an oversized file, a sixth file, a 2 MB overflow, svg, and a closed sprint", async () => {
+  globalThis.location = { href: "http://127.0.0.1:8000/index.html" };
+  const doc = board();
+  doc.items.push({ id: "OLD-1", kind: "task", title: "Old", status: "done", sprint: "past", needs: "you" });
+  const local = fakeLocal();
+  const store = storeFor(doc, { storage: undefined, localStorage: local });
+  await store.load();
+  await assert.rejects(
+    () => store.addAttachment("DAT-7", { name: "big.txt", type: "text/plain", size: ATTACH_FILE_CAP + 1, url: dataUrl(32) }),
+    /400 KB/,
+  );
+  assert.equal(classifyFile({ name: "pic.svg", type: "image/svg+xml", size: 20 }).message.includes("SVG"), true);
+  await assert.rejects(
+    () => store.addAttachment("DAT-7", { name: "pic.svg", type: "image/svg+xml", size: 20, url: "data:image/svg+xml;base64,PHN2Zy8+" }),
+    /SVG/,
+  );
+  await assert.rejects(() => store.addAttachment("DAT-7", { name: "x", url: "javascript:alert(1)" }), /http or https/);
+  await assert.rejects(() => store.addAttachment("OLD-1", { name: "note.txt", url: "https://example.org/files/note.txt" }), /read-only/);
+  for (let i = 0; i < 5; i += 1) {
+    await store.addAttachment("DAT-7", { name: `link-${i}.txt`, url: `https://example.org/files/${i}.txt` });
+  }
+  await assert.rejects(() => store.addAttachment("DAT-7", { name: "sixth.txt", url: "https://example.org/files/sixth.txt" }), /5 files/);
+  assert.equal(store.exportAnswers(AT).attachments.length, 5);
+  const disk = fakeLocal();
+  const fresh = storeFor(board(), { storage: undefined, localStorage: disk });
+  await fresh.load();
+  const chunk = dataUrl(500000);
+  for (let i = 0; i < 4; i += 1) {
+    await fresh.addAttachment("WEB-9", { name: `part-${i}.txt`, type: "text/plain", size: 1000, url: chunk });
+  }
+  await assert.rejects(
+    () => fresh.addAttachment("WEB-9", { name: "overflow.txt", type: "text/plain", size: 1000, url: chunk }),
+    /2 MB/,
+  );
+  const stored = JSON.parse(disk.data[overlayKey("quarry")]);
+  assert.equal(stored.attachments.length, 4);
+  assert.equal(attachmentRefusal(stored.attachments, "WEB-9", { name: "overflow.txt", type: "text/plain", size: 1000, url: chunk }).includes("2 MB"), true);
+  assert.equal(attachmentRefusal([], "DAT-7", { name: "ok.txt", url: "https://example.org/ok.txt" }), "");
 });

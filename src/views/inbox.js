@@ -1,8 +1,9 @@
 import { h, icon } from "../h.js";
 import {
-  STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary,
-  parseDay, previewDataset, questionFor, safeUrl, turn,
+  STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
+  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn,
 } from "../model.js";
+import { attachmentRefusal, classifyFile } from "../store.js";
 import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } from "./common.js";
 
 const TABS = [
@@ -128,6 +129,7 @@ function listRow(ctx, it, sel) {
   const owner = ctx.person(it.owner);
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
+  const files = attachmentCount(ctx, it);
   return h(
     "a.item",
     {
@@ -140,8 +142,16 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || cs?.state === "expired"
-      ? h("span.lc", null, lc ? h("span", null, lc) : null, cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null)
+    lc || files || cs?.state === "expired"
+      ? h(
+          "span.lc",
+          null,
+          lc ? h("span", null, lc) : null,
+          files
+            ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
+            : null,
+          cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+        )
       : null,
   );
 }
@@ -169,6 +179,7 @@ function readPane(ctx, it) {
     it.lede ? h("p.lede", null, it.lede) : null,
     actionCard(ctx, it),
     linkedWork(ctx, it),
+    attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
   );
@@ -544,15 +555,24 @@ export function propsPane(ctx, it) {
 function thread(ctx, it) {
   const events = ctx.state.activity.filter((a) => a.item === it.id);
   const draft = ctx.ui.notes[it.id] || "";
+  const ro = ctx.readOnly;
+  const hintId = `attach-hint-${it.id}`;
   const ta = h("textarea", {
     id: `note-${it.id}`,
     rows: 2,
     placeholder: `Leave a note for ${ctx.person(it.owner)?.name || "the agent"}…`,
     "aria-label": "Note",
-    disabled: ctx.readOnly,
+    "aria-describedby": hintId,
+    disabled: ro,
     value: draft,
     dataset: { fk: "note" },
     oninput: (e) => (ctx.ui.notes[it.id] = e.target.value),
+    onpaste: (e) => {
+      const files = filesFromData(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      takeFiles(ctx, it.id, files);
+    },
     onkeydown: (e) => {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -566,6 +586,92 @@ function thread(ctx, it) {
     ctx.ui.notes[it.id] = "";
     ctx.act(() => ctx.store.addNote(it.id, text), "Note added", "note", undoOf(ctx, it.id, "note"));
   };
+  const fileInput = h("input.attach-input", {
+    type: "file",
+    accept: ATTACH_ACCEPT,
+    multiple: true,
+    tabindex: "-1",
+    disabled: ro,
+    "aria-hidden": "true",
+    onchange: (e) => {
+      const files = [...(e.target.files || [])];
+      e.target.value = "";
+      takeFiles(ctx, it.id, files);
+    },
+  });
+  const error = ctx.ui.attachError[it.id] || "";
+  const linkOpen = Boolean(ctx.ui.attachLinkOpen[it.id]);
+  let form;
+  let dragDepth = 0;
+  form = h(
+    "form.compose",
+    {
+      onsubmit: (e) => (e.preventDefault(), submit()),
+      ondragenter: (e) => {
+        e.preventDefault();
+        dragDepth += 1;
+        form.classList.add("drop");
+      },
+      ondragover: (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      },
+      ondragleave: () => {
+        dragDepth -= 1;
+        if (dragDepth <= 0) {
+          dragDepth = 0;
+          form.classList.remove("drop");
+        }
+      },
+      ondrop: (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        form.classList.remove("drop");
+        takeFiles(ctx, it.id, filesFromData(e.dataTransfer));
+      },
+    },
+    ta,
+    error ? h("p.attach-msg", { role: "alert" }, error) : null,
+    attachmentChips(ctx, it),
+    linkOpen ? linkRow(ctx, it) : null,
+    h(
+      "div.row",
+      null,
+      h(
+        "span.tools",
+        null,
+        fileInput,
+        h(
+          "button.clip",
+          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
+          icon("clip"),
+        ),
+        h(
+          "button.clip",
+          {
+            type: "button",
+            "aria-label": "Paste a link",
+            "aria-expanded": linkOpen ? "true" : "false",
+            disabled: ro,
+            onclick: () => {
+              ctx.ui.attachLinkOpen[it.id] = !ctx.ui.attachLinkOpen[it.id];
+              if (ctx.ui.attachLinkOpen[it.id]) ctx.setPendingFocus("attach-link");
+              ctx.redraw();
+            },
+          },
+          icon("link"),
+        ),
+      ),
+      h(
+        "span.hint",
+        null,
+        ctx.state.project.notesHint || "Agents read notes on their next check",
+        " ",
+        h("span.attach-hint", { id: hintId }, "Attach a screenshot or paste a link for the agent."),
+      ),
+      h("button.btn", { type: "submit", disabled: ro }, "Add note"),
+    ),
+  );
   return h(
     "section.thread",
     { "aria-labelledby": "h-activity" },
@@ -581,11 +687,280 @@ function thread(ctx, it) {
       );
     }),
     events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),
+    form,
+  );
+}
+
+const ATTACH_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,application/json,.png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json";
+
+const TYPE_LABEL = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/jpg": "JPEG",
+  "image/gif": "GIF",
+  "image/webp": "WebP",
+  "application/pdf": "PDF",
+  "text/plain": "Text",
+  "text/csv": "CSV",
+  "application/json": "JSON",
+};
+
+function filesFromData(data) {
+  if (!data) return [];
+  const files = [];
+  if (data.files && data.files.length) {
+    for (const file of data.files) files.push(file);
+    return files;
+  }
+  if (!data.items) return [];
+  for (const item of data.items) {
+    if (item.kind !== "file") continue;
+    const file = item.getAsFile?.();
+    if (file) files.push(file);
+  }
+  return files;
+}
+
+function humanFiles(ctx, itemId) {
+  return (ctx.state.overlayAttachments || []).filter((file) => file && file.item === itemId);
+}
+
+function agentFiles(item) {
+  const list = Array.isArray(item?.attachments) ? item.attachments : [];
+  const out = [];
+  for (const raw of list) {
+    if (!raw || typeof raw.name !== "string") continue;
+    const name = raw.name.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (!name) continue;
+    out.push({
+      source: "agent",
+      name,
+      url: typeof raw.url === "string" ? raw.url : "",
+      type: typeof raw.type === "string" ? raw.type : "",
+      size: Number.isFinite(raw.size) && raw.size >= 0 ? raw.size : null,
+    });
+  }
+  return out;
+}
+
+function attachmentCount(ctx, item) {
+  return agentFiles(item).length + humanFiles(ctx, item.id).length;
+}
+
+function fileMeta(file) {
+  const parts = [];
+  const label = TYPE_LABEL[String(file.type || "").split(";")[0].trim().toLowerCase()];
+  if (label) parts.push(label);
+  else if (file.type) parts.push(String(file.type));
+  if (Number.isFinite(file.size) && file.size > 0) parts.push(formatByteCount(file.size));
+  return parts.join(" · ");
+}
+
+function previewImage(src) {
+  return h("img", {
+    class: "prev",
+    alt: "",
+    src,
+    width: 44,
+    height: 44,
+    onerror: (e) => e.currentTarget.remove(),
+  });
+}
+
+function showAttachError(ctx, itemId, message) {
+  ctx.ui.attachError[itemId] = message;
+  if (/paste a link/i.test(message)) {
+    ctx.ui.attachLinkOpen[itemId] = true;
+    ctx.setPendingFocus("attach-link");
+  }
+  ctx.redraw();
+}
+
+function readAsDataUrl(file, mime) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      const comma = raw.indexOf(",");
+      if (comma < 0) {
+        reject(new Error("Could not read that file."));
+        return;
+      }
+      resolve(`data:${mime};base64,${raw.slice(comma + 1)}`);
+    };
+    reader.onerror = () => reject(reader.error || new Error("Could not read that file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function storeAttachment(ctx, itemId, file) {
+  const message = attachmentRefusal(ctx.state.overlayAttachments, itemId, file);
+  if (message) {
+    showAttachError(ctx, itemId, message);
+    return false;
+  }
+  try {
+    ctx.ui.attachError[itemId] = "";
+    await ctx.store.addAttachment(itemId, file);
+    ctx.announce?.(`Attached ${file.name}`);
+    return true;
+  } catch (err) {
+    showAttachError(ctx, itemId, err?.message || "That file was not attached.");
+    return false;
+  }
+}
+
+async function takeFiles(ctx, itemId, files) {
+  if (ctx.readOnly) {
+    showAttachError(ctx, itemId, "This sprint is read-only.");
+    return;
+  }
+  for (const file of files) {
+    const classified = classifyFile(file);
+    if (classified.message) {
+      showAttachError(ctx, itemId, classified.message);
+      return;
+    }
+    let url;
+    try {
+      url = await readAsDataUrl(file, classified.type);
+    } catch (err) {
+      showAttachError(ctx, itemId, err?.message || "Could not read that file.");
+      return;
+    }
+    const ok = await storeAttachment(ctx, itemId, {
+      name: classified.name,
+      type: classified.type,
+      size: classified.size || file.size || 0,
+      url,
+    });
+    if (!ok) return;
+  }
+}
+
+async function submitLink(ctx, itemId) {
+  if (ctx.readOnly) {
+    showAttachError(ctx, itemId, "This sprint is read-only.");
+    return;
+  }
+  const raw = String(ctx.ui.attachDraft[itemId] || "").trim();
+  const href = safeUrl(raw);
+  if (!href || !/^https?:\/\//i.test(raw)) {
+    showAttachError(ctx, itemId, "That link needs to be an http or https URL.");
+    return;
+  }
+  const ok = await storeAttachment(ctx, itemId, { name: linkAttachmentName(href), url: href });
+  if (!ok) return;
+  ctx.ui.attachDraft[itemId] = "";
+  ctx.ui.attachLinkOpen[itemId] = false;
+  ctx.redraw();
+}
+
+function linkRow(ctx, it) {
+  return h(
+    "div.attach-link",
+    null,
+    h("input", {
+      type: "url",
+      inputmode: "url",
+      placeholder: "https://",
+      "aria-label": "Link to attach",
+      autocomplete: "off",
+      spellcheck: "false",
+      value: ctx.ui.attachDraft[it.id] || "",
+      dataset: { fk: "attach-link" },
+      oninput: (e) => (ctx.ui.attachDraft[it.id] = e.target.value),
+      onkeydown: (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          submitLink(ctx, it.id);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          ctx.ui.attachLinkOpen[it.id] = false;
+          ctx.setPendingFocus("attach");
+          ctx.redraw();
+        }
+      },
+    }),
+    h("button.btn", { type: "button", onclick: () => submitLink(ctx, it.id) }, "Add link"),
+  );
+}
+
+function attachmentChips(ctx, it) {
+  const files = humanFiles(ctx, it.id);
+  if (!files.length) return null;
+  return h(
+    "div.attach-chips",
+    null,
+    files.map((file) => {
+      const preview = attachmentPreviewUrl(file.url, file.type);
+      return h(
+        "span.achip",
+        null,
+        preview ? h("img", { alt: "", src: preview, width: 18, height: 18, onerror: (e) => e.currentTarget.remove() }) : icon("clip"),
+        h("span.nm", null, file.name),
+        ctx.readOnly
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                "aria-label": `Remove ${file.name}`,
+                onclick: () => {
+                  ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || "Could not remove that file."));
+                },
+              },
+              icon("close"),
+            ),
+      );
+    }),
+  );
+}
+
+function attachmentsBlock(ctx, it) {
+  const rows = [
+    ...agentFiles(it).map((file) => ({ ...file, href: safeUrl(file.url) })),
+    ...humanFiles(ctx, it.id).map((file) => ({ ...file, source: "human", href: safeUrl(file.url, { allowDataImage: true }) })),
+  ];
+  if (!rows.length) return null;
+  return h(
+    "section.files",
+    { "aria-labelledby": "h-files" },
+    h("h3", { id: "h-files" }, "Attachments", h("span", null, String(rows.length))),
     h(
-      "form.compose",
-      { onsubmit: (e) => (e.preventDefault(), submit()) },
-      ta,
-      h("div.row", null, h("span", null, ctx.state.project.notesHint || "Agents read notes on their next check"), h("button.btn", { type: "submit", disabled: ctx.readOnly }, "Add note")),
+      "div",
+      { role: "list" },
+      rows.map((file) => {
+        const preview = attachmentPreviewUrl(file.url, file.type);
+        const meta = fileMeta(file);
+        return h(
+          "div.file",
+          { role: "listitem" },
+          h("div.mark", { "aria-hidden": "true" }, preview ? previewImage(preview) : icon("clip")),
+          h(
+            "div.body",
+            null,
+            file.href
+              ? h("a.nm", { href: file.href, target: "_blank", rel: "noopener noreferrer" }, file.name)
+              : h("div.nm", null, file.name),
+            meta ? h("div.sub", null, meta) : null,
+          ),
+          file.source === "human" && !ctx.readOnly
+            ? h(
+                "button.rm",
+                {
+                  type: "button",
+                  "aria-label": `Remove ${file.name}`,
+                  onclick: () => {
+                    ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || "Could not remove that file."));
+                  },
+                },
+                icon("close"),
+              )
+            : null,
+        );
+      }),
     ),
   );
 }

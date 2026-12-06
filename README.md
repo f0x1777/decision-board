@@ -83,7 +83,7 @@ Agents own the board JSON. The UI never writes it. Your clicks live in a separat
 
 2. **You decide in the inbox.** Confirm the object, pick an option, or say not yet. Add a note if needed.
 
-3. **You send answers back.** **Send answers to agent** copies a compact JSON export (confirmations with the deep-copied object, answers, decisions, notes, revocations). If the clipboard is blocked, the same JSON appears in the page.
+3. **You send answers back.** **Send answers to agent** copies a compact JSON export (confirmations with the deep-copied object, answers, decisions, notes, attachments, revocations). If the clipboard is blocked, the same JSON appears in the page.
 
 4. **The agent re-checks, then acts.** A confirmation is valid only while it still matches. If the object changed, the agent re-asks.
 
@@ -99,6 +99,7 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 
 - **Inbox** in three panes: open asks, a reading pane, properties. Tabs for Open, Waiting on agent, and Resolved.
 - **Decisions** with options, a recommended choice, and an optional note.
+- **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
 - **Overview, Who’s doing what, Roadmap, and Log** for context. Linked issues and PRs are metadata the agent writes; the board does not call GitHub.
 - Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens.
 - Light, dark, and auto. Works down to 375px.
