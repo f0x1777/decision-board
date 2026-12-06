@@ -9,7 +9,8 @@ human only decides; the board is the single place where that handoff
 happens.**
 
 The data contract is in [docs/data-model.md](docs/data-model.md). This file
-covers how to behave.
+covers how to behave. How the team does the work itself (task classes, model
+routing, reviews, CI, specs) is in [PLAYBOOK.md](PLAYBOOK.md).
 
 ---
 
