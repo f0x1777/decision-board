@@ -23,6 +23,15 @@
         "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." },
         "color": { "type": "string", "description": "Optional project accent. A hex color (#rgb, #rrggbb, #rrggbbaa) or a named token: ink, faint, mute, signal, panel, green, red, amber, violet, blue. Sanitized the same way as lane and person colors. Absent: a stable color from the project id. A local override in the switcher is not stored here." },
+        "chatgpt": {
+          "type": "object",
+          "description": "Only read when the page runs as a ChatGPT app component (window.openai). Names the MCP tools on your server that receive entries and return acks. Defaults: decision_board_submit and decision_board_acks. Without them the page posts entries to the conversation with sendFollowUpMessage.",
+          "properties": {
+            "submitTool": { "type": "string", "pattern": "^[A-Za-z0-9_\\-.]{1,64}$" },
+            "ackTool": { "type": "string", "pattern": "^[A-Za-z0-9_\\-.]{1,64}$" }
+          },
+          "additionalProperties": false
+        },
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },

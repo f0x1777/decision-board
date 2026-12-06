@@ -12,6 +12,7 @@
 //   export-only  nothing else: the export button is the only channel
 
 import { connectArtifactDb, createDbSync } from "./dbsync.js";
+import { chatgptAdapter } from "./chatgpt.js";
 
 export const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "export-only"];
 
@@ -38,7 +39,7 @@ export const artifactDbAdapter = {
   },
 };
 
-export const ADAPTERS = [artifactDbAdapter];
+export const ADAPTERS = [artifactDbAdapter, chatgptAdapter];
 
 /** The name of the first adapter that applies to this environment, or "export-only". */
 export function detectTransport(env = {}, adapters = ADAPTERS) {
