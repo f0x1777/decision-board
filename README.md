@@ -98,7 +98,8 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 ## What’s in the board
 
 - **Inbox** in three panes: open asks, a reading pane, properties. Tabs for Open, Waiting on agent, and Resolved.
-- **Decisions** with options, a recommended choice, and an optional note.
+- **Decisions** with options, a recommended choice, and an optional note. Press `f` for focus mode: one pending item, `1` `2` `3` to choose, `y` to confirm the exact object.
+- Optional `blocks`, `recommendation`, and `diff` on an item. Nothing is shown when a field is absent. Linked issues, pull requests, and Linear links render as chips. The page does not fetch them.
 - **Attachments** on an item. Agent files are `http` or `https` links in the board JSON. Files you add stay in this browser and go out with **Send answers to agent**.
 - **Overview, Analytics, Who’s doing what, Roadmap, and Log** for context. Analytics reads `repoActivity` plus linked pull requests. The board does not call GitHub.
 - Command palette (`⌘K` / `Ctrl K` / `/`). Keyboard: `j` / `k` move, `c` focuses Confirm, `Enter` opens. `?` lists the shortcuts. With more than one project, `p` opens the project list and the palette can switch to it.

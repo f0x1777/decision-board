@@ -77,6 +77,8 @@ const ICONS = {
   lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
   clip: [["path", { d: "M16.5 7.5v8a4.5 4.5 0 0 1-9 0V8a3 3 0 0 1 6 0v7.5a1.5 1.5 0 0 1-3 0V9" }]],
   link: [["path", { d: "M10 13a5 5 0 0 0 7.54.54l2-2a5 5 0 0 0-7.07-7.07l-1.13 1.13" }], ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-2 2a5 5 0 0 0 7.07 7.07l1.13-1.13" }]],
+  focus: [["path", { d: "M4 9V5h4" }], ["path", { d: "M16 5h4v4" }], ["path", { d: "M20 15v4h-4" }], ["path", { d: "M8 19H4v-4" }], ["circle", { cx: 12, cy: 12, r: 3 }]],
+  linear: [["path", { d: "M5 19 19 5" }]],
 };
 
 export function icon(name, cls = "i") {

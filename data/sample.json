@@ -110,6 +110,14 @@
       "due": "2026-12-10",
       "status": "in_progress",
       "needs": "you",
+      "blocks": ["DAT-11", "search", "data-agent"],
+      "blockedSince": "2026-12-09T04:20:00Z",
+      "recommendation": {
+        "option": "confirm",
+        "reason": "The snapshot replay finished with zero errors.",
+        "risk": "medium",
+        "reversible": true
+      },
       "package": "pkg-dat-7",
       "milestone": "ms-rc",
       "links": [
@@ -157,8 +165,15 @@
       "status": "in_review",
       "needs": "you",
       "question": "q-web-9",
+      "recommendation": {
+        "option": "B",
+        "reason": "Grouped results tested better on large workspaces.",
+        "risk": "low",
+        "reversible": true
+      },
       "links": [
         { "type": "issue", "number": 119, "title": "Search results layout for v1.0", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/119", "lane": "web", "updated": "2026-12-08T18:20:00Z" },
+        { "type": "linear", "url": "https://linear.app/quarry/issue/LIN-119/search-layout", "title": "Search results layout", "state": "open" },
         { "type": "pr", "number": 140, "title": "Prototype B: results grouped by source", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/140", "lane": "web", "updated": "2026-12-08T17:44:00Z" },
         { "type": "pr", "number": 141, "title": "Prototype C: two columns with preview", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/141", "lane": "web", "updated": "2026-12-08T17:52:00Z" }
       ]
@@ -178,6 +193,14 @@
       "status": "todo",
       "needs": "you",
       "question": "q-dat-11",
+      "blocks": ["schema-cleanup", "data-agent"],
+      "blockedSince": "2026-12-09T08:20:00Z",
+      "recommendation": {
+        "option": "A",
+        "reason": "11% of imports still use it. One more release keeps those installs working.",
+        "risk": "low",
+        "reversible": true
+      },
       "links": [
         { "type": "issue", "number": 96, "title": "Deprecate the CSV importer", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/96", "lane": "data", "updated": "2026-12-08T10:00:00Z" },
         { "type": "pr", "number": 138, "title": "Deprecation notice for the CSV importer", "state": "open", "url": "https://git.example.org/quarry/quarry/pull/138", "lane": "data", "updated": "2026-12-08T12:31:00Z" }
@@ -199,7 +222,8 @@
       "needs": "you",
       "question": "q-doc-4",
       "links": [
-        { "type": "issue", "number": 126, "title": "Publish the API reference", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/126", "lane": "docs", "updated": "2026-12-07T15:00:00Z" }
+        { "type": "issue", "number": 126, "title": "Publish the API reference", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/126", "lane": "docs", "updated": "2026-12-07T15:00:00Z" },
+        { "type": "pr", "url": "https://github.com/quarry/docs/pull/58", "title": "Publish the API reference", "state": "merged" }
       ]
     },
     {
@@ -550,6 +574,14 @@
       "changes": "documents.language is filled for every existing row. The indexer is paused for up to one hour and catches up afterwards.",
       "irreversible": "The batch writes themselves. Old values are kept in documents_language_backup until Dec 31.",
       "undo": "Run 0042_down, which restores language from the backup table without touching rows written after the window.",
+      "before": {
+        "database": "prod-primary",
+        "migration": "0042_backfill_document_language",
+        "rows_estimated": 182400,
+        "batch_size": 2000,
+        "window_utc": "2026-12-10 02:00–03:00",
+        "pause": ["indexer"]
+      },
       "object": {
         "database": "prod-primary",
         "migration": "0042_backfill_document_language",

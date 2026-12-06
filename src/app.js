@@ -1,6 +1,9 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
-import { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { confirmation, daysBetween, nowFor, parseDay, questionFor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
+import { focusPanel } from "./views/focus.js";
+import { armSound, playSound } from "./sound.js";
 import { staleHint } from "./lite.js";
 import { bindHoverPreview } from "./preview.js";
 import { inboxGroups, inboxView, selectedItem } from "./views/inbox.js";
@@ -143,6 +146,7 @@ function buildCtx() {
     setPendingFocus: (f) => (pendingFocus = f),
     act,
     announce,
+    openFocus,
     redraw() {
       render();
     },
@@ -304,6 +308,7 @@ function render() {
   else window.scrollTo(0, 0);
 
   afterRender(ctx, focusKey, sameRoute);
+  renderFocus(ctx);
   if (isTourOpen()) tourAfterRender();
   prevRoute = ctx.route;
   navSource = null;
@@ -445,6 +450,7 @@ function renderSide(ctx) {
   els.side.replaceChildren(
     workspaceBlock(name, state.project.tagline || "Decision board", "side"),
     h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), "Focus", h("kbd", null, "f")),
     answerActions(),
     h(
       "nav",
@@ -535,6 +541,7 @@ function renderMbar(ctx) {
       githubRepoTarget(state.project?.repo)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
         : null,
+      h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
       h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
       h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
@@ -723,6 +730,7 @@ let palState = null;
 function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
+    { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
     { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
   ];
   if (githubRepoTarget(state.project?.repo)) {
@@ -782,10 +790,12 @@ function paletteEntries() {
   for (const project of sources) {
     for (const it of project.state.items) {
       for (const l of it.links || []) {
-        const k = `${project.id}-${l.type}-${l.number}`;
+        const label = linkLabel(l);
+        const iconType = l.type === "pr" || l.type === "issue" || l.type === "linear" ? l.type : "link";
+        const k = `${project.id}-${iconType}-${l.number ?? l.url ?? label}`;
         if (seen.has(k)) continue;
         seen.add(k);
-        entries.push({ type: l.type, projectId: project.id, item: it, id: `#${l.number}`, title: l.title, state: l.state, hay: `#${l.number} ${l.number} ${l.title} ${l.state} ${project.name} ${l.type === "pr" ? "pr pull request" : "issue"}`.toLowerCase(), ctx });
+        entries.push({ type: iconType, projectId: project.id, item: it, id: label, title: l.title || label, state: l.state || "", hay: `${label} ${l.number ?? ""} ${l.title || ""} ${l.url || ""} ${l.state || ""} ${project.name} ${l.type || ""}`.toLowerCase(), ctx });
       }
     }
   }
@@ -910,7 +920,8 @@ function choose(i) {
     return;
   }
   if (e.type === "action") {
-    if (e.action === "issue") openGithubIssue();
+    if (e.action === "focus") openFocus();
+    else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });
     else if (e.action === "main") setMain(state.project.id);
     else sendAnswers();
@@ -936,12 +947,246 @@ function closePalette(restore = true) {
   if (restore && rf?.isConnected) rf.focus();
 }
 
+// ---------- focus mode ----------
+
+let focusSession = null;
+
+function focusHost() {
+  let host = document.getElementById("focus");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "focus";
+    host.hidden = true;
+    document.body.append(host);
+  }
+  return host;
+}
+
+function irreversibleStep(text) {
+  const t = String(text || "").trim();
+  if (!t || t === "—" || t === "-") return false;
+  return !/^nothing\b/i.test(t);
+}
+
+function focusPosition() {
+  const now = nowFor(state);
+  const queue = pendingItems(state, now);
+  if (!queue.length) return { mode: "empty", queue, index: 0, total: 0, item: null };
+  if (focusSession?.passed) return { mode: "pass", queue, index: queue.length, total: queue.length, item: null };
+  let index = queue.findIndex((it) => it.id === focusSession?.cursor);
+  if (index < 0) index = 0;
+  focusSession.cursor = queue[index].id;
+  return { mode: "item", queue, index, total: queue.length, item: queue[index] };
+}
+
+function rememberNext() {
+  const pos = focusPosition();
+  if (pos.mode !== "item") return;
+  const next = pos.queue[pos.index + 1];
+  focusSession.armed = false;
+  if (next) {
+    focusSession.cursor = next.id;
+    focusSession.passed = false;
+  } else focusSession.passed = true;
+}
+
+function focusUndo(itemId, label) {
+  return () => {
+    const eventId = store.lastCommitted();
+    return eventId ? { eventId, itemId, label } : null;
+  };
+}
+
+function openFocus() {
+  if (!state || isTourOpen()) return;
+  closePalette(false);
+  closeKeys(false);
+  closeExportDialog(false);
+  closeProj(false);
+  toggleSheet(false);
+  focusSession = { cursor: null, passed: false, armed: false, returnFocus: document.activeElement };
+  render();
+  announce("Focus mode");
+}
+
+function closeFocus(restore = true) {
+  if (!focusSession) return;
+  const rf = focusSession.returnFocus;
+  focusSession = null;
+  render();
+  if (restore && rf?.isConnected) rf.focus();
+}
+
+function moveFocus(delta) {
+  const pos = focusPosition();
+  if (!pos.queue.length) return;
+  if (pos.mode !== "item") {
+    if (delta < 0) {
+      focusSession.passed = false;
+      focusSession.cursor = pos.queue[pos.queue.length - 1].id;
+      focusSession.armed = false;
+      render();
+    }
+    return;
+  }
+  const next = pos.index + delta;
+  focusSession.armed = false;
+  if (next >= pos.queue.length) {
+    focusSession.passed = true;
+  } else if (next >= 0) {
+    focusSession.passed = false;
+    focusSession.cursor = pos.queue[next].id;
+  }
+  render();
+}
+
+function focusChoose(n) {
+  const pos = focusPosition();
+  const it = pos.item;
+  if (!it || it.kind !== "decision") return;
+  const q = questionFor(it, state);
+  const opt = q?.options?.[n - 1];
+  if (!opt) return;
+  rememberNext();
+  const ctx = buildCtx();
+  armSound();
+  ctx.act(async () => {
+    await store.answer(q.id, opt.id, "");
+  }, `Answered ${it.id}`, null, focusUndo(it.id, `answer ${opt.id}`));
+}
+
+function confirmInFocus() {
+  const pos = focusPosition();
+  const it = pos.item;
+  if (!it) return;
+  if (it.kind === "task") {
+    rememberNext();
+    const ctx = buildCtx();
+    ctx.act(async () => {
+      await store.setStatus(it.id, "done");
+    }, `Marked ${it.id} done`, null, focusUndo(it.id, "marked done"));
+    return;
+  }
+  if (it.kind !== "confirm") return;
+  const cs = confirmation(it, state);
+  if (!cs.pkg || cs.state === "none" || cs.state === "valid") return;
+  if (irreversibleStep(cs.pkg.irreversible) && !focusSession.armed) {
+    focusSession.armed = true;
+    render();
+    return;
+  }
+  rememberNext();
+  const ctx = buildCtx();
+  armSound();
+  ctx.act(async () => {
+    await store.confirm(it.id, cs.pkg.object);
+    playSound("confirm");
+  }, `Confirmed ${it.id}`, null, focusUndo(it.id, "confirmation"));
+}
+
+function focusAccept() {
+  const pos = focusPosition();
+  const it = pos.item;
+  const target = it && acceptTarget(it, state);
+  if (!target) return;
+  if (target.kind === "answer") {
+    rememberNext();
+    const ctx = buildCtx();
+    ctx.act(async () => {
+      await store.answer(target.questionId, target.choice, "");
+    }, `Answered ${it.id}`, null, focusUndo(it.id, `answer ${target.choice}`));
+    return;
+  }
+  confirmInFocus();
+}
+
+function renderFocus(ctx) {
+  const host = focusHost();
+  if (!focusSession || !state) {
+    host.hidden = true;
+    host.replaceChildren();
+    document.body.classList.remove("focus-on");
+    return;
+  }
+  const pos = focusPosition();
+  const panel = focusPanel(ctx, pos, focusSession, {
+    close: () => closeFocus(true),
+    skip: () => moveFocus(1),
+    restart: () => {
+      focusSession.passed = false;
+      focusSession.armed = false;
+      focusSession.cursor = pendingItems(state, nowFor(state))[0]?.id || null;
+      render();
+    },
+    choose: focusChoose,
+    confirm: confirmInFocus,
+    accept: focusAccept,
+  });
+  host.hidden = false;
+  document.body.classList.add("focus-on");
+  host.replaceChildren(panel);
+  panel.focus();
+}
+
+function handleFocusKey(e) {
+  const key = e.key;
+  if (key === "Escape") {
+    e.preventDefault();
+    if (focusSession.armed) {
+      focusSession.armed = false;
+      render();
+      return;
+    }
+    closeFocus(true);
+    return;
+  }
+  if (key === "f") {
+    e.preventDefault();
+    closeFocus(true);
+    return;
+  }
+  if (key === "j" || key === "ArrowDown" || key === "ArrowRight") {
+    e.preventDefault();
+    moveFocus(1);
+    return;
+  }
+  if (key === "k" || key === "ArrowUp" || key === "ArrowLeft") {
+    e.preventDefault();
+    moveFocus(-1);
+    return;
+  }
+  if (key === "s") {
+    e.preventDefault();
+    moveFocus(1);
+    return;
+  }
+  if (key === "1" || key === "2" || key === "3") {
+    e.preventDefault();
+    focusChoose(Number(key));
+    return;
+  }
+  if (key === "y") {
+    e.preventDefault();
+    confirmInFocus();
+    return;
+  }
+  if (key === "Enter" || key === "a") {
+    e.preventDefault();
+    focusAccept();
+  }
+}
+
 // ---------- keyboard cheat sheet ----------
 
 function keyRows() {
   const rows = [
     ["⌘K or Ctrl K", "Search"],
     ["/", "Search"],
+    ["f", "Focus mode"],
+    ["1  2  3", "Pick an option in focus"],
+    ["y", "Confirm in focus"],
+    ["Enter", "Accept the recommendation"],
+    ["s", "Skip in focus"],
   ];
   if (multi) rows.push(["p", "Projects"]);
   rows.push(["j  k", "Next and previous item"], ["Enter", "Open the selected item"], ["c", "Focus Confirm as is"], ["?", "This sheet"], ["Esc", "Close"]);
@@ -951,7 +1196,7 @@ function keyRows() {
 let keysState = null;
 
 function openKeys() {
-  if (keysState || palState || exportState || projState || isTourOpen() || !state) return;
+  if (keysState || palState || exportState || projState || focusSession || isTourOpen() || !state) return;
   const returnFocus = document.activeElement;
   const scrim = h(
     "div.pal-scrim",
@@ -1000,6 +1245,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (palState) return;
+  if (focusSession) {
+    if (!typing(e.target)) handleFocusKey(e);
+    return;
+  }
   if (e.key === "Escape") {
     if (exportState) {
       e.preventDefault();
@@ -1033,6 +1282,20 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     openPalette();
     return;
+  }
+  if (e.key === "f") {
+    e.preventDefault();
+    if (exportState || projState) return;
+    openFocus();
+    return;
+  }
+  if (e.key === "a") {
+    const accept = document.querySelector("[data-accept]");
+    if (accept) {
+      e.preventDefault();
+      accept.click();
+      return;
+    }
   }
   if (e.key === "p" && multi) {
     e.preventDefault();
