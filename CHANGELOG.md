@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A compare table keeps each word whole. On a narrow card it scrolls sideways inside the chart.
 - Roadmap groups by lane or agent, or not at all. The choice stays in `decision-board:roadmap-group`. Chips show or hide a group for this visit. A bar reads Merged, `2/3 merged`, or In review from its pull-request links, and the hover card repeats that. The roadmap is a visual aid and does not set the order of work.
 - Stack on a multi-source project stays visible. The status mix on Overview and Analytics no longer uses the class that clipped the Stack page to 8px. A board with no `roster` or `routing` explains those fields instead of a blank page. Lumen has a small roster.
 - Optional `project.color`, and the same field on a `boards.json` row or a `data-color` attribute. A missing color is a stable palette pick from the project id. The switcher can override it locally (`decision-board:project-colors`); that override is not in the answers export.

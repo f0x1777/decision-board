@@ -228,8 +228,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .visual .node-label{font-size:12px;font-weight:500}
 .visual .edge-label{fill:var(--mute);font-size:10px}
 .visual .edge-label-bg{fill:var(--panel)}
-.visual-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
-.visual-table th,.visual-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--edge);font-weight:400;overflow-wrap:anywhere}
+.visual-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
+.visual-table th,.visual-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--edge);font-weight:400;overflow-wrap:break-word}
 .visual-table thead th{color:var(--mute);font-weight:500;font-size:11px}
 .visual-table tbody th{color:var(--ink);font-weight:500}
 .visual-as-text{margin-top:10px}
