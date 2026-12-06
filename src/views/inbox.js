@@ -7,7 +7,8 @@ import { attachmentRefusal, classifyFile } from "../store.js";
 import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
-import { renderMermaid, renderVisuals } from "../visuals.js";
+import { renderMermaid } from "../mermaid.js";
+import { renderVisuals } from "../visuals.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 

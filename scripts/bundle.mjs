@@ -181,6 +181,10 @@ function boardBlocks() {
 
 export function buildHtml() {
   let html = readFileSync(join(root, "index.html"), "utf8");
+  html = html.replace('data-mermaid-default="on"', 'data-mermaid-default="off"');
+  if (!html.includes('data-mermaid-default="off"')) {
+    throw new Error("bundle must default Mermaid rendering off");
+  }
   const css = readFileSync(join(root, "src/styles.css"), "utf8");
   html = stripOptionalFonts(html);
   if (!html.includes('href="src/styles.css"')) throw new Error("index.html is missing src/styles.css");

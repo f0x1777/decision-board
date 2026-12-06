@@ -17,6 +17,8 @@ test("the single file inlines the board and makes no font or module request", ()
   assert.match(html, /data-project="lumen"/);
   assert.equal(html.includes("fonts.googleapis"), false);
   assert.equal(html.includes("fonts.gstatic"), false);
+  assert.match(html, /data-mermaid-default="off"/);
+  assert.equal(html.includes('src="https://cdn.jsdelivr.net'), false);
   assert.equal(html.includes('src="src/'), false);
   assert.equal(/^\s*import\s/m.test(html), false);
   const block = html.match(/<script type="application\/json" id="board-data"[^>]*>\n([\s\S]*?)\n<\/script>/);

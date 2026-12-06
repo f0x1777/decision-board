@@ -191,8 +191,9 @@ note with the reason. The full rules, and when to skip a visual, are in
 
 `type` is `bar`, `line`, `diagram`, or `compare`.
 
-`mermaid` on an item is optional plain text. The reading pane shows it in a
-code block with a Copy button. The board does not render Mermaid.
+`mermaid` on an item is optional plain text, at most 8000 characters. The
+reading pane shows it in a code block with a Copy button. Drawing it is a
+browser setting, not a field on the board: see [VISUALS.md](VISUALS.md).
 
 ## Whose turn is it
 

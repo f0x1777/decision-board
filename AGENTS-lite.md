@@ -222,8 +222,9 @@ a migration, a flow of three or more steps, or a numeric comparison across
 options. Skip a single number or a yes/no. Details and examples:
 [docs/VISUALS.md](docs/VISUALS.md).
 
-`mermaid` on an item is shown as text with a Copy button. The board does not
-render it. Prefer `visuals`.
+`mermaid` on an item stays a copyable code block. The page may draw it from
+a pinned CDN when Sprint settings allows that. Prefer `visuals`, and use
+`mermaid` only for a diagram the four types cannot express.
 
 ## Never invent fields
 

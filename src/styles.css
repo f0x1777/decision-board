@@ -230,6 +230,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .visual-error b{color:var(--ink);font-weight:500}
 .visual-note{margin:8px 0 0;color:var(--mute);font-size:12px}
 .mermaid-fallback{margin:0 0 16px;padding:14px 16px 12px;border-radius:16px;background:var(--panel);box-shadow:var(--lift);max-width:100%;min-width:0}
+.mermaid-view{max-width:100%;min-width:0;overflow-x:auto}
+.mermaid-view svg{display:block;height:auto;max-width:none}
+.mermaid-fallback.is-drawn>.mermaid-code,.mermaid-fallback.is-drawn>.visual-note{display:none}
+.mermaid-source{display:none;margin-top:10px}
+.mermaid-fallback.is-drawn .mermaid-source{display:block}
 .mermaid-code{position:relative;margin:0;padding:12px 76px 12px 12px;border-radius:10px;background:var(--wash)}
 .mermaid-code pre{margin:0;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 "Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
 .mermaid-code .copy{position:absolute;top:8px;right:8px;height:24px;padding:0 8px;border-radius:6px;background:var(--panel);box-shadow:var(--shadow);font:500 11px Geist,ui-sans-serif,sans-serif;color:var(--mute)}

@@ -29,7 +29,7 @@ The agent writes the board JSON and pushes. You decide in the browser. Then clic
 
 ### Option B — One file, from disk or an artifact host
 
-`decision-board.html` is the CSS, the code, and the sample board in a single file. It makes no network requests. Open it from disk, or paste it into Claude Artifacts, a ChatGPT canvas, Codex, or Grok Bot.
+`decision-board.html` is the CSS, the code, and the sample board in a single file. With the defaults it makes no network requests. Open it from disk, or paste it into Claude Artifacts, a ChatGPT canvas, Codex, or Grok Bot. Mermaid rendering stays off in this file until Sprint settings turns it on, and a page opened from disk never loads that script.
 
 To use your own board, **replace only** the JSON inside `<script type="application/json" id="board-data">`. Leave the rest of the file alone.
 

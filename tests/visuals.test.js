@@ -31,6 +31,10 @@ test("renderer source builds SVG with createElementNS and never innerHTML", () =
   assert.equal(/\binnerHTML\b/.test(src), false);
   assert.equal(/\binsertAdjacentHTML\b/.test(src), false);
   assert.equal(/\bDOMParser\b/.test(src), false);
+  const mermaid = readFileSync(new URL("../src/mermaid.js", import.meta.url), "utf8");
+  assert.match(mermaid, /mermaid@12\.4\.1\/dist\/mermaid\.min\.js/);
+  assert.match(mermaid, /securityLevel:\s*"strict"/);
+  assert.equal(/\binnerHTML\b/.test(mermaid), false);
 });
 
 test("bar, line, diagram and compare specs validate", () => {

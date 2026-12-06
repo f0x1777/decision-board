@@ -95,8 +95,10 @@ decision, put it there instead. Shapes, limits, and examples are in
 [docs/VISUALS.md](docs/VISUALS.md). The page draws them. It does not load a
 library.
 
-`mermaid` on an item is a fallback. The board shows that text in a code
-block with a Copy button and does not draw it. Prefer `visuals`.
+`mermaid` on an item is for a diagram `visuals` cannot express. The board
+keeps that text in a code block with a Copy button. Drawing it loads a
+pinned Mermaid build from a CDN, only when Sprint settings allows it and
+the host can make the request. Prefer `visuals`.
 
 [skills/decision-board-visuals/SKILL.md](skills/decision-board-visuals/SKILL.md)
 is the short version of these rules.

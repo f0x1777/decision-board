@@ -1,6 +1,7 @@
 import { h } from "../h.js";
 import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
-import { readPings, setSoundEnabled, soundEnabled } from "../prefs.js";
+import { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } from "../prefs.js";
+import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../mermaid.js";
 import { armSound, playSound } from "../sound.js";
 import { replayTour } from "../tour.js";
 import { confirmInPlace, sprintBanner } from "./common.js";
@@ -113,6 +114,22 @@ export function settingsView(ctx) {
                   armSound();
                   playSound("landed");
                 }
+              },
+            }),
+          ),
+          row(
+            h("label", { for: "mermaid-on" }, "Render Mermaid diagrams (loads from CDN)", h("small", null, mermaidHostAllowsNetwork()
+              ? "Off in the single-file board. GitHub Pages starts with this on. A visuals spec is still what to write."
+              : "This host does not load scripts from the network. The source stays text.")),
+            h("input.toggle", {
+              id: "mermaid-on",
+              type: "checkbox",
+              role: "switch",
+              checked: mermaidChoice() === "on" || (mermaidChoice() == null && mermaidDefaultOn()),
+              disabled: !mermaidHostAllowsNetwork(),
+              onchange: (e) => {
+                setMermaidChoice(e.target.checked);
+                refreshMermaid();
               },
             }),
           ),

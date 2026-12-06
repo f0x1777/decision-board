@@ -138,17 +138,28 @@ within 375px.
 Nothing in a visual is inserted as HTML. A label that contains `<script>` is
 shown as those characters.
 
-## Mermaid is a fallback
+## Mermaid, only when the spec cannot say it
 
-If you already have a Mermaid diagram and you are not rewriting it, put the
-source on the item as `mermaid` (a string, at most 8000 characters):
+Prefer `visuals`. Use `mermaid` only for a diagram the four types cannot
+express (a sequence, a state machine, a class diagram). Put the source on
+the item as a string, at most 8000 characters:
 
 ```json
-"mermaid": "flowchart LR\n  v09[0.9 install] --> cfg[Config]\n  cfg --> v10[1.0]"
+"mermaid": "flowchart LR\n  v09[0.9 install] --> cfg[Config]\n  cfg --> mig[Migrations]\n  mig --> v10[1.0]"
 ```
 
-The reading pane shows that string in a code block with a Copy button. It
-does not draw it. Prefer `visuals` for anything the operator should see as a
-picture.
+The reading pane always keeps that string in a code block with a Copy
+button. Drawing it is optional. Sprint settings has **Render Mermaid
+diagrams (loads from CDN)**. It is off in `decision-board.html` and on for
+the GitHub Pages site (`index.html`) until the operator changes it. The
+choice is stored in this browser. The board JSON is not written.
+
+When the toggle is on, the page loads Mermaid `12.4.1` from jsDelivr
+(`https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js`) only
+after the block is on screen, and only from an `http` or `https` page that
+is online. The library runs with `securityLevel: "strict"`. If the script
+fails, a content-security policy blocks it, the request takes longer than
+about 4 seconds, or the browser is offline, the code block stays and the
+page shows no error.
 
 The UI never writes `visuals` or `mermaid` back into the board JSON.

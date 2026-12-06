@@ -39,10 +39,14 @@ Titles are required and at most 140 characters. Use the same nouns as the item t
 
 ## Mermaid
 
-Do not invent a Mermaid diagram. If the item already has Mermaid source and
-you are not converting it, set `mermaid` to that string (at most 8000
-characters). The board shows it as a code block with a Copy button and does
-not render it. Prefer `visuals` when the operator should see a picture.
+Prefer `visuals`. Set `mermaid` only when the diagram is one the four types
+cannot express, such as a sequence or a state machine, and you already have
+the source. The string is at most 8000 characters. The board keeps it as a
+copyable code block. Drawing it is a separate operator choice: Sprint
+settings loads Mermaid from a pinned CDN, off in the single-file board and
+on for GitHub Pages until changed. Do not put a CDN URL, a script, or SVG
+markup in the item. If the load cannot happen, the code block is the whole
+result.
 
 ## Safety
 

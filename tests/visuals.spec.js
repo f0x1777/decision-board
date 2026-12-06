@@ -93,18 +93,51 @@ test("an option and a recorded decision render their own visuals", async ({ page
   await expect(page.locator(".recorded-visuals")).toContainText("Keep the 0.9 export");
 });
 
-test("mermaid is a copyable code block and is not drawn", async ({ page }) => {
+test("mermaid is a copyable code block when rendering is off", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => localStorage.setItem("decision-board:mermaid", "off"));
   await openItem(page, "DOC-3", "light", 1280);
   const block = page.locator(".mermaid-fallback");
   await expect(block).toBeVisible();
   await expect(block.locator("svg")).toHaveCount(0);
-  await expect(block.locator(".mermaid-src")).toContainText("flowchart LR");
-  await expect(block).toContainText("does not draw it");
+  await expect(block.locator(".mermaid-src").first()).toContainText("flowchart LR");
+  await expect(block).toContainText("shown as text");
   await block.getByRole("button", { name: "Copy diagram source" }).click();
   await expect(block.getByRole("button", { name: "Copy diagram source" })).toHaveText("Copied");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain("flowchart LR");
+});
+
+test("mermaid stays text when the CDN is blocked", async ({ page }) => {
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem("decision-board:onboarded", "1");
+    localStorage.setItem("decision-board:mermaid", "on");
+    localStorage.setItem("decision-board:theme", "light");
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const requested = page.waitForRequest((req) => req.url().includes("mermaid@12.4.1"), { timeout: 4000 });
+  await page.goto("/#inbox/DOC-3");
+  await requested;
+  await page.waitForSelector(".mermaid-src");
+  await page.waitForTimeout(300);
+  const block = page.locator(".mermaid-fallback");
+  await expect(block.locator("svg")).toHaveCount(0);
+  await expect(block.locator(".mermaid-src").first()).toContainText("flowchart LR");
+  await expect(block).toContainText("shown as text");
+  await expect(block).not.toContainText("Couldn't");
+  await page.setViewportSize({ width: 375, height: 900 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  expect(overflow).toBe(true);
+  expect(pageErrors).toEqual([]);
+  const own = consoleErrors.filter((line) => !/Failed to load resource|net::ERR|cdn\.jsdelivr|Content Security Policy/i.test(line));
+  expect(own, own.join("\n")).toEqual([]);
 });
 
 test("a bad spec and hostile text stay text", async ({ page }) => {

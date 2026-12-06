@@ -442,31 +442,6 @@ export function renderVisuals(list, slot = "item") {
   return h("div.visuals", { dataset: { visualSlot: slot } }, shown.map((spec) => renderVisual(spec)), extra);
 }
 
-export function renderMermaid(source) {
-  if (typeof source !== "string" || !source.trim()) return null;
-  const text = source.length > 8000 ? source.slice(0, 8000) : source;
-  let btn;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      btn.textContent = "Copied";
-    } catch {
-      btn.textContent = "Copy failed";
-    }
-    setTimeout(() => {
-      btn.textContent = "Copy";
-    }, 1600);
-  };
-  btn = h("button.copy", { type: "button", onclick: copy, "aria-label": "Copy diagram source" }, "Copy");
-  return h(
-    "figure.mermaid-fallback",
-    null,
-    h("figcaption.visual-title", null, "Diagram source", h("span.visual-unit", null, "Not drawn")),
-    h("div.mermaid-code", null, btn, h("pre.mermaid-src", null, h("code", null, text))),
-    h("p.visual-note", null, "Mermaid is shown as text. The board does not draw it."),
-  );
-}
-
 function barPlot(spec) {
   const values = spec.series.map((s) => s.value);
   let min = Math.min(0, ...values);
