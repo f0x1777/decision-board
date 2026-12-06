@@ -1,6 +1,6 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
-import { connectArtifactDb, createDbSync } from "./dbsync.js";
+import { connectTransport } from "./transport.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -601,7 +601,7 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
-    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note" }, "Answers also reach the agent through this artifact's database.") : null,
+    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note", "data-transport": transport?.name || "" }, `Answers also reach the agent through ${transport?.note || "this host"}.`) : null,
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -1726,12 +1726,22 @@ async function boot() {
   startDbSync();
 }
 
-/** Claude Artifact with `db`: mirror answers there and show the agent's acks. Never blocks first paint. */
+/** The host channel the entries take besides the export (transport.js), or null. */
+let transport = null;
+
+/** Mirror answers through the host's channel (artifact db, ChatGPT, GitHub) and show the agent's acks. Never blocks first paint. */
 async function startDbSync() {
-  const conn = await connectArtifactDb(window.claude);
-  if (!conn || conn.canWrite === false) return;
+  const conn = await connectTransport({ win: window, projects: projects.map((p) => p.state?.project).filter(Boolean) });
+  if (!conn) return;
+  transport = conn;
   for (const project of projects) {
-    const sync = createDbSync({ db: conn.db, uid: conn.uid, projectId: project.id });
+    let sync = null;
+    try {
+      sync = conn.forProject({ ...(project.state?.project || {}), id: project.id });
+    } catch {
+      sync = null;
+    }
+    if (!sync) continue;
     project.store.setSync(sync);
     project.acks = new Map();
     try {

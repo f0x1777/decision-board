@@ -6068,6 +6068,88 @@ function createDbSync({ db, uid = null, projectId, now = () => new Date().toISOS
 return { SYNC_KINDS, CONNECT_TIMEOUT_MS, pathSegment, inboxCollection, inboxDocPath, entryDocument, ackOf, connectArtifactDb, createDbSync };
 })();
 
+// src/transport.js
+__mods["src/transport.js"] = (() => {
+const { connectArtifactDb, createDbSync } = __mods["src/dbsync.js"];
+// Transport seam: how the viewer's entries reach the agent without a paste.
+//
+// Every adapter carries the same entry (dbsync.js entryDocument: the export
+// entry plus kind, projectId, by, writtenAt) and the same ack shape
+// ({ackAt, ackBy}). The export button works in every host; an adapter only
+// adds a second channel.
+//
+// Order (first adapter whose detect() is true and whose connect() succeeds):
+//   artifact-db  window.claude.use present (Claude Artifact with `db`)
+//   chatgpt      window.openai present (ChatGPT app component)
+//   github       board project.github {owner, repo} and a token in this browser
+//   export-only  nothing else: the export button is the only channel
+
+
+const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "export-only"];
+
+/**
+ * Adapter contract:
+ *   name: one of TRANSPORT_ORDER
+ *   detect(env) -> boolean, synchronous and side-effect free
+ *   connect(env) -> Promise<null | { note, forProject(project) -> sync | null }>
+ * A sync is { write(kind, entry), markRemoved(kind, entryId), onAcks(fn), status() },
+ * the same surface as dbsync.js createDbSync. write() never throws.
+ */
+const artifactDbAdapter = {
+  name: "artifact-db",
+  detect(env) {
+    return Boolean(env?.win?.claude && typeof env.win.claude.use === "function");
+  },
+  async connect(env) {
+    const conn = await connectArtifactDb(env.win.claude, env.options || {});
+    if (!conn || conn.canWrite === false) return null;
+    return {
+      note: "this artifact's database",
+      forProject: (project) => createDbSync({ db: conn.db, uid: conn.uid, projectId: project?.id }),
+    };
+  },
+};
+
+const ADAPTERS = [artifactDbAdapter];
+
+/** The name of the first adapter that applies to this environment, or "export-only". */
+function detectTransport(env = {}, adapters = ADAPTERS) {
+  for (const name of TRANSPORT_ORDER) {
+    const adapter = adapters.find((a) => a.name === name);
+    if (adapter && safeDetect(adapter, env)) return name;
+  }
+  return "export-only";
+}
+
+function safeDetect(adapter, env) {
+  try {
+    return Boolean(adapter.detect(env));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Connect the first adapter that detects and connects, in TRANSPORT_ORDER.
+ * Resolves { name, note, forProject } or null (export-only). Never throws.
+ */
+async function connectTransport(env = {}, adapters = ADAPTERS) {
+  for (const name of TRANSPORT_ORDER) {
+    const adapter = adapters.find((a) => a.name === name);
+    if (!adapter || !safeDetect(adapter, env)) continue;
+    try {
+      const conn = await adapter.connect(env);
+      if (conn && typeof conn.forProject === "function") return { name, note: conn.note || name, forProject: conn.forProject };
+    } catch {
+      /* try the next host channel; the export still works */
+    }
+  }
+  return null;
+}
+
+return { TRANSPORT_ORDER, artifactDbAdapter, ADAPTERS, detectTransport, connectTransport };
+})();
+
 // src/prefs.js
 __mods["src/prefs.js"] = (() => {
 const { sanitizeColor } = __mods["src/model.js"];
@@ -11766,7 +11848,7 @@ return { stackView };
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
-const { connectArtifactDb, createDbSync } = __mods["src/dbsync.js"];
+const { connectTransport } = __mods["src/transport.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -12366,7 +12448,7 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
-    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note" }, "Answers also reach the agent through this artifact's database.") : null,
+    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note", "data-transport": transport?.name || "" }, `Answers also reach the agent through ${transport?.note || "this host"}.`) : null,
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -13491,12 +13573,22 @@ async function boot() {
   startDbSync();
 }
 
-/** Claude Artifact with `db`: mirror answers there and show the agent's acks. Never blocks first paint. */
+/** The host channel the entries take besides the export (transport.js), or null. */
+let transport = null;
+
+/** Mirror answers through the host's channel (artifact db, ChatGPT, GitHub) and show the agent's acks. Never blocks first paint. */
 async function startDbSync() {
-  const conn = await connectArtifactDb(window.claude);
-  if (!conn || conn.canWrite === false) return;
+  const conn = await connectTransport({ win: window, projects: projects.map((p) => p.state?.project).filter(Boolean) });
+  if (!conn) return;
+  transport = conn;
   for (const project of projects) {
-    const sync = createDbSync({ db: conn.db, uid: conn.uid, projectId: project.id });
+    let sync = null;
+    try {
+      sync = conn.forProject({ ...(project.state?.project || {}), id: project.id });
+    } catch {
+      sync = null;
+    }
+    if (!sync) continue;
     project.store.setSync(sync);
     project.acks = new Map();
     try {
