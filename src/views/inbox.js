@@ -1,4 +1,5 @@
 import { h, icon } from "../h.js";
+import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
   linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn,
@@ -126,6 +127,73 @@ export function inboxView(ctx) {
   return view;
 }
 
+/** Opening an item inside a collapsed section expands it. A later redraw of the same item does not. */
+function revealSelection(ctx, groups) {
+  const id = ctx.route?.id;
+  const projectId = ctx.state?.project?.id || "";
+  if (!id || !ctx.ui || !/^[A-Za-z0-9._-]+$/.test(projectId)) return;
+  const group = groups.find((g) => g.items.some((it) => it.id === id));
+  if (!group) return;
+  const token = `${projectId}:${id}`;
+  if (ctx.ui.sectionArrival === token) return;
+  ctx.ui.sectionArrival = token;
+  if (isSectionCollapsed(projectId, group.key)) writeSectionCollapsed(projectId, group.key, false);
+}
+
+function groupBlock(ctx, groups, g, sel) {
+  const projectId = ctx.state?.project?.id || "";
+  const collapsed = isSectionCollapsed(projectId, g.key);
+  const headId = `g-${g.key}`;
+  const panelId = `g-${g.key}-items`;
+  const toggle = (e) => {
+    const next = !collapsed;
+    if (e.altKey) writeSectionsCollapsed(projectId, groups.map((group) => group.key), next);
+    else writeSectionCollapsed(projectId, g.key, next);
+    const phrase = e.altKey ? (next ? "Sections collapsed" : "Sections expanded") : `${g.title} ${next ? "collapsed" : "expanded"}`;
+    ctx.announce?.(phrase);
+    ctx.redraw?.();
+  };
+  return h(
+    "div.grp-sec",
+    { dataset: { section: g.key } },
+    h(
+      "h2.grp",
+      null,
+      h(
+        "button.grp-toggle",
+        {
+          type: "button",
+          id: headId,
+          "aria-expanded": collapsed ? "false" : "true",
+          "aria-controls": panelId,
+          dataset: { fk: `section-${g.key}` },
+          onclick: toggle,
+        },
+        icon("chevron", "i chev"),
+        h("span.grp-label", null, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
+      ),
+    ),
+    h(
+      `div.grp-body${collapsed ? ".is-collapsed" : ""}`,
+      null,
+      h(
+        "div.grp-clip",
+        null,
+        h(
+          "ul",
+          {
+            id: panelId,
+            "aria-labelledby": headId,
+            "aria-hidden": collapsed ? "true" : null,
+            inert: collapsed ? true : null,
+          },
+          g.items.map((it) => h("li", null, listRow(ctx, it, sel))),
+        ),
+      ),
+    ),
+  );
+}
+
 function listPane(ctx, groups, sel, tab) {
   if (!groups.length) {
     const msg = {
@@ -135,13 +203,11 @@ function listPane(ctx, groups, sel, tab) {
     }[tab];
     return h("div.list", null, h("div.empty", null, h("b", null, msg[0]), msg[1]));
   }
+  revealSelection(ctx, groups);
   return h(
     "nav.list",
     { "aria-label": "Inbox items", "data-tour": "list" },
-    groups.map((g) => [
-      h("h2.grp", { id: `g-${g.key}` }, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
-      h("ul", { "aria-labelledby": `g-${g.key}` }, g.items.map((it) => h("li", null, listRow(ctx, it, sel)))),
-    ]),
+    groups.map((g) => groupBlock(ctx, groups, g, sel)),
   );
 }
 

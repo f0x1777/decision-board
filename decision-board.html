@@ -161,8 +161,17 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 /* inbox: list · reading · properties */
 .inbox{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr) 260px;flex:1;min-height:0}
 .list{border-right:1px solid var(--edge);overflow:auto;padding-bottom:12px}
-.grp{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;font-size:12px;color:var(--mute);position:sticky;top:0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);z-index:1;margin:0}
+.grp{display:block;position:sticky;top:0;z-index:1;margin:0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px)}
+.grp-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:0 14px;font-size:12px;color:var(--mute);text-align:left;background:transparent}
+.grp-toggle:hover{color:var(--ink)}
+.grp-toggle .chev{width:14px;height:14px;color:var(--faint);transition:transform 160ms var(--ease)}
+.grp-toggle[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.grp-label{min-width:0}
 .grp b{color:var(--ink);font-weight:500}
+.grp-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows 160ms var(--ease)}
+.grp-body.is-collapsed{grid-template-rows:0fr}
+.grp-clip{overflow:hidden;min-height:0}
+.grp-body.is-collapsed .grp-clip{visibility:hidden}
 .list ul{list-style:none;margin:0;padding:0}
 .item{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;padding:10px 14px;margin:0 6px;border-radius:var(--r-s);text-align:left;width:calc(100% - 12px);transition:background-color 160ms ease}
 .item:hover{background:var(--wash)}
@@ -713,7 +722,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale{display:none}
-  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip,.grp-toggle{min-height:44px}
   .swatch{width:44px;height:44px}
   .proj-tint{width:44px;height:44px}
   .mbar .ib{width:44px;height:44px}
@@ -5853,9 +5862,10 @@ const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
+const SECTIONS_KEY = "decision-board:collapsed-sections";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, sections: null };
 
 function readRaw(key) {
   try {
@@ -6021,6 +6031,78 @@ function writeRoadmapGroup(value) {
   return next;
 }
 
+const SECTION_ID = /^[A-Za-z0-9._-]{1,128}$/;
+
+function sectionMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [projectId, keys] of Object.entries(raw)) {
+    if (!SECTION_ID.test(projectId)) continue;
+    if (!keys || typeof keys !== "object" || Array.isArray(keys)) continue;
+    const collapsed = {};
+    for (const [key, value] of Object.entries(keys)) {
+      if (value === true && SECTION_ID.test(key)) collapsed[key] = true;
+    }
+    if (Object.keys(collapsed).length) out[projectId] = collapsed;
+  }
+  return out;
+}
+
+function cloneSections(map) {
+  const out = {};
+  for (const [id, keys] of Object.entries(map || {})) out[id] = { ...keys };
+  return out;
+}
+
+/** Collapsed inbox sections, per project. Local only. The board JSON is not written. */
+function readCollapsedSections() {
+  const raw = readRaw(SECTIONS_KEY);
+  if (!raw.ok) return cloneSections(memory.sections);
+  if (!raw.value) return {};
+  try {
+    return sectionMap(JSON.parse(raw.value));
+  } catch {
+    return {};
+  }
+}
+
+function isSectionCollapsed(projectId, sectionKey) {
+  if (!SECTION_ID.test(projectId || "") || !SECTION_ID.test(sectionKey || "")) return false;
+  return readCollapsedSections()[projectId]?.[sectionKey] === true;
+}
+
+function storeSections(next) {
+  memory.sections = cloneSections(next);
+  writeRaw(SECTIONS_KEY, Object.keys(next).length ? JSON.stringify(next) : null);
+  return cloneSections(next);
+}
+
+function writeSectionCollapsed(projectId, sectionKey, collapsed) {
+  if (!SECTION_ID.test(projectId || "") || !SECTION_ID.test(sectionKey || "")) return readCollapsedSections();
+  const next = readCollapsedSections();
+  const bucket = { ...(next[projectId] || {}) };
+  if (collapsed) bucket[sectionKey] = true;
+  else delete bucket[sectionKey];
+  if (Object.keys(bucket).length) next[projectId] = bucket;
+  else delete next[projectId];
+  return storeSections(next);
+}
+
+/** Set the same collapsed state on every named section of one project. */
+function writeSectionsCollapsed(projectId, sectionKeys, collapsed) {
+  if (!SECTION_ID.test(projectId || "")) return readCollapsedSections();
+  const next = readCollapsedSections();
+  const bucket = { ...(next[projectId] || {}) };
+  for (const sectionKey of sectionKeys || []) {
+    if (!SECTION_ID.test(sectionKey || "")) continue;
+    if (collapsed) bucket[sectionKey] = true;
+    else delete bucket[sectionKey];
+  }
+  if (Object.keys(bucket).length) next[projectId] = bucket;
+  else delete next[projectId];
+  return storeSections(next);
+}
+
 /** Per-project color overrides. Local only. Not part of the answers export. */
 function readProjectColors() {
   if (memory.colors) return { ...memory.colors };
@@ -6070,7 +6152,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readProjectColors, writeProjectColor, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
 })();
 
 // src/mermaid.js
@@ -7722,6 +7804,7 @@ return { bindHoverPreview };
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
+const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
@@ -7845,6 +7928,73 @@ function inboxView(ctx) {
   return view;
 }
 
+/** Opening an item inside a collapsed section expands it. A later redraw of the same item does not. */
+function revealSelection(ctx, groups) {
+  const id = ctx.route?.id;
+  const projectId = ctx.state?.project?.id || "";
+  if (!id || !ctx.ui || !/^[A-Za-z0-9._-]+$/.test(projectId)) return;
+  const group = groups.find((g) => g.items.some((it) => it.id === id));
+  if (!group) return;
+  const token = `${projectId}:${id}`;
+  if (ctx.ui.sectionArrival === token) return;
+  ctx.ui.sectionArrival = token;
+  if (isSectionCollapsed(projectId, group.key)) writeSectionCollapsed(projectId, group.key, false);
+}
+
+function groupBlock(ctx, groups, g, sel) {
+  const projectId = ctx.state?.project?.id || "";
+  const collapsed = isSectionCollapsed(projectId, g.key);
+  const headId = `g-${g.key}`;
+  const panelId = `g-${g.key}-items`;
+  const toggle = (e) => {
+    const next = !collapsed;
+    if (e.altKey) writeSectionsCollapsed(projectId, groups.map((group) => group.key), next);
+    else writeSectionCollapsed(projectId, g.key, next);
+    const phrase = e.altKey ? (next ? "Sections collapsed" : "Sections expanded") : `${g.title} ${next ? "collapsed" : "expanded"}`;
+    ctx.announce?.(phrase);
+    ctx.redraw?.();
+  };
+  return h(
+    "div.grp-sec",
+    { dataset: { section: g.key } },
+    h(
+      "h2.grp",
+      null,
+      h(
+        "button.grp-toggle",
+        {
+          type: "button",
+          id: headId,
+          "aria-expanded": collapsed ? "false" : "true",
+          "aria-controls": panelId,
+          dataset: { fk: `section-${g.key}` },
+          onclick: toggle,
+        },
+        icon("chevron", "i chev"),
+        h("span.grp-label", null, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
+      ),
+    ),
+    h(
+      `div.grp-body${collapsed ? ".is-collapsed" : ""}`,
+      null,
+      h(
+        "div.grp-clip",
+        null,
+        h(
+          "ul",
+          {
+            id: panelId,
+            "aria-labelledby": headId,
+            "aria-hidden": collapsed ? "true" : null,
+            inert: collapsed ? true : null,
+          },
+          g.items.map((it) => h("li", null, listRow(ctx, it, sel))),
+        ),
+      ),
+    ),
+  );
+}
+
 function listPane(ctx, groups, sel, tab) {
   if (!groups.length) {
     const msg = {
@@ -7854,13 +8004,11 @@ function listPane(ctx, groups, sel, tab) {
     }[tab];
     return h("div.list", null, h("div.empty", null, h("b", null, msg[0]), msg[1]));
   }
+  revealSelection(ctx, groups);
   return h(
     "nav.list",
     { "aria-label": "Inbox items", "data-tour": "list" },
-    groups.map((g) => [
-      h("h2.grp", { id: `g-${g.key}` }, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
-      h("ul", { "aria-labelledby": `g-${g.key}` }, g.items.map((it) => h("li", null, listRow(ctx, it, sel)))),
-    ]),
+    groups.map((g) => groupBlock(ctx, groups, g, sel)),
   );
 }
 

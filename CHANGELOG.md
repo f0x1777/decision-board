@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 0.2.1
+
+- Inbox section headers collapse and expand every item in that section. Confirm, Decide, Yours to do, and the same headers on the other inbox tabs. The state is `decision-board:collapsed-sections`, scoped per project. The board JSON is not written. Alt-click toggles every section in the list. Opening an item inside a collapsed section expands it.
+- The README shows the loop animation only. Stills stay in [docs/screenshots](docs/screenshots).
+
 ## 0.2.0 — 2026-12-06
 
 - Several projects on one link (#11). `boards.json` or an inline index. The route is `#/p/<id>/<view>`. One project keeps `#inbox` and hides the switcher. **Set as main** stores `decision-board:last-project`. Each overlay stays `decision-board:overlay:<id>`. **Needs you** lists open items across the current sprints. The second sample is Lumen.

@@ -12,15 +12,11 @@ One static inbox where AI agents file questions, decisions, and exact confirmati
 
 **Live demo:** https://f0x1777.github.io/decision-board/
 
-![Inbox in the light theme: the confirmation for migration 0042, with the object and the before/after diff](docs/screenshots/light.png)
+![Open a chart, a diagram, focus mode, confirm the exact object, then Stack, project colors, the roadmap, and the answers export](docs/screenshots/loop.gif)
 
 *“Confirm as is” stores a deep copy of that object. If the agent changes a field, the confirmation expires.*
 
-![Overview in the dark theme](docs/screenshots/dark.png)
-
-![Open a chart, a diagram, focus mode, confirm the exact object, then Stack, project colors, the roadmap, and the answers export](docs/screenshots/loop.gif)
-
-Light and dark screens of the overview, roadmap, focus mode, the confirmation diff, the agent tree, Stack, the project switcher, Analytics, a bar chart, and a diagram are in [docs/screenshots](docs/screenshots). A `loop.webm` sits next to the GIF.
+Stills: [docs/screenshots](docs/screenshots).
 
 When several agents work on a project, the questions they need answered end up scattered across chats, issues, and terminal output. This board puts them in one place. Each confirmation carries what will happen, what cannot be undone, how to revert, and the **exact object** the agent will act on. You confirm that object, or you don’t.
 
@@ -109,7 +105,7 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 
 ## What’s in the board
 
-- **Inbox.** Open, waiting, and resolved. Three panes: the list, the ask, the properties.
+- **Inbox.** Open, waiting, and resolved. Three panes: the list, the ask, the properties. A section header collapses that group. Alt-click collapses or expands every section. The choice stays in this browser, per project.
 - **Exact confirmation.** Confirm as is copies the object. A later edit expires it.
 - **Focus mode.** `f` opens one pending item on a centered card. `1` `2` `3` choose, `y` confirms, Esc closes.
 - **Decisions.** Options, one recommendation, an optional note.
