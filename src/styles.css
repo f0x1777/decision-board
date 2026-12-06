@@ -94,13 +94,18 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .top h1{font-size:14px;font-weight:500;margin:0}
 .crumb{color:var(--mute)}
 .top .sp{flex:1}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-s);font-weight:500;box-shadow:var(--shadow);background:var(--panel);transition:transform 120ms var(--ease),background-color 160ms ease;white-space:nowrap;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-s);font-weight:500;box-shadow:var(--shadow);background:var(--panel);transition:transform 160ms var(--ease),background-color 160ms var(--ease);white-space:nowrap;flex:none}
 .btn:active{transform:scale(.97)}
 .btn:hover{background:var(--wash)}
 .btn.pri{background:var(--ink);color:var(--panel);box-shadow:none}
 .btn.pri:hover{background:color-mix(in srgb,var(--ink) 88%,var(--panel))}
+.btn.pri:active{transform:scale(.97);background:color-mix(in srgb,var(--ink) 78%,var(--panel))}
 .btn.sig{background:var(--signal);color:var(--signal-ink);box-shadow:none}
 .btn.sig:hover{background:color-mix(in srgb,var(--signal) 88%,var(--ink))}
+.btn.sig:active{transform:scale(.97);background:color-mix(in srgb,var(--signal) 78%,var(--ink))}
+.btn.danger{background:var(--red);color:#fff;box-shadow:none}
+.btn.danger:hover{background:color-mix(in srgb,var(--red) 88%,var(--ink))}
+.btn.danger:active{transform:scale(.97);background:color-mix(in srgb,var(--red) 78%,var(--ink))}
 .btn.ghost{box-shadow:none;color:var(--mute)}
 .seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--wash);max-width:100%;overflow-x:auto}
 .seg a,.seg button{height:26px;padding:0 10px;border-radius:6px;color:var(--mute);font-weight:500;display:inline-flex;align-items:center;white-space:nowrap}
@@ -174,6 +179,18 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .slab-note b{color:var(--red);font-weight:600}
 .slab-note.ok{background:color-mix(in srgb,var(--green) 9%,var(--panel))}
 .slab-note.ok b{color:var(--green)}
+
+/* irreversible row: amber wash across the full definition row */
+.slab .irreversible-row{grid-column:1 / -1;display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 16px;margin:0 -18px;padding:0 18px;background:color-mix(in srgb,var(--amber) 16%,var(--panel))}
+.slab .irreversible-row dt,.slab .irreversible-row dd{border-bottom:0}
+.slab .irreversible-row dt{color:var(--amber);font-weight:600}
+
+/* inline two-step confirm */
+.btn.confirming{background:var(--amber);color:#fff;box-shadow:none;height:auto;min-height:30px;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:center}
+.btn.confirming:hover{background:color-mix(in srgb,var(--amber) 88%,#000)}
+.btn.confirming:active{transform:scale(.97);background:color-mix(in srgb,var(--amber) 78%,#000)}
+:root[data-theme="dark"] .btn.confirming{color:#17181a}
+:root[data-theme="dark"] .btn.confirming:hover,:root[data-theme="dark"] .btn.confirming:active{color:#17181a}
 
 /* decision options */
 .opts{border:0;margin:0;padding:6px 18px 4px;border-top:1px solid var(--edge)}
@@ -380,6 +397,23 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pal-f{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--edge);color:var(--mute);font-size:12px;flex-wrap:wrap}
 .pal-f kbd{font:500 11px "Geist Mono",monospace;color:var(--ink)}
 
+/* toast stack: newest in front, older ones peek above, spring apart on hover */
+.toasts{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;z-index:60;width:min(380px,calc(100vw - 32px));transform:translateX(-50%);display:grid;pointer-events:none}
+.toast{grid-area:1 / 1;align-self:end;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-radius:var(--r);background:var(--ink);color:var(--panel);box-shadow:var(--lift);pointer-events:auto;z-index:calc(30 - var(--i, 0));opacity:calc(1 - var(--i, 0) * .14)}
+.toast-error{background:var(--red);color:#fff}
+.toast-text{flex:1;font-size:13px;font-weight:500;min-width:0}
+.toast-dot{color:color-mix(in srgb,var(--panel) 55%,transparent);font-weight:500}
+.toast-undo{height:26px;padding:0 10px;border-radius:6px;background:color-mix(in srgb,var(--panel) 18%,transparent);color:var(--panel);font-weight:500;font-size:12px;transition:background-color 160ms var(--ease)}
+.toast-undo:hover{background:color-mix(in srgb,var(--panel) 28%,transparent)}
+.toast-close{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:color-mix(in srgb,var(--panel) 70%,transparent);transition:color 160ms var(--ease)}
+.toast-close:hover{color:var(--panel)}
+.toast-close svg{width:14px;height:14px}
+@media (prefers-reduced-motion:no-preference){
+  .toast{transform:translateY(calc(var(--i, 0) * -8px)) scale(calc(1 - var(--i, 0) * .04));transform-origin:center bottom;transition:transform 280ms var(--ease),opacity 200ms var(--ease);animation:toast-in 280ms var(--ease)}
+  .toasts:hover .toast,.toasts:focus-within .toast{transform:translateY(calc(var(--i, 0) * -52px)) scale(1);opacity:1}
+}
+@keyframes toast-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+
 .scrim{display:none}
 
 @media (max-width:1280px){
@@ -414,6 +448,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .ov,.team,.set{padding-left:16px;padding-right:16px}
   .rm-wrap{padding:0 16px}
   .slab dl{grid-template-columns:minmax(0,1fr)}
+  .slab .irreversible-row{grid-template-columns:minmax(0,1fr);margin:0 -16px;padding:0 16px}
   .slab dt{padding-bottom:0;border-bottom:0}
   .lk{grid-template-columns:18px 40px minmax(0,1fr) 28px}
   .lk .meta{grid-column:3/4;grid-row:2;white-space:normal;flex-wrap:wrap}
@@ -438,4 +473,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal li{grid-template-columns:20px minmax(0,1fr) auto}
   .pal li .id{display:none}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  .toast{transform:none;opacity:1;position:relative;grid-area:auto;margin-top:8px}
+  .toasts{display:flex;flex-direction:column-reverse;align-items:stretch}
+}

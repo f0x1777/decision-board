@@ -3,7 +3,7 @@ import {
   STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary,
   parseDay, questionFor, safeUrl, turn,
 } from "../model.js";
-import { agoTime, avatar, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } from "./common.js";
+import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } from "./common.js";
 
 const TABS = [
   ["open", "Open"],
@@ -11,6 +11,28 @@ const TABS = [
   ["resolved", "Resolved"],
 ];
 const TAB_OF_TURN = { you: "open", waiting: "waiting", resolved: "resolved" };
+
+/** Href of the next still-open row, computed before the overlay changes. */
+function nextOpenHref(ctx, currentItem) {
+  const all = inboxGroups(ctx).flatMap((g) => g.items);
+  const i = all.findIndex((x) => x.id === currentItem.id);
+  const next = i >= 0 ? all[i + 1] : null;
+  return next ? ctx.itemHref(next) : ctx.href("inbox", null, {});
+}
+
+function undoOf(ctx, itemId, label) {
+  return () => {
+    const eventId = ctx.store.lastCommitted();
+    return eventId ? { eventId, itemId, label } : null;
+  };
+}
+
+/** "Nothing…" is the low-risk answer and stays one click. */
+function needsSecondConfirm(text) {
+  const t = String(text || "").trim();
+  if (!t || t === "—" || t === "-") return false;
+  return !/^nothing\b/i.test(t);
+}
 
 const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.id.localeCompare(b.id);
 
@@ -218,14 +240,49 @@ function confirmCard(ctx, it) {
   if (cs.state === "pending" && notYet?.decision === "not_yet") hint = `You said not yet on ${fmtStamp(notYet.at, ctx.tz)}`;
   if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
 
+  const irreversible = needsSecondConfirm(pkg.irreversible);
+
+  const commitConfirm = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    return ctx.act(
+      async () => {
+        await ctx.store.confirm(it.id, pkg.object);
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Confirmed ${it.id}`,
+      null,
+      undoOf(ctx, it.id, "confirmation"),
+    );
+  };
+
+  const handleConfirm = (e) => {
+    if (!irreversible) return commitConfirm();
+    confirmInPlace(e.currentTarget, { prompt: "Confirm — can't be undone?", commit: commitConfirm });
+  };
+
+  const handleNotYet = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    return ctx.act(
+      async () => {
+        await ctx.store.decide(it.id, "not_yet", "");
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Not yet · ${it.id}`,
+      null,
+      undoOf(ctx, it.id, "not yet"),
+    );
+  };
+
   const buttons =
     cs.state === "valid"
       ? []
       : [
-          h("button.btn", { type: "button", disabled: ro, onclick: () => ctx.act(() => ctx.store.decide(it.id, "not_yet", "")) }, "Not yet"),
+          h("button.btn", { type: "button", disabled: ro, onclick: handleNotYet }, "Not yet"),
           h(
             "button.btn.sig",
-            { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: () => ctx.act(() => ctx.store.confirm(it.id, pkg.object), "Confirmed as is") },
+            { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleConfirm },
             "Confirm as is",
           ),
         ];
@@ -245,7 +302,9 @@ function confirmCard(ctx, it) {
       null,
       h("dt", null, "What happens"), h("dd", null, pkg.what || "—"),
       h("dt", null, "What changes"), h("dd", null, pkg.changes || "—"),
-      h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible || "—"),
+      irreversible
+        ? h("div.irreversible-row", null, h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible))
+        : [h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible || "—")],
       h("dt", null, "How to revert"), h("dd", null, pkg.undo || "—"),
     ),
     h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
@@ -287,6 +346,22 @@ function decisionCard(ctx, it) {
   });
 
   const answered = q.answer;
+  
+  const handleAnswer = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    const choice = draft.choice;
+    return ctx.act(
+      async () => {
+        await ctx.store.answer(q.id, choice, draft.text);
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Answered ${it.id}`,
+      null,
+      undoOf(ctx, it.id, `answer ${choice}`),
+    );
+  };
+
   return h(
     "section.slab",
     { "aria-label": "Decision", dataset: { flash: "" } },
@@ -305,7 +380,7 @@ function decisionCard(ctx, it) {
       h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
       h(
         "button.btn.sig",
-        { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: () => ctx.act(() => ctx.store.answer(q.id, draft.choice, draft.text), "Answer sent") },
+        { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleAnswer },
         answered ? "Update answer" : "Send answer",
       ),
     ),
@@ -317,6 +392,31 @@ function taskCard(ctx, it) {
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
+  
+  const handleMarkDone = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    return ctx.act(
+      async () => {
+        await ctx.store.setStatus(it.id, "done");
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Marked ${it.id} done`,
+      null,
+      undoOf(ctx, it.id, "marked done"),
+    );
+  };
+
+  const handleReopen = () =>
+    ctx.act(
+      async () => {
+        await ctx.store.setStatus(it.id, "todo");
+      },
+      `Reopened ${it.id}`,
+      null,
+      undoOf(ctx, it.id, "reopened"),
+    );
+
   return h(
     "section.slab",
     { "aria-label": "Your task", dataset: { flash: "" } },
@@ -335,8 +435,8 @@ function taskCard(ctx, it) {
       null,
       h("span.hint", null, done ? "Marked done" : "Mark it done when it is finished"),
       done
-        ? h("button.btn", { type: "button", disabled: ro, onclick: () => ctx.act(() => ctx.store.setStatus(it.id, "todo")) }, "Reopen")
-        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: () => ctx.act(() => ctx.store.setStatus(it.id, "done"), "Marked done") }, "Mark done"),
+        ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
+        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -464,7 +564,7 @@ function thread(ctx, it) {
     const text = (ctx.ui.notes[it.id] || "").trim();
     if (!text) return;
     ctx.ui.notes[it.id] = "";
-    ctx.act(() => ctx.store.addNote(it.id, text), "Note added", "note");
+    ctx.act(() => ctx.store.addNote(it.id, text), "Note added", "note", undoOf(ctx, it.id, "note"));
   };
   return h(
     "section.thread",

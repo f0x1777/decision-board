@@ -69,6 +69,43 @@ export function agoTime(iso, ctx) {
   return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
 }
 
+/**
+ * Turn a button into its own confirm. The first press rewrites the label;
+ * the second runs `commit`. Clicking elsewhere or pressing Escape restores it.
+ */
+export function confirmInPlace(btn, { prompt, commit }) {
+  if (btn.dataset.armed !== "1") {
+    const previous = btn.textContent;
+    btn.dataset.armed = "1";
+    btn.classList.add("confirming");
+    btn.textContent = prompt;
+    const onClick = (ev) => {
+      if (ev.target === btn || btn.contains(ev.target)) return;
+      restore();
+    };
+    const onKey = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      restore();
+    };
+    function restore() {
+      delete btn.dataset.armed;
+      btn.classList.remove("confirming");
+      btn.textContent = previous;
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey, true);
+    }
+    btn._restoreTwoStep = restore;
+    setTimeout(() => {
+      document.addEventListener("click", onClick, true);
+      document.addEventListener("keydown", onKey, true);
+    }, 0);
+    return;
+  }
+  btn._restoreTwoStep?.();
+  commit();
+}
+
 export function dueLabel(days) {
   if (days == null) return null;
   if (days < 0) return `${-days}d late`;

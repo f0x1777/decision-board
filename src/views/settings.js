@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
-import { sprintBanner } from "./common.js";
+import { confirmInPlace, sprintBanner } from "./common.js";
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
 
@@ -93,7 +93,7 @@ export function settingsView(ctx) {
           null,
           row(
             h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored in this browser. The board JSON is not touched.")),
-            h("button.btn", { type: "button", onclick: () => window.confirm("Clear every decision stored in this browser?") && ctx.act(() => ctx.store.reset(), "Local decisions cleared") }, "Clear"),
+            h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: "Clear everything?", commit: () => ctx.act(() => ctx.store.reset(), "Local decisions cleared") }) }, "Clear"),
           ),
         ),
       ),
