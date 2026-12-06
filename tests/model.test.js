@@ -1,0 +1,482 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  canonical,
+  jsonEqual,
+  changedKeys,
+  confirmation,
+  turn,
+  parseDay,
+  isoDay,
+  addDays,
+  daysBetween,
+  sprintRange,
+  sprintPhase,
+  validateSprint,
+  safeUrl,
+} from "../src/model.js";
+
+describe("jsonEqual", () => {
+  it("returns true for identical primitives", () => {
+    assert.equal(jsonEqual(1, 1), true);
+    assert.equal(jsonEqual("a", "a"), true);
+    assert.equal(jsonEqual(null, null), true);
+    assert.equal(jsonEqual(true, true), true);
+  });
+
+  it("returns false for different primitives", () => {
+    assert.equal(jsonEqual(1, 2), false);
+    assert.equal(jsonEqual("a", "b"), false);
+    assert.equal(jsonEqual(null, undefined), false);
+    assert.equal(jsonEqual(true, false), false);
+  });
+
+  it("treats key order as irrelevant", () => {
+    const a = { x: 1, y: 2 };
+    const b = { y: 2, x: 1 };
+    assert.equal(jsonEqual(a, b), true);
+  });
+
+  it("handles deeply nested objects with different key order", () => {
+    const a = { outer: { z: 3, a: 1, m: 2 }, top: "x" };
+    const b = { top: "x", outer: { a: 1, m: 2, z: 3 } };
+    assert.equal(jsonEqual(a, b), true);
+  });
+
+  it("arrays preserve order", () => {
+    assert.equal(jsonEqual([1, 2, 3], [1, 2, 3]), true);
+    assert.equal(jsonEqual([1, 2, 3], [3, 2, 1]), false);
+  });
+
+  it("arrays with objects respect key order inside objects", () => {
+    const a = [{ b: 2, a: 1 }];
+    const b = [{ a: 1, b: 2 }];
+    assert.equal(jsonEqual(a, b), true);
+  });
+
+  it("arrays of different lengths are not equal", () => {
+    assert.equal(jsonEqual([1, 2], [1, 2, 3]), false);
+    assert.equal(jsonEqual([1, 2, 3], [1, 2]), false);
+  });
+
+  it("empty objects and arrays", () => {
+    assert.equal(jsonEqual({}, {}), true);
+    assert.equal(jsonEqual([], []), true);
+    assert.equal(jsonEqual({}, []), false);
+  });
+
+  it("nested arrays", () => {
+    assert.equal(jsonEqual([[1, 2], [3]], [[1, 2], [3]]), true);
+    assert.equal(jsonEqual([[1, 2], [3]], [[1, 2], [4]]), false);
+  });
+
+  it("mixed nested structures", () => {
+    const a = { items: [{ id: 1, tags: ["a", "b"] }], meta: { count: 1 } };
+    const b = { meta: { count: 1 }, items: [{ tags: ["a", "b"], id: 1 }] };
+    assert.equal(jsonEqual(a, b), true);
+  });
+
+  it("detects differences in nested values", () => {
+    const a = { outer: { inner: { value: 1 } } };
+    const b = { outer: { inner: { value: 2 } } };
+    assert.equal(jsonEqual(a, b), false);
+  });
+
+  it("handles null vs object", () => {
+    assert.equal(jsonEqual({ a: null }, { a: {} }), false);
+    assert.equal(jsonEqual({ a: null }, { a: null }), true);
+  });
+
+  it("handles undefined values (dropped by JSON)", () => {
+    const a = { x: 1, y: undefined };
+    const b = { x: 1 };
+    assert.equal(jsonEqual(a, b), true);
+  });
+});
+
+describe("canonical", () => {
+  it("sorts object keys deterministically", () => {
+    const a = canonical({ z: 1, a: 2, m: 3 });
+    const b = canonical({ a: 2, m: 3, z: 1 });
+    assert.equal(a, b);
+    assert.equal(a, '{"a":2,"m":3,"z":1}');
+  });
+
+  it("sorts keys recursively", () => {
+    const result = canonical({ b: { y: 1, x: 2 }, a: 3 });
+    assert.equal(result, '{"a":3,"b":{"x":2,"y":1}}');
+  });
+});
+
+describe("changedKeys", () => {
+  it("returns empty array for identical objects", () => {
+    const a = { x: 1, y: 2 };
+    const b = { y: 2, x: 1 };
+    assert.deepEqual(changedKeys(a, b), []);
+  });
+
+  it("detects added keys", () => {
+    const a = { x: 1 };
+    const b = { x: 1, y: 2 };
+    assert.deepEqual(changedKeys(a, b), ["y"]);
+  });
+
+  it("detects removed keys", () => {
+    const a = { x: 1, y: 2 };
+    const b = { x: 1 };
+    assert.deepEqual(changedKeys(a, b), ["y"]);
+  });
+
+  it("detects changed values", () => {
+    const a = { x: 1, y: 2 };
+    const b = { x: 1, y: 3 };
+    assert.deepEqual(changedKeys(a, b), ["y"]);
+  });
+
+  it("detects multiple changes", () => {
+    const a = { a: 1, b: 2, c: 3 };
+    const b = { a: 1, b: 99, d: 4 };
+    assert.deepEqual(changedKeys(a, b), ["b", "c", "d"]);
+  });
+
+  it("compares nested objects by canonical form", () => {
+    const a = { nested: { x: 1, y: 2 } };
+    const b = { nested: { y: 2, x: 1 } };
+    assert.deepEqual(changedKeys(a, b), []);
+  });
+
+  it("detects nested object changes", () => {
+    const a = { nested: { x: 1 } };
+    const b = { nested: { x: 2 } };
+    assert.deepEqual(changedKeys(a, b), ["nested"]);
+  });
+
+  it("handles null and undefined inputs", () => {
+    assert.deepEqual(changedKeys(null, { a: 1 }), ["a"]);
+    assert.deepEqual(changedKeys({ a: 1 }, null), ["a"]);
+    assert.deepEqual(changedKeys(undefined, undefined), []);
+  });
+
+  it("returns sorted keys", () => {
+    const a = {};
+    const b = { z: 1, a: 2, m: 3 };
+    assert.deepEqual(changedKeys(a, b), ["a", "m", "z"]);
+  });
+});
+
+describe("confirmation", () => {
+  const makeState = (packages = [], confirmations = []) => ({
+    packages,
+    confirmations,
+    decisions: [],
+  });
+
+  it("returns none when item has no package", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const state = makeState([], []);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "none");
+  });
+
+  it("returns pending when package exists but no confirmation", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { key: "value" } };
+    const state = makeState([pkg], []);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "pending");
+    assert.equal(result.pkg, pkg);
+  });
+
+  it("returns valid when confirmed object equals current object", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { key: "value" } };
+    const conf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { key: "value" } };
+    const state = makeState([pkg], [conf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "valid");
+    assert.equal(result.pkg, pkg);
+    assert.equal(result.c, conf);
+  });
+
+  it("returns valid regardless of key order", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { a: 1, b: 2 } };
+    const conf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { b: 2, a: 1 } };
+    const state = makeState([pkg], [conf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "valid");
+  });
+
+  it("returns expired when confirmed object differs from current object", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { key: "new-value" } };
+    const conf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { key: "old-value" } };
+    const state = makeState([pkg], [conf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "expired");
+    assert.deepEqual(result.changed, ["key"]);
+  });
+
+  it("expired includes all changed keys", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { a: 1, b: 2, c: 3 } };
+    const conf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { a: 1, b: 99, d: 4 } };
+    const state = makeState([pkg], [conf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "expired");
+    assert.deepEqual(result.changed, ["b", "c", "d"]);
+  });
+
+  it("uses the latest confirmation by timestamp", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { version: 3 } };
+    const oldConf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { version: 1 } };
+    const newConf = { item: "it-1", at: "2026-01-02T00:00:00Z", object: { version: 3 } };
+    const state = makeState([pkg], [oldConf, newConf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "valid");
+  });
+
+  it("stores a deep copy - nested changes are detected", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { nested: { value: 2 } } };
+    const conf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { nested: { value: 1 } } };
+    const state = makeState([pkg], [conf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "expired");
+    assert.deepEqual(result.changed, ["nested"]);
+  });
+
+  it("array changes are detected", () => {
+    const item = { id: "it-1", package: "pkg-1" };
+    const pkg = { id: "pkg-1", object: { items: [1, 2, 3] } };
+    const conf = { item: "it-1", at: "2026-01-01T00:00:00Z", object: { items: [1, 2] } };
+    const state = makeState([pkg], [conf]);
+    const result = confirmation(item, state);
+    assert.equal(result.state, "expired");
+    assert.deepEqual(result.changed, ["items"]);
+  });
+});
+
+describe("turn", () => {
+  const makeState = (overrides = {}) => ({
+    packages: [],
+    confirmations: [],
+    decisions: [],
+    questions: [],
+    ...overrides,
+  });
+
+  it("returns resolved for done items", () => {
+    const item = { id: "it-1", kind: "task", status: "done" };
+    assert.equal(turn(item, makeState()), "resolved");
+  });
+
+  it("returns you for tasks needing you", () => {
+    const item = { id: "it-1", kind: "task", status: "todo", needs: "you" };
+    assert.equal(turn(item, makeState()), "you");
+  });
+
+  it("returns waiting for tasks needing agent", () => {
+    const item = { id: "it-1", kind: "task", status: "todo", needs: "agent" };
+    assert.equal(turn(item, makeState()), "waiting");
+  });
+
+  describe("confirm items", () => {
+    it("returns waiting when no package", () => {
+      const item = { id: "it-1", kind: "confirm", status: "todo", package: "pkg-1" };
+      const state = makeState({ packages: [] });
+      assert.equal(turn(item, state), "waiting");
+    });
+
+    it("returns you when pending confirmation", () => {
+      const item = { id: "it-1", kind: "confirm", status: "todo", package: "pkg-1" };
+      const state = makeState({ packages: [{ id: "pkg-1", object: {} }] });
+      assert.equal(turn(item, state), "you");
+    });
+
+    it("returns resolved when valid confirmation", () => {
+      const item = { id: "it-1", kind: "confirm", status: "todo", package: "pkg-1" };
+      const state = makeState({
+        packages: [{ id: "pkg-1", object: { key: "value" } }],
+        confirmations: [{ item: "it-1", at: "2026-01-01T00:00:00Z", object: { key: "value" } }],
+      });
+      assert.equal(turn(item, state), "resolved");
+    });
+
+    it("returns you when confirmation expired", () => {
+      const item = { id: "it-1", kind: "confirm", status: "todo", package: "pkg-1" };
+      const state = makeState({
+        packages: [{ id: "pkg-1", object: { key: "new" } }],
+        confirmations: [{ item: "it-1", at: "2026-01-01T00:00:00Z", object: { key: "old" } }],
+      });
+      assert.equal(turn(item, state), "you");
+    });
+
+    it("returns waiting when user said not_yet after package was prepared", () => {
+      const item = { id: "it-1", kind: "confirm", status: "todo", package: "pkg-1" };
+      const state = makeState({
+        packages: [{ id: "pkg-1", object: {}, preparedAt: "2026-01-01T00:00:00Z" }],
+        decisions: [{ item: "it-1", at: "2026-01-02T00:00:00Z", decision: "not_yet" }],
+      });
+      assert.equal(turn(item, state), "waiting");
+    });
+  });
+
+  describe("decision items", () => {
+    it("returns you for decision needing you without answer", () => {
+      const item = { id: "it-1", kind: "decision", status: "todo", needs: "you", question: "q-1" };
+      const state = makeState({ questions: [{ id: "q-1" }] });
+      assert.equal(turn(item, state), "you");
+    });
+
+    it("returns resolved when question has answer", () => {
+      const item = { id: "it-1", kind: "decision", status: "todo", needs: "you", question: "q-1" };
+      const state = makeState({ questions: [{ id: "q-1", answer: { choice: "A" } }] });
+      assert.equal(turn(item, state), "resolved");
+    });
+
+    it("returns waiting for decision needing agent", () => {
+      const item = { id: "it-1", kind: "decision", status: "todo", needs: "agent", question: "q-1" };
+      const state = makeState({ questions: [{ id: "q-1" }] });
+      assert.equal(turn(item, state), "waiting");
+    });
+  });
+});
+
+describe("date helpers", () => {
+  it("parseDay parses YYYY-MM-DD", () => {
+    const d = parseDay("2026-12-09");
+    assert.equal(d.getUTCFullYear(), 2026);
+    assert.equal(d.getUTCMonth(), 11);
+    assert.equal(d.getUTCDate(), 9);
+  });
+
+  it("isoDay formats to YYYY-MM-DD", () => {
+    const d = new Date(Date.UTC(2026, 11, 9));
+    assert.equal(isoDay(d), "2026-12-09");
+  });
+
+  it("addDays adds days correctly", () => {
+    const d = parseDay("2026-12-09");
+    const result = addDays(d, 5);
+    assert.equal(isoDay(result), "2026-12-14");
+  });
+
+  it("daysBetween calculates difference", () => {
+    const a = parseDay("2026-12-01");
+    const b = parseDay("2026-12-09");
+    assert.equal(daysBetween(a, b), 8);
+    assert.equal(daysBetween(b, a), -8);
+  });
+});
+
+describe("sprintRange", () => {
+  it("calculates range for week-based sprint", () => {
+    const sprint = { start: "2026-12-01", length: 2 };
+    const r = sprintRange(sprint);
+    assert.equal(isoDay(r.start), "2026-12-01");
+    assert.equal(isoDay(r.end), "2026-12-14");
+    assert.equal(r.days, 14);
+    assert.equal(r.weeks.length, 2);
+  });
+
+  it("calculates range for month sprint", () => {
+    const sprint = { start: "2026-12-01", length: "month" };
+    const r = sprintRange(sprint);
+    assert.equal(isoDay(r.start), "2026-12-01");
+    assert.equal(isoDay(r.end), "2026-12-31");
+    assert.equal(r.days, 31);
+  });
+});
+
+describe("sprintPhase", () => {
+  const sprint = { start: "2026-12-01", length: 2 };
+
+  it("returns upcoming before start", () => {
+    const today = parseDay("2026-11-30");
+    assert.equal(sprintPhase(sprint, today), "upcoming");
+  });
+
+  it("returns current during sprint", () => {
+    const today = parseDay("2026-12-07");
+    assert.equal(sprintPhase(sprint, today), "current");
+  });
+
+  it("returns closed after end", () => {
+    const today = parseDay("2026-12-20");
+    assert.equal(sprintPhase(sprint, today), "closed");
+  });
+});
+
+describe("validateSprint", () => {
+  it("returns errors for missing sprint", () => {
+    assert.deepEqual(validateSprint(null), ["Sprint is missing."]);
+    assert.deepEqual(validateSprint(undefined), ["Sprint is missing."]);
+  });
+
+  it("validates required name", () => {
+    const errors = validateSprint({ name: "", start: "2026-12-01", length: 2 });
+    assert.ok(errors.some((e) => e.includes("Name")));
+  });
+
+  it("validates name length", () => {
+    const errors = validateSprint({ name: "x".repeat(61), start: "2026-12-01", length: 2 });
+    assert.ok(errors.some((e) => e.includes("60 characters")));
+  });
+
+  it("validates length range", () => {
+    const errors = validateSprint({ name: "Sprint", start: "2026-12-01", length: 10 });
+    assert.ok(errors.some((e) => e.includes("1–8 weeks")));
+  });
+
+  it("accepts month as length", () => {
+    const errors = validateSprint({ name: "Sprint", start: "2026-12-01", length: "month" });
+    assert.equal(errors.length, 0);
+  });
+
+  it("validates start date format", () => {
+    const errors = validateSprint({ name: "Sprint", start: "12/01/2026", length: 2 });
+    assert.ok(errors.some((e) => e.includes("YYYY-MM-DD")));
+  });
+
+  it("returns no errors for valid sprint", () => {
+    const errors = validateSprint({ name: "Sprint", start: "2026-12-01", length: 2 });
+    assert.equal(errors.length, 0);
+  });
+});
+
+describe("safeUrl", () => {
+  const hasLocation = typeof globalThis.location !== "undefined";
+
+  if (!hasLocation) {
+    globalThis.location = { href: "http://localhost:8000/" };
+  }
+
+  it("accepts https URLs", () => {
+    assert.equal(safeUrl("https://example.com/page"), "https://example.com/page");
+  });
+
+  it("accepts http URLs", () => {
+    assert.equal(safeUrl("http://example.com/page"), "http://example.com/page");
+  });
+
+  it("rejects javascript URLs", () => {
+    assert.equal(safeUrl("javascript:alert(1)"), null);
+  });
+
+  it("rejects data URLs", () => {
+    assert.equal(safeUrl("data:text/html,<script>alert(1)</script>"), null);
+  });
+
+  it("handles relative URLs (resolved against base)", () => {
+    const result = safeUrl("not a url");
+    assert.ok(result?.startsWith("http://localhost:8000/"));
+  });
+
+  it("resolves relative URLs against base", () => {
+    const result = safeUrl("/page");
+    assert.equal(result, "http://localhost:8000/page");
+  });
+});
