@@ -1,0 +1,4916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision board</title>
+<meta name="description" content="One board where AI agents file questions, approvals and exact confirmations, and a human decides.">
+<script>
+  // Resolve the theme before first paint to avoid a flash.
+  (function () {
+    var t = "auto";
+    try { t = localStorage.getItem("decision-board:theme") || "auto"; } catch (e) {}
+    var dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
+<style>
+/* VOICE   work — a calm operator tool
+   IDEA    the inbox of a premium issue tracker: agents file, you decide
+   PICTURE the decision itself, open in the reading pane, with its exact object
+   COLOUR  neutral greys, ink #17181a, one signal blue #2231dd, status hues only on marks
+   TYPE    Geist when the optional font stylesheet loads; otherwise the system stack
+   LAYOUT  app shell: sidebar · list · reading pane · properties; stacks below 900px */
+
+:root{
+  --ground:#f4f4f5; --panel:#ffffff; --ink:#17181a;
+  --mute:color-mix(in srgb,var(--ink) 68%,var(--panel));
+  --faint:color-mix(in srgb,var(--ink) 60%,var(--panel));
+  --wash:color-mix(in srgb,var(--ink) 5%,var(--panel));
+  --wash2:color-mix(in srgb,var(--ink) 8%,var(--panel));
+  --edge:color-mix(in srgb,var(--ink) 9%,transparent);
+  --edge2:color-mix(in srgb,var(--ink) 14%,transparent);
+  --signal:#2231dd; --signal-ink:#fff;
+  --amber:#9a5b00; --green:#17703a; --red:#c4212c; --violet:#6d28d9; --blue:#2563eb;
+  --shadow:0 1px 2px rgba(16,17,19,.04),0 0 0 1px var(--edge);
+  --lift:0 8px 24px -8px rgba(16,17,19,.16),0 0 0 1px var(--edge);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --r:12px; --r-s:8px;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --ground:#0c0c0d; --panel:#151517; --ink:#ececee;
+  --edge:color-mix(in srgb,var(--ink) 10%,transparent);
+  --edge2:color-mix(in srgb,var(--ink) 16%,transparent);
+  --signal:#7c88ff; --signal-ink:#0c0c0d;
+  --amber:#f0b429; --green:#3fb950; --red:#ff6b62; --violet:#b69cff; --blue:#60a5fa;
+  --shadow:0 0 0 1px var(--edge);
+  --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--edge2);
+  color-scheme:dark;
+}
+/* Fallback before the script resolves the theme. */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme]){
+    --ground:#0c0c0d; --panel:#151517; --ink:#ececee;
+    --edge:color-mix(in srgb,var(--ink) 10%,transparent);
+    --edge2:color-mix(in srgb,var(--ink) 16%,transparent);
+    --signal:#7c88ff; --signal-ink:#0c0c0d;
+    --amber:#f0b429; --green:#3fb950; --red:#ff6b62; --violet:#b69cff; --blue:#60a5fa;
+    --shadow:0 0 0 1px var(--edge);
+    --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--edge2);
+    color-scheme:dark;
+  }
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:400 13px/1.45 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:4px}
+.mono{font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:8px;top:-40px;z-index:50;height:30px;padding:0 12px;border-radius:var(--r-s);background:var(--signal);color:var(--signal-ink);font-weight:500}
+.skip:focus{top:8px}
+
+/* shell */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%;padding:8px 8px 8px 0}
+.mbar{display:none}
+.side{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px 14px;min-width:0;overflow:auto}
+.ws{display:flex;align-items:center;gap:8px;padding:6px 6px 10px;font-weight:600}
+.logo{width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.ws small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.find{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r-s);background:var(--panel);box-shadow:var(--shadow);color:var(--mute);margin-bottom:6px;width:100%}
+.side-acts{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
+.side-acts .nav{height:auto;min-height:30px;white-space:normal;line-height:1.3;padding-top:6px;padding-bottom:6px;text-align:left}
+.find kbd{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--faint)}
+.nav{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:var(--r-s);color:color-mix(in srgb,var(--ink) 80%,var(--ground));transition:background-color 160ms ease;width:100%}
+.nav:hover{background:var(--wash2)}
+.nav[aria-current="page"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink);font-weight:500}
+.nav .n{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.nav .n.hot{color:var(--signal-ink);background:var(--signal);border-radius:9px;padding:1px 6px}
+.sec{margin:14px 8px 4px;font-size:12px;color:var(--mute)}
+.lane{display:flex;align-items:center;gap:9px;height:28px;padding:0 8px;border-radius:var(--r-s);color:color-mix(in srgb,var(--ink) 80%,var(--ground))}
+.lane:hover{background:var(--wash2)}
+.lane[aria-current="true"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
+.lane .n{margin-left:auto;color:var(--mute);font-size:11px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.sprintcard{margin-top:auto;padding:12px;border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow)}
+.sprintcard .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sprintcard b{font-weight:600}
+.meter{height:6px;border-radius:3px;background:var(--wash2);margin:10px 0 8px;overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.theme{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--wash2);margin-top:10px}
+.theme button{flex:1;height:24px;border-radius:6px;color:var(--mute);font-size:12px;transition:background-color 160ms ease,color 160ms ease}
+.theme button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+
+.main{background:var(--panel);border-radius:14px;box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.main:focus{outline:none}
+.top{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-bottom:1px solid var(--edge);flex:none;flex-wrap:wrap}
+.top h1{font-size:14px;font-weight:500;margin:0}
+.crumb{color:var(--mute)}
+.top .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-s);font-weight:500;box-shadow:var(--shadow);background:var(--panel);transition:transform 160ms var(--ease),background-color 160ms var(--ease);white-space:nowrap;flex:none}
+.btn:active{transform:scale(.97)}
+.btn:hover{background:var(--wash)}
+.btn.pri{background:var(--ink);color:var(--panel);box-shadow:none}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 88%,var(--panel))}
+.btn.pri:active{transform:scale(.97);background:color-mix(in srgb,var(--ink) 78%,var(--panel))}
+.btn.sig{background:var(--signal);color:var(--signal-ink);box-shadow:none}
+.btn.sig:hover{background:color-mix(in srgb,var(--signal) 88%,var(--ink))}
+.btn.sig:active{transform:scale(.97);background:color-mix(in srgb,var(--signal) 78%,var(--ink))}
+.btn.danger{background:var(--red);color:#fff;box-shadow:none}
+.btn.danger:hover{background:color-mix(in srgb,var(--red) 88%,var(--ink))}
+.btn.danger:active{transform:scale(.97);background:color-mix(in srgb,var(--red) 78%,var(--ink))}
+.btn.ghost{box-shadow:none;color:var(--mute)}
+.seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--wash);max-width:100%;overflow-x:auto}
+.seg a,.seg button{height:26px;padding:0 10px;border-radius:6px;color:var(--mute);font-weight:500;display:inline-flex;align-items:center;white-space:nowrap}
+.seg [aria-current="page"],.seg [aria-current="true"],.seg [aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.view{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.view>.scroll{flex:1;min-height:0;overflow:auto}
+.banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
+.banner b{color:var(--ink);font-weight:500}
+.banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
+.banner.warn{background:color-mix(in srgb,var(--amber) 16%,var(--panel));color:var(--ink)}
+.banner.warn .btn{color:var(--ink);background:var(--panel)}
+.chipf{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;border-radius:12px;background:var(--wash);font-size:12px}
+.chipf button{width:18px;height:18px;border-radius:9px;display:grid;place-items:center;color:var(--mute)}
+.chipf button svg{width:12px;height:12px}
+
+/* inbox: list · reading · properties */
+.inbox{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr) 260px;flex:1;min-height:0}
+.list{border-right:1px solid var(--edge);overflow:auto;padding-bottom:12px}
+.grp{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;font-size:12px;color:var(--mute);position:sticky;top:0;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);z-index:1;margin:0}
+.grp b{color:var(--ink);font-weight:500}
+.list ul{list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;padding:10px 14px;margin:0 6px;border-radius:var(--r-s);text-align:left;width:calc(100% - 12px);transition:background-color 160ms ease}
+.item:hover{background:var(--wash)}
+.item[aria-current="true"]{background:var(--wash2)}
+.item .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{grid-column:2/4;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .w{color:var(--mute);font-size:12px}
+.item .lc{grid-column:2/4;color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center}
+.item .lc .exp{color:var(--red)}
+.ico{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;margin-top:1px;flex:none}
+.ico.exact{color:var(--signal)} .ico.dec{color:var(--amber)} .ico.op{color:var(--violet)} .ico.wait{color:var(--faint)}
+.ico.s-todo{color:var(--faint)} .ico.s-in_progress{color:var(--blue)} .ico.s-in_review{color:var(--violet)} .ico.s-blocked{color:var(--red)} .ico.s-done{color:var(--green)}
+.empty{padding:28px 18px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
+
+.read{overflow:auto;min-width:0}
+.read-in{max-width:720px;margin:0 auto;padding:28px 32px 48px}
+.back{display:none}
+.kicker{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:500;background:var(--wash);color:var(--ink);white-space:nowrap;flex:none}
+.pill.sig{background:color-mix(in srgb,var(--signal) 12%,var(--panel));color:var(--signal)}
+.pill.amb{background:color-mix(in srgb,var(--amber) 14%,var(--panel));color:var(--amber)}
+.pill.grn{background:color-mix(in srgb,var(--green) 13%,var(--panel));color:var(--green)}
+.pill.red{background:color-mix(in srgb,var(--red) 12%,var(--panel));color:var(--red)}
+.pill.vio{background:color-mix(in srgb,var(--violet) 12%,var(--panel));color:var(--violet)}
+.pill.mut{color:var(--mute)}
+.read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
+.read h2:focus{outline:none}
+.lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
+
+/* the confirmation card */
+.slab{border-radius:16px;background:var(--panel);box-shadow:var(--lift);overflow:hidden;scroll-margin-top:16px}
+.slab-h{display:flex;align-items:center;gap:12px;padding:16px 18px;flex-wrap:wrap}
+.faces{display:flex;flex:none}
+.face{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 11px Geist,sans-serif;color:#fff;box-shadow:0 0 0 2px var(--panel);flex:none}
+.face+.face{margin-left:-8px}
+.face.sm{width:18px;height:18px;font-size:8px;box-shadow:none}
+.slab-h .say{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.slab-h .say span{color:var(--mute)}
+.slab-h .say b{font-weight:500}
+.slab dl{margin:0;padding:4px 18px 6px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 16px;border-top:1px solid var(--edge)}
+.slab dt,.slab dd{padding:11px 0;border-bottom:1px solid var(--edge);margin:0}
+.slab dt{color:var(--mute)}
+.slab dl > :nth-last-child(-n+2){border-bottom:0}
+.obj{margin:0 18px;padding:12px 76px 12px 14px;border-radius:10px;background:var(--wash);font:12.5px/1.6 "Geist Mono",monospace;color:color-mix(in srgb,var(--ink) 86%,var(--panel));overflow-wrap:anywhere;position:relative}
+.obj .k{color:var(--mute)}
+.obj .chg{background:color-mix(in srgb,var(--amber) 18%,transparent);border-radius:3px;padding:0 2px}
+.obj .copy{position:absolute;top:8px;right:8px;height:24px;padding:0 8px;border-radius:6px;background:var(--panel);box-shadow:var(--shadow);font:500 11px Geist,sans-serif;color:var(--mute)}
+.slab-f{display:flex;align-items:center;gap:8px;padding:14px 18px 16px;flex-wrap:wrap}
+.slab-f .hint{color:var(--mute);margin-right:auto}
+.slab-f .hint.exp{color:var(--red)}
+.slab-note{margin:12px 18px 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 8%,var(--panel));color:var(--ink)}
+.slab-note b{color:var(--red);font-weight:600}
+.slab-note.ok{background:color-mix(in srgb,var(--green) 9%,var(--panel))}
+.slab-note.ok b{color:var(--green)}
+
+/* irreversible row: amber wash across the full definition row */
+.slab .irreversible-row{grid-column:1 / -1;display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 16px;margin:0 -18px;padding:0 18px;background:color-mix(in srgb,var(--amber) 16%,var(--panel))}
+.slab .irreversible-row dt,.slab .irreversible-row dd{border-bottom:0}
+.slab .irreversible-row dt{color:var(--amber);font-weight:600}
+
+/* inline two-step confirm */
+.btn.confirming{background:var(--amber);color:#fff;box-shadow:none;height:auto;min-height:30px;padding-top:6px;padding-bottom:6px;white-space:normal;text-align:center}
+.btn.confirming:hover{background:color-mix(in srgb,var(--amber) 88%,#000)}
+.btn.confirming:active{transform:scale(.97);background:color-mix(in srgb,var(--amber) 78%,#000)}
+:root[data-theme="dark"] .btn.confirming{color:#17181a}
+:root[data-theme="dark"] .btn.confirming:hover,:root[data-theme="dark"] .btn.confirming:active{color:#17181a}
+
+/* decision options */
+.opts{border:0;margin:0;padding:6px 18px 4px;border-top:1px solid var(--edge)}
+.opts legend{padding:12px 0 6px;font-weight:500;float:left;width:100%}
+.opt{display:grid;grid-template-columns:18px 22px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 0;border-top:1px solid var(--edge);cursor:pointer;clear:both}
+.opts legend+.opt{border-top:0}
+.opt input{margin:2px 0 0;accent-color:var(--signal)}
+.opt .oid{font:500 12px "Geist Mono",monospace;color:var(--mute);margin-top:1px}
+.opt .ol{font-weight:500}
+.opt .od{grid-column:3/5;color:var(--mute)}
+.ta{display:block;width:calc(100% - 36px);margin:8px 18px 0;min-height:64px;resize:vertical;padding:10px 12px;border:0;border-radius:10px;background:var(--wash);color:var(--ink)}
+.ta::placeholder{color:var(--faint)}
+
+.linked{margin-top:28px}
+.linked h3,.thread h3{font-size:13px;font-weight:500;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.linked h3 span,.thread h3 span{color:var(--mute);font-weight:400}
+.lk{display:grid;grid-template-columns:18px 44px minmax(0,1fr) auto auto 28px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--edge)}
+.lk:first-of-type{border-top:0}
+.lk .num{color:var(--mute);font-size:12px}
+.lk .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lk .meta{color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.lk .ext{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--mute)}
+.lk .ext:hover{background:var(--wash);color:var(--ink)}
+.lk .lico{color:var(--mute);display:grid;place-items:center}
+.lk .lico.st-merged{color:var(--violet)} .lk .lico.st-open{color:var(--green)} .lk .lico.st-review{color:var(--signal)} .lk .lico.st-queued{color:var(--amber)} .lk .lico.st-closed{color:var(--red)}
+
+.thread{margin-top:28px}
+.ev{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:6px 0;color:color-mix(in srgb,var(--ink) 80%,var(--panel))}
+.ev .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 9px Geist,sans-serif;color:#fff}
+.ev time{color:var(--faint);font-size:12px;white-space:nowrap}
+.ev .note{display:block;margin-top:2px;padding:6px 10px;border-radius:8px;background:var(--wash);color:var(--ink)}
+.compose{margin-top:14px;border-radius:12px;box-shadow:var(--shadow);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.compose textarea{border:0;background:none;resize:vertical;min-height:40px;padding:2px;color:var(--ink)}
+.compose textarea::placeholder{color:var(--faint)}
+.compose textarea:focus-visible{outline:none}
+.compose:focus-within{box-shadow:0 0 0 2px var(--signal)}
+.compose .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.compose .row span{color:var(--mute);font-size:11px}
+
+.props{border-left:1px solid var(--edge);padding:20px 16px;overflow:auto}
+.props-inline{display:none}
+.pgrp{margin-bottom:22px}
+.pgrp h4{font-size:12px;font-weight:500;color:var(--mute);margin:0 0 8px}
+.prop{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;min-height:30px;gap:8px;padding:3px 0}
+.prop>span:first-child,.prop>label:first-child{color:var(--mute)}
+.prop .v{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.prop select{height:28px;padding:0 8px;border-radius:var(--r-s);border:0;box-shadow:var(--shadow);background:var(--panel);min-width:0;max-width:100%}
+.steps{display:flex;flex-direction:column;gap:0;margin:2px 0 0;padding:0;list-style:none}
+.step{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;align-items:start;position:relative;padding-bottom:12px}
+.step:before{content:"";position:absolute;left:7.5px;top:16px;bottom:0;width:1px;background:var(--edge2)}
+.step:last-child:before{display:none}
+.step i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge2);background:var(--panel);position:relative;z-index:1}
+.step.done i{background:var(--green);box-shadow:none}
+.step.now i{box-shadow:inset 0 0 0 1.5px var(--signal),0 0 0 3px color-mix(in srgb,var(--signal) 18%,transparent)}
+.step span{color:var(--mute)} .step.now span{color:var(--ink);font-weight:500}
+.chip{height:20px;padding:0 6px;border-radius:5px;background:var(--wash);font:500 11px "Geist Mono",monospace;color:var(--mute);display:inline-flex;align-items:center;white-space:nowrap}
+
+/* arrival highlight */
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--signal),var(--lift)}100%{box-shadow:0 0 0 3px transparent,var(--lift)}}
+@media (prefers-reduced-motion:no-preference){.flash{animation:flash 1.6s var(--ease)}}
+@media (prefers-reduced-motion:reduce){.flash{outline:2px solid var(--signal);outline-offset:3px}}
+
+/* overview bento */
+.ov{padding:24px 28px 40px;max-width:1320px;margin:0 auto;width:100%}
+.ov-h{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.ov-h h2{font-size:24px;letter-spacing:-.02em;margin:0;font-weight:600}
+.ov-h p{margin:4px 0 0;color:var(--mute)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.card{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:16px;min-width:0;display:flex;flex-direction:column}
+.card h3{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:0 0 12px}
+.card h3 .more{margin-left:auto;color:var(--mute);font-weight:400;font-size:12px}
+.card h3 a.more:hover{color:var(--ink)}
+.c-hero{grid-column:span 7;grid-row:span 2}
+.c-a{grid-column:span 5}
+.c-b{grid-column:span 5}
+.c-c{grid-column:span 7}
+.c-d{grid-column:span 5}
+.big{font:500 40px/1 "Geist Mono",monospace;letter-spacing:-.03em}
+.sub{color:var(--mute)}
+.qrow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--edge);position:relative}
+.qrow:first-of-type{border-top:0}
+.qrow .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .s{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow a.stretch::after{content:"";position:absolute;inset:0;border-radius:6px}
+.qrow:hover .t{text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:3px}
+.qrow .btn,.qrow .pill{position:relative;z-index:1}
+.qrow.plain .t{font-weight:400}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:-4px 0 0}
+.kpi{padding:4px 14px 2px;border-left:1px solid var(--edge)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi b{display:block;font:500 26px/1.1 "Geist Mono",monospace;letter-spacing:-.02em}
+.kpi span{color:var(--mute);font-size:12px}
+.lanes .lrow{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:12px;align-items:center;padding:7px 0}
+.lanes .lrow .nm{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack{height:8px;border-radius:4px;background:var(--wash2);display:flex;overflow:hidden;gap:2px}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:auto;padding-top:10px;color:var(--mute);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:2px}
+.prs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:auto}
+.prs div{padding:10px;border-radius:10px;background:var(--wash);min-width:0}
+.prs b{display:block;font:500 20px "Geist Mono",monospace}
+.prs span{font-size:12px;color:var(--mute)}
+.feed .fe{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--edge);align-items:start}
+.feed .fe:first-of-type{border-top:0}
+.feed .fe p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .fe p.wrap{white-space:normal}
+.feed .fe a.iid{font:500 11px "Geist Mono",monospace;color:var(--mute);margin-right:6px}
+.feed .fe a.iid:hover{color:var(--signal)}
+.feed time{color:var(--faint);font-size:12px;white-space:nowrap}
+.feed .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 9px Geist,sans-serif;color:#fff}
+.strip{display:grid;gap:3px;margin-top:4px}
+.strip div{height:30px;border-radius:5px;background:var(--wash);display:grid;place-items:center;font:500 11px "Geist Mono",monospace;color:var(--mute);position:relative;min-width:0;overflow:visible}
+.strip .past{background:var(--wash2);color:var(--faint)}
+.strip .today{background:var(--ink);color:var(--panel)}
+.strip .off{background:repeating-linear-gradient(135deg,var(--wash) 0 3px,var(--wash2) 3px 6px)}
+.strip .ms:after{content:"";position:absolute;top:-5px;width:5px;height:5px;border-radius:50%;background:var(--signal)}
+.strip .big-ms{background:color-mix(in srgb,var(--signal) 14%,var(--panel));color:var(--signal)}
+.weeks{display:grid;gap:3px;margin-top:10px;color:var(--mute);font-size:12px}
+.weeks div{border-top:1px solid var(--edge2);padding-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.weeks b{color:var(--ink);font-weight:500}
+
+/* team: workload columns */
+.team{padding:24px 28px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
+.col{border-radius:var(--r);box-shadow:var(--shadow);background:var(--panel);min-width:0}
+.col-h{display:flex;align-items:center;gap:10px;padding:14px 14px 12px}
+.col-h .who{min-width:0} .col-h .who b{display:block;font-weight:500} .col-h .who span{color:var(--mute);font-size:12px}
+.ring{margin-left:auto;width:38px;height:38px;flex:none}
+.col-s{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.col-s div{padding:8px 14px} .col-s div+div{border-left:1px solid var(--edge)}
+.col-s b{display:block;font:500 16px "Geist Mono",monospace} .col-s span{font-size:12px;color:var(--mute)}
+.tk{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding:9px 14px;border-top:1px solid var(--edge);transition:background-color 160ms ease}
+.tk:first-of-type{border-top:0}
+.tk:hover{background:var(--wash)}
+.tk:last-child{border-radius:0 0 var(--r) var(--r)}
+.tk p{margin:0}
+.tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.col .none{padding:12px 14px;color:var(--mute)}
+
+/* roadmap */
+.rm{padding:20px 0 40px}
+.rm-wrap{overflow-x:auto;padding:0 28px}
+.rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
+.rm-head{display:grid;border-bottom:1px solid var(--edge);height:34px;align-items:end;font:500 11px "Geist Mono",monospace;color:var(--faint)}
+.rm-head div{padding:0 0 6px 4px;border-left:1px solid transparent;min-width:0;overflow:hidden}
+.rm-head .wk{border-left-color:var(--edge2);color:var(--mute)}
+.rm-l{padding:0 12px 0 0;display:flex;align-items:center;gap:8px;height:52px;border-bottom:1px solid var(--edge);min-width:0}
+.rm-l a{display:flex;align-items:center;gap:8px;min-width:0}
+.rm-l b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm-l .mono{color:var(--mute);font-size:11px;white-space:nowrap;flex:none;margin-left:auto}
+.rm-r{position:relative;height:52px;border-bottom:1px solid var(--edge);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--days)*7 - 1px),var(--edge) calc(100%/var(--days)*7 - 1px) calc(100%/var(--days)*7))}
+.bar{position:absolute;z-index:1;top:12px;height:28px;line-height:28px;border-radius:7px;display:block;padding:0 10px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);min-width:24px}
+:root[data-theme="dark"] .bar{color:color-mix(in srgb,var(--c) 45%,var(--ink));background:color-mix(in srgb,var(--c) 22%,var(--panel))}
+.bar:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 50%,transparent)}
+.bar.done{opacity:.6}
+.today-line{position:absolute;top:0;bottom:0;width:1.5px;background:var(--signal);z-index:0;pointer-events:none}
+.rm-head .now{color:var(--signal-ink);background:var(--signal);border-radius:4px 4px 0 0;padding-bottom:4px;margin-bottom:0;text-align:center;padding-left:0}
+
+/* settings & log */
+.set{max-width:640px;margin:0 auto;padding:32px 28px 48px;width:100%}
+.set.wide{max-width:760px}
+.set h2{font-size:22px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+.set>p{color:var(--mute);margin:0 0 22px}
+.set h3{font-size:13px;font-weight:500;margin:22px 0 8px}
+.sbox{border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px}
+.sbox.feed{padding:4px 16px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-top:1px solid var(--edge);flex-wrap:wrap}
+.srow:first-child{border-top:0}
+.srow label,.srow .lbl{min-width:0}
+.srow small{display:block;color:var(--mute);font-size:12px}
+.sel{height:30px;padding:0 10px;border-radius:var(--r-s);box-shadow:var(--shadow);border:0;background:var(--panel);font-weight:500;min-width:170px;max-width:100%}
+.sel.mono{font-weight:500}
+.sel:disabled{opacity:.6}
+.toggle{appearance:none;-webkit-appearance:none;width:32px;height:18px;border-radius:9px;background:var(--edge2);position:relative;margin:0;cursor:pointer;flex:none;transition:background-color 160ms ease}
+.toggle:checked{background:var(--signal)}
+.toggle:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform 160ms var(--ease)}
+.toggle:checked:after{transform:translateX(14px)}
+.sform-f{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--edge);flex-wrap:wrap}
+.sform-f .msg{margin-right:auto;color:var(--mute)}
+.sform-f .msg.err{color:var(--red)}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) 140px 80px;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--edge)}
+.hrow:first-child{border-top:0}
+.hrow:hover{background:var(--wash)}
+.hrow:first-child{border-radius:var(--r) var(--r) 0 0}
+.hrow:last-child{border-radius:0 0 var(--r) var(--r)}
+.hrow[aria-current="true"] b,.hrow[aria-current="true"] span:first-child{font-weight:600}
+.hrow .pill{justify-self:end}
+
+/* command palette */
+.pal-scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 24%,transparent);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;z-index:40}
+.pal-scrim[hidden]{display:none}
+.pal{width:min(620px,100%);background:var(--panel);border-radius:14px;box-shadow:var(--lift);overflow:hidden;display:flex;flex-direction:column;max-height:70vh}
+.pal-in{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--edge);color:var(--mute)}
+.pal-in input{flex:1;height:48px;border:0;background:none;font-size:15px;color:var(--ink);min-width:0}
+.pal-in input:focus-visible{outline:none}
+.pal-in kbd{font:500 11px "Geist Mono",monospace;color:var(--faint)}
+.pal ul{list-style:none;margin:0;padding:6px;overflow:auto}
+.pal li{display:grid;grid-template-columns:20px 64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:var(--r-s);cursor:pointer}
+.pal li[aria-selected="true"]{background:var(--wash2)}
+.pal li .id{color:var(--mute);font-size:12px}
+.pal li .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pal li .kind{color:var(--mute);font-size:12px}
+.pal .pgh{grid-template-columns:1fr;padding:8px 10px 4px;color:var(--mute);font-size:12px;cursor:default}
+.pal-f{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--edge);color:var(--mute);font-size:12px;flex-wrap:wrap}
+.pal-f kbd{font:500 11px "Geist Mono",monospace;color:var(--ink)}
+.export-dialog{width:min(560px,100%)}
+.export-h{display:flex;align-items:center;gap:12px;padding:14px 16px 12px}
+.export-h h2{margin:0;flex:1;font-size:14px;font-weight:600}
+.export-dialog p{margin:0;padding:0 16px;color:var(--mute)}
+.export-dialog textarea{display:block;width:calc(100% - 32px);margin:12px 16px;min-height:220px;max-height:46vh;resize:vertical;border:0;border-radius:10px;background:var(--wash);padding:12px;font:12px/1.5 "Geist Mono",ui-monospace,monospace;color:var(--ink)}
+.export-dialog .pal-f{justify-content:flex-end}
+
+/* toast stack: newest in front, older ones peek above, spring apart on hover */
+.toasts{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;z-index:60;width:min(380px,calc(100vw - 32px));transform:translateX(-50%);display:grid;pointer-events:none}
+.toast{grid-area:1 / 1;align-self:end;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-radius:var(--r);background:var(--ink);color:var(--panel);box-shadow:var(--lift);pointer-events:auto;z-index:calc(30 - var(--i, 0));opacity:calc(1 - var(--i, 0) * .14)}
+.toast-error{background:var(--red);color:#fff}
+.toast-text{flex:1;font-size:13px;font-weight:500;min-width:0}
+.toast-dot{color:color-mix(in srgb,var(--panel) 55%,transparent);font-weight:500}
+.toast-undo{height:26px;padding:0 10px;border-radius:6px;background:color-mix(in srgb,var(--panel) 18%,transparent);color:var(--panel);font-weight:500;font-size:12px;transition:background-color 160ms var(--ease)}
+.toast-undo:hover{background:color-mix(in srgb,var(--panel) 28%,transparent)}
+.toast-close{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:color-mix(in srgb,var(--panel) 70%,transparent);transition:color 160ms var(--ease)}
+.toast-close:hover{color:var(--panel)}
+.toast-close svg{width:14px;height:14px}
+@media (prefers-reduced-motion:no-preference){
+  .toast{transform:translateY(calc(var(--i, 0) * -8px)) scale(calc(1 - var(--i, 0) * .04));transform-origin:center bottom;transition:transform 280ms var(--ease),opacity 200ms var(--ease);animation:toast-in 280ms var(--ease)}
+  .toasts:hover .toast,.toasts:focus-within .toast{transform:translateY(calc(var(--i, 0) * -52px)) scale(1);opacity:1}
+}
+@keyframes toast-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+
+.scrim{display:none}
+
+@media (max-width:1280px){
+  .inbox{grid-template-columns:minmax(260px,320px) minmax(0,1fr)}
+  .props{display:none}
+  .props-inline{display:block;margin-top:28px;padding-top:20px;border-top:1px solid var(--edge)}
+}
+@media (max-width:900px){
+  html,body{height:auto;min-height:100%}
+  .app{grid-template-columns:minmax(0,1fr);padding:0;height:auto;min-height:100dvh}
+  .mbar{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 12px;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+  .mbar .ws{padding:0;flex:1;min-width:0}
+  .mbar .ws div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .ib{width:36px;height:36px;border-radius:var(--r-s);display:grid;place-items:center;position:relative}
+  .mbar .ib .n{position:absolute;top:3px;right:2px;font:500 10px "Geist Mono",monospace;color:var(--signal-ink);background:var(--signal);border-radius:8px;padding:0 4px}
+  .side{display:none;position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:31;background:var(--ground);box-shadow:var(--lift);padding-top:14px}
+  .side.open{display:flex}
+  .scrim.open{display:block;position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+  .main{border-radius:0;box-shadow:none;overflow:visible}
+  .view{overflow:visible}
+  .view>.scroll{overflow:visible}
+  .inbox{grid-template-columns:minmax(0,1fr)}
+  .list{border-right:0;overflow:visible}
+  .read{display:none;overflow:visible}
+  .inbox.has-detail .list{display:none}
+  .inbox.has-detail .read{display:block}
+  .back{display:inline-flex;margin:0 0 14px -6px}
+  .slab{scroll-margin-top:64px}
+  .grp{top:52px}
+  .c-hero,.c-a,.c-b,.c-c,.c-d{grid-column:span 12}
+  .read-in{padding:16px 16px 40px}
+  .ov,.team,.set{padding-left:16px;padding-right:16px}
+  .rm-wrap{padding:0 16px}
+  .slab dl{grid-template-columns:minmax(0,1fr)}
+  .slab .irreversible-row{grid-template-columns:minmax(0,1fr);margin:0 -16px;padding:0 16px}
+  .slab dt{padding-bottom:0;border-bottom:0}
+  .lk{grid-template-columns:18px 40px minmax(0,1fr) 28px}
+  .lk .meta{grid-column:3/4;grid-row:2;white-space:normal;flex-wrap:wrap}
+  .lk .pill{grid-column:3/4;grid-row:3;justify-self:start}
+  .lk .ext{grid-column:4;grid-row:1}
+  .lanes .lrow{grid-template-columns:96px minmax(0,1fr) 44px}
+  .prs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hrow{grid-template-columns:minmax(0,1fr) auto}
+  .hrow .sub{display:none}
+  .pal-scrim{padding-top:8px}
+}
+@media (max-width:600px){
+  .strip{gap:2px}
+  .strip div{font-size:0;height:22px;border-radius:3px}
+  .weeks{font-size:11px}
+  .weeks div span{display:none}
+  .ov-h h2{font-size:20px}
+  .obj{padding:40px 14px 12px}
+  .opt{grid-template-columns:18px 18px minmax(0,1fr)}
+  .opt .pill{grid-column:3;justify-self:start}
+  .opt .od{grid-column:3}
+  .pal li{grid-template-columns:20px minmax(0,1fr) auto}
+  .pal li .id{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  .toast{transform:none;opacity:1;position:relative;grid-area:auto;margin-top:8px}
+  .toasts{display:flex;flex-direction:column-reverse;align-items:stretch}
+}
+
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<button class="skip" id="skip" type="button">Skip to content</button>
+<div class="app">
+  <header class="mbar" id="mbar"></header>
+  <aside class="side" id="side" aria-label="Board navigation"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main class="main" id="main" tabindex="-1">
+    <div class="set"><p class="sub">Loading the board…</p></div>
+  </main>
+</div>
+<div class="pal-scrim" id="pal" hidden></div>
+<div class="pal-scrim" id="export" hidden></div>
+<div class="toasts" id="toasts" role="region" aria-label="Notifications" aria-live="polite"></div>
+<div class="sr-only" id="live" role="status" aria-live="polite"></div>
+<noscript><div class="set"><p>This board needs JavaScript. The data lives in <code>data/sample.json</code>.</p></div></noscript>
+<script type="application/json" id="board-data">
+{
+  "version": 1,
+  "project": {
+    "id": "quarry",
+    "name": "Quarry",
+    "tagline": "Decision board",
+    "repo": "https://git.example.org/quarry/quarry",
+    "operator": "you",
+    "timezone": "UTC",
+    "asOf": "2026-12-09T10:20:00Z",
+    "notesHint": "Agents read notes every 15 min"
+  },
+  "currentSprint": "s-2026-12",
+  "sprints": [
+    {
+      "id": "s-2026-12",
+      "name": "December sprint",
+      "start": "2026-12-01",
+      "length": "month",
+      "keyDate": {
+        "date": "2026-12-14",
+        "label": "v1.0 release candidate"
+      },
+      "autoNext": true,
+      "offDays": [
+        "2026-12-25"
+      ],
+      "weeks": [
+        "Freeze the v1.0 scope",
+        "Release candidate",
+        "Hardening",
+        "Docs and launch",
+        "Holiday buffer"
+      ]
+    },
+    {
+      "id": "s-2026-11",
+      "name": "November sprint",
+      "start": "2026-11-01",
+      "length": "month",
+      "keyDate": {
+        "date": "2026-11-20",
+        "label": "0.9.0 release"
+      },
+      "autoNext": true,
+      "offDays": [],
+      "weeks": [
+        "Importer rewrite",
+        "Schema migration",
+        "0.9.0 release",
+        "Bug bash",
+        "Wrap-up"
+      ]
+    },
+    {
+      "id": "s-2026-10b",
+      "name": "Sprint 0.8",
+      "start": "2026-10-19",
+      "length": 2,
+      "keyDate": {
+        "date": "2026-10-30",
+        "label": "0.8.2 patch"
+      },
+      "autoNext": false,
+      "offDays": [],
+      "weeks": [
+        "Stabilise",
+        "Patch release"
+      ]
+    }
+  ],
+  "lanes": [
+    {
+      "id": "platform",
+      "name": "Platform",
+      "color": "#2231dd"
+    },
+    {
+      "id": "data",
+      "name": "Data",
+      "color": "#0b7a55"
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "color": "#b45309"
+    },
+    {
+      "id": "docs",
+      "name": "Docs",
+      "color": "#7e22ce"
+    }
+  ],
+  "people": [
+    {
+      "id": "you",
+      "name": "You",
+      "kind": "human",
+      "role": "Operator",
+      "initials": "Y",
+      "color": "ink"
+    },
+    {
+      "id": "coordinator",
+      "name": "coordinator",
+      "kind": "agent",
+      "role": "Coordinator · Platform",
+      "lane": "platform",
+      "model": "Opus",
+      "initials": "CO",
+      "color": "#2231dd"
+    },
+    {
+      "id": "data-agent",
+      "name": "data-agent",
+      "kind": "agent",
+      "role": "Data · 2 workers",
+      "lane": "data",
+      "model": "Sonnet",
+      "initials": "DA",
+      "color": "#0b7a55"
+    },
+    {
+      "id": "web-agent",
+      "name": "web-agent",
+      "kind": "agent",
+      "role": "Web · 2 workers",
+      "lane": "web",
+      "model": "Sonnet",
+      "initials": "WA",
+      "color": "#b45309"
+    },
+    {
+      "id": "docs-agent",
+      "name": "docs-agent",
+      "kind": "agent",
+      "role": "Docs · 1 worker",
+      "lane": "docs",
+      "model": "Haiku",
+      "initials": "DO",
+      "color": "#7e22ce"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "ms-scope",
+      "sprint": "s-2026-12",
+      "date": "2026-12-03",
+      "title": "v1.0 scope frozen"
+    },
+    {
+      "id": "ms-key",
+      "sprint": "s-2026-12",
+      "date": "2026-12-11",
+      "title": "Release signing key in place"
+    },
+    {
+      "id": "ms-rc",
+      "sprint": "s-2026-12",
+      "date": "2026-12-14",
+      "title": "v1.0 release candidate tagged",
+      "major": true
+    },
+    {
+      "id": "ms-demo",
+      "sprint": "s-2026-12",
+      "date": "2026-12-18",
+      "title": "Hosted demo opens to the public"
+    },
+    {
+      "id": "ms-ga",
+      "sprint": "s-2026-12",
+      "date": "2026-12-23",
+      "title": "v1.0 release and announcement"
+    },
+    {
+      "id": "ms-09",
+      "sprint": "s-2026-11",
+      "date": "2026-11-20",
+      "title": "0.9.0 release",
+      "major": true
+    }
+  ],
+  "items": [
+    {
+      "id": "PLT-12",
+      "kind": "confirm",
+      "title": "Enable branch protection on main",
+      "summary": "Required checks, no force-push, no bypass",
+      "lede": "CI on main has been green for 40 runs. This turns on protection for main: every change goes through a pull request with test, lint and e2e green, and nobody can force-push or bypass.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-07",
+      "due": "2026-12-10",
+      "status": "in_progress",
+      "needs": "you",
+      "package": "pkg-plt-12",
+      "milestone": "ms-rc",
+      "links": [
+        {
+          "type": "issue",
+          "number": 118,
+          "title": "Protect main before the release candidate",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/118",
+          "lane": "platform",
+          "updated": "2026-12-09T08:40:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 131,
+          "title": "Make e2e a required, reusable workflow",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/131",
+          "lane": "platform",
+          "updated": "2026-12-06T16:12:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 133,
+          "title": "Rename the lint job so checks match the ruleset",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/133",
+          "lane": "platform",
+          "updated": "2026-12-07T11:05:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 134,
+          "title": "Document the protected-branch workflow",
+          "state": "review",
+          "url": "https://git.example.org/quarry/quarry/pull/134",
+          "lane": "docs",
+          "updated": "2026-12-09T09:02:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DAT-7",
+      "kind": "confirm",
+      "title": "Run the backfill migration 0042 on production",
+      "summary": "182k rows in 5k batches · indexer paused 1 h",
+      "lede": "Migration 0042 fills the new language column for every stored document. It was replayed on a production snapshot in 41 minutes with zero errors. The indexer pauses during the window so search results stay consistent.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-08",
+      "due": "2026-12-10",
+      "status": "in_progress",
+      "needs": "you",
+      "package": "pkg-dat-7",
+      "milestone": "ms-rc",
+      "links": [
+        {
+          "type": "issue",
+          "number": 121,
+          "title": "Backfill document language for existing rows",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/121",
+          "lane": "data",
+          "updated": "2026-12-09T07:55:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 129,
+          "title": "Migration 0042: add documents.language",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/129",
+          "lane": "data",
+          "updated": "2026-12-05T13:30:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 137,
+          "title": "Batched backfill script with resume token",
+          "state": "queued",
+          "url": "https://git.example.org/quarry/quarry/pull/137",
+          "lane": "data",
+          "updated": "2026-12-09T09:41:00Z"
+        }
+      ]
+    },
+    {
+      "id": "PLT-15",
+      "kind": "confirm",
+      "title": "Rotate the staging database password",
+      "summary": "New secret version, two consumers restart",
+      "lede": "The staging password is 400 days old. The coordinator writes a new version to the secret store and restarts the services that read it. You confirmed an earlier package; the agent added the worker as a consumer, so it needs your eyes again.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "package": "pkg-plt-15",
+      "links": [
+        {
+          "type": "issue",
+          "number": 124,
+          "title": "Rotate long-lived staging credentials",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/124",
+          "lane": "platform",
+          "updated": "2026-12-09T06:10:00Z"
+        }
+      ]
+    },
+    {
+      "id": "WEB-9",
+      "kind": "decision",
+      "title": "Pick the search results layout for v1.0",
+      "summary": "Two prototypes ready · web-agent recommends B",
+      "lede": "Both prototypes pass the accessibility checks. B groups results by source, which tested better on large workspaces; C adds a preview pane but costs about a week.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-04",
+      "due": "2026-12-11",
+      "status": "in_review",
+      "needs": "you",
+      "question": "q-web-9",
+      "links": [
+        {
+          "type": "issue",
+          "number": 119,
+          "title": "Search results layout for v1.0",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/119",
+          "lane": "web",
+          "updated": "2026-12-08T18:20:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 140,
+          "title": "Prototype B: results grouped by source",
+          "state": "draft",
+          "url": "https://git.example.org/quarry/quarry/pull/140",
+          "lane": "web",
+          "updated": "2026-12-08T17:44:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 141,
+          "title": "Prototype C: two columns with preview",
+          "state": "draft",
+          "url": "https://git.example.org/quarry/quarry/pull/141",
+          "lane": "web",
+          "updated": "2026-12-08T17:52:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DAT-11",
+      "kind": "decision",
+      "title": "Keep or drop the legacy CSV importer",
+      "summary": "11% of imports last month · blocks the schema cleanup",
+      "lede": "The CSV importer still handles 11% of imports, mostly from self-hosted installs on 0.8. Dropping it in v1.0 unblocks the schema cleanup; keeping it costs one more release of dual writes.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "question": "q-dat-11",
+      "links": [
+        {
+          "type": "issue",
+          "number": 96,
+          "title": "Deprecate the CSV importer",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/96",
+          "lane": "data",
+          "updated": "2026-12-08T10:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 138,
+          "title": "Deprecation notice for the CSV importer",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/pull/138",
+          "lane": "data",
+          "updated": "2026-12-08T12:31:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DOC-4",
+      "kind": "decision",
+      "title": "Choose where the API reference lives",
+      "summary": "Generated pages in /docs or a separate site",
+      "lede": "The API reference is generated from the OpenAPI file. docs-agent can publish it inside the main docs site or as its own site with versioned URLs.",
+      "lane": "docs",
+      "owner": "docs-agent",
+      "model": "Haiku",
+      "sprint": "s-2026-12",
+      "week": 3,
+      "due": "2026-12-16",
+      "status": "todo",
+      "needs": "you",
+      "question": "q-doc-4",
+      "links": [
+        {
+          "type": "issue",
+          "number": 126,
+          "title": "Publish the API reference",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/126",
+          "lane": "docs",
+          "updated": "2026-12-07T15:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "PLT-18",
+      "kind": "task",
+      "title": "Create the release signing key",
+      "summary": "Agents can't hold it · public half goes in the repo",
+      "lede": "Release artifacts will be signed from v1.0. Generate the key on your machine, keep the private half offline, and paste the public key into KEYS. The coordinator wires the release workflow once it lands.",
+      "lane": "platform",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-09",
+      "due": "2026-12-11",
+      "status": "todo",
+      "needs": "you",
+      "milestone": "ms-key",
+      "steps": [
+        {
+          "label": "Generate the key offline",
+          "state": "now"
+        },
+        {
+          "label": "Add the public key to KEYS",
+          "state": "todo"
+        },
+        {
+          "label": "Coordinator signs a test build",
+          "state": "todo"
+        }
+      ],
+      "links": [
+        {
+          "type": "issue",
+          "number": 125,
+          "title": "Sign release artifacts",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/125",
+          "lane": "platform",
+          "updated": "2026-12-08T09:15:00Z"
+        }
+      ]
+    },
+    {
+      "id": "WEB-12",
+      "kind": "task",
+      "title": "Review the v1.0 landing copy",
+      "summary": "Draft is in the PR preview · 6 sections",
+      "lede": "web-agent rewrote the landing page for v1.0. Read the preview, leave comments on the PR, and approve it when the claims match what ships.",
+      "lane": "web",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "links": [
+        {
+          "type": "pr",
+          "number": 143,
+          "title": "Landing page copy for v1.0",
+          "state": "review",
+          "url": "https://git.example.org/quarry/quarry/pull/143",
+          "lane": "web",
+          "updated": "2026-12-09T09:58:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DOC-6",
+      "kind": "task",
+      "title": "Record the three-minute demo",
+      "summary": "Script and sample workspace are ready",
+      "lede": "docs-agent wrote the script and seeded a sample workspace. The recording goes on the landing page and in the release notes.",
+      "lane": "docs",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 3,
+      "start": "2026-12-12",
+      "due": "2026-12-17",
+      "status": "todo",
+      "needs": "you",
+      "links": []
+    },
+    {
+      "id": "DAT-9",
+      "kind": "task",
+      "title": "Detect the language of imported documents",
+      "summary": "Detector merged · tuning short texts",
+      "lede": "Every new document gets a language tag at import time. Short documents under 40 characters are still misclassified about 9% of the time.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-13",
+      "status": "in_progress",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "issue",
+          "number": 110,
+          "title": "Language detection at import",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/110",
+          "lane": "data",
+          "updated": "2026-12-08T22:10:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 127,
+          "title": "Language detector behind a flag",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/127",
+          "lane": "data",
+          "updated": "2026-12-04T10:40:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 135,
+          "title": "Fallback rules for short documents",
+          "state": "review",
+          "url": "https://git.example.org/quarry/quarry/pull/135",
+          "lane": "data",
+          "updated": "2026-12-09T08:15:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 139,
+          "title": "Language facet in search filters",
+          "state": "draft",
+          "url": "https://git.example.org/quarry/quarry/pull/139",
+          "lane": "web",
+          "updated": "2026-12-09T07:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "WEB-7",
+      "kind": "task",
+      "title": "Keyboard navigation in search results",
+      "summary": "j/k, Enter and Esc · in the merge queue",
+      "lede": "Search results get the same keyboard model as the rest of the app. Screen reader announcements were checked with two readers.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-02",
+      "due": "2026-12-09",
+      "status": "in_review",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 136,
+          "title": "Keyboard model for search results",
+          "state": "queued",
+          "url": "https://git.example.org/quarry/quarry/pull/136",
+          "lane": "web",
+          "updated": "2026-12-09T09:50:00Z"
+        },
+        {
+          "type": "issue",
+          "number": 108,
+          "title": "Search results are mouse-only",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/108",
+          "lane": "web",
+          "updated": "2026-12-06T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "PLT-10",
+      "kind": "task",
+      "title": "Cut CI time below 8 minutes",
+      "summary": "14 → 9 min so far · test sharding next",
+      "lede": "CI takes 9 minutes on main, down from 14. Sharding the integration suite should bring it under 8.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-15",
+      "status": "in_progress",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "issue",
+          "number": 104,
+          "title": "CI is too slow for small changes",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/104",
+          "lane": "platform",
+          "updated": "2026-12-08T14:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 120,
+          "title": "Cache the dependency layer",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/120",
+          "lane": "platform",
+          "updated": "2026-12-02T11:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 122,
+          "title": "Skip e2e on docs-only changes",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/122",
+          "lane": "platform",
+          "updated": "2026-12-03T09:20:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 128,
+          "title": "Run lint and typecheck in one job",
+          "state": "closed",
+          "url": "https://git.example.org/quarry/quarry/pull/128",
+          "lane": "platform",
+          "updated": "2026-12-05T16:45:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 142,
+          "title": "Shard the integration suite four ways",
+          "state": "draft",
+          "url": "https://git.example.org/quarry/quarry/pull/142",
+          "lane": "platform",
+          "updated": "2026-12-09T09:10:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DAT-13",
+      "kind": "task",
+      "title": "Nightly index compaction",
+      "summary": "Blocked by DAT-7 · needs the language column",
+      "lede": "Compaction rewrites index segments by language. It waits for the backfill in DAT-7 so it does not compact twice.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 3,
+      "start": "2026-12-11",
+      "due": "2026-12-18",
+      "status": "blocked",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "issue",
+          "number": 123,
+          "title": "Compact index segments nightly",
+          "state": "open",
+          "url": "https://git.example.org/quarry/quarry/issues/123",
+          "lane": "data",
+          "updated": "2026-12-08T08:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DOC-3",
+      "kind": "task",
+      "title": "Upgrade guide from 0.9 to 1.0",
+      "summary": "Draft covers config and API · migrations next",
+      "lede": "One page that takes a 0.9 install to 1.0 without data loss. Each step links to the PR that introduced the change.",
+      "lane": "docs",
+      "owner": "docs-agent",
+      "model": "Haiku",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-07",
+      "due": "2026-12-20",
+      "status": "in_progress",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 130,
+          "title": "Upgrade guide: configuration changes",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/130",
+          "lane": "docs",
+          "updated": "2026-12-06T10:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 144,
+          "title": "Upgrade guide: database migrations",
+          "state": "draft",
+          "url": "https://git.example.org/quarry/quarry/pull/144",
+          "lane": "docs",
+          "updated": "2026-12-09T10:02:00Z"
+        }
+      ]
+    },
+    {
+      "id": "PLT-8",
+      "kind": "task",
+      "title": "Build releases from signed tags",
+      "summary": "Release workflow runs only on v* tags",
+      "lede": "Releases are built from tags instead of branch heads, so every artifact maps to exactly one commit.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-05",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 112,
+          "title": "Release workflow on tags",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/112",
+          "lane": "platform",
+          "updated": "2026-12-03T15:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 115,
+          "title": "Attach checksums to release assets",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/115",
+          "lane": "platform",
+          "updated": "2026-12-04T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "WEB-5",
+      "kind": "task",
+      "title": "Dark mode for the admin pages",
+      "summary": "Shipped · follows the system setting",
+      "lede": "Admin pages now use the same tokens as the app and follow the system theme.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-06",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 117,
+          "title": "Theme tokens for admin pages",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/117",
+          "lane": "web",
+          "updated": "2026-12-05T17:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DAT-5",
+      "kind": "confirm",
+      "title": "Delete the 0.8 snapshot bucket",
+      "summary": "Confirmed · 2.1 TB removed",
+      "lede": "The 0.8 snapshots were superseded by the 0.9 export and verified against checksums before deletion.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "due": "2026-12-04",
+      "status": "done",
+      "needs": "agent",
+      "package": "pkg-dat-5",
+      "links": [
+        {
+          "type": "issue",
+          "number": 106,
+          "title": "Storage cost: old snapshots",
+          "state": "closed",
+          "url": "https://git.example.org/quarry/quarry/issues/106",
+          "lane": "data",
+          "updated": "2026-12-04T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "PLT-4",
+      "kind": "task",
+      "title": "Publish 0.9.0",
+      "summary": "Tagged, built and announced",
+      "lede": "0.9.0 shipped the new importer and the schema migration.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-11",
+      "week": 3,
+      "start": "2026-11-16",
+      "due": "2026-11-20",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 88,
+          "title": "Release 0.9.0",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/88",
+          "lane": "platform",
+          "updated": "2026-11-20T15:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DAT-3",
+      "kind": "task",
+      "title": "Rewrite the document importer",
+      "summary": "Streaming parser · 4x less memory",
+      "lede": "The importer streams documents instead of loading whole files.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-11",
+      "week": 1,
+      "start": "2026-11-02",
+      "due": "2026-11-13",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 81,
+          "title": "Streaming importer",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/81",
+          "lane": "data",
+          "updated": "2026-11-12T10:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 84,
+          "title": "Importer memory benchmarks",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/84",
+          "lane": "data",
+          "updated": "2026-11-13T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "DAT-2",
+      "kind": "confirm",
+      "title": "Run schema migration 0038 on production",
+      "summary": "Confirmed · applied in 6 min",
+      "lede": "Migration 0038 split the documents table. Applied in a 30-minute window with the importer paused.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-11",
+      "week": 2,
+      "start": "2026-11-09",
+      "due": "2026-11-11",
+      "status": "done",
+      "needs": "agent",
+      "package": "pkg-dat-2",
+      "links": [
+        {
+          "type": "pr",
+          "number": 83,
+          "title": "Migration 0038: split documents",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/83",
+          "lane": "data",
+          "updated": "2026-11-10T08:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "WEB-3",
+      "kind": "task",
+      "title": "Search page v2",
+      "summary": "Faceted filters and saved searches",
+      "lede": "New search page with facets and saved searches.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-11",
+      "week": 2,
+      "start": "2026-11-05",
+      "due": "2026-11-19",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 86,
+          "title": "Search page v2",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/86",
+          "lane": "web",
+          "updated": "2026-11-18T16:00:00Z"
+        },
+        {
+          "type": "pr",
+          "number": 87,
+          "title": "Saved searches",
+          "state": "closed",
+          "url": "https://git.example.org/quarry/quarry/pull/87",
+          "lane": "web",
+          "updated": "2026-11-19T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "PLT-2",
+      "kind": "task",
+      "title": "Patch the 0.8 upload limit",
+      "summary": "0.8.2 shipped with the fix",
+      "lede": "Uploads over 50 MB failed silently in 0.8.1.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-10b",
+      "week": 1,
+      "start": "2026-10-19",
+      "due": "2026-10-30",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        {
+          "type": "pr",
+          "number": 72,
+          "title": "Stream large uploads",
+          "state": "merged",
+          "url": "https://git.example.org/quarry/quarry/pull/72",
+          "lane": "platform",
+          "updated": "2026-10-28T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "id": "pkg-plt-12",
+      "item": "PLT-12",
+      "requestedBy": "coordinator",
+      "policy": "Protected operation · repository settings",
+      "preparedAt": "2026-12-09T08:20:00Z",
+      "what": "The ruleset on main moves from evaluate to active.",
+      "changes": "Every change to main needs a pull request with test, lint and e2e green. Force-push and bypass are off for everyone, agents included.",
+      "irreversible": "Nothing. The ruleset can go back to evaluate at any time.",
+      "undo": "Set enforcement back to evaluate in the repository rulesets.",
+      "object": {
+        "repo": "quarry/quarry",
+        "branch": "main",
+        "enforcement": "active",
+        "required_checks": [
+          "test",
+          "lint",
+          "e2e"
+        ],
+        "allow_force_push": false,
+        "bypass": []
+      }
+    },
+    {
+      "id": "pkg-dat-7",
+      "item": "DAT-7",
+      "requestedBy": "data-agent",
+      "policy": "Protected operation · production data",
+      "preparedAt": "2026-12-09T07:50:00Z",
+      "what": "Migration 0042 runs on the production primary in 37 batches of 5,000 rows.",
+      "changes": "documents.language is filled for every existing row. The indexer is paused for up to one hour and catches up afterwards.",
+      "irreversible": "The batch writes themselves. Old values are kept in documents_language_backup until Dec 31.",
+      "undo": "Run 0042_down, which restores language from the backup table without touching rows written after the window.",
+      "object": {
+        "database": "prod-primary",
+        "migration": "0042_backfill_document_language",
+        "rows_estimated": 182400,
+        "batch_size": 5000,
+        "window_utc": "2026-12-10 02:00–03:00",
+        "pause": [
+          "indexer"
+        ]
+      }
+    },
+    {
+      "id": "pkg-plt-15",
+      "item": "PLT-15",
+      "requestedBy": "coordinator",
+      "policy": "Protected operation · secrets",
+      "preparedAt": "2026-12-09T09:30:00Z",
+      "what": "A new staging database password is generated and stored as secret version 8.",
+      "changes": "The API and the worker restart and read the new version. The old password stops working 10 minutes later.",
+      "irreversible": "The old password is revoked and cannot be restored.",
+      "undo": "Generate another version. Services pick up whichever version is marked current.",
+      "object": {
+        "environment": "staging",
+        "secret": "db/staging/app-password",
+        "new_version": 8,
+        "consumers": [
+          "api",
+          "worker"
+        ],
+        "revoke_old_after_min": 10
+      }
+    },
+    {
+      "id": "pkg-dat-5",
+      "item": "DAT-5",
+      "requestedBy": "data-agent",
+      "policy": "Protected operation · storage",
+      "preparedAt": "2026-12-03T15:00:00Z",
+      "what": "The bucket holding 0.8 snapshots is emptied and deleted.",
+      "changes": "2.1 TB of snapshots are removed. The 0.9 export stays.",
+      "irreversible": "The snapshots are gone for good.",
+      "undo": "None. The 0.9 export is the recovery point.",
+      "object": {
+        "bucket": "quarry-snapshots-0-8",
+        "objects": 1204,
+        "size_tb": 2.1,
+        "keep": "quarry-export-0-9"
+      }
+    },
+    {
+      "id": "pkg-dat-2",
+      "item": "DAT-2",
+      "requestedBy": "data-agent",
+      "policy": "Protected operation · production data",
+      "preparedAt": "2026-11-09T12:00:00Z",
+      "what": "Migration 0038 splits documents into documents and document_bodies.",
+      "changes": "Reads move to the new tables. The importer pauses for 30 minutes.",
+      "irreversible": "Nothing within 7 days; the old table is kept read-only.",
+      "undo": "Run 0038_down within 7 days.",
+      "object": {
+        "database": "prod-primary",
+        "migration": "0038_split_documents",
+        "window_utc": "2026-11-11 02:00–02:30",
+        "pause": [
+          "importer"
+        ]
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-web-9",
+      "item": "WEB-9",
+      "askedBy": "web-agent",
+      "prompt": "Which results layout ships in v1.0?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Keep the compact list",
+          "detail": "No work. Large workspaces stay hard to scan."
+        },
+        {
+          "id": "B",
+          "label": "Group results by source",
+          "detail": "Two days. Tested best with workspaces over 10k documents."
+        },
+        {
+          "id": "C",
+          "label": "Two columns with a preview pane",
+          "detail": "About a week. Pushes the release candidate past Dec 14."
+        }
+      ],
+      "recommended": "B"
+    },
+    {
+      "id": "q-dat-11",
+      "item": "DAT-11",
+      "askedBy": "data-agent",
+      "prompt": "What happens to the CSV importer in v1.0?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Keep it one more release with a deprecation notice",
+          "detail": "Dual writes until 1.1. Self-hosted users get a warning on import."
+        },
+        {
+          "id": "B",
+          "label": "Drop it in v1.0",
+          "detail": "Unblocks the schema cleanup now. 0.8 installs must convert files first."
+        },
+        {
+          "id": "C",
+          "label": "Move it to an optional plugin",
+          "detail": "About four days. Core stays clean, users keep the path."
+        }
+      ],
+      "recommended": "A"
+    },
+    {
+      "id": "q-doc-4",
+      "item": "DOC-4",
+      "askedBy": "docs-agent",
+      "prompt": "Where should the generated API reference live?",
+      "options": [
+        {
+          "id": "A",
+          "label": "Inside the main docs under /api",
+          "detail": "One search box, one deploy. Versions follow the docs site."
+        },
+        {
+          "id": "B",
+          "label": "A separate site with versioned URLs",
+          "detail": "Clean version switcher. Two deploys to keep in sync."
+        }
+      ],
+      "recommended": "A"
+    }
+  ],
+  "confirmations": [
+    {
+      "item": "PLT-15",
+      "by": "you",
+      "at": "2026-12-08T17:05:00Z",
+      "object": {
+        "environment": "staging",
+        "secret": "db/staging/app-password",
+        "new_version": 8,
+        "consumers": [
+          "api"
+        ],
+        "revoke_old_after_min": 10
+      }
+    },
+    {
+      "item": "DAT-5",
+      "by": "you",
+      "at": "2026-12-03T16:40:00Z",
+      "object": {
+        "bucket": "quarry-snapshots-0-8",
+        "objects": 1204,
+        "size_tb": 2.1,
+        "keep": "quarry-export-0-9"
+      }
+    },
+    {
+      "item": "DAT-2",
+      "by": "you",
+      "at": "2026-11-10T18:00:00Z",
+      "object": {
+        "database": "prod-primary",
+        "migration": "0038_split_documents",
+        "window_utc": "2026-11-11 02:00–02:30",
+        "pause": [
+          "importer"
+        ]
+      }
+    }
+  ],
+  "decisions": [],
+  "activity": [
+    {
+      "id": "a-01",
+      "at": "2026-12-09T10:02:00Z",
+      "actor": "docs-agent",
+      "item": "DOC-3",
+      "text": "opened #144 for the migrations section of the upgrade guide"
+    },
+    {
+      "id": "a-02",
+      "at": "2026-12-09T09:58:00Z",
+      "actor": "web-agent",
+      "item": "WEB-12",
+      "text": "requested your review on #143, landing copy for v1.0"
+    },
+    {
+      "id": "a-03",
+      "at": "2026-12-09T09:50:00Z",
+      "actor": "web-agent",
+      "item": "WEB-7",
+      "text": "#136 entered the merge queue at position 2"
+    },
+    {
+      "id": "a-04",
+      "at": "2026-12-09T09:41:00Z",
+      "actor": "data-agent",
+      "item": "DAT-7",
+      "text": "#137 queued behind #136; backfill script ready"
+    },
+    {
+      "id": "a-05",
+      "at": "2026-12-09T09:30:00Z",
+      "actor": "coordinator",
+      "item": "PLT-15",
+      "text": "added worker as a consumer of the staging password; package changed"
+    },
+    {
+      "id": "a-06",
+      "at": "2026-12-09T08:20:00Z",
+      "actor": "coordinator",
+      "item": "PLT-12",
+      "text": "prepared the branch protection package and ran the read-only preflight"
+    },
+    {
+      "id": "a-07",
+      "at": "2026-12-09T08:15:00Z",
+      "actor": "data-agent",
+      "item": "DAT-9",
+      "text": "#135 ready for review: fallback rules for short documents"
+    },
+    {
+      "id": "a-08",
+      "at": "2026-12-09T07:50:00Z",
+      "actor": "data-agent",
+      "item": "DAT-7",
+      "text": "replayed 0042 on the snapshot: 41 min, 0 errors"
+    },
+    {
+      "id": "a-09",
+      "at": "2026-12-08T17:52:00Z",
+      "actor": "web-agent",
+      "item": "WEB-9",
+      "text": "posted prototypes B (#140) and C (#141) for the results layout"
+    },
+    {
+      "id": "a-10",
+      "at": "2026-12-08T17:05:00Z",
+      "actor": "you",
+      "item": "PLT-15",
+      "text": "confirmed the staging password rotation as is"
+    },
+    {
+      "id": "a-11",
+      "at": "2026-12-08T12:31:00Z",
+      "actor": "data-agent",
+      "item": "DAT-11",
+      "text": "asked whether the CSV importer stays in v1.0"
+    },
+    {
+      "id": "a-12",
+      "at": "2026-12-07T11:05:00Z",
+      "actor": "coordinator",
+      "item": "PLT-12",
+      "text": "merged #133 so check names match the ruleset"
+    },
+    {
+      "id": "a-13",
+      "at": "2026-12-06T16:12:00Z",
+      "actor": "coordinator",
+      "item": "PLT-12",
+      "text": "merged #131: e2e is now a required workflow"
+    },
+    {
+      "id": "a-14",
+      "at": "2026-12-05T17:30:00Z",
+      "actor": "web-agent",
+      "item": "WEB-5",
+      "text": "merged #117 and closed dark mode for admin pages"
+    },
+    {
+      "id": "a-15",
+      "at": "2026-12-05T16:45:00Z",
+      "actor": "coordinator",
+      "item": "PLT-10",
+      "text": "closed #128: one combined job was slower than two"
+    },
+    {
+      "id": "a-16",
+      "at": "2026-12-04T12:00:00Z",
+      "actor": "coordinator",
+      "item": "PLT-8",
+      "text": "releases now build from v* tags only"
+    },
+    {
+      "id": "a-17",
+      "at": "2026-12-04T11:00:00Z",
+      "actor": "data-agent",
+      "item": "DAT-5",
+      "text": "deleted the 0.8 snapshot bucket; 2.1 TB freed"
+    },
+    {
+      "id": "a-18",
+      "at": "2026-12-03T16:40:00Z",
+      "actor": "you",
+      "item": "DAT-5",
+      "text": "confirmed the snapshot bucket deletion as is"
+    },
+    {
+      "id": "a-19",
+      "at": "2026-11-20T15:00:00Z",
+      "actor": "coordinator",
+      "item": "PLT-4",
+      "text": "tagged and published 0.9.0"
+    },
+    {
+      "id": "a-20",
+      "at": "2026-11-11T02:36:00Z",
+      "actor": "data-agent",
+      "item": "DAT-2",
+      "text": "applied 0038 in 6 min; importer resumed"
+    },
+    {
+      "id": "a-21",
+      "at": "2026-11-10T18:00:00Z",
+      "actor": "you",
+      "item": "DAT-2",
+      "text": "confirmed migration 0038 as is"
+    },
+    {
+      "id": "a-22",
+      "at": "2026-10-30T12:00:00Z",
+      "actor": "coordinator",
+      "item": "PLT-2",
+      "text": "shipped 0.8.2 with the upload fix"
+    }
+  ]
+}
+</script>
+<script type="module">
+const __mods = Object.create(null);
+
+// src/h.js
+__mods["src/h.js"] = (() => {
+// Tiny DOM helpers. Strings always become text nodes, never markup,
+// because board data can be written by agents.
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * h("a.item", { href, onclick, aria: { current: "true" } }, "text", child)
+ * - tag may carry classes: "div.card.c-hero"
+ * - props: class, style (object or string), dataset, aria, on* handlers,
+ *   boolean attributes, and anything else as an attribute.
+ */
+function h(tag, props, ...children) {
+  const [name, ...classes] = tag.split(".");
+  const el = document.createElement(name || "div");
+  if (classes.length) el.className = classes.join(" ");
+  apply(el, props);
+  append(el, children);
+  return el;
+}
+
+function apply(el, props) {
+  if (!props) return;
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = [el.className, v].filter(Boolean).join(" ");
+    else if (k === "style") {
+      if (typeof v === "string") el.setAttribute("style", v);
+      else for (const [sk, sv] of Object.entries(v)) sk.startsWith("--") ? el.style.setProperty(sk, sv) : (el.style[sk] = sv);
+    } else if (k === "dataset") Object.assign(el.dataset, v);
+    else if (k === "aria") for (const [ak, av] of Object.entries(v)) av != null && el.setAttribute(`aria-${ak}`, String(av));
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else if (k === "checked") el.checked = Boolean(v);
+    else if (v === true) el.setAttribute(k, "");
+    else el.setAttribute(k, String(v));
+  }
+}
+
+function append(el, children) {
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false || c === "") continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+// ---------- icons ----------
+// Static path data only. Each entry is a list of [element, attributes].
+
+const ICONS = {
+  search: [["circle", { cx: 11, cy: 11, r: 6 }], ["path", { d: "m20 20-4.2-4.2" }]],
+  inbox: [["path", { d: "M4 13h4l2 3h4l2-3h4" }], ["path", { d: "M5.5 6.5 4 13v5h16v-5l-1.5-6.5A2 2 0 0 0 16.6 5H7.4a2 2 0 0 0-1.9 1.5Z" }]],
+  overview: [["rect", { x: 4, y: 4, width: 7, height: 9, rx: 1.5 }], ["rect", { x: 13, y: 4, width: 7, height: 5, rx: 1.5 }], ["rect", { x: 13, y: 11, width: 7, height: 9, rx: 1.5 }], ["rect", { x: 4, y: 15, width: 7, height: 5, rx: 1.5 }]],
+  team: [["circle", { cx: 9, cy: 8, r: 3 }], ["path", { d: "M3.5 19a5.5 5.5 0 0 1 11 0" }], ["circle", { cx: 17, cy: 9, r: 2.4 }], ["path", { d: "M15.5 14.2A4.5 4.5 0 0 1 21 18.5" }]],
+  roadmap: [["path", { d: "M4 6h9M4 12h14M4 18h6" }], ["circle", { cx: 16, cy: 6, r: 1.6 }], ["circle", { cx: 13, cy: 18, r: 1.6 }]],
+  log: [["circle", { cx: 12, cy: 12, r: 8 }], ["path", { d: "M12 8v4l2.5 2" }]],
+  settings: [["circle", { cx: 12, cy: 12, r: 3 }], ["path", { d: "M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z" }]],
+  confirm: [["path", { d: "M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z" }], ["path", { d: "m9 12 2 2 4-4" }]],
+  decision: [["path", { d: "M6 4v5a4 4 0 0 0 4 4h8" }], ["path", { d: "m15 10 3 3-3 3" }], ["path", { d: "M6 20v-3" }]],
+  you: [["circle", { cx: 12, cy: 8, r: 3.5 }], ["path", { d: "M5 20a7 7 0 0 1 14 0" }]],
+  wait: [["circle", { cx: 12, cy: 12, r: 8, "stroke-dasharray": "3 3" }]],
+  todo: [["circle", { cx: 12, cy: 12, r: 8, "stroke-dasharray": "3 3" }]],
+  in_progress: [["circle", { cx: 12, cy: 12, r: 8 }], ["path", { d: "M12 4a8 8 0 0 1 0 16Z", fill: "currentColor" }]],
+  in_review: [["circle", { cx: 12, cy: 12, r: 8 }], ["circle", { cx: 12, cy: 12, r: 3, fill: "currentColor" }]],
+  blocked: [["circle", { cx: 12, cy: 12, r: 8 }], ["path", { d: "M8 12h8" }]],
+  done: [["circle", { cx: 12, cy: 12, r: 8, fill: "currentColor" }], ["path", { d: "m8.5 12 2.5 2.5 4.5-5", stroke: "var(--panel)" }]],
+  pr: [["circle", { cx: 6, cy: 6, r: 2 }], ["circle", { cx: 6, cy: 18, r: 2 }], ["circle", { cx: 18, cy: 18, r: 2 }], ["path", { d: "M6 8v8M18 16V9a3 3 0 0 0-3-3h-4" }], ["path", { d: "m13 4-2 2 2 2" }]],
+  issue: [["circle", { cx: 12, cy: 12, r: 8 }], ["circle", { cx: 12, cy: 12, r: 1.5, fill: "currentColor" }]],
+  out: [["path", { d: "M14 5h5v5" }], ["path", { d: "M19 5 11 13" }], ["path", { d: "M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" }]],
+  back: [["path", { d: "m14 6-6 6 6 6" }]],
+  menu: [["path", { d: "M4 7h16M4 12h16M4 17h16" }]],
+  close: [["path", { d: "M6 6l12 12M18 6 6 18" }]],
+  copy: [["rect", { x: 8, y: 8, width: 12, height: 12, rx: 2 }], ["path", { d: "M4 16V6a2 2 0 0 1 2-2h10" }]],
+  chevron: [["path", { d: "m7 10 5 5 5-5" }]],
+  lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
+};
+
+function icon(name, cls = "i") {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", cls);
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const [tag, attrs] of ICONS[name] || []) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    svg.append(el);
+  }
+  return svg;
+}
+
+/** Progress ring, 0..1 */
+function ring(fraction, color) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "ring");
+  svg.setAttribute("viewBox", "0 0 36 36");
+  svg.setAttribute("aria-hidden", "true");
+  const c = 2 * Math.PI * 15;
+  const mk = (stroke, dash) => {
+    const el = document.createElementNS(SVG_NS, "circle");
+    for (const [k, v] of Object.entries({ cx: 18, cy: 18, r: 15, fill: "none", stroke, "stroke-width": 3, "stroke-linecap": "round", transform: "rotate(-90 18 18)" })) el.setAttribute(k, String(v));
+    if (dash != null) el.setAttribute("stroke-dasharray", `${dash} ${c}`);
+    return el;
+  };
+  svg.append(mk("var(--wash2)"));
+  const f = Math.max(0, Math.min(1, fraction || 0));
+  if (f > 0) svg.append(mk(color, f * c));
+  return svg;
+}
+
+return { h, append, icon, ring };
+})();
+
+// src/model.js
+__mods["src/model.js"] = (() => {
+// Pure derivations over the resolved board state. No DOM in here.
+
+const STATUSES = {
+  todo: "To do",
+  in_progress: "In progress",
+  in_review: "In review",
+  blocked: "Blocked",
+  done: "Done",
+};
+
+const LINK_STATES = {
+  open: "Open",
+  draft: "Draft",
+  review: "In review",
+  queued: "Queued",
+  merged: "Merged",
+  closed: "Closed",
+};
+
+// Order used for summaries ("2 merged / 1 in review").
+const LINK_ORDER = ["merged", "queued", "review", "draft", "open", "closed"];
+
+// ---------- JSON equality ----------
+
+function sortKeys(v) {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === "object") {
+    const out = {};
+    for (const k of Object.keys(v).sort()) out[k] = sortKeys(v[k]);
+    return out;
+  }
+  return v;
+}
+
+/** Stable JSON: object keys sorted, arrays kept in order. */
+const canonical = (v) => JSON.stringify(sortKeys(v));
+const jsonEqual = (a, b) => canonical(a) === canonical(b);
+
+/** Top-level keys whose values differ between two objects. */
+function changedKeys(a = {}, b = {}) {
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+  return [...keys].filter((k) => canonical(a?.[k]) !== canonical(b?.[k])).sort();
+}
+
+// ---------- dates ----------
+
+const DAY = 86400000;
+const parseDay = (s) => {
+  const [y, m, d] = String(s).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+};
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const addDays = (d, n) => new Date(d.getTime() + n * DAY);
+const daysBetween = (a, b) => Math.round((b.getTime() - a.getTime()) / DAY);
+
+function nowFor(state) {
+  const asOf = state.project?.asOf;
+  const d = asOf ? new Date(asOf) : new Date();
+  return Number.isNaN(d.getTime()) ? new Date() : d;
+}
+const todayFor = (state) => parseDay(isoDay(nowFor(state)));
+
+const fmtCache = new Map();
+function fmt(tz, opts) {
+  const k = tz + JSON.stringify(opts);
+  if (!fmtCache.has(k)) fmtCache.set(k, new Intl.DateTimeFormat("en-US", { timeZone: tz || "UTC", ...opts }));
+  return fmtCache.get(k);
+}
+const fmtDay = (d) => fmt("UTC", { month: "short", day: "numeric" }).format(d);
+const fmtDayLong = (d) => fmt("UTC", { month: "short", day: "numeric", year: "numeric" }).format(d);
+const fmtStamp = (iso, tz) => {
+  const d = new Date(iso);
+  return `${fmt(tz, { month: "short", day: "numeric" }).format(d)} ${fmt(tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d)}`;
+};
+
+/** "4m", "2h", "3d", or "Dec 3" for anything older than a week. */
+function ago(iso, now) {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "";
+  const s = Math.max(0, (now.getTime() - t) / 1000);
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d`;
+  return fmtDay(new Date(t));
+}
+
+// ---------- sprints ----------
+
+function sprintRange(sprint) {
+  const start = parseDay(sprint.start);
+  let end;
+  if (sprint.length === "month") {
+    const next = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate()));
+    end = addDays(next, -1);
+  } else {
+    end = addDays(start, Number(sprint.length) * 7 - 1);
+  }
+  const days = daysBetween(start, end) + 1;
+  const weeks = [];
+  for (let i = 0; i < days; i += 7) weeks.push({ index: weeks.length, start: addDays(start, i), days: Math.min(7, days - i) });
+  return { start, end, days, weeks };
+}
+
+function sprintPhase(sprint, today) {
+  const r = sprintRange(sprint);
+  if (today < r.start) return "upcoming";
+  if (today > r.end) return "closed";
+  return "current";
+}
+
+function lengthLabel(len) {
+  if (len === "month") return "Whole month";
+  return `${len} week${Number(len) === 1 ? "" : "s"}`;
+}
+
+function validateSprint(s) {
+  const errors = [];
+  if (!s || typeof s !== "object") return ["Sprint is missing."];
+  if (!String(s.name || "").trim()) errors.push("Name is required.");
+  if (String(s.name || "").length > 60) errors.push("Name is 60 characters at most.");
+  if (!(s.length === "month" || (Number.isInteger(s.length) && s.length >= 1 && s.length <= 8))) errors.push("Length is 1–8 weeks or a whole month.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.start || "")) errors.push("Start date must be YYYY-MM-DD.");
+  if (s.keyDate?.date && !/^\d{4}-\d{2}-\d{2}$/.test(s.keyDate.date)) errors.push("Key date must be YYYY-MM-DD.");
+  return errors;
+}
+
+// ---------- items ----------
+
+function lastBy(list, itemId) {
+  let last = null;
+  for (const x of list || []) if (x.item === itemId && (!last || x.at >= last.at)) last = x;
+  return last;
+}
+
+/**
+ * Confirmation state of a confirm item.
+ *   none     no package yet
+ *   pending  package ready, never confirmed
+ *   valid    confirmed, and the stored copy equals the current object
+ *   expired  confirmed, but the object changed afterwards
+ */
+function confirmation(item, state) {
+  const pkg = state.packages.find((p) => p.id === item.package);
+  if (!pkg) return { state: "none" };
+  const c = lastBy(state.confirmations, item.id);
+  if (!c) return { state: "pending", pkg };
+  if (jsonEqual(c.object, pkg.object)) return { state: "valid", pkg, c };
+  return { state: "expired", pkg, c, changed: changedKeys(c.object, pkg.object) };
+}
+
+const questionFor = (item, state) => state.questions.find((q) => q.id === item.question) || null;
+
+/**
+ * Whose turn is it?  "you" | "waiting" | "resolved"
+ * Drives the inbox tabs and every "needs you" count.
+ */
+function turn(item, state) {
+  if (item.status === "done") return "resolved";
+  if (item.kind === "confirm") {
+    const cs = confirmation(item, state);
+    if (cs.state === "none") return "waiting";
+    if (cs.state === "valid") return "resolved";
+    const d = lastBy(state.decisions, item.id);
+    if (cs.state === "pending" && d && d.decision === "not_yet" && d.at >= (cs.pkg.preparedAt || "")) return "waiting";
+    return "you";
+  }
+  if (item.kind === "decision") {
+    const q = questionFor(item, state);
+    if (q?.answer) return "resolved";
+    return item.needs === "agent" ? "waiting" : "you";
+  }
+  return item.needs === "you" ? "you" : "waiting";
+}
+
+function linkCounts(item) {
+  const prs = (item.links || []).filter((l) => l.type === "pr").length;
+  const issues = (item.links || []).filter((l) => l.type === "issue").length;
+  return { prs, issues };
+}
+
+function linkCountLabel(item) {
+  const { prs, issues } = linkCounts(item);
+  const parts = [];
+  if (prs) parts.push(`${prs} PR${prs === 1 ? "" : "s"}`);
+  if (issues) parts.push(`${issues} issue${issues === 1 ? "" : "s"}`);
+  return parts.join(" · ");
+}
+
+/** "2 merged / 1 in review" */
+function linkStateSummary(item) {
+  const counts = {};
+  for (const l of item.links || []) counts[l.state] = (counts[l.state] || 0) + 1;
+  return LINK_ORDER.filter((s) => counts[s]).map((s) => `${counts[s]} ${LINK_STATES[s].toLowerCase()}`).join(" / ");
+}
+
+function itemsInSprint(state, sprintId) {
+  return state.items.filter((it) => it.sprint === sprintId);
+}
+
+function dueIn(item, today) {
+  if (!item.due) return null;
+  return daysBetween(today, parseDay(item.due));
+}
+
+/** Only http(s) links are rendered as links. Data may come from agents. */
+function safeUrl(u) {
+  try {
+    const url = new URL(String(u), location.href);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, safeUrl };
+})();
+
+// src/store.js
+__mods["src/store.js"] = (() => {
+const { canonical, jsonEqual, STATUSES, validateSprint } = __mods["src/model.js"];
+// Storage adapters for the decision board.
+//
+// The board separates two kinds of data:
+//
+//   1. The board JSON (data/sample.json or your own file). Agents own it:
+//      they write items, packages, questions, links and activity.
+//   2. The human overlay: confirmations, decisions, answers, notes, status
+//      changes and sprint edits made in the UI.
+//
+// An adapter loads (1), keeps (2), and merges them into one resolved state.
+// Keeping the overlay separate means an agent can rewrite the board JSON at
+// any time without erasing what the human decided, and a confirmation can be
+// checked against the object as it is *now*.
+//
+// Adapter interface (all methods return promises):
+//
+//   load()                              -> state
+//   subscribe(fn)                       -> unsubscribe()   fn(state) on every change
+//   confirm(itemId, object)             -> state   stores a deep copy of `object`
+//   decide(itemId, decision, note)      -> state   e.g. "not_yet", "approve", "decline"
+//   answer(questionId, choice, text)    -> state
+//   addNote(itemId, text)               -> state
+//   setStatus(itemId, status)           -> state
+//   saveSprint(sprint)                  -> state
+//   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
+//   reset()                             -> state   optional: drop the overlay
+//   persistence()                       -> "artifact" | "local" | "memory"
+//   exportAnswers(exportedAt?)          -> compact export of the overlay
+//
+// See docs/adapters.md for an example adapter backed by a shared database.
+// See docs/HOSTS.md for where the overlay lives, and docs/AGENTS-lite.md for
+// how an agent reads the export.
+
+
+const OVERLAY_VERSION = 1;
+
+function emptyOverlay() {
+  return {
+    v: OVERLAY_VERSION,
+    confirmations: [],
+    decisions: [],
+    answers: [],
+    notes: [],
+    statuses: [],
+    sprints: [],
+    revocations: [],
+  };
+}
+
+function clone(value) {
+  // JSON round-trip on purpose: the board only stores JSON, and this drops
+  // anything that would not survive storage (functions, undefined, Dates).
+  return JSON.parse(JSON.stringify(value));
+}
+
+/** `decision-board:overlay:<project.id>`. The shape of the value does not change. */
+function overlayKey(projectId) {
+  const id = projectId == null || projectId === "" ? "default" : String(projectId);
+  return `decision-board:overlay:${id}`;
+}
+
+function parseOverlay(raw) {
+  if (raw == null || raw === "") return emptyOverlay();
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return emptyOverlay();
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
+  const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
+  for (const name of ["confirmations", "decisions", "answers", "notes", "statuses", "sprints", "revocations"]) {
+    if (!Array.isArray(overlay[name])) overlay[name] = [];
+  }
+  return overlay;
+}
+
+/**
+ * Compact handoff for an agent. Confirmations carry a deep copy of the object
+ * that was confirmed. Statuses and sprint edits stay in the overlay; they are
+ * not part of the handoff.
+ */
+function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
+  const ov = overlay && typeof overlay === "object" ? overlay : {};
+  const out = {
+    project: { id: String(projectId || "default") },
+    exportedAt,
+  };
+  for (const name of ["confirmations", "answers", "decisions", "notes", "revocations"]) {
+    const list = Array.isArray(ov[name]) ? ov[name] : [];
+    out[name] = list.map((entry) => clone(entry));
+  }
+  return out;
+}
+
+/** Pretty-printed export. The same string is copied, shown, and put in an issue. */
+function formatExport(payload) {
+  return JSON.stringify(payload, null, 2);
+}
+
+// Claude artifact keys: under 200 chars, no whitespace, slashes, or quotes.
+function artifactKeyAllowed(key) {
+  return typeof key === "string" && key.length > 0 && key.length <= 200 && !/[\s/\\'"]/.test(key);
+}
+
+const MISSING_KEY = /not found|does not exist|doesn't exist|no such key|missing key|unknown key|key absent/i;
+const HARD_STORAGE = /quota|too large|too big|exceeds|internal server|rate limit|invalid payload|invalid key|permission|unauthorized|securityerror|network/i;
+
+function isMissingKeyError(err) {
+  return MISSING_KEY.test(String(err?.message || err || ""));
+}
+
+function isHardStorageError(err) {
+  return HARD_STORAGE.test(String(err?.message || err || ""));
+}
+
+/** window.storage returns a string or `{ value }`. Missing keys throw. */
+function unwrapStorageValue(result) {
+  if (result == null) return null;
+  if (typeof result === "string") return result;
+  if (typeof result === "object" && "value" in result) {
+    const value = result.value;
+    if (value == null) return null;
+    return typeof value === "string" ? value : JSON.stringify(value);
+  }
+  return null;
+}
+
+function listKeys(result) {
+  if (!result) return [];
+  if (Array.isArray(result)) return result.map((entry) => (typeof entry === "string" ? entry : entry?.key)).filter(Boolean);
+  if (!Array.isArray(result.keys)) return [];
+  return result.keys.map((entry) => (typeof entry === "string" ? entry : entry?.key)).filter(Boolean);
+}
+
+/**
+ * Claude artifacts: `window.storage.get/set/delete/list(key, shared)`.
+ * Feature-detect get and set. Personal scope (`shared: false`) so answers are
+ * not published to every visitor. A missing key throws; that is an empty overlay.
+ */
+function artifactBackend(storage, key) {
+  if (!storage || typeof storage.get !== "function" || typeof storage.set !== "function") return null;
+  if (!artifactKeyAllowed(key)) return null;
+
+  async function read(k) {
+    try {
+      return unwrapStorageValue(await storage.get(k, false));
+    } catch (err) {
+      if (isHardStorageError(err)) throw err;
+      if (isMissingKeyError(err)) return null;
+      if (typeof storage.list === "function") {
+        try {
+          const keys = listKeys(await storage.list(k, false));
+          if (keys.includes(k)) throw err;
+          return null;
+        } catch (listErr) {
+          if (listErr === err || isHardStorageError(listErr)) throw err;
+          return null;
+        }
+      }
+      return null;
+    }
+  }
+
+  return {
+    kind: "artifact",
+    persistent: true,
+    probe() {
+      return read(key);
+    },
+    read,
+    async write(k, value) {
+      await storage.set(k, String(value), false);
+    },
+    async remove(k) {
+      if (typeof storage.delete === "function") await storage.delete(k, false);
+      else if (typeof storage.remove === "function") await storage.remove(k, false);
+    },
+  };
+}
+
+function localBackend(storage, key) {
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") return null;
+  const probeKey = `${key}:probe`;
+  return {
+    kind: "local",
+    persistent: true,
+    probe() {
+      // Some private modes allow getItem and throw on setItem. Probe a write.
+      storage.getItem(key);
+      storage.setItem(probeKey, "1");
+      try {
+        storage.removeItem(probeKey);
+      } catch {
+        /* the probe value is one character */
+      }
+    },
+    async read(k) {
+      return storage.getItem(k);
+    },
+    async write(k, value) {
+      storage.setItem(k, String(value));
+    },
+    async remove(k) {
+      if (typeof storage.removeItem === "function") storage.removeItem(k);
+    },
+  };
+}
+
+function memoryBackend() {
+  const map = new Map();
+  return {
+    kind: "memory",
+    persistent: false,
+    async probe() {},
+    async read(k) {
+      return map.has(k) ? map.get(k) : null;
+    },
+    async write(k, value) {
+      map.set(k, String(value));
+    },
+    async remove(k) {
+      map.delete(k);
+    },
+  };
+}
+
+/** First backend whose probe resolves. Memory is the last resort. */
+async function firstWorkingBackend(candidates) {
+  for (const backend of candidates) {
+    if (!backend) continue;
+    try {
+      await backend.probe();
+      return backend;
+    } catch {
+      /* try the next host */
+    }
+  }
+  return memoryBackend();
+}
+
+/** github.com/owner/name from a repository URL, or null. */
+function githubRepoTarget(repo) {
+  let url;
+  try {
+    url = new URL(String(repo));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (host !== "github.com" && host !== "www.github.com") return null;
+  const parts = url.pathname.replace(/\.git$/i, "").split("/").filter(Boolean);
+  if (parts.length < 2) return null;
+  const owner = parts[0];
+  const name = parts[1];
+  if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(name)) return null;
+  return { owner, name };
+}
+
+/** Prefilled issue URL. No network. The UI still passes the result through safeUrl. */
+function githubNewIssueUrl(repo, { title, body } = {}) {
+  const target = githubRepoTarget(repo);
+  if (!target) return null;
+  const issue = new URL(`https://github.com/${target.owner}/${target.name}/issues/new`);
+  if (title) issue.searchParams.set("title", String(title));
+  if (body != null) issue.searchParams.set("body", String(body));
+  return issue.href;
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+let seq = 0;
+function eventId(prefix) {
+  seq += 1;
+  return `${prefix}-${Date.now().toString(36)}-${seq}`;
+}
+
+/**
+ * Merge the agent-owned board JSON with the human overlay.
+ * Pure: never mutates its inputs.
+ */
+function resolveState(board, overlay) {
+  const state = clone(board);
+  const ov = overlay || emptyOverlay();
+  const operator = state.project?.operator || "you";
+
+  state.items ||= [];
+  state.packages ||= [];
+  state.questions ||= [];
+  state.confirmations ||= [];
+  state.decisions ||= [];
+  state.activity ||= [];
+  state.sprints ||= [];
+
+  const items = new Map(state.items.map((it) => [it.id, it]));
+  const questions = new Map(state.questions.map((q) => [q.id, q]));
+  const derived = [];
+
+  const revokedIds = new Set((ov.revocations || []).map((r) => r.target));
+
+  for (const s of ov.sprints) {
+    const i = state.sprints.findIndex((x) => x.id === s.sprint.id);
+    if (i >= 0) state.sprints[i] = { ...state.sprints[i], ...clone(s.sprint) };
+    derived.push({ id: s.id, at: s.at, actor: operator, item: null, text: `updated settings for ${s.sprint.name}`, human: true });
+  }
+
+  for (const st of ov.statuses) {
+    if (revokedIds.has(st.id)) continue;
+    const it = items.get(st.item);
+    if (!it) continue;
+    it.status = st.status;
+    derived.push({ id: st.id, at: st.at, actor: operator, item: st.item, text: `moved to ${STATUSES[st.status] || st.status}`, human: true });
+  }
+
+  for (const c of ov.confirmations) {
+    if (revokedIds.has(c.id)) continue;
+    state.confirmations.push({ item: c.item, by: operator, at: c.at, object: clone(c.object) });
+    derived.push({ id: c.id, at: c.at, actor: operator, item: c.item, text: "confirmed the exact object as is", human: true });
+  }
+
+  for (const d of ov.decisions) {
+    if (revokedIds.has(d.id)) continue;
+    state.decisions.push({ item: d.item, by: operator, at: d.at, decision: d.decision, note: d.note || "" });
+    const label = d.decision === "not_yet" ? "said not yet" : `decided: ${d.decision}`;
+    derived.push({ id: d.id, at: d.at, actor: operator, item: d.item, text: d.note ? `${label} — ${d.note}` : label, human: true });
+  }
+
+  for (const a of ov.answers) {
+    if (revokedIds.has(a.id)) continue;
+    const q = questions.get(a.question);
+    if (!q) continue;
+    q.answer = { choice: a.choice, text: a.text || "", at: a.at, by: operator };
+    const opt = (q.options || []).find((o) => o.id === a.choice);
+    const label = opt ? `${a.choice} · ${opt.label}` : a.choice;
+    derived.push({ id: a.id, at: a.at, actor: operator, item: q.item, text: `answered ${label}`, human: true });
+  }
+
+  for (const n of ov.notes) {
+    if (revokedIds.has(n.id)) continue;
+    derived.push({ id: n.id, at: n.at, actor: operator, item: n.item, text: n.text, kind: "note", human: true });
+  }
+
+  for (const r of ov.revocations || []) {
+    derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
+  }
+
+  state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return state;
+}
+
+function globalArtifactStorage() {
+  try {
+    if (typeof window === "undefined") return undefined;
+    return window.storage;
+  } catch {
+    return undefined;
+  }
+}
+
+function globalLocalStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+const KIND_ORDER = ["artifact", "local", "memory"];
+
+/**
+ * Default adapter. Loads the board JSON it was given (`board` or `boardText`,
+ * otherwise `url`) and keeps the human overlay in the first host that works:
+ * window.storage (Claude artifacts), then localStorage, then memory for this
+ * page only. The UI never writes the board JSON.
+ */
+function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, storageKey, env } = {}) {
+  let board = null;
+  let overlay = emptyOverlay();
+  let state = null;
+  let key = storageKey;
+  let backend = memoryBackend();
+  let lastCommittedId = null;
+  const listeners = new Set();
+  const fetchImpl = env?.fetch || ((...args) => globalThis.fetch(...args));
+
+  function backendsFor(storageKey) {
+    if (typeof env?.backends === "function") return env.backends(storageKey).filter(Boolean);
+    const artifact = env && "storage" in env ? env.storage : globalArtifactStorage();
+    const local = env && "localStorage" in env ? env.localStorage : globalLocalStorage();
+    return [artifactBackend(artifact, storageKey), localBackend(local, storageKey)].filter(Boolean);
+  }
+
+  async function useBackend(storageKey) {
+    backend = await firstWorkingBackend(backendsFor(storageKey));
+    return backend;
+  }
+
+  async function readOverlay() {
+    try {
+      return parseOverlay(await backend.read(key));
+    } catch {
+      return emptyOverlay();
+    }
+  }
+
+  async function writeOverlay() {
+    const text = JSON.stringify(overlay);
+    try {
+      await backend.write(key, text);
+      return;
+    } catch {
+      /* this host rejected the write; try the next one */
+    }
+    const rank = KIND_ORDER.indexOf(backend.kind);
+    const next = backendsFor(key).filter((candidate) => KIND_ORDER.indexOf(candidate.kind) > rank);
+    backend = await firstWorkingBackend(next);
+    try {
+      await backend.write(key, text);
+    } catch {
+      if (backend.kind !== "memory") backend = memoryBackend();
+      try {
+        await backend.write(key, text);
+      } catch {
+        /* the overlay object still holds this page's answers */
+      }
+    }
+  }
+
+  function emit() {
+    state = resolveState(board, overlay);
+    for (const fn of listeners) fn(state);
+    return state;
+  }
+
+  async function commit() {
+    await writeOverlay();
+    return emit();
+  }
+
+  function requireItem(itemId) {
+    const it = state.items.find((x) => x.id === itemId);
+    if (!it) throw new Error(`Unknown item ${itemId}`);
+    return it;
+  }
+
+  const listen = env?.addEventListener || (typeof window !== "undefined" && window.addEventListener?.bind(window));
+  if (typeof listen === "function") {
+    listen("storage", (e) => {
+      if (e.key !== key || !board || backend.kind !== "local") return;
+      readOverlay().then((next) => {
+        overlay = next;
+        emit();
+      }).catch(() => {});
+    });
+  }
+
+  return {
+    async load() {
+      if (boardText != null) {
+        try {
+          board = JSON.parse(boardText);
+        } catch (err) {
+          const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
+          failure.inline = true;
+          throw failure;
+        }
+      } else if (providedBoard !== undefined) {
+        board = clone(providedBoard);
+      } else {
+        const res = await fetchImpl(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
+        board = await res.json();
+      }
+      key ||= overlayKey(board.project?.id);
+      await useBackend(key);
+      overlay = await readOverlay();
+      return emit();
+    },
+
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+
+    async confirm(itemId, object) {
+      const it = requireItem(itemId);
+      const pkg = state.packages.find((p) => p.id === it.package);
+      if (!pkg) throw new Error(`${itemId} has no package to confirm`);
+      if (!jsonEqual(object, pkg.object)) {
+        throw new Error("The object changed since it was shown. Review it again.");
+      }
+      const id = eventId("c");
+      overlay.confirmations.push({ id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) });
+      lastCommittedId = id;
+      return commit();
+    },
+
+    async decide(itemId, decision, note = "") {
+      requireItem(itemId);
+      const id = eventId("d");
+      overlay.decisions.push({ id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) });
+      lastCommittedId = id;
+      return commit();
+    },
+
+    async answer(questionId, choice, text = "") {
+      const q = state.questions.find((x) => x.id === questionId);
+      if (!q) throw new Error(`Unknown question ${questionId}`);
+      if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
+      const id = eventId("a");
+      overlay.answers.push({ id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) });
+      lastCommittedId = id;
+      return commit();
+    },
+
+    async addNote(itemId, text) {
+      requireItem(itemId);
+      const clean = String(text).trim().slice(0, 2000);
+      if (!clean) return state;
+      const id = eventId("n");
+      overlay.notes.push({ id, item: itemId, at: nowIso(), text: clean });
+      lastCommittedId = id;
+      return commit();
+    },
+
+    async setStatus(itemId, status) {
+      requireItem(itemId);
+      if (!(status in STATUSES)) throw new Error(`Unknown status ${status}`);
+      const id = eventId("s");
+      overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
+      lastCommittedId = id;
+      return commit();
+    },
+
+    async saveSprint(sprint) {
+      const errors = validateSprint(sprint);
+      if (errors.length) throw new Error(errors.join(" "));
+      if (sprint.id !== state.currentSprint) throw new Error("Past sprints are read-only.");
+      overlay.sprints.push({ id: eventId("p"), at: nowIso(), sprint: clone(sprint) });
+      return commit();
+    },
+
+    async revoke(targetId, itemId, label) {
+      overlay.revocations ||= [];
+      overlay.revocations.push({ id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() });
+      return commit();
+    },
+
+    lastCommitted() {
+      return lastCommittedId;
+    },
+
+    persistence() {
+      return backend.kind;
+    },
+
+    exportAnswers(exportedAt) {
+      return buildExport(overlay, { projectId: board?.project?.id || "default", exportedAt });
+    },
+
+    async reset() {
+      overlay = emptyOverlay();
+      try {
+        await backend.remove(key);
+      } catch {
+        /* the in-memory overlay is already empty */
+      }
+      return emit();
+    },
+  };
+}
+
+return { emptyOverlay, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
+})();
+
+// src/views/common.js
+__mods["src/views/common.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { LINK_STATES, STATUSES, ago, fmtDay, sprintRange } = __mods["src/model.js"];
+function face(person, cls = "face") {
+  const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
+  return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
+}
+
+/** "ink" follows the theme (dark face in light mode, light face in dark mode). */
+function swatch(color) {
+  if (!color || color === "ink") return { background: "var(--ink)", color: "var(--panel)" };
+  return { background: color };
+}
+
+function avatar(person) {
+  return h("span.av", { style: swatch(person?.color), "aria-hidden": "true" }, person?.initials || "?");
+}
+
+const KIND_ICON = { confirm: ["confirm", "exact"], decision: ["decision", "dec"], task: ["you", "op"] };
+
+/** Icon for an inbox row: what kind of ask, or a status mark when it is not your turn. */
+function kindIcon(item, turn) {
+  if (turn === "you") {
+    const [name, cls] = KIND_ICON[item.kind] || KIND_ICON.task;
+    return h(`span.ico.${cls}`, null, icon(name));
+  }
+  if (turn === "resolved") return h("span.ico.s-done", null, icon("done"));
+  return h("span.ico.wait", null, icon("wait"));
+}
+
+function statusIcon(status) {
+  return h(`span.ico.s-${status in STATUSES ? status : "todo"}`, null, icon(status in STATUSES ? status : "todo"));
+}
+
+const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn" };
+function statusPill(status) {
+  return h(`span.pill.${STATUS_PILL[status] || "mut"}`, null, STATUSES[status] || status);
+}
+
+const LINK_PILL = { open: "grn", draft: "mut", review: "sig", queued: "amb", merged: "vio", closed: "red" };
+function linkPill(state) {
+  return h(`span.pill.${LINK_PILL[state] || "mut"}`, null, LINK_STATES[state] || state);
+}
+
+function laneDot(lane) {
+  return h("span.dot", { style: { background: lane?.color || "var(--faint)" }, "aria-hidden": "true" });
+}
+
+/** Top bar of a view. */
+function topbar(title, crumb, ...right) {
+  return h("div.top", null, h("h1", null, title), crumb ? h("span.crumb", null, `· ${crumb}`) : null, h("span.sp"), ...right);
+}
+
+/** Read-only banner when a past sprint is in view. */
+function sprintBanner(ctx) {
+  if (!ctx.readOnly) return null;
+  const r = sprintRange(ctx.sprint);
+  const cur = ctx.state.sprints.find((s) => s.id === ctx.state.currentSprint);
+  return h(
+    "div.banner",
+    { role: "status" },
+    icon("lock"),
+    h("span", null, h("b", null, ctx.sprint.name), ` · ${fmtDay(r.start)} – ${fmtDay(r.end)} · read-only`),
+    h("a", { href: ctx.href(ctx.route.view, null, { sprint: null }) }, `Back to ${cur?.name || "current sprint"}`),
+  );
+}
+
+function agoTime(iso, ctx) {
+  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
+}
+
+/**
+ * Turn a button into its own confirm. The first press rewrites the label;
+ * the second runs `commit`. Clicking elsewhere or pressing Escape restores it.
+ */
+function confirmInPlace(btn, { prompt, commit }) {
+  if (btn.dataset.armed !== "1") {
+    const previous = btn.textContent;
+    btn.dataset.armed = "1";
+    btn.classList.add("confirming");
+    btn.textContent = prompt;
+    const onClick = (ev) => {
+      if (ev.target === btn || btn.contains(ev.target)) return;
+      restore();
+    };
+    const onKey = (ev) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      restore();
+    };
+    function restore() {
+      delete btn.dataset.armed;
+      btn.classList.remove("confirming");
+      btn.textContent = previous;
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey, true);
+    }
+    btn._restoreTwoStep = restore;
+    setTimeout(() => {
+      document.addEventListener("click", onClick, true);
+      document.addEventListener("keydown", onKey, true);
+    }, 0);
+    return;
+  }
+  btn._restoreTwoStep?.();
+  commit();
+}
+
+function dueLabel(days) {
+  if (days == null) return null;
+  if (days < 0) return `${-days}d late`;
+  if (days === 0) return "today";
+  return `${days}d`;
+}
+
+return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
+})();
+
+// src/views/inbox.js
+__mods["src/views/inbox.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { STATUSES, confirmation, dueIn, fmtDay, fmtStamp, lastBy, linkCountLabel, linkStateSummary, parseDay, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const TABS = [
+  ["open", "Open"],
+  ["waiting", "Waiting on agent"],
+  ["resolved", "Resolved"],
+];
+const TAB_OF_TURN = { you: "open", waiting: "waiting", resolved: "resolved" };
+
+/** Href of the next still-open row, computed before the overlay changes. */
+function nextOpenHref(ctx, currentItem) {
+  const all = inboxGroups(ctx).flatMap((g) => g.items);
+  const i = all.findIndex((x) => x.id === currentItem.id);
+  const next = i >= 0 ? all[i + 1] : null;
+  return next ? ctx.itemHref(next) : ctx.href("inbox", null, {});
+}
+
+function undoOf(ctx, itemId, label) {
+  return () => {
+    const eventId = ctx.store.lastCommitted();
+    return eventId ? { eventId, itemId, label } : null;
+  };
+}
+
+/** "Nothing…" is the low-risk answer and stays one click. */
+function needsSecondConfirm(text) {
+  const t = String(text || "").trim();
+  if (!t || t === "—" || t === "-") return false;
+  return !/^nothing\b/i.test(t);
+}
+
+const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.id.localeCompare(b.id);
+
+/** Groups for the current tab, in display order. Exported for j/k. */
+function inboxGroups(ctx) {
+  const tab = currentTab(ctx);
+  const items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
+  if (tab === "open") {
+    return [
+      { key: "confirm", title: "Confirm", sub: "exact object", items: items.filter((i) => i.kind === "confirm") },
+      { key: "decision", title: "Decide", sub: "agent asks", items: items.filter((i) => i.kind === "decision") },
+      { key: "task", title: "Yours to do", sub: "", items: items.filter((i) => i.kind === "task") },
+    ].filter((g) => g.items.length);
+  }
+  if (tab === "waiting") {
+    const order = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
+    return [{ key: "waiting", title: "Waiting on agent", sub: "", items: items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b)) }].filter((g) => g.items.length);
+  }
+  return [{ key: "resolved", title: "Resolved", sub: "", items }].filter((g) => g.items.length);
+}
+
+function currentTab(ctx) {
+  if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
+  const sel = ctx.route.id && ctx.item(ctx.route.id);
+  if (sel) return TAB_OF_TURN[ctx.turn(sel)];
+  return "open";
+}
+
+function selectedItem(ctx) {
+  const explicit = ctx.route.id && ctx.item(ctx.route.id);
+  if (explicit) return explicit;
+  const first = inboxGroups(ctx)[0]?.items[0];
+  return first || null;
+}
+
+function inboxView(ctx) {
+  const tab = currentTab(ctx);
+  const groups = inboxGroups(ctx);
+  const sel = selectedItem(ctx);
+  const counts = { open: 0, waiting: 0, resolved: 0 };
+  for (const it of ctx.visibleItems) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
+
+  const seg = h(
+    "nav.seg",
+    { "aria-label": "Inbox filter" },
+    TABS.map(([k, label]) =>
+      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, label, h("span.sr-only", null, ` (${counts[k]})`)),
+    ),
+  );
+
+  const lane = ctx.route.lane && ctx.lane(ctx.route.lane);
+  const laneChip = lane
+    ? h("span.chipf", null, laneDot(lane), lane.name, h("button", { type: "button", "aria-label": `Clear lane filter ${lane.name}`, onclick: () => ctx.go(ctx.href("inbox", null, { lane: null })) }, icon("close")))
+    : null;
+
+  const view = h(
+    "section.view",
+    { "aria-labelledby": "h-inbox" },
+    h("div.top", null, h("h1", { id: "h-inbox" }, "Inbox"), h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`), laneChip, h("span.sp"), seg),
+    sprintBanner(ctx),
+    h(
+      `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
+      null,
+      listPane(ctx, groups, sel, tab),
+      h("div.read", { role: "region", "aria-label": "Selected item" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
+      sel ? h("aside.props", { "aria-label": "Properties" }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": "Properties" }),
+    ),
+  );
+  return view;
+}
+
+function listPane(ctx, groups, sel, tab) {
+  if (!groups.length) {
+    const msg = {
+      open: ["Nothing needs you", "Agents are working. New asks show up here."],
+      waiting: ["Nothing is waiting on an agent", "Everything open is in your hands."],
+      resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
+    }[tab];
+    return h("div.list", null, h("div.empty", null, h("b", null, msg[0]), msg[1]));
+  }
+  return h(
+    "nav.list",
+    { "aria-label": "Inbox items" },
+    groups.map((g) => [
+      h("h2.grp", { id: `g-${g.key}` }, h("b", null, g.title), g.sub ? ` ${g.sub}` : "", ` · ${g.items.length}`),
+      h("ul", { "aria-labelledby": `g-${g.key}` }, g.items.map((it) => h("li", null, listRow(ctx, it, sel)))),
+    ]),
+  );
+}
+
+function listRow(ctx, it, sel) {
+  const t = ctx.turn(it);
+  const owner = ctx.person(it.owner);
+  const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
+  const lc = linkCountLabel(it);
+  return h(
+    "a.item",
+    {
+      href: ctx.itemHref(it),
+      aria: { current: sel && sel.id === it.id ? "true" : null },
+      dataset: { id: it.id, fk: `item-${it.id}` },
+      onclick: () => ctx.setNavSource("list"),
+    },
+    kindIcon(it, t),
+    h("span.t", null, it.title),
+    h("span.w.mono", null, it.id),
+    h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
+    lc || cs?.state === "expired"
+      ? h("span.lc", null, lc ? h("span", null, lc) : null, cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null)
+      : null,
+  );
+}
+
+// ---------- reading pane ----------
+
+function readPane(ctx, it) {
+  const lane = ctx.lane(it.lane);
+  const backHref = ctx.href("inbox", null, {});
+  return h(
+    "div.read-in",
+    null,
+    h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), "Inbox"),
+    h(
+      "div.kicker",
+      null,
+      h("span.mono", null, it.id),
+      h("span", { "aria-hidden": "true" }, "·"),
+      lane ? h("span", { style: "display:inline-flex;align-items:center;gap:6px" }, laneDot(lane), lane.name) : null,
+      it.week ? [h("span", { "aria-hidden": "true" }, "·"), h("span", null, `Week ${it.week}`)] : null,
+      h("span", { "aria-hidden": "true" }, "·"),
+      statusPill(it.status),
+    ),
+    h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    it.lede ? h("p.lede", null, it.lede) : null,
+    actionCard(ctx, it),
+    linkedWork(ctx, it),
+    h("div.props-inline", null, propsPane(ctx, it)),
+    thread(ctx, it),
+  );
+}
+
+function actionCard(ctx, it) {
+  if (it.kind === "confirm") return confirmCard(ctx, it);
+  if (it.kind === "decision") return decisionCard(ctx, it);
+  if (it.needs === "you" || it.status === "done") return taskCard(ctx, it);
+  return null;
+}
+
+function objectLines(obj, changed = []) {
+  const entries = Object.entries(obj || {});
+  return entries.map(([k, v], i) =>
+    h(
+      "span",
+      { style: "display:block" },
+      h("span.k", null, `${k}: `),
+      h(changed.includes(k) ? "span.chg" : "span", null, Array.isArray(v) ? (v.length ? v.map(String).join(", ") : "[]") : typeof v === "object" && v ? JSON.stringify(v) : String(v)),
+    ),
+  );
+}
+
+function confirmCard(ctx, it) {
+  const cs = confirmation(it, ctx.state);
+  if (cs.state === "none") {
+    return h("div.slab", { dataset: { flash: "" } }, h("div.slab-h", null, h("div.say", null, h("b", null, "No package yet"), h("span", null, `${ctx.person(it.owner)?.name || "The agent"} is still preparing the exact object.`))));
+  }
+  const pkg = cs.pkg;
+  const agent = ctx.person(pkg.requestedBy || it.owner);
+  const me = ctx.person(ctx.state.project.operator);
+  const notYet = lastBy(ctx.state.decisions, it.id);
+  const ro = ctx.readOnly || it.status === "done";
+
+  const pill = {
+    pending: h("span.pill.sig", null, "Needs confirmation"),
+    valid: h("span.pill.grn", null, "Confirmed"),
+    expired: h("span.pill.red", null, "Expired"),
+  }[cs.state];
+
+  let copyBtn;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(pkg.object, null, 2));
+      copyBtn.textContent = "Copied";
+    } catch {
+      copyBtn.textContent = "Copy failed";
+    }
+    setTimeout(() => (copyBtn.textContent = "Copy"), 1600);
+  };
+  copyBtn = h("button.copy", { type: "button", onclick: copy, "aria-label": "Copy the exact object as JSON" }, "Copy");
+
+  let note = null;
+  if (cs.state === "expired") {
+    note = h(
+      "div.slab-note",
+      { role: "status" },
+      h("b", null, "Confirmation expired — object changed. "),
+      `You confirmed on ${fmtStamp(cs.c.at, ctx.tz)}. Changed since: `,
+      h("span.mono", null, cs.changed.join(", ")),
+      ". Review the highlighted lines and confirm again.",
+    );
+  } else if (cs.state === "valid") {
+    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), `${fmtStamp(cs.c.at, ctx.tz)} · valid while the object stays exactly like this.`);
+  }
+
+  let hint = "Valid only for this exact object";
+  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = `You said not yet on ${fmtStamp(notYet.at, ctx.tz)}`;
+  if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
+
+  const irreversible = needsSecondConfirm(pkg.irreversible);
+
+  const commitConfirm = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    return ctx.act(
+      async () => {
+        await ctx.store.confirm(it.id, pkg.object);
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Confirmed ${it.id}`,
+      null,
+      undoOf(ctx, it.id, "confirmation"),
+    );
+  };
+
+  const handleConfirm = (e) => {
+    if (!irreversible) return commitConfirm();
+    confirmInPlace(e.currentTarget, { prompt: "Confirm — can't be undone?", commit: commitConfirm });
+  };
+
+  const handleNotYet = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    return ctx.act(
+      async () => {
+        await ctx.store.decide(it.id, "not_yet", "");
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Not yet · ${it.id}`,
+      null,
+      undoOf(ctx, it.id, "not yet"),
+    );
+  };
+
+  const buttons =
+    cs.state === "valid"
+      ? []
+      : [
+          h("button.btn", { type: "button", disabled: ro, onclick: handleNotYet }, "Not yet"),
+          h(
+            "button.btn.sig",
+            { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleConfirm },
+            "Confirm as is",
+          ),
+        ];
+
+  return h(
+    "section.slab",
+    { "aria-label": "Exact confirmation", dataset: { flash: "" } },
+    h(
+      "div.slab-h",
+      null,
+      h("div.faces", null, face(agent), face(me)),
+      h("div.say", null, h("b", null, `${agent?.name || "An agent"} asks for your exact confirmation`), h("span", null, pkg.policy || "Protected operation")),
+      pill,
+    ),
+    h(
+      "dl",
+      null,
+      h("dt", null, "What happens"), h("dd", null, pkg.what || "—"),
+      h("dt", null, "What changes"), h("dd", null, pkg.changes || "—"),
+      irreversible
+        ? h("div.irreversible-row", null, h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible))
+        : [h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible || "—")],
+      h("dt", null, "How to revert"), h("dd", null, pkg.undo || "—"),
+    ),
+    h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
+    note,
+    h("div.slab-f", null, h(`span.hint${cs.state === "expired" ? ".exp" : ""}`, null, hint), ...buttons),
+  );
+}
+
+function decisionCard(ctx, it) {
+  const q = questionFor(it, ctx.state);
+  if (!q) return null;
+  const agent = ctx.person(q.askedBy || it.owner);
+  const me = ctx.person(ctx.state.project.operator);
+  const ro = ctx.readOnly || it.status === "done";
+  const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || q.recommended || q.options?.[0]?.id, text: q.answer?.text || "" });
+
+  const opts = h(
+    "fieldset.opts",
+    { disabled: ro },
+    h("legend", null, q.prompt),
+    (q.options || []).map((o) =>
+      h(
+        "label.opt",
+        null,
+        h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
+        h("span.oid", null, o.id),
+        h("span.ol", null, o.label),
+        o.id === q.recommended ? h("span.pill.sig", null, "Recommended") : h("span"),
+        o.detail ? h("span.od", null, o.detail) : null,
+      ),
+    ),
+  );
+  const ta = h("textarea.ta", {
+    "aria-label": "Anything the agent should know (optional)",
+    placeholder: "Anything the agent should know (optional)",
+    disabled: ro,
+    value: draft.text,
+    oninput: (e) => (draft.text = e.target.value),
+  });
+
+  const answered = q.answer;
+  
+  const handleAnswer = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    const choice = draft.choice;
+    return ctx.act(
+      async () => {
+        await ctx.store.answer(q.id, choice, draft.text);
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Answered ${it.id}`,
+      null,
+      undoOf(ctx, it.id, `answer ${choice}`),
+    );
+  };
+
+  return h(
+    "section.slab",
+    { "aria-label": "Decision", dataset: { flash: "" } },
+    h(
+      "div.slab-h",
+      null,
+      h("div.faces", null, face(agent), face(me)),
+      h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, q.recommended ? `Recommends ${q.recommended} · you can add context` : "Pick one option")),
+      answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
+    ),
+    opts,
+    ta,
+    h(
+      "div.slab-f",
+      null,
+      h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
+      h(
+        "button.btn.sig",
+        { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleAnswer },
+        answered ? "Update answer" : "Send answer",
+      ),
+    ),
+  );
+}
+
+function taskCard(ctx, it) {
+  const me = ctx.person(ctx.state.project.operator);
+  const d = dueIn(it, ctx.today);
+  const done = it.status === "done";
+  const ro = ctx.readOnly;
+  
+  const handleMarkDone = () => {
+    const nextHref = nextOpenHref(ctx, it);
+    return ctx.act(
+      async () => {
+        await ctx.store.setStatus(it.id, "done");
+        ctx.setPendingFocus("detail");
+        ctx.go(nextHref);
+      },
+      `Marked ${it.id} done`,
+      null,
+      undoOf(ctx, it.id, "marked done"),
+    );
+  };
+
+  const handleReopen = () =>
+    ctx.act(
+      async () => {
+        await ctx.store.setStatus(it.id, "todo");
+      },
+      `Reopened ${it.id}`,
+      null,
+      undoOf(ctx, it.id, "reopened"),
+    );
+
+  return h(
+    "section.slab",
+    { "aria-label": "Your task", dataset: { flash: "" } },
+    h(
+      "div.slab-h",
+      null,
+      h("div.faces", null, face(me)),
+      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
+      done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
+    ),
+    it.steps?.length
+      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
+      : null,
+    h(
+      "div.slab-f",
+      null,
+      h("span.hint", null, done ? "Marked done" : "Mark it done when it is finished"),
+      done
+        ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
+        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+    ),
+  );
+}
+
+function linkedWork(ctx, it) {
+  const links = [...(it.links || [])].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
+  const label = linkCountLabel(it);
+  return h(
+    "section.linked",
+    { "aria-labelledby": "h-linked" },
+    h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
+    links.length
+      ? h(
+          "div",
+          { role: "list" },
+          links.map((l) => {
+            const url = safeUrl(l.url);
+            const lane = ctx.lane(l.lane);
+            const what = l.type === "pr" ? "Pull request" : "Issue";
+            return h(
+              "div.lk",
+              { role: "listitem" },
+              h(`span.lico.st-${l.state}`, { title: what }, icon(l.type === "pr" ? "pr" : "issue")),
+              h("span.num.mono", null, `#${l.number}`),
+              h("span.tt", null, h("span.sr-only", null, `${what} `), l.title),
+              h("span.meta", null, lane ? h("span", { style: "display:inline-flex;align-items:center;gap:6px" }, laneDot(lane), lane.name) : null, l.updated ? agoTime(l.updated, ctx) : null),
+              linkPill(l.state),
+              url
+                ? h("a.ext", { href: url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${what.toLowerCase()} #${l.number} in a new tab` }, icon("out"))
+                : h("span"),
+            );
+          }),
+        )
+      : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+  );
+}
+
+function confirmSteps(it, ctx) {
+  const cs = confirmation(it, ctx.state);
+  const has = cs.state !== "none";
+  const ok = cs.state === "valid";
+  const done = it.status === "done";
+  return [
+    { label: "Package prepared", state: has ? "done" : "now" },
+    { label: "Preflight, read-only", state: has ? "done" : "todo" },
+    { label: "You confirm", state: ok ? "done" : has ? "now" : "todo" },
+    { label: "Agent executes", state: done ? "done" : ok ? "now" : "todo" },
+    { label: "Postflight recorded", state: done ? "done" : "todo" },
+  ];
+}
+
+const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
+
+function propsPane(ctx, it) {
+  const owner = ctx.person(it.owner);
+  const t = ctx.turn(it);
+  const ms = it.milestone && ctx.state.milestones?.find((m) => m.id === it.milestone);
+  const steps = it.kind === "confirm" ? confirmSteps(it, ctx) : it.steps || null;
+  const summary = linkStateSummary(it);
+  const selId = `status-${it.id}-${Math.random().toString(36).slice(2, 6)}`;
+
+  return h(
+    "div",
+    null,
+    h(
+      "div.pgrp",
+      null,
+      h("h4", null, "Properties"),
+      h(
+        "div.prop",
+        null,
+        h("label", { for: selId }, "Status"),
+        h(
+          "span.v",
+          null,
+          h(
+            "select",
+            { id: selId, disabled: ctx.readOnly, dataset: { fk: `status-${it.id}` }, onchange: (e) => ctx.act(() => ctx.store.setStatus(it.id, e.target.value)) },
+            Object.entries(STATUSES).map(([k, v]) => h("option", { value: k, selected: k === it.status }, v)),
+          ),
+        ),
+      ),
+      h("div.prop", null, h("span", null, "Needs"), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? "Agent" : "Nothing")),
+      h("div.prop", null, h("span", null, "Owner"), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
+      it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
+      it.start || it.due
+        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
+        : null,
+    ),
+    steps
+      ? h("div.pgrp", null, h("h4", null, "Progress"), h("ol.steps", null, steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label)))))
+      : null,
+    h(
+      "div.pgrp",
+      null,
+      h("h4", null, "Linked"),
+      h("div.prop", null, h("span", null, "Work"), h("span.v", null, linkCountLabel(it) || "None")),
+      summary ? h("div.prop", null, h("span", null, "State"), h("span.v", null, summary)) : null,
+      ms ? h("div.prop", null, h("span", null, "Milestone"), h("span.v", null, `${ms.title} · ${fmtDay(parseDay(ms.date))}`)) : null,
+      h("div.prop", null, h("span", null, "Sprint"), h("span.v", null, ctx.state.sprints.find((s) => s.id === it.sprint)?.name || it.sprint)),
+    ),
+  );
+}
+
+function thread(ctx, it) {
+  const events = ctx.state.activity.filter((a) => a.item === it.id);
+  const draft = ctx.ui.notes[it.id] || "";
+  const ta = h("textarea", {
+    id: `note-${it.id}`,
+    rows: 2,
+    placeholder: `Leave a note for ${ctx.person(it.owner)?.name || "the agent"}…`,
+    "aria-label": "Note",
+    disabled: ctx.readOnly,
+    value: draft,
+    dataset: { fk: "note" },
+    oninput: (e) => (ctx.ui.notes[it.id] = e.target.value),
+    onkeydown: (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        submit();
+      }
+    },
+  });
+  const submit = () => {
+    const text = (ctx.ui.notes[it.id] || "").trim();
+    if (!text) return;
+    ctx.ui.notes[it.id] = "";
+    ctx.act(() => ctx.store.addNote(it.id, text), "Note added", "note", undoOf(ctx, it.id, "note"));
+  };
+  return h(
+    "section.thread",
+    { "aria-labelledby": "h-activity" },
+    h("h3", { id: "h-activity" }, "Activity", events.length ? h("span", null, String(events.length)) : null),
+    events.map((ev) => {
+      const p = ctx.person(ev.actor);
+      return h(
+        "div.ev",
+        null,
+        avatar(p),
+        h("span", null, h("b", { style: "font-weight:500" }, p?.name || ev.actor), " ", ev.kind === "note" ? h("span.note", null, ev.text) : ev.text),
+        agoTime(ev.at, ctx),
+      );
+    }),
+    events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),
+    h(
+      "form.compose",
+      { onsubmit: (e) => (e.preventDefault(), submit()) },
+      ta,
+      h("div.row", null, h("span", null, ctx.state.project.notesHint || "Agents read notes on their next check"), h("button.btn", { type: "submit", disabled: ctx.readOnly }, "Add note")),
+    ),
+  );
+}
+
+return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
+})();
+
+// src/views/overview.js
+__mods["src/views/overview.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } = __mods["src/views/common.js"];
+function sprintSeg(ctx, view) {
+  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
+  return h(
+    "nav.seg",
+    { "aria-label": "Sprint" },
+    sprints.map((s) =>
+      h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
+    ),
+  );
+}
+
+function overviewView(ctx) {
+  const items = ctx.sprintItems;
+  const r = sprintRange(ctx.sprint);
+  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
+  const key = ctx.sprint.keyDate;
+
+  const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
+  const week = Math.min(r.weeks.length, Math.floor((dayN - 1) / 7) + 1);
+  const weekLabel = ctx.sprint.weeks?.[week - 1];
+
+  let heading;
+  let lead;
+  if (ctx.readOnly) {
+    const done = items.filter((i) => i.status === "done").length;
+    heading = `${ctx.sprint.name} closed with ${done} of ${items.length} done`;
+    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
+  } else {
+    const n = mine.length;
+    const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
+    heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
+    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).join(" · ");
+  }
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-ov" },
+    topbar("Overview", ctx.sprint.name, sprintSeg(ctx, "overview")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.ov",
+        null,
+        h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
+        h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
+      ),
+    ),
+  );
+}
+
+const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
+
+function latestAgentCheck(ctx) {
+  const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
+  if (!last) return null;
+  const p = ctx.person(last.actor);
+  return `${p.name} active ${agoText(last.at, ctx)}`;
+}
+function agoText(iso, ctx) {
+  const t = agoTime(iso, ctx).textContent;
+  return t === "now" ? "just now" : /\d[mhd]$/.test(t) ? `${t} ago` : `on ${t}`;
+}
+
+function heroCard(ctx, mine) {
+  const counts = { confirm: 0, decision: 0, task: 0 };
+  for (const it of mine) counts[it.kind] = (counts[it.kind] || 0) + 1;
+  const more = [counts.confirm && `${counts.confirm} confirm`, counts.decision && `${counts.decision} decide`, counts.task && `${counts.task} yours`].filter(Boolean).join(" · ");
+  return h(
+    "section.card.c-hero",
+    { "aria-labelledby": "h-needs" },
+    h("h3", { id: "h-needs" }, "Needs your decision", more ? h("span.more", null, more) : null),
+    mine.length
+      ? mine.slice(0, 9).map((it) => heroRow(ctx, it))
+      : h("p.sub", { style: "margin:0" }, ctx.readOnly ? "Nothing was left waiting on you." : "Agents are working. New asks show up here and in the inbox."),
+  );
+}
+
+function heroRow(ctx, it) {
+  const href = ctx.itemHref(it);
+  const owner = ctx.person(it.owner);
+  const d = dueIn(it, ctx.today);
+  let sub;
+  let right;
+  if (it.kind === "confirm") {
+    const cs = confirmation(it, ctx.state);
+    sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
+  } else if (it.kind === "decision") {
+    const q = ctx.state.questions.find((x) => x.id === it.question);
+    sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
+  } else {
+    sub = `${it.id} · ${it.summary || ""}`;
+    right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
+  }
+  return h(
+    "div.qrow",
+    null,
+    kindIcon(it, "you"),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub)),
+    right,
+  );
+}
+
+function progressCard(ctx, items) {
+  const total = items.length || 1;
+  const n = (s) => items.filter((i) => i.status === s).length;
+  const done = n("done");
+  const moving = n("in_progress") + n("in_review");
+  const blocked = n("blocked");
+  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
+  return h(
+    "section.card.c-a",
+    { "aria-labelledby": "h-prog" },
+    h("h3", { id: "h-prog" }, "Sprint progress", h("span.more", null, `${items.length} items`)),
+    h(
+      "div.kpis",
+      null,
+      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
+      h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
+    ),
+    h(
+      "div.lanes",
+      { style: "margin-top:14px" },
+      ctx.state.lanes.map((lane) => {
+        const li = items.filter((i) => i.lane === lane.id);
+        if (!li.length) return null;
+        const c = (s) => li.filter((i) => i.status === s).length;
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), li.length), background: color } }) : null);
+        return h(
+          "a.lrow",
+          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${li.length} done` },
+          h("span.nm", null, laneDot(lane), lane.name),
+          h("span.stack", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${li.length}`),
+        );
+      }),
+    ),
+    h(
+      "div.legend",
+      { "aria-hidden": "true" },
+      [["Done", "--green"], ["In review", "--violet"], ["In progress", "--blue"], ["Blocked", "--red"]].map(([l, v]) => h("span", null, h("i", { style: { background: `var(${v})` } }), l)),
+    ),
+  );
+}
+
+function prCard(ctx, items) {
+  const seen = new Map();
+  for (const it of items) for (const l of it.links || []) if (l.type === "pr" && !seen.has(l.number)) seen.set(l.number, l);
+  const prs = [...seen.values()];
+  const c = (s) => prs.filter((p) => p.state === s).length;
+  const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
+  return h(
+    "section.card.c-b",
+    { "aria-labelledby": "h-prs" },
+    h("h3", { id: "h-prs" }, "Pull requests", h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
+    h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
+  );
+}
+
+function calendarCard(ctx, r) {
+  const sprint = ctx.sprint;
+  const ms = (ctx.state.milestones || []).filter((m) => m.sprint === sprint.id);
+  const msDays = new Set(ms.map((m) => m.date));
+  const off = new Set(sprint.offDays || []);
+  const todayIso = isoDay(ctx.today);
+  const keyIso = sprint.keyDate?.date;
+
+  const cells = [];
+  for (let i = 0; i < r.days; i++) {
+    const d = addDays(r.start, i);
+    const iso = isoDay(d);
+    const cls = [
+      iso < todayIso ? "past" : "",
+      iso === todayIso ? "today" : "",
+      off.has(iso) ? "off" : "",
+      iso === keyIso ? "big-ms" : msDays.has(iso) ? "ms" : "",
+    ].filter(Boolean);
+    const label = [fmtDay(d), iso === todayIso ? "today" : "", off.has(iso) ? "day off" : "", ms.filter((m) => m.date === iso).map((m) => m.title).join(", ")].filter(Boolean).join(" · ");
+    cells.push(h(`div${cls.length ? "." + cls.join(".") : ""}`, { title: label, role: "listitem", "aria-label": label }, String(d.getUTCDate())));
+  }
+
+  const upcoming = ms
+    .filter((m) => ctx.readOnly || m.date >= todayIso)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 4);
+
+  return h(
+    "section.card.c-c",
+    { "aria-labelledby": "h-cal" },
+    h("h3", { id: "h-cal" }, "Sprint calendar", h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
+    h("div.strip", { role: "list", "aria-label": "Days of the sprint", style: { gridTemplateColumns: `repeat(${r.days},minmax(0,1fr))` } }, cells),
+    h(
+      "div.weeks",
+      { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
+      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`), " ", h("span", null, sprint.weeks?.[w.index] || ""))),
+    ),
+    upcoming.length
+      ? h(
+          "div",
+          { style: "margin-top:14px;border-top:1px solid var(--edge)" },
+          upcoming.map((m) => {
+            const item = ctx.state.items.find((i) => i.milestone === m.id);
+            const days = daysBetween(ctx.today, parseDay(m.date));
+            const isKey = m.date === keyIso || m.major;
+            const title = item ? h("a.stretch", { href: ctx.itemHref(item) }, h("div.t", null, m.title)) : h("div.t", null, m.title);
+            return h(
+              `div.qrow${isKey ? "" : ".plain"}`,
+              null,
+              h("span.mono", { style: isKey ? "color:var(--signal)" : "color:var(--mute)" }, String(parseDay(m.date).getUTCDate()).padStart(2, "0")),
+              h("div", { style: "min-width:0" }, title),
+              h(`span.pill${isKey ? ".sig" : ""}`, null, days < 0 ? "done" : dueLabel(days)),
+            );
+          }),
+        )
+      : null,
+  );
+}
+
+function feedCard(ctx, items) {
+  const ids = new Set(items.map((i) => i.id));
+  const feed = ctx.state.activity.filter((a) => ids.has(a.item)).slice(0, 7);
+  return h(
+    "section.card.c-d.feed",
+    { "aria-labelledby": "h-latest" },
+    h("h3", { id: "h-latest" }, "Latest", h("a.more", { href: ctx.href("log", null, {}) }, "Log")),
+    feed.length
+      ? feed.map((a) => {
+          const p = ctx.person(a.actor);
+          const it = ctx.item(a.item);
+          return h(
+            "div.fe",
+            null,
+            avatar(p),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+            agoTime(a.at, ctx),
+          );
+        })
+      : h("p.sub", { style: "margin:0" }, "No activity yet."),
+  );
+}
+
+return { sprintSeg, overviewView };
+})();
+
+// src/views/team.js
+__mods["src/views/team.js"] = (() => {
+const { h, ring } = __mods["src/h.js"];
+const { dueIn, fmtDay, parseDay } = __mods["src/model.js"];
+const { face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { sprintSeg } = __mods["src/views/overview.js"];
+function teamView(ctx) {
+  const items = ctx.sprintItems;
+  const moving = items.filter((i) => i.status === "in_progress" || i.status === "in_review").length;
+  const agents = ctx.state.people.filter((p) => p.kind === "agent");
+  const me = ctx.person(ctx.state.project.operator);
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-team" },
+    h("div.top", null, h("h1", { id: "h-team" }, "Who's doing what"), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
+    sprintBanner(ctx),
+    h("div.scroll", null, h("div.team", null, youColumn(ctx, me, items), agents.map((a) => agentColumn(ctx, a, items)))),
+  );
+}
+
+function youColumn(ctx, me, items) {
+  const mine = items.filter((i) => ctx.turn(i) === "you");
+  const resolvedMine = items.filter((i) => ctx.turn(i) === "resolved" && (i.owner === me.id || i.kind !== "task"));
+  const late = mine.filter((i) => (dueIn(i, ctx.today) ?? 1) < 0).length;
+  const frac = resolvedMine.length / Math.max(1, resolvedMine.length + mine.length);
+  return h(
+    "section.col",
+    { "aria-label": me.name },
+    h("div.col-h", null, face(me), h("div.who", null, h("b", null, me.name), h("span", null, me.role || "Operator")), ring(frac, "var(--amber)")),
+    h(
+      "div.col-s",
+      null,
+      h("div", null, h("b", null, String(mine.length)), h("span", null, "open")),
+      h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, "confirm")),
+      h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, "late")),
+    ),
+    mine.length ? mine.map((it) => task(ctx, it, kindIcon(it, "you"), [it.id, it.kind === "task" && it.due ? fmtDay(parseDay(it.due)) : it.kind])) : h("p.none", null, "Nothing waiting on you."),
+  );
+}
+
+function agentColumn(ctx, agent, items) {
+  const own = items.filter((i) => i.owner === agent.id);
+  const c = (s) => own.filter((i) => i.status === s).length;
+  const order = { blocked: 0, in_progress: 1, in_review: 2, todo: 3, done: 4 };
+  const sorted = [...own].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  return h(
+    "section.col",
+    { "aria-label": agent.name },
+    h(
+      "div.col-h",
+      null,
+      face(agent),
+      h("div.who", null, h("b", null, agent.name), h("span", null, [agent.role, agent.model].filter(Boolean).join(" · "))),
+      ring(c("done") / Math.max(1, own.length), "var(--green)"),
+    ),
+    h(
+      "div.col-s",
+      null,
+      h("div", null, h("b", null, String(c("in_progress") + c("in_review"))), h("span", null, "moving")),
+      h("div", null, h("b", { style: c("blocked") ? "color:var(--red)" : null }, String(c("blocked"))), h("span", null, "blocked")),
+      h("div", null, h("b", null, String(c("done"))), h("span", null, "done")),
+    ),
+    sorted.length
+      ? sorted.map((it) => {
+          const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
+          return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
+        })
+      : h("p.none", null, "No items this sprint."),
+  );
+}
+
+function task(ctx, it, ico, chips) {
+  return h("a.tk", { href: ctx.itemHref(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
+}
+
+return { teamView };
+})();
+
+// src/views/roadmap.js
+__mods["src/views/roadmap.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { addDays, daysBetween, fmtDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { laneDot, sprintBanner } = __mods["src/views/common.js"];
+const { sprintSeg } = __mods["src/views/overview.js"];
+function roadmapView(ctx) {
+  const r = sprintRange(ctx.sprint);
+  const laneOrder = new Map(ctx.state.lanes.map((l, i) => [l.id, i]));
+  const rows = ctx.sprintItems
+    .filter((it) => it.start && it.due)
+    .sort((a, b) => (laneOrder.get(a.lane) ?? 9) - (laneOrder.get(b.lane) ?? 9) || a.start.localeCompare(b.start));
+
+  const todayIdx = daysBetween(r.start, ctx.today);
+  const showToday = todayIdx >= 0 && todayIdx < r.days;
+  const pctOf = (n) => `calc(100% / ${r.days} * ${n})`;
+
+  const head = [];
+  for (let i = 0; i < r.days; i++) {
+    const d = addDays(r.start, i);
+    head.push(h(`div${i % 7 === 0 ? ".wk" : ""}${showToday && i === todayIdx ? ".now" : ""}`, { title: showToday && i === todayIdx ? "Today" : null }, String(d.getUTCDate())));
+  }
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-rm" },
+    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.rm",
+        null,
+        rows.length
+          ? h(
+              "div.rm-wrap",
+              null,
+              h(
+                "div.rm-grid",
+                { style: { "--days": String(r.days), minWidth: `${Math.max(900, 220 + r.days * 22)}px` } },
+                h("div"),
+                h("div.rm-head", { "aria-hidden": "true", style: { gridTemplateColumns: `repeat(${r.days},1fr)` } }, head),
+                rows.map((it, idx) => {
+                  const lane = ctx.lane(it.lane);
+                  const s = Math.max(0, daysBetween(r.start, parseDay(it.start)));
+                  const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
+                  const href = ctx.itemHref(it);
+                  return [
+                    h("div.rm-l", null, h("a", { href, tabindex: "-1" }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
+                    h(
+                      "div.rm-r",
+                      null,
+                      showToday ? h("div.today-line", { style: { left: pctOf(todayIdx + 0.5) }, "aria-hidden": "true" }) : null,
+                      e >= s
+                        ? h(
+                            `a.bar${it.status === "done" ? ".done" : ""}`,
+                            {
+                              href,
+                              style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": lane?.color || "#64748b" },
+                              "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}`,
+                            },
+                            it.summary || it.title,
+                          )
+                        : null,
+                    ),
+                  ];
+                }),
+              ),
+            )
+          : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars.")),
+      ),
+    ),
+  );
+}
+
+return { roadmapView };
+})();
+
+// src/views/log.js
+__mods["src/views/log.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { fmtStamp } = __mods["src/model.js"];
+const { avatar, topbar } = __mods["src/views/common.js"];
+function logView(ctx) {
+  const mineOnly = ctx.route.tab === "yours";
+  const op = ctx.state.project.operator;
+  const entries = ctx.state.activity.filter((a) => !mineOnly || a.actor === op);
+  const seg = h(
+    "nav.seg",
+    { "aria-label": "Log filter" },
+    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, "Everything"),
+    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, "Your decisions"),
+  );
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-log" },
+    h("div.top", null, h("h1", { id: "h-log" }, "Log"), h("span.crumb", null, "· every decision, newest first"), h("span.sp"), seg),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.set.wide",
+        null,
+        entries.length
+          ? h(
+              "ol.sbox.feed",
+              { style: "list-style:none;margin:0" },
+              entries.map((a) => {
+                const p = ctx.person(a.actor);
+                const it = ctx.item(a.item);
+                return h(
+                  "li.fe",
+                  null,
+                  avatar(p),
+                  h("p.wrap", null, it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}` }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+                  h("time", { datetime: a.at }, fmtStamp(a.at, ctx.tz)),
+                );
+              }),
+            )
+          : h("div.empty", null, h("b", null, "Nothing logged yet"), "Confirmations, answers and notes appear here."),
+      ),
+    ),
+  );
+}
+
+return { logView };
+})();
+
+// src/views/settings.js
+__mods["src/views/settings.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } = __mods["src/model.js"];
+const { confirmInPlace, sprintBanner } = __mods["src/views/common.js"];
+const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
+
+function settingsView(ctx) {
+  const s = ctx.sprint;
+  const ro = ctx.readOnly;
+  const draft = (ctx.ui.sprintDrafts[s.id] ||= structuredClone(s));
+  draft.keyDate ||= { date: "", label: "" };
+
+  const endsNote = h("small", null, rangeText(draft));
+  const msg = h("span.msg", { role: "status" }, ro ? "Past sprints are read-only." : "");
+  const update = (fn) => (e) => {
+    fn(e.target);
+    endsNote.textContent = rangeText(draft);
+    msg.textContent = "Unsaved changes";
+    msg.className = "msg";
+  };
+  const id = (k) => `sp-${k}`;
+
+  const form = h(
+    "form.sbox",
+    {
+      "aria-label": `Settings for ${s.name}`,
+      onsubmit: (e) => {
+        e.preventDefault();
+        const errors = validateSprint(draft);
+        if (errors.length) {
+          msg.textContent = errors.join(" ");
+          msg.className = "msg err";
+          return;
+        }
+        const clean = { ...draft, name: draft.name.trim() };
+        if (!clean.keyDate?.date) delete clean.keyDate;
+        ctx.act(() => ctx.store.saveSprint(clean), "Sprint saved").then(() => delete ctx.ui.sprintDrafts[s.id]);
+      },
+    },
+    row(h("label", { for: id("name") }, "Name", h("small", null, "Shown in the sidebar and the history")),
+      h("input.sel", { id: id("name"), type: "text", maxlength: 60, value: draft.name, disabled: ro, required: true, oninput: update((t) => (draft.name = t.value)) })),
+    row(h("label", { for: id("len") }, "Length", h("small", null, "Lays out the weeks, calendar and roadmap")),
+      h("select.sel", { id: id("len"), disabled: ro, onchange: update((t) => (draft.length = t.value === "month" ? "month" : Number(t.value))) },
+        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthLabel(l))))),
+    row(h("label", { for: id("start") }, "Starts", endsNote),
+      h("input.sel.mono", { id: id("start"), type: "date", value: draft.start, disabled: ro, required: true, oninput: update((t) => (draft.start = t.value)) })),
+    row(h("label", { for: id("key") }, "Key date", h("small", null, "Counted down in the overview")),
+      h("input.sel.mono", { id: id("key"), type: "date", value: draft.keyDate.date || "", disabled: ro, oninput: update((t) => (draft.keyDate.date = t.value)) })),
+    row(h("label", { for: id("keyl") }, "Key date label", h("small", null, "What happens on the key date")),
+      h("input.sel", { id: id("keyl"), type: "text", maxlength: 60, value: draft.keyDate.label || "", disabled: ro, oninput: update((t) => (draft.keyDate.label = t.value)) })),
+    row(h("label", { for: id("auto") }, "Auto-create the next sprint", h("small", null, "Carries open items forward when this one ends")),
+      h("input.toggle", { id: id("auto"), type: "checkbox", role: "switch", checked: Boolean(draft.autoNext), disabled: ro, onchange: update((t) => (draft.autoNext = t.checked)) })),
+    h("div.sform-f", null, msg, ro ? null : h("button.btn.sig", { type: "submit" }, "Save sprint")),
+  );
+
+  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start));
+  const history = h(
+    "div.sbox",
+    { role: "list", "aria-label": "Sprint history" },
+    sprints.map((sp) => {
+      const r = sprintRange(sp);
+      const isCur = sp.id === ctx.state.currentSprint;
+      const phase = sprintPhase(sp, ctx.today);
+      return h(
+        "a.hrow",
+        { role: "listitem", href: ctx.href("settings", null, { sprint: isCur ? null : sp.id }), aria: { current: sp.id === s.id ? "true" : null } },
+        h(isCur ? "b" : "span", null, sp.name),
+        h("span.sub.mono", null, `${fmtDay(r.start)} – ${fmtDay(r.end)}`),
+        isCur ? h("span.pill.sig", null, "Current") : h("span.pill", null, phase === "upcoming" ? "Upcoming" : "Closed"),
+      );
+    }),
+  );
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-set" },
+    h("div.top", null, h("h1", null, "Sprint settings")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.set",
+        null,
+        h("h2", { id: "h-set" }, s.name),
+        h("p", null, "Time-boxed windows for the board. Past sprints stay readable; agents write to the current one."),
+        form,
+        h("h3", null, "History"),
+        history,
+        h("h3", null, "Local data"),
+        h(
+          "div.sbox",
+          null,
+          row(
+            h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored on this host. The board JSON is not touched.")),
+            h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: "Clear everything?", commit: () => ctx.act(() => ctx.store.reset(), "Local decisions cleared") }) }, "Clear"),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function row(label, control) {
+  return h("div.srow", null, label, control);
+}
+
+function rangeText(d) {
+  if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return "Pick a start date and length";
+  const r = sprintRange(d);
+  return `${fmtDayLong(r.start)} · ends ${fmtDay(r.end)} · ${r.days} days`;
+}
+
+return { settingsView };
+})();
+
+// src/app.js
+__mods["src/app.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
+const { daysBetween, nowFor, parseDay, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { inboxGroups, inboxView, selectedItem } = __mods["src/views/inbox.js"];
+const { overviewView } = __mods["src/views/overview.js"];
+const { teamView } = __mods["src/views/team.js"];
+const { roadmapView } = __mods["src/views/roadmap.js"];
+const { logView } = __mods["src/views/log.js"];
+const { settingsView } = __mods["src/views/settings.js"];
+const VIEWS = { inbox: inboxView, overview: overviewView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
+const NAV = [
+  ["inbox", "Inbox", "inbox"],
+  ["overview", "Overview", "overview"],
+  ["team", "Who's doing what", "team"],
+  ["roadmap", "Roadmap", "roadmap"],
+  ["log", "Log", "log"],
+];
+
+const $ = (sel) => document.querySelector(sel);
+const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
+
+// Board JSON, in this order:
+//   1. <script type="application/json" id="board-data"> in this page
+//   2. ?data=<same-origin url>
+//   3. data/sample.json
+// The adapter still only loads that document. It never writes it.
+function dataUrl() {
+  const p = new URLSearchParams(location.search).get("data");
+  if (!p) return "data/sample.json";
+  try {
+    const u = new URL(p, location.href);
+    return u.origin === location.origin ? u.href : "data/sample.json";
+  } catch {
+    return "data/sample.json";
+  }
+}
+
+function storeOptions() {
+  const text = document.getElementById("board-data")?.textContent?.trim() ?? "";
+  if (text) return { boardText: text };
+  return { url: dataUrl() };
+}
+
+const store = createLocalStore(storeOptions());
+let state = null;
+let prevRoute = null;
+let navSource = null; // "list" when the user moved within the inbox list
+let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
+const ui = { notes: {}, answers: {}, sprintDrafts: {} };
+
+// ---------- routing ----------
+// #view[/itemId][?sprint=id&lane=id&tab=x]
+
+function parseRoute() {
+  let raw = location.hash.slice(1);
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    /* keep raw */
+  }
+  const [path, qs] = raw.split("?");
+  const [view, id] = path.split("/");
+  const p = new URLSearchParams(qs || "");
+  return { view: view in VIEWS ? view : "inbox", id: id || null, sprint: p.get("sprint"), lane: p.get("lane"), tab: p.get("tab") };
+}
+
+function makeHref(route, view, id, params) {
+  // Keep the sprint in view across views; lane and tab are per-view.
+  const keep = { sprint: route.sprint, lane: view === "inbox" ? route.lane : null, tab: view === route.view ? route.tab : null };
+  const merged = { ...keep, ...params };
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v);
+  const q = qs.toString();
+  return `#${view}${id ? `/${encodeURIComponent(id)}` : ""}${q ? `?${q}` : ""}`;
+}
+
+// ---------- context ----------
+
+function buildCtx() {
+  const route = parseRoute();
+  const people = new Map(state.people.map((p) => [p.id, p]));
+  const lanes = new Map(state.lanes.map((l) => [l.id, l]));
+  const items = new Map(state.items.map((i) => [i.id, i]));
+
+  // An item link from another sprint switches the sprint in view.
+  let sprintId = route.sprint || state.currentSprint;
+  if (route.id && items.get(route.id) && !route.sprint) sprintId = items.get(route.id).sprint || sprintId;
+  const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
+
+  const turnCache = new Map();
+  const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
+  const ctx = {
+    state,
+    store,
+    route,
+    ui,
+    sprint,
+    readOnly: sprint.id !== state.currentSprint,
+    now: nowFor(state),
+    today: todayFor(state),
+    tz: state.project.timezone || "UTC",
+    sprintItems,
+    visibleItems: route.lane ? sprintItems.filter((i) => i.lane === route.lane) : sprintItems,
+    person: (id) => people.get(id),
+    lane: (id) => lanes.get(id),
+    item: (id) => items.get(id),
+    turn: (it) => {
+      if (!turnCache.has(it.id)) turnCache.set(it.id, turn(it, state));
+      return turnCache.get(it.id);
+    },
+    href: (view, id, params = {}) => makeHref(route, view, id, params),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null }),
+    go: (hash) => {
+      location.hash = hash;
+    },
+    setNavSource: (s) => (navSource = s),
+    setPendingFocus: (f) => (pendingFocus = f),
+    act,
+  };
+  return ctx;
+}
+
+async function act(fn, message, focusAfter, undoInfo) {
+  if (focusAfter) pendingFocus = focusAfter;
+  try {
+    await fn();
+    if (message) {
+      announce(message);
+      const undo = typeof undoInfo === "function" ? undoInfo() : undoInfo;
+      showToast({ text: message, undo });
+    }
+  } catch (err) {
+    const errMsg = err?.message || "That did not work.";
+    announce(errMsg);
+    showToast({ text: errMsg, isError: true });
+  }
+}
+
+function announce(text) {
+  els.live.textContent = "";
+  requestAnimationFrame(() => (els.live.textContent = text));
+}
+
+// ---------- toast system ----------
+
+const toastStack = [];
+const TOAST_DURATION = 5000;
+
+function showToast({ text, undo, isError = false }) {
+  const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const toast = { id, text, undo, isError, timeoutId: null, pausedAt: null, remaining: TOAST_DURATION };
+  toastStack.push(toast);
+  renderToasts();
+  startToastTimer(toast);
+}
+
+function startToastTimer(toast) {
+  if (toast.timeoutId) clearTimeout(toast.timeoutId);
+  toast.timeoutId = setTimeout(() => dismissToast(toast.id), toast.remaining);
+  toast.startedAt = Date.now();
+}
+
+function pauseToastTimer(toast) {
+  if (toast.timeoutId) {
+    clearTimeout(toast.timeoutId);
+    toast.timeoutId = null;
+    toast.remaining = Math.max(0, toast.remaining - (Date.now() - toast.startedAt));
+  }
+}
+
+function resumeToastTimer(toast) {
+  if (!toast.timeoutId && toast.remaining > 0) {
+    startToastTimer(toast);
+  }
+}
+
+function dismissToast(id) {
+  const idx = toastStack.findIndex((t) => t.id === id);
+  if (idx >= 0) {
+    const toast = toastStack[idx];
+    if (toast.timeoutId) clearTimeout(toast.timeoutId);
+    toastStack.splice(idx, 1);
+    renderToasts();
+  }
+}
+
+async function handleUndo(toast) {
+  if (!toast.undo) return;
+  dismissToast(toast.id);
+  try {
+    await store.revoke(toast.undo.eventId, toast.undo.itemId, toast.undo.label);
+    showToast({ text: "Undone" });
+  } catch (err) {
+    showToast({ text: err?.message || "Could not undo.", isError: true });
+  }
+}
+
+let toastHoverBound = false;
+function bindToastHover() {
+  if (toastHoverBound || !els.toasts) return;
+  toastHoverBound = true;
+  const pauseAll = () => toastStack.forEach(pauseToastTimer);
+  const resumeAll = () => toastStack.forEach(resumeToastTimer);
+  els.toasts.addEventListener("mouseover", pauseAll);
+  els.toasts.addEventListener("mouseout", (e) => {
+    if (!els.toasts.contains(e.relatedTarget)) resumeAll();
+  });
+  els.toasts.addEventListener("focusin", pauseAll);
+  els.toasts.addEventListener("focusout", (e) => {
+    if (!els.toasts.contains(e.relatedTarget)) resumeAll();
+  });
+}
+
+function renderToasts() {
+  const container = els.toasts;
+  if (!container) return;
+  bindToastHover();
+
+  const n = toastStack.length;
+  const children = toastStack.map((toast, i) => {
+    const depth = n - 1 - i;
+    return h(
+      `div.toast${toast.isError ? ".toast-error" : ""}`,
+      { dataset: { id: toast.id }, style: { "--i": String(depth) } },
+      h("span.toast-text", null, toast.text),
+      toast.undo ? h("span.toast-dot", { "aria-hidden": "true" }, "·") : null,
+      toast.undo
+        ? h("button.toast-undo", { type: "button", onclick: () => handleUndo(toast) }, "Undo")
+        : null,
+      h("button.toast-close", { type: "button", "aria-label": "Dismiss", onclick: () => dismissToast(toast.id) }, icon("close")),
+    );
+  });
+
+  container.replaceChildren(...children);
+  if (container.matches(":hover") || container.matches(":focus-within")) toastStack.forEach(pauseToastTimer);
+}
+
+// ---------- render ----------
+
+function render() {
+  if (!state) return;
+  const ctx = buildCtx();
+  const sameRoute = prevRoute && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
+
+  // Remember scroll and focus across re-renders of the same screen.
+  const scroll = {};
+  if (sameRoute) for (const sel of [".list", ".read", ".props", ".view>.scroll"]) scroll[sel] = document.querySelector(sel)?.scrollTop || 0;
+  const focusKey = document.activeElement?.dataset?.fk || null;
+
+  renderSide(ctx);
+  renderMbar(ctx);
+  const memory = typeof store.persistence === "function" && store.persistence() === "memory";
+  els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
+  document.title = `${titleFor(ctx)} · ${state.project.name}`;
+
+  if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
+  else window.scrollTo(0, 0);
+
+  afterRender(ctx, focusKey, sameRoute);
+  prevRoute = ctx.route;
+  navSource = null;
+}
+
+function titleFor(ctx) {
+  if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
+  return { inbox: "Inbox", overview: "Overview", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
+}
+
+function afterRender(ctx, focusKey, sameRoute) {
+  const r = ctx.route;
+  if (r.view === "inbox") {
+    const sel = selectedItem(ctx);
+    const row = sel && document.querySelector(`.item[data-id="${CSS.escape(sel.id)}"]`);
+    if (row && !sameRoute) row.scrollIntoView({ block: "nearest" });
+    const arrived = r.id && !sameRoute && navSource !== "list";
+    if (arrived) {
+      document.querySelector(".read")?.scrollTo?.(0, 0);
+      const card = document.querySelector("[data-flash]");
+      if (card) {
+        card.classList.add("flash");
+        if (pendingFocus === "confirm") card.scrollIntoView({ block: "nearest" });
+        setTimeout(() => card.classList.remove("flash"), 1700);
+      }
+    }
+  }
+
+  const f = pendingFocus;
+  pendingFocus = null;
+  if (f === "confirm") return focusConfirm();
+  if (f === "detail") return document.querySelector("#detail-title")?.focus();
+  if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
+  const key = f || (sameRoute ? focusKey : null);
+  if (key) document.querySelector(`[data-fk="${CSS.escape(key)}"]`)?.focus();
+  else if (!sameRoute && prevRoute && navSource !== "list" && r.view !== "inbox") els.main.focus({ preventScroll: true });
+}
+
+function focusConfirm() {
+  const b = document.querySelector('[data-fk="confirm"]:not(:disabled)');
+  if (b) {
+    b.focus({ preventScroll: true });
+    b.scrollIntoView({ block: "nearest" });
+  }
+}
+
+// ---------- sidebar and mobile bar ----------
+
+function counts(ctx) {
+  return { you: ctx.sprintItems.filter((i) => ctx.turn(i) === "you").length };
+}
+
+function renderSide(ctx) {
+  const c = counts(ctx);
+  const cur = ctx.route.view;
+  const name = state.project.name || "Board";
+  const r = sprintRange(ctx.sprint);
+  const items = ctx.sprintItems;
+  const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
+  const done = Math.round(pct("done"));
+  const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
+  const key = ctx.sprint.keyDate;
+  const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
+
+  els.side.replaceChildren(
+    h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, name.slice(0, 1).toUpperCase()), h("div", null, name, h("small", null, state.project.tagline || "Decision board"))),
+    h("button.find", { type: "button", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    answerActions(),
+    h(
+      "nav",
+      { "aria-label": "Views", style: "display:flex;flex-direction:column;gap:2px" },
+      NAV.map(([v, label, ic]) =>
+        h(
+          "a.nav",
+          { href: ctx.href(v, null, { lane: null, tab: null }), aria: { current: cur === v ? "page" : null } },
+          icon(ic),
+          label,
+          v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
+          v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
+        ),
+      ),
+    ),
+    h("div.sec", { id: "lanes-h" }, "Lanes"),
+    h(
+      "nav",
+      { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
+      state.lanes.map((l) =>
+        h(
+          "a.lane",
+          { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+          h("span.dot", { style: { background: l.color }, "aria-hidden": "true" }),
+          l.name,
+          h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
+        ),
+      ),
+    ),
+    h(
+      "div.sprintcard",
+      null,
+      h("div.row", null, h("b", null, ctx.sprint.name), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
+      h(
+        "div.meter",
+        { role: "img", "aria-label": `${done}% done` },
+        h("i", { style: { width: `${pct("done")}%`, background: "var(--green)" } }),
+        h("i", { style: { width: `${pct("in_review")}%`, background: "var(--violet)" } }),
+        h("i", { style: { width: `${pct("in_progress")}%`, background: "var(--blue)" } }),
+      ),
+      h(
+        "div.row.sub",
+        null,
+        h("span", null, `${done}% done`),
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, `${shortLabel(key.label)} in ${keyIn}d`) : ctx.readOnly ? h("span", null, "Closed") : null,
+      ),
+      h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), "Sprint settings"),
+      themeToggle(),
+    ),
+  );
+}
+
+function shortLabel(s = "") {
+  return s.split(/\s+/).slice(0, 2).join(" ") || "Key date";
+}
+
+function answerActions() {
+  return h(
+    "div.side-acts",
+    null,
+    h("button.nav", { type: "button", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    githubRepoTarget(state.project?.repo)
+      ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
+      : null,
+  );
+}
+
+function memoryBanner() {
+  return h(
+    "div.banner.warn",
+    { id: "memory-banner", role: "status" },
+    h("span", null, "Not saved here — copy your answers before closing"),
+    h("button.btn", { type: "button", onclick: () => sendAnswers() }, "Export"),
+  );
+}
+
+function renderMbar(ctx) {
+  const c = counts(ctx);
+  const open = els.side.classList.contains("open");
+  els.mbar.replaceChildren(
+    ...[
+      h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
+      h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
+      h("button.ib", { type: "button", "aria-label": "Send answers to agent", onclick: () => sendAnswers() }, icon("copy")),
+      githubRepoTarget(state.project?.repo)
+        ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
+        : null,
+      h("button.ib", { type: "button", "aria-label": "Search", onclick: openPalette }, icon("search")),
+      h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+    ].filter(Boolean),
+  );
+}
+
+function toggleSheet(force) {
+  const open = force ?? !els.side.classList.contains("open");
+  els.side.classList.toggle("open", open);
+  els.scrim.classList.toggle("open", open);
+  if (open) {
+    els.side.setAttribute("role", "dialog");
+    els.side.setAttribute("aria-modal", "true");
+    els.side.querySelector("a,button")?.focus();
+  } else {
+    els.side.removeAttribute("role");
+    els.side.removeAttribute("aria-modal");
+  }
+  els.mbar.querySelector("[aria-controls='side']")?.setAttribute("aria-expanded", String(open));
+}
+els.scrim.addEventListener("click", () => toggleSheet(false));
+
+// ---------- theme ----------
+
+const THEME_KEY = "decision-board:theme";
+function readStoredTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) || "auto";
+  } catch {
+    return "auto";
+  }
+}
+let themeChoice = readStoredTheme();
+function readTheme() {
+  return themeChoice;
+}
+function applyTheme(choice) {
+  const dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+function setTheme(choice) {
+  themeChoice = choice;
+  try {
+    localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    /* storage blocked: the choice still applies for this page */
+  }
+  applyTheme(choice);
+  render();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => readTheme() === "auto" && applyTheme("auto"));
+function themeToggle() {
+  const cur = readTheme();
+  return h(
+    "div.theme",
+    { role: "group", "aria-label": "Theme" },
+    ["light", "dark", "auto"].map((t) => h("button", { type: "button", "aria-pressed": String(cur === t), onclick: () => setTheme(t) }, t[0].toUpperCase() + t.slice(1))),
+  );
+}
+
+// ---------- handoff: copy the overlay, or open a prefilled GitHub issue ----------
+
+const GITHUB_URL_LIMIT = 7500;
+let exportState = null;
+
+function answersText() {
+  if (typeof store.exportAnswers !== "function") return null;
+  return formatExport(store.exportAnswers());
+}
+
+async function copyText(text) {
+  try {
+    const clip = navigator.clipboard;
+    if (!clip || typeof clip.writeText !== "function") return false;
+    await clip.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function sendAnswers() {
+  if (!state) return;
+  const text = answersText();
+  if (text == null) {
+    showToast({ text: "This adapter has no answer export.", isError: true });
+    return;
+  }
+  closeExportDialog(false);
+  if (await copyText(text)) {
+    announce("Answers copied");
+    showToast({ text: "Answers copied" });
+    return;
+  }
+  announce("Clipboard isn't available. Answers are in the dialog.");
+  openExportDialog(text);
+}
+
+function openGithubIssue() {
+  if (!state) return;
+  const payload = typeof store.exportAnswers === "function" ? store.exportAnswers() : null;
+  if (!payload) {
+    showToast({ text: "This adapter has no answer export.", isError: true });
+    return;
+  }
+  const text = formatExport(payload);
+  const raw = githubNewIssueUrl(state.project?.repo, {
+    title: `Decision board answers · ${payload.project.id}`,
+    body: text,
+  });
+  const href = raw && safeUrl(raw);
+  if (!href) {
+    showToast({ text: "This board has no GitHub repo URL.", isError: true });
+    return;
+  }
+  if (href.length > GITHUB_URL_LIMIT) {
+    announce("The export is too long for a GitHub link.");
+    showToast({ text: "Too long for a GitHub link. Copy it instead.", isError: true });
+    openExportDialog(text);
+    return;
+  }
+  const opened = window.open(href, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    announce("The browser blocked the new tab. Copy the answers instead.");
+    openExportDialog(text);
+  }
+}
+
+function openExportDialog(text) {
+  if (!els.exp) return;
+  const returnFocus = document.activeElement;
+  const area = h("textarea", {
+    readonly: true,
+    spellcheck: "false",
+    "aria-label": "Answers for the agent",
+    value: text,
+  });
+  const close = () => closeExportDialog(true);
+  const dialog = h(
+    "div.pal.export-dialog",
+    { role: "dialog", "aria-modal": "true", "aria-labelledby": "export-title" },
+    h(
+      "div.export-h",
+      null,
+      h("h2", { id: "export-title" }, "Send answers to agent"),
+      h("button.btn.ghost", { type: "button", "aria-label": "Close", onclick: close }, icon("close")),
+    ),
+    h("p", null, "Clipboard isn't available. Select the text and copy it."),
+    area,
+    h(
+      "div.pal-f",
+      null,
+      h("button.btn", { type: "button", onclick: () => { area.focus(); area.select(); } }, "Select all"),
+    ),
+  );
+  els.exp.replaceChildren(dialog);
+  els.exp.hidden = false;
+  els.exp.onclick = (e) => {
+    if (e.target === els.exp) close();
+  };
+  exportState = { returnFocus, area };
+  requestAnimationFrame(() => {
+    area.focus();
+    area.setSelectionRange(0, area.value.length);
+    requestAnimationFrame(() => {
+      area.scrollTop = 0;
+    });
+  });
+}
+
+function closeExportDialog(restore = true) {
+  if (!exportState || !els.exp) return;
+  const rf = exportState.returnFocus;
+  exportState = null;
+  els.exp.hidden = true;
+  els.exp.replaceChildren();
+  if (restore && rf?.isConnected) rf.focus();
+}
+
+// ---------- command palette ----------
+
+let palState = null;
+
+function paletteEntries() {
+  const ctx = buildCtx();
+  const entries = [
+    { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
+  ];
+  if (githubRepoTarget(state.project?.repo)) {
+    entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: "Open as GitHub issue", hint: "prefilled", hay: "open as github issue export answers" });
+  }
+  for (const it of state.items) {
+    entries.push({ type: "item", item: it, id: it.id, title: it.title, hay: `${it.id} ${it.title} ${it.summary || ""} ${it.lane}`.toLowerCase(), turn: ctx.turn(it), ctx });
+  }
+  const seen = new Set();
+  for (const it of state.items) {
+    for (const l of it.links || []) {
+      const k = `${l.type}-${l.number}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      entries.push({ type: l.type, item: it, id: `#${l.number}`, title: l.title, state: l.state, hay: `#${l.number} ${l.number} ${l.title} ${l.state} ${l.type === "pr" ? "pr pull request" : "issue"}`.toLowerCase(), ctx });
+    }
+  }
+  return entries;
+}
+
+function openPalette() {
+  if (!state) return;
+  closeExportDialog(false);
+  toggleSheet(false);
+  const returnFocus = document.activeElement;
+  const all = paletteEntries();
+  const input = h("input", {
+    type: "text",
+    role: "combobox",
+    "aria-expanded": "true",
+    "aria-controls": "pal-list",
+    "aria-autocomplete": "list",
+    "aria-label": "Search items, issues and pull requests",
+    placeholder: "Search items, issues and pull requests",
+    autocomplete: "off",
+    spellcheck: "false",
+  });
+  const list = h("ul", { id: "pal-list", role: "listbox", "aria-label": "Results" });
+  palState = { all, results: [], index: 0, input, list, returnFocus };
+
+  const dialog = h(
+    "div.pal",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Search" },
+    h("div.pal-in", null, icon("search"), input, h("kbd", null, "Esc")),
+    list,
+    h("div.pal-f", { "aria-hidden": "true" }, h("span", null, h("kbd", null, "↑↓"), " move"), h("span", null, h("kbd", null, "Enter"), " open"), h("span", null, h("kbd", null, "Esc"), " close")),
+  );
+  els.pal.replaceChildren(dialog);
+  els.pal.hidden = false;
+  els.pal.onclick = (e) => e.target === els.pal && closePalette();
+  input.addEventListener("input", () => filterPalette());
+  input.addEventListener("keydown", paletteKey);
+  filterPalette();
+  input.focus();
+}
+
+function filterPalette() {
+  const q = palState.input.value.trim().toLowerCase();
+  const terms = q.split(/\s+/).filter(Boolean);
+  let results;
+  if (!terms.length) {
+    const rank = { you: 0, waiting: 1, resolved: 2 };
+    const actions = palState.all.filter((e) => e.type === "action");
+    const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === state.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn]);
+    results = [...actions, ...items];
+  } else {
+    results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
+  }
+  palState.results = results.slice(0, 40);
+  if (!terms.length) {
+    const actionCount = palState.results.filter((e) => e.type === "action").length;
+    palState.index = actionCount < palState.results.length ? actionCount : 0;
+  } else {
+    palState.index = 0;
+  }
+  drawPalette();
+}
+
+function drawPalette() {
+  const { results, list, input } = palState;
+  const rows = [];
+  let lastGroup = null;
+  results.forEach((e, i) => {
+    const group = e.type === "action" ? "Actions" : e.type === "item" ? "Items" : "Issues and pull requests";
+    if (group !== lastGroup) {
+      rows.push(h("li.pgh", { role: "presentation" }, group));
+      lastGroup = group;
+    }
+    rows.push(
+      h(
+        "li",
+        { id: `pal-${i}`, role: "option", "aria-selected": String(i === palState.index), onclick: () => choose(i), onmousemove: () => i !== palState.index && ((palState.index = i), drawPalette()) },
+        icon(e.type === "action" ? e.icon : e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
+        h("span.id.mono", null, e.id),
+        h("span.tt", null, e.title),
+        h("span.kind", null, e.type === "action" ? e.hint : e.type === "item" ? (e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
+      ),
+    );
+  });
+  if (!results.length) rows.push(h("li.pgh", { role: "presentation" }, "No matches. Try an id like DAT-7 or #137."));
+  list.replaceChildren(...rows);
+  input.setAttribute("aria-activedescendant", results.length ? `pal-${palState.index}` : "");
+  document.getElementById(`pal-${palState.index}`)?.scrollIntoView({ block: "nearest" });
+}
+
+function paletteKey(e) {
+  const n = palState.results.length;
+  if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) {
+    e.preventDefault();
+    if (n) palState.index = (palState.index + 1) % n;
+    drawPalette();
+  } else if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) {
+    e.preventDefault();
+    if (n) palState.index = (palState.index - 1 + n) % n;
+    drawPalette();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (n) choose(palState.index);
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    closePalette(true);
+  } else if (e.key === "Tab") {
+    e.preventDefault();
+  }
+}
+
+function choose(i) {
+  const e = palState.results[i];
+  closePalette(false);
+  if (!e) return;
+  if (e.type === "action") {
+    if (e.action === "issue") openGithubIssue();
+    else sendAnswers();
+    return;
+  }
+  const ctx = buildCtx();
+  const target = ctx.itemHref(e.item);
+  pendingFocus = "detail";
+  if (location.hash === target) {
+    prevRoute = null; // force the arrival highlight
+    render();
+  } else location.hash = target;
+}
+
+function closePalette(restore = true) {
+  if (!palState) return;
+  els.pal.hidden = true;
+  els.pal.replaceChildren();
+  const rf = palState.returnFocus;
+  palState = null;
+  if (restore && rf?.isConnected) rf.focus();
+}
+
+// ---------- keyboard ----------
+
+function typing(el) {
+  return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+}
+
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    palState ? closePalette() : openPalette();
+    return;
+  }
+  if (palState) return;
+  if (e.key === "Escape") {
+    if (exportState) {
+      e.preventDefault();
+      closeExportDialog(true);
+      return;
+    }
+    if (els.side.classList.contains("open")) {
+      toggleSheet(false);
+      els.mbar.querySelector("[aria-controls='side']")?.focus();
+    }
+    return;
+  }
+  if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "/") {
+    e.preventDefault();
+    openPalette();
+    return;
+  }
+  const route = parseRoute();
+  if (route.view !== "inbox" || !state) return;
+  const ctx = buildCtx();
+  const order = inboxGroups(ctx).flatMap((g) => g.items);
+  const sel = selectedItem(ctx);
+  const idx = sel ? order.findIndex((i) => i.id === sel.id) : -1;
+
+  if (e.key === "j" || e.key === "k") {
+    e.preventDefault();
+    const next = order[Math.max(0, Math.min(order.length - 1, idx + (e.key === "j" ? 1 : -1)))];
+    if (!next) return;
+    navSource = "list";
+    pendingFocus = "list";
+    const target = ctx.href("inbox", next.id, {});
+    if (location.hash === target) render();
+    else location.hash = target;
+  } else if (e.key === "Enter" && sel && (e.target === document.body || e.target.classList?.contains("item") || e.target === els.main)) {
+    e.preventDefault();
+    const id = e.target.classList?.contains("item") ? e.target.dataset.id : sel.id;
+    const target = ctx.href("inbox", id, {});
+    pendingFocus = "detail";
+    navSource = "list";
+    if (location.hash === target) render();
+    else location.hash = target;
+  } else if (e.key === "c") {
+    e.preventDefault();
+    focusConfirm();
+  }
+});
+
+// ---------- boot ----------
+
+$("#skip").addEventListener("click", () => els.main.focus());
+window.addEventListener("hashchange", () => {
+  toggleSheet(false);
+  render();
+});
+store.subscribe((s) => {
+  state = s;
+  render();
+});
+
+applyTheme(readTheme());
+store.load().catch((err) => {
+  const hint = err.inline
+    ? "The board JSON is in the board-data block of this page."
+    : "Serve the folder over HTTP (for example python3 -m http.server) instead of opening index.html from disk. decision-board.html opens from disk.";
+  els.main.replaceChildren(
+    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message), h("p.sub", null, hint)),
+  );
+});
+
+})();
+</script>
+</body>
+</html>

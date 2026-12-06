@@ -332,6 +332,35 @@ test("an unrecognized get error is fatal when list still has the key", async () 
   assert.equal(chosen.kind, "local");
 });
 
+test("an inline board is used and fetch is not called", async () => {
+  let fetched = 0;
+  const env = {
+    fetch: async () => {
+      fetched += 1;
+      return jsonResponse(board());
+    },
+    storage: null,
+    localStorage: fakeLocal(),
+  };
+  const doc = board();
+  const store = createLocalStore({ board: doc, url: "data/missing.json", env });
+  const state = await store.load();
+  assert.equal(fetched, 0);
+  assert.equal(state.project.id, "quarry");
+  assert.equal(state.items[0].id, "DAT-7");
+  doc.items[0].title = "changed after load";
+  assert.equal(state.items[0].title, "Run the batch");
+
+  const bad = createLocalStore({ boardText: "{", env });
+  await assert.rejects(() => bad.load(), /not valid/);
+  assert.equal(fetched, 0);
+  try {
+    await bad.load();
+  } catch (err) {
+    assert.equal(err.inline, true);
+  }
+});
+
 test("github issue URL is built only for a github.com repository and carries the same JSON", () => {
   const payload = buildExport(emptyOverlay(), { projectId: "quarry", exportedAt: AT });
   const text = formatExport(payload);

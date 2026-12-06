@@ -74,6 +74,23 @@ jobs:
       - name: Validate schema
         run: npm run validate-schema
 
+  bundle:
+    name: Single-file bundle is current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rebuild decision-board.html
+        run: npm run bundle
+
+      - name: Fail if the bundle is stale
+        run: git diff --exit-code -- decision-board.html
+
   smoke-tests:
     name: Smoke tests
     runs-on: ubuntu-latest

@@ -8,10 +8,24 @@ Checked against the host docs linked at the bottom on 6 December 2026.
 
 ## What works today
 
-Serve the repository from a same-origin static host and open it over `http`
-or `https`. `index.html` loads `src/*.js` and fetches the board JSON
-(`data/sample.json`, or another same-origin file with `?data=`). Opening the
-file from disk does not work: the browser blocks `fetch` on `file://`.
+Two ways to open it.
+
+| Way | Files | When |
+|---|---|---|
+| Modular | `index.html`, `src/`, `data/sample.json` | A static server on one origin: a laptop, GitHub Pages, a container. |
+| Single file | `decision-board.html` | Disk (`file://`), or a host that can hold only one HTML file. |
+
+`npm run bundle` rebuilds `decision-board.html` from the modular sources. The modular page has no build step and no runtime dependencies. The bundle is a convenience artifact. It inlines the CSS and the modules, and it does not request Google Fonts. Geist is optional on the modular page too: the request runs only for `http` and `https`, and only when the document does not set `data-fonts="off"`. The system font stack is the fallback.
+
+The modular page, served over `http` or `https`, loads `src/*.js` and fetches the board JSON (`data/sample.json`, or another same-origin file with `?data=`). Opening `index.html` from disk does not work: the browser blocks `fetch` on `file://`. Open `decision-board.html` instead.
+
+The page picks the board document in this order, then hands it to `createLocalStore`:
+
+1. **`#board-data`** — `<script type="application/json" id="board-data">` in the page, when that element has text. A parse error stays on the page; the loader does not fall through to `fetch`.
+2. **`?data=<url>`** — a same-origin URL. A bad or cross-origin value is ignored.
+3. **`data/sample.json`** — fetched when neither of the above is present.
+
+The single file always has step 1, so it does not fetch. The modular page uses steps 2 and 3.
 
 Rewriting the board JSON does not erase the overlay. The agent cannot read
 the overlay by itself. The human sends it with **Send answers to agent**.
@@ -50,14 +64,30 @@ The export is only these fields:
 
 `confirmations[].object` is a deep copy of the package object at the moment of confirmation. Statuses and sprint edits stay on the host; they are not part of the handoff. The procedure for reading this JSON is [AGENTS-lite.md](AGENTS-lite.md). The sample board’s `project.repo` is `https://git.example.org/quarry/quarry`, so **Open as GitHub issue** stays hidden there.
 
+## Artifact hosts: one file, one block
+
+Claude Artifacts, ChatGPT canvas, and any other host that accepts a single HTML blob use `decision-board.html`.
+
+Copy that file. Replace **only** the contents of `<script type="application/json" id="board-data">`. Do not edit the CSS, the module script, or the shell. The JSON must stay valid. `<` in the JSON is written as `\u003c` so the block cannot close the script tag or start an HTML comment. After `JSON.parse`, those characters are `<` again.
+
+The page is under 16 MiB with the sample board. Keep the replacement JSON inside that budget. The file makes no network request: no fonts, no `fetch` of the board, no CDN script.
+
+### Prompt for an agent
+
+```
+Use decision-board.html as the board. Replace only the contents of
+<script type="application/json" id="board-data"> with the board JSON.
+Do not edit any other part of the file. Do not add network calls, fonts,
+or a fetch of the board. The page never writes the board JSON. When I
+send the answers export, re-check each confirmation with jsonEqual
+against the current package object before you act.
+```
+
 ## Planned, not in this repository yet
 
 | Feature | What it will do |
 |---|---|
-| Inline board | A single HTML file carries the board in `<script type="application/json" id="board-data">…</script>`. The loader reads that element when it is present, and uses `fetch` otherwise. |
 | File-backed overlay | A file the agent can read on each loop, instead of a paste. |
-
-A host that cannot serve the module files or cannot `fetch` a sibling JSON file still needs a one-off adaptation for the inline board. Say so in the prompt. Do not tell the operator the upstream page already inlines the board. The storage chain and **Send answers to agent** are in the source the adaptation copies.
 
 ---
 
@@ -88,14 +118,12 @@ document quotas; treat size limits you have not measured as unknown.
 
 ### (a) Get the board running
 
-Ask Claude to publish **one HTML file** with the CSS and the modules inlined
-(the CSP and the single-file rule require that). Because this repository
-does not yet read `#board-data`, the same prompt must tell Claude to load
-the board from that element instead of `fetch("data/sample.json")`. That
-loader is a host-side adaptation until the inline-board feature lands.
+Paste `decision-board.html` as the artifact. The board is already in
+`#board-data`. To publish a different board, replace only that block, then
+paste the file. Use the [prompt above](#prompt-for-an-agent).
 
-Use `window.storage` for the overlay in that adaptation. If it is missing,
-fall through to memory and show that answers are not saved.
+The source already stores the overlay with `window.storage`, then
+`localStorage`, then memory, and shows the banner when only memory works.
 
 ### (b) How the agent updates the board
 
@@ -115,12 +143,12 @@ actually stores them there.
 ### Copy-paste prompt
 
 ```
-Publish one HTML artifact of https://github.com/f0x1777/decision-board.
-Inline the CSS and the ES modules. The source already stores the overlay
-with window.storage, then localStorage, then memory, and it already has
-Send answers to agent. This repo still fetches data/sample.json. Put the
-board JSON in <script type="application/json" id="board-data"> and load it
-from that element instead. Do not call fetch for the board or for any other origin.
+Use decision-board.html as the board. Replace only the contents of
+<script type="application/json" id="board-data"> with the board JSON.
+Do not edit any other part of the file. Do not add network calls, fonts,
+or a fetch of the board. The page never writes the board JSON. When I
+send the answers export, re-check each confirmation with jsonEqual
+against the current package object before you act.
 ```
 
 ---
@@ -153,9 +181,9 @@ that: no modal dialogs, no new tabs, and do not treat storage as durable.
 
 ### (a) Get the board running
 
-Ask for one HTML file in a code block (or a canvas), with CSS and scripts
-inlined, and the board JSON in `#board-data`. Preview it. A multi-file
-`fetch` of `data/sample.json` will not resolve inside the sandbox.
+Paste `decision-board.html` into a code block or a canvas and open the
+preview. Do not point it at `data/sample.json`. A multi-file `fetch` will
+not resolve inside the sandbox.
 
 A share link shows the conversation, not a hosted app. For a durable board,
 publish the same files on a static host and use the preview only to look.
@@ -176,11 +204,12 @@ pastes one back.
 ### Copy-paste prompt
 
 ```
-Make one HTML file of the decision board (vanilla JS, no build). Inline CSS
-and scripts. Embed the board JSON in <script type="application/json"
-id="board-data"> and read it from there. Keep the overlay in memory and show
-a "not saved" banner. Do not call alert(), do not use target="_blank", and
-do not fetch other origins. I will paste the overlay JSON back to you.
+Use decision-board.html as the board. Replace only the contents of
+<script type="application/json" id="board-data"> with the board JSON.
+Do not edit any other part of the file. Do not call alert(), do not use
+target="_blank", and do not fetch other origins. When I send the answers
+export, re-check each confirmation with jsonEqual against the current
+package object before you act.
 ```
 
 ---
@@ -200,7 +229,9 @@ operator allows it. The agent can read and edit the board file directly.
 Clone the repository into the workspace. Serve it with a local static server
 (`python3 -m http.server 8000`). That server needs network or a local listen,
 which may ask for approval because the default sandbox disables network.
-Open `http://localhost:8000`. `file://` still will not load the board.
+Open `http://localhost:8000`. If the sandbox cannot listen, open
+`decision-board.html` from disk and replace only the `board-data` block.
+`index.html` from `file://` still will not fetch the board.
 
 ### (b) How the agent updates the board
 
@@ -249,7 +280,8 @@ read a browser's `localStorage` unless it is driving that page.
 
 Clone the repository under `/workspace` and serve it with a static server.
 Open the served URL in the Bot's browser, or on your own machine if the port
-is reachable. `index.html` from `file://` will not fetch the board JSON.
+is reachable. If it is not, open `decision-board.html` and replace only
+the `board-data` block. `index.html` from `file://` will not fetch the board JSON.
 
 ### (b) How the agent updates the board
 
@@ -306,7 +338,9 @@ and [Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-star
 Push the repository and set Pages to deploy from the root of `main`.
 Open `https://<owner>.github.io/<repo>/`. Forks on GitHub Free must be
 public. The live demo of this repository is
-`https://f0x1777.github.io/decision-board/`.
+`https://f0x1777.github.io/decision-board/`. `decision-board.html` is also
+in the published tree. It is the file to copy into an artifact host. The
+site itself keeps using `index.html`.
 
 ### (b) How the agent updates the board
 
@@ -341,5 +375,5 @@ JSON, the human decides in the browser, and **Send answers to agent**
 brings the export back as pasted JSON.
 
 If the host only accepts one HTML blob (another artifact or canvas product),
-use the Claude prompt: inline the assets, read `#board-data`, and do not
-`fetch` the board.
+copy `decision-board.html`, replace only the `board-data` block, and use the
+[prompt above](#prompt-for-an-agent).

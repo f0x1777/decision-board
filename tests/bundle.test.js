@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildHtml, escapeJsonForHtmlScript } from "../scripts/bundle.mjs";
+
+test("script JSON escapes </script and <!-- and still parses", () => {
+  const raw = JSON.stringify({ a: "</script><script>alert(1)</script><!-- keep" });
+  const escaped = escapeJsonForHtmlScript(raw);
+  assert.equal(escaped.includes("</"), false);
+  assert.equal(escaped.includes("<!--"), false);
+  assert.equal(JSON.parse(escaped).a, "</script><script>alert(1)</script><!-- keep");
+});
+
+test("the single file inlines the board and makes no font or module request", () => {
+  const html = buildHtml();
+  assert.match(html, /<script type="application\/json" id="board-data">/);
+  assert.equal(html.includes("fonts.googleapis"), false);
+  assert.equal(html.includes("fonts.gstatic"), false);
+  assert.equal(html.includes('src="src/'), false);
+  assert.equal(/^\s*import\s/m.test(html), false);
+  const block = html.match(/<script type="application\/json" id="board-data">\n([\s\S]*?)\n<\/script>/);
+  assert.ok(block, "board-data block");
+  const board = JSON.parse(block[1]);
+  assert.equal(board.project.id, "quarry");
+  assert.ok(board.items.length > 0);
+  assert.match(html, /<style>/);
+  assert.match(html, /system-ui/);
+});

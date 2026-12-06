@@ -20,7 +20,11 @@ const NAV = [
 const $ = (sel) => document.querySelector(sel);
 const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
 
-// Data source: ?data=path/to/board.json (same origin only), default data/sample.json.
+// Board JSON, in this order:
+//   1. <script type="application/json" id="board-data"> in this page
+//   2. ?data=<same-origin url>
+//   3. data/sample.json
+// The adapter still only loads that document. It never writes it.
 function dataUrl() {
   const p = new URLSearchParams(location.search).get("data");
   if (!p) return "data/sample.json";
@@ -32,7 +36,13 @@ function dataUrl() {
   }
 }
 
-const store = createLocalStore({ url: dataUrl() });
+function storeOptions() {
+  const text = document.getElementById("board-data")?.textContent?.trim() ?? "";
+  if (text) return { boardText: text };
+  return { url: dataUrl() };
+}
+
+const store = createLocalStore(storeOptions());
 let state = null;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
@@ -815,7 +825,10 @@ store.subscribe((s) => {
 
 applyTheme(readTheme());
 store.load().catch((err) => {
+  const hint = err.inline
+    ? "The board JSON is in the board-data block of this page."
+    : "Serve the folder over HTTP (for example python3 -m http.server) instead of opening index.html from disk. decision-board.html opens from disk.";
   els.main.replaceChildren(
-    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message), h("p.sub", null, "Serve the folder over HTTP (for example python3 -m http.server) instead of opening index.html from disk.")),
+    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message), h("p.sub", null, hint)),
   );
 });
