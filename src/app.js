@@ -9,10 +9,13 @@ import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
-import { formatTitle, isOnboarded, noteChecklist } from "./prefs.js";
+import { formatTitle, isOnboarded, noteChecklist, readLastProject, writeLastProject } from "./prefs.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
+import { discoverBoards } from "./boards.js";
+import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
+import { needsView } from "./views/needs.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const NAV = [
   ["inbox", "Inbox", "inbox"],
   ["overview", "Overview", "overview"],
@@ -25,67 +28,78 @@ const NAV = [
 const $ = (sel) => document.querySelector(sel);
 const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
 
-// Board JSON, in this order:
-//   1. <script type="application/json" id="board-data"> in this page
-//   2. ?data=<same-origin url>
-//   3. data/sample.json
-// The adapter still only loads that document. It never writes it.
-function dataUrl() {
-  const p = new URLSearchParams(location.search).get("data");
-  if (!p) return "data/sample.json";
-  try {
-    const u = new URL(p, location.href);
-    return u.origin === location.origin ? u.href : "data/sample.json";
-  } catch {
-    return "data/sample.json";
-  }
-}
-
-function storeOptions() {
-  const text = document.getElementById("board-data")?.textContent?.trim() ?? "";
-  if (text) return { boardText: text };
-  return { url: dataUrl() };
-}
-
-const store = createLocalStore(storeOptions());
+// One store per project. The UI never writes board JSON.
+let projects = [];
+let multi = false;
+let mainId = null;
+let store = null;
 let state = null;
+let live = null;
+let booted = false;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
 const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } };
 
 // ---------- routing ----------
-// #view[/itemId][?sprint=id&lane=id&tab=x]
+// One project: #view[/itemId][?sprint=&lane=&tab=]
+// Several:     #/p/<projectId>/<view>[/itemId][?sprint=&lane=&tab=]
+// A bare #inbox opens the main project, then the first.
 
-function parseRoute() {
-  let raw = location.hash.slice(1);
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    /* keep raw */
-  }
-  const [path, qs] = raw.split("?");
-  const [view, id] = path.split("/");
-  const p = new URLSearchParams(qs || "");
-  return { view: view in VIEWS ? view : "inbox", id: id || null, sprint: p.get("sprint"), lane: p.get("lane"), tab: p.get("tab") };
+function hashOpts() {
+  return { multi, ids: projects.map((p) => p.id), mainId };
 }
 
-function makeHref(route, view, id, params) {
-  // Keep the sprint in view across views; lane and tab are per-view.
+function replaceHash(next) {
+  if (!next || location.hash === next) return;
+  const url = `${location.pathname}${location.search}${next}`;
+  try {
+    history.replaceState(null, "", url);
+  } catch {
+    location.hash = next;
+  }
+}
+
+function syncHash() {
+  const parsed = parseLocationHash(location.hash, hashOpts());
+  if (parsed.redirect) replaceHash(parsed.redirect);
+  const next = parsed.redirect ? parseLocationHash(parsed.redirect, hashOpts()) : parsed;
+  live = next.redirect ? { ...next, redirect: null } : next;
+  return live;
+}
+
+function parseRoute() {
+  const parsed = live || parseLocationHash(location.hash, hashOpts());
+  return {
+    view: parsed.view in VIEWS ? parsed.view : "inbox",
+    id: parsed.itemId || null,
+    sprint: parsed.sprint,
+    lane: parsed.lane,
+    tab: parsed.tab,
+    projectId: parsed.projectId,
+  };
+}
+
+function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
   const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v);
-  const q = qs.toString();
-  return `#${view}${id ? `/${encodeURIComponent(id)}` : ""}${q ? `?${q}` : ""}`;
+  return formatProjectHash({
+    multi,
+    projectId: projectId || state?.project?.id,
+    view,
+    itemId: view === "inbox" ? id : null,
+    sprint: merged.sprint,
+    lane: merged.lane,
+    tab: merged.tab,
+  });
 }
 
 // ---------- context ----------
 
 function buildCtx() {
   const route = parseRoute();
-  const people = new Map(state.people.map((p) => [p.id, p]));
+  const people = new Map((state.people || []).map((p) => [p.id, p]));
   const lanes = new Map(state.lanes.map((l) => [l.id, l]));
   const items = new Map(state.items.map((i) => [i.id, i]));
 
@@ -115,7 +129,9 @@ function buildCtx() {
       if (!turnCache.has(it.id)) turnCache.set(it.id, turn(it, state));
       return turnCache.get(it.id);
     },
+    projects,
     href: (view, id, params = {}) => makeHref(route, view, id, params),
+    projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
     itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null }),
     go: (hash) => {
       location.hash = hash;
@@ -252,9 +268,15 @@ const hoverPreview = bindHoverPreview();
 
 function render() {
   hoverPreview.hide();
+  if (projState) closeProj(false);
+  if (!projects.length) return;
+  syncHash();
+  const rec = projects.find((p) => p.id === live.projectId) || projects[0];
+  store = rec.store;
+  state = rec.state;
   if (!state) return;
   const ctx = buildCtx();
-  const sameRoute = prevRoute && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
+  const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
 
   // Remember scroll and focus across re-renders of the same screen.
   const scroll = {};
@@ -266,7 +288,8 @@ function render() {
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   els.main.replaceChildren(...(memory ? [memoryBanner()] : []), VIEWS[ctx.route.view](ctx));
   if (ctx.route.view === "inbox") noteChecklist("inbox");
-  document.title = formatTitle(needsYouCount(), titleFor(ctx), state.project.name);
+  const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
+  document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
 
   if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
   else window.scrollTo(0, 0);
@@ -277,13 +300,19 @@ function render() {
   navSource = null;
 }
 
+function youCount(st) {
+  if (!st) return 0;
+  return st.items.filter((it) => it.sprint === st.currentSprint && turn(it, st) === "you").length;
+}
+
 function needsYouCount() {
-  return state.items.filter((it) => it.sprint === state.currentSprint && turn(it, state) === "you").length;
+  if (multi && live?.view === "needs") return projects.reduce((n, p) => n + youCount(p.state), 0);
+  return youCount(state);
 }
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -329,8 +358,44 @@ function counts(ctx) {
   return { you: ctx.sprintItems.filter((i) => ctx.turn(i) === "you").length };
 }
 
+function projectMark(name) {
+  return (name || "B").slice(0, 1).toUpperCase();
+}
+
+function workspaceBlock(name, detail, where) {
+  if (!multi) {
+    return h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, projectMark(name)), h("div", null, name, h("small", null, detail)));
+  }
+  const n = youCount(state);
+  return h(
+    "div.ws.proj",
+    null,
+    h(
+      "button.proj-btn",
+      {
+        type: "button",
+        "data-proj-switch": where,
+        "aria-haspopup": "dialog",
+        "aria-expanded": projState ? "true" : "false",
+        "aria-controls": "proj-pop",
+        "aria-keyshortcuts": "p",
+        onclick: (e) => toggleProj(e.currentTarget),
+      },
+      h("span.logo", { "aria-hidden": "true" }, projectMark(name)),
+      h("div", null, name, h("small", null, detail)),
+      n ? h("span.n.hot", { "aria-label": `${n} need you` }, String(n)) : null,
+    ),
+  );
+}
+
+function navEntries() {
+  if (!multi) return NAV;
+  return [NAV[0], ["needs", "Needs you", "layers"], ...NAV.slice(1)];
+}
+
 function renderSide(ctx) {
   const c = counts(ctx);
+  const across = projects.reduce((n, p) => n + youCount(p.state), 0);
   const cur = ctx.route.view;
   const name = state.project.name || "Board";
   const r = sprintRange(ctx.sprint);
@@ -342,19 +407,20 @@ function renderSide(ctx) {
   const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
 
   els.side.replaceChildren(
-    h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, name.slice(0, 1).toUpperCase()), h("div", null, name, h("small", null, state.project.tagline || "Decision board"))),
+    workspaceBlock(name, state.project.tagline || "Decision board", "side"),
     h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
     answerActions(),
     h(
       "nav",
       { "aria-label": "Views", "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
-      NAV.map(([v, label, ic]) =>
+      navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
           { href: ctx.href(v, null, { lane: null, tab: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
           label,
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
+          v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
           v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
         ),
       ),
@@ -426,7 +492,7 @@ function renderMbar(ctx) {
   els.mbar.replaceChildren(
     ...[
       h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
-      h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
+      workspaceBlock(state.project.name, ctx.sprint.name, "bar"),
       h("button.ib", { type: "button", "aria-label": "Send answers to agent", "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
       githubRepoTarget(state.project?.repo)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
@@ -624,16 +690,65 @@ function paletteEntries() {
   if (githubRepoTarget(state.project?.repo)) {
     entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: "Open as GitHub issue", hint: "prefilled", hay: "open as github issue export answers" });
   }
-  for (const it of state.items) {
-    entries.push({ type: "item", item: it, id: it.id, title: it.title, hay: `${it.id} ${it.title} ${it.summary || ""} ${it.lane}`.toLowerCase(), turn: ctx.turn(it), ctx });
+  if (multi) {
+    for (const project of projects) {
+      const n = youCount(project.state);
+      entries.push({
+        type: "project",
+        projectId: project.id,
+        icon: "layers",
+        id: project.name,
+        title: project.id === mainId ? "Main project" : "Switch project",
+        hint: n ? `${n} need you` : "Open",
+        hay: `project switch ${project.name} ${project.id}`.toLowerCase(),
+      });
+    }
+    entries.push({
+      type: "action",
+      action: "needs",
+      icon: "layers",
+      id: "Needs",
+      title: "Needs you, all projects",
+      hint: "across",
+      hay: "needs you all projects",
+    });
+    if (state.project.id !== mainId) {
+      entries.push({
+        type: "action",
+        action: "main",
+        icon: "layers",
+        id: "Main",
+        title: `Set ${state.project.name} as main`,
+        hint: "remember",
+        hay: "set as main project",
+      });
+    }
+  }
+  const sources = multi ? projects : [{ id: state.project.id, name: state.project.name, state }];
+  for (const project of sources) {
+    for (const it of project.state.items) {
+      entries.push({
+        type: "item",
+        projectId: project.id,
+        projectName: project.name,
+        item: it,
+        id: it.id,
+        title: it.title,
+        hay: `${it.id} ${it.title} ${it.summary || ""} ${it.lane} ${project.name}`.toLowerCase(),
+        turn: turn(it, project.state),
+        ctx,
+      });
+    }
   }
   const seen = new Set();
-  for (const it of state.items) {
-    for (const l of it.links || []) {
-      const k = `${l.type}-${l.number}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      entries.push({ type: l.type, item: it, id: `#${l.number}`, title: l.title, state: l.state, hay: `#${l.number} ${l.number} ${l.title} ${l.state} ${l.type === "pr" ? "pr pull request" : "issue"}`.toLowerCase(), ctx });
+  for (const project of sources) {
+    for (const it of project.state.items) {
+      for (const l of it.links || []) {
+        const k = `${project.id}-${l.type}-${l.number}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        entries.push({ type: l.type, projectId: project.id, item: it, id: `#${l.number}`, title: l.title, state: l.state, hay: `#${l.number} ${l.number} ${l.title} ${l.state} ${project.name} ${l.type === "pr" ? "pr pull request" : "issue"}`.toLowerCase(), ctx });
+      }
     }
   }
   return entries;
@@ -641,6 +756,7 @@ function paletteEntries() {
 
 function openPalette() {
   if (!state) return;
+  closeProj(false);
   closeKeys(false);
   closeExportDialog(false);
   toggleSheet(false);
@@ -683,15 +799,16 @@ function filterPalette() {
   if (!terms.length) {
     const rank = { you: 0, waiting: 1, resolved: 2 };
     const actions = palState.all.filter((e) => e.type === "action");
-    const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === state.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn]);
-    results = [...actions, ...items];
+    const projectRows = palState.all.filter((e) => e.type === "project");
+    const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === projects.find((p) => p.id === e.projectId)?.state?.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn] || String(a.projectName || "").localeCompare(b.projectName || ""));
+    results = [...actions, ...projectRows, ...items];
   } else {
     results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
   }
   palState.results = results.slice(0, 40);
   if (!terms.length) {
-    const actionCount = palState.results.filter((e) => e.type === "action").length;
-    palState.index = actionCount < palState.results.length ? actionCount : 0;
+    const lead = palState.results.filter((e) => e.type === "action" || e.type === "project").length;
+    palState.index = lead < palState.results.length ? lead : 0;
   } else {
     palState.index = 0;
   }
@@ -703,7 +820,7 @@ function drawPalette() {
   const rows = [];
   let lastGroup = null;
   results.forEach((e, i) => {
-    const group = e.type === "action" ? "Actions" : e.type === "item" ? "Items" : "Issues and pull requests";
+    const group = e.type === "action" ? "Actions" : e.type === "project" ? "Projects" : e.type === "item" ? "Items" : "Issues and pull requests";
     if (group !== lastGroup) {
       rows.push(h("li.pgh", { role: "presentation" }, group));
       lastGroup = group;
@@ -712,10 +829,10 @@ function drawPalette() {
       h(
         "li",
         { id: `pal-${i}`, role: "option", "aria-selected": String(i === palState.index), onclick: () => choose(i), onmousemove: () => i !== palState.index && ((palState.index = i), drawPalette()) },
-        icon(e.type === "action" ? e.icon : e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
+        icon(e.type === "action" || e.type === "project" ? e.icon : e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
         h("span.id.mono", null, e.id),
         h("span.tt", null, e.title),
-        h("span.kind", null, e.type === "action" ? e.hint : e.type === "item" ? (e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
+        h("span.kind", null, e.type === "action" || e.type === "project" ? e.hint : e.type === "item" ? (multi ? e.projectName : e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
       ),
     );
   });
@@ -750,13 +867,21 @@ function choose(i) {
   const e = palState.results[i];
   closePalette(false);
   if (!e) return;
+  if (e.type === "project") {
+    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: "inbox" });
+    return;
+  }
   if (e.type === "action") {
     if (e.action === "issue") openGithubIssue();
+    else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });
+    else if (e.action === "main") setMain(state.project.id);
     else sendAnswers();
     return;
   }
   const ctx = buildCtx();
-  const target = ctx.itemHref(e.item);
+  const target = e.projectId && e.projectId !== ctx.route.projectId
+    ? ctx.projectHref(e.projectId, "inbox", e.item.id, { sprint: e.item.sprint === projects.find((p) => p.id === e.projectId)?.state.currentSprint ? null : e.item.sprint, tab: null, lane: null })
+    : ctx.itemHref(e.item);
   pendingFocus = "detail";
   if (location.hash === target) {
     prevRoute = null; // force the arrival highlight
@@ -775,20 +900,20 @@ function closePalette(restore = true) {
 
 // ---------- keyboard cheat sheet ----------
 
-const KEYS = [
-  ["⌘K or Ctrl K", "Search"],
-  ["/", "Search"],
-  ["j  k", "Next and previous item"],
-  ["Enter", "Open the selected item"],
-  ["c", "Focus Confirm as is"],
-  ["?", "This sheet"],
-  ["Esc", "Close"],
-];
+function keyRows() {
+  const rows = [
+    ["⌘K or Ctrl K", "Search"],
+    ["/", "Search"],
+  ];
+  if (multi) rows.push(["p", "Projects"]);
+  rows.push(["j  k", "Next and previous item"], ["Enter", "Open the selected item"], ["c", "Focus Confirm as is"], ["?", "This sheet"], ["Esc", "Close"]);
+  return rows;
+}
 
 let keysState = null;
 
 function openKeys() {
-  if (keysState || palState || exportState || isTourOpen() || !state) return;
+  if (keysState || palState || exportState || projState || isTourOpen() || !state) return;
   const returnFocus = document.activeElement;
   const scrim = h(
     "div.pal-scrim",
@@ -802,7 +927,7 @@ function openKeys() {
         h("h2", { id: "keys-title" }, "Keyboard"),
         h("button.btn.ghost", { type: "button", onclick: () => closeKeys(true) }, "Close"),
       ),
-      h("ul.keys-list", null, KEYS.map(([key, what]) => h("li", null, h("kbd", null, key), h("span", null, what)))),
+      h("ul.keys-list", null, keyRows().map(([key, what]) => h("li", null, h("kbd", null, key), h("span", null, what)))),
       h("p.sub", { style: "margin:0;padding:0 16px 14px" }, "Shortcuts stay quiet while you are typing."),
     ),
   );
@@ -843,6 +968,11 @@ document.addEventListener("keydown", (e) => {
       closeExportDialog(true);
       return;
     }
+    if (projState) {
+      e.preventDefault();
+      closeProj(true);
+      return;
+    }
     if (keysState) {
       e.preventDefault();
       closeKeys(true);
@@ -866,6 +996,13 @@ document.addEventListener("keydown", (e) => {
     openPalette();
     return;
   }
+  if (e.key === "p" && multi) {
+    e.preventDefault();
+    if (exportState) return;
+    projState ? closeProj(true) : toggleProj(switchAnchor());
+    return;
+  }
+  if (projState || exportState) return;
   const route = parseRoute();
   if (route.view !== "inbox" || !state) return;
   const ctx = buildCtx();
@@ -896,6 +1033,112 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// ---------- projects ----------
+
+let projState = null;
+
+function switchAnchor() {
+  const nodes = [...document.querySelectorAll("[data-proj-switch]")];
+  return nodes.find((node) => node.getClientRects().length) || nodes[0] || null;
+}
+
+function setMain(id) {
+  const project = projects.find((p) => p.id === id);
+  if (!project) return;
+  writeLastProject(id);
+  mainId = id;
+  closeProj(false);
+  announce(`${project.name} is the main project`);
+  render();
+}
+
+function toggleProj(anchor) {
+  if (!multi) return;
+  if (projState) closeProj(true);
+  else openProj(anchor || switchAnchor());
+}
+
+function openProj(anchor) {
+  if (!multi || !anchor || projState || !state) return;
+  closeKeys(false);
+  closePalette(false);
+  closeExportDialog(false);
+  const returnFocus = document.activeElement;
+  const rows = projects.map((project) => {
+    const n = youCount(project.state);
+    return h(
+      "button.proj-row",
+      {
+        type: "button",
+        "aria-current": project.id === state.project.id ? "true" : null,
+        onclick: () => {
+          closeProj(false);
+          const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
+          if (location.hash === next) render();
+          else location.hash = next;
+        },
+      },
+      h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
+      h("span.nm", null, project.name),
+      project.id === mainId ? h("span.main", null, "Main") : null,
+      h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
+    );
+  });
+  const set = state.project.id === mainId
+    ? h("p.proj-note", null, "This is the main project")
+    : h("button.proj-set", { type: "button", onclick: () => setMain(state.project.id) }, "Set as main");
+  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set);
+  document.body.append(pop);
+  const rect = anchor.getBoundingClientRect();
+  let width = rect.width;
+  if (width < 196) width = Math.min(240, window.innerWidth - 16);
+  let left = rect.left;
+  if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - width);
+  let top = rect.bottom + 6;
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+  pop.style.width = `${width}px`;
+  const box = pop.getBoundingClientRect();
+  if (box.bottom > window.innerHeight - 8) pop.style.top = `${Math.max(8, rect.top - box.height - 6)}px`;
+  projState = { anchor, returnFocus };
+  for (const el of document.querySelectorAll("[data-proj-switch]")) el.setAttribute("aria-expanded", "true");
+  pop.addEventListener("keydown", projKey);
+  document.addEventListener("pointerdown", projPointer, true);
+  pop.querySelector("[aria-current='true']")?.focus();
+}
+
+function projKey(e) {
+  const pop = document.getElementById("proj-pop");
+  const buttons = [...(pop?.querySelectorAll("button") || [])];
+  const i = buttons.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!buttons.length) return;
+    const next = e.key === "ArrowDown" ? (i + 1) % buttons.length : (i - 1 + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    closeProj(true);
+  }
+}
+
+function projPointer(e) {
+  if (!projState) return;
+  if (e.target.closest?.("#proj-pop") || e.target.closest?.("[data-proj-switch]")) return;
+  closeProj(false);
+}
+
+function closeProj(restore = false) {
+  if (!projState) return;
+  const rf = projState.returnFocus;
+  projState = null;
+  document.removeEventListener("pointerdown", projPointer, true);
+  document.getElementById("proj-pop")?.remove();
+  for (const el of document.querySelectorAll("[data-proj-switch]")) el.setAttribute("aria-expanded", "false");
+  if (restore && rf?.isConnected) rf.focus();
+}
+
 // ---------- boot ----------
 
 $("#skip").addEventListener("click", () => els.main.focus());
@@ -911,22 +1154,59 @@ bindTour({
   closeKeys: () => closeKeys(false),
   focusMain: () => els.main.focus(),
 });
-let tourBooted = false;
-store.subscribe((s) => {
-  state = s;
-  render();
-  if (!tourBooted) {
-    tourBooted = true;
-    if (!isOnboarded()) startTour();
-  }
-});
-
 applyTheme(readTheme());
-store.load().catch((err) => {
+
+function showLoadError(err) {
   const hint = err.inline
-    ? "The board JSON is in the board-data block of this page."
+    ? "The board JSON is in this page. It is not fetched."
     : "Serve the folder over HTTP (for example python3 -m http.server) instead of opening index.html from disk. decision-board.html opens from disk.";
   els.main.replaceChildren(
-    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message), h("p.sub", null, hint)),
+    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message || "Could not load the board."), h("p.sub", null, hint)),
   );
-});
+}
+
+async function boot() {
+  let found;
+  try {
+    found = await discoverBoards(document, location);
+  } catch (err) {
+    showLoadError(err);
+    return;
+  }
+  const opened = [];
+  try {
+    const loaded = await Promise.all(
+      found.boards.map(async (entry) => {
+        const next = createLocalStore(entry.text != null ? { boardText: entry.text } : { url: entry.url });
+        const boardState = await next.load();
+        return { entry, next, boardState };
+      }),
+    );
+    for (const { entry, next, boardState } of loaded) {
+      const id = boardState.project?.id;
+      if (!id || opened.some((p) => p.id === id)) continue;
+      const rec = { id, name: boardState.project?.name || entry.name || id, store: next, state: boardState };
+      next.subscribe((value) => {
+        rec.state = value;
+        if (!booted) return;
+        if (rec.id === live?.projectId || live?.view === "needs") render();
+      });
+      opened.push(rec);
+    }
+  } catch (err) {
+    showLoadError(err);
+    return;
+  }
+  if (!opened.length) {
+    showLoadError(Object.assign(new Error("No board loaded."), { inline: false }));
+    return;
+  }
+  projects = opened;
+  multi = projects.length > 1;
+  mainId = chooseMain(projects.map((p) => p.id), readLastProject());
+  booted = true;
+  render();
+  if (!isOnboarded()) startTour();
+}
+
+boot();

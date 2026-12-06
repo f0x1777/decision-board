@@ -74,7 +74,7 @@ function progressChecklist(ctx) {
           null,
           h(
             item.href ? "a" : "span",
-            { href: item.href || null, class: item.done ? "done" : "", "data-check": item.id, "data-done": item.done ? "true" : "false" },
+            { href: item.href ? ctx.href("inbox", null, {}) : null, class: item.done ? "done" : "", "data-check": item.id, "data-done": item.done ? "true" : "false" },
             h("span.tick", { "aria-hidden": "true" }),
             h("span.sr-only", null, item.done ? "Done. " : "Not done. "),
             item.label,

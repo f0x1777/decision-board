@@ -4,8 +4,9 @@
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
 const CHECK_KEY = "decision-board:checklist";
+export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false } };
+const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false };
 
 function readRaw(key) {
   try {
@@ -40,6 +41,21 @@ export function setOnboarded() {
 export function clearOnboarded() {
   memory.onboarded = false;
   writeRaw(ONBOARD_KEY, null);
+}
+
+export function readLastProject() {
+  if (memory.lastSet) return memory.lastProject;
+  const raw = readRaw(LAST_PROJECT_KEY);
+  if (!raw.ok) return memory.lastProject;
+  if (raw.value && /^[A-Za-z0-9._-]+$/.test(raw.value)) return raw.value;
+  return null;
+}
+
+export function writeLastProject(id) {
+  if (!/^[A-Za-z0-9._-]+$/.test(id || "")) return;
+  memory.lastProject = id;
+  memory.lastSet = true;
+  writeRaw(LAST_PROJECT_KEY, id);
 }
 
 export function soundEnabled() {

@@ -17,15 +17,21 @@ Two ways to open it.
 
 `npm run bundle` rebuilds `decision-board.html` from the modular sources. The modular page has no build step and no runtime dependencies. The bundle is a convenience artifact. It inlines the CSS and the modules, and it does not request Google Fonts. Geist is optional on the modular page too: the request runs only for `http` and `https`, and only when the document does not set `data-fonts="off"`. The system font stack is the fallback.
 
-The modular page, served over `http` or `https`, loads `src/*.js` and fetches the board JSON (`data/sample.json`, or another same-origin file with `?data=`). Opening `index.html` from disk does not work: the browser blocks `fetch` on `file://`. Open `decision-board.html` instead.
+The modular page, served over `http` or `https`, loads `src/*.js` and fetches `boards.json` (or one board with `?data=`, or `data/sample.json` when there is no index). Opening `index.html` from disk does not work: the browser blocks `fetch` on `file://`. Open `decision-board.html` instead.
 
-The page picks the board document in this order, then hands it to `createLocalStore`:
+The page picks its boards in this order. A hit does not fall through to a later fetch. Inline JSON never fetches, so a single file and an artifact host stay offline.
 
-1. **`#board-data`** — `<script type="application/json" id="board-data">` in the page, when that element has text. A parse error stays on the page; the loader does not fall through to `fetch`.
-2. **`?data=<url>`** — a same-origin URL. A bad or cross-origin value is ignored.
-3. **`data/sample.json`** — fetched when neither of the above is present.
+1. **`#board-index`** — `<script type="application/json" id="board-index">` with `{ "boards": [{ "id", "name", "src" }] }`. `src` is either another block’s `data-project` id, or a same-origin URL. A parse error stays on the page.
+2. **Several `[data-project]` blocks** — each `<script type="application/json" data-project="…">` is one board, when there is no index and there are at least two.
+3. **`#board-data`** — one board, the previous single-file path. A parse error does not fall through to `fetch`.
+4. **`?data=<url>`** — one same-origin board. A cross-origin value is refused.
+5. **`?boards=<url>`** — a same-origin index, then each `src`.
+6. **`boards.json`** — the same index, next to the page. A missing file falls through.
+7. **`data/sample.json`** — one board, when none of the above is present.
 
-The single file always has step 1, so it does not fetch. The modular page uses steps 2 and 3.
+One board keeps today’s links (`#inbox`, `#analytics`). Two or more use `#/p/<id>/<view>`. An old `#inbox` opens the main project (`decision-board:last-project`), or the first board in the index. **Set as main** changes that key. The overlay key is still `decision-board:overlay:<project.id>`, one per project.
+
+The bundled `decision-board.html` has the index and both sample boards inline, so it does not fetch. The modular page uses steps 4–7.
 
 Rewriting the board JSON does not erase the overlay. The agent cannot read
 the overlay by itself. The human sends it with **Send answers to agent**.
@@ -69,7 +75,7 @@ The export is only these fields:
 
 Claude Artifacts, ChatGPT canvas, and any other host that accepts a single HTML blob use `decision-board.html`.
 
-Copy that file. Replace **only** the contents of `<script type="application/json" id="board-data">`. Do not edit the CSS, the module script, or the shell. The JSON must stay valid. `<` in the JSON is written as `\u003c` so the block cannot close the script tag or start an HTML comment. After `JSON.parse`, those characters are `<` again.
+Copy that file. For one project, replace **only** the contents of `<script type="application/json" id="board-data">`. For several, edit `#board-index` and each `data-project` block. `src` in the index is the block id (`quarry`, `lumen`), not a URL. Do not edit the CSS, the module script, or the shell. The JSON must stay valid. `<` in the JSON is written as `\u003c` so the block cannot close the script tag or start an HTML comment. After `JSON.parse`, those characters are `<` again. Do not add a `fetch`: the host may not allow it, and the page will not use it while the index is inline.
 
 The page is under 16 MiB with the sample board. Keep the replacement JSON inside that budget. The file makes no network request: no fonts, no `fetch` of the board, no CDN script.
 

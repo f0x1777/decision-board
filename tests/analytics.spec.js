@@ -15,10 +15,10 @@ async function openAnalytics(page, hash = "/#analytics") {
 
 test("analytics is in the nav and on the overview cards", async ({ page }) => {
   const errors = await openAnalytics(page, "/#overview");
-  await expect(page.locator("nav a[href='#analytics']")).toBeVisible();
+  await expect(page.locator("nav a[href='#analytics'], nav a[href$='/analytics']")).toBeVisible();
   await expect(page.locator("#h-prog").locator("..").getByRole("link", { name: "Analytics" })).toBeVisible();
   await page.locator("#h-prs").locator("..").getByRole("link", { name: "Analytics" }).click();
-  await page.waitForURL(/#analytics/);
+  await page.waitForURL(/#(?:\/p\/[^/?#]+\/)?analytics(?:$|[/?])/);
   await expect(page.locator("#an-hot")).toHaveText("Hottest hour: Tue 15:00 · 8 events");
   await expect(page.getByRole("button", { name: /Tuesday 15:00, 6 commits, 2 pull requests/ })).toBeVisible();
   await expect(page.locator("table.sr-only caption", { hasText: "Events by day" })).toBeAttached();
