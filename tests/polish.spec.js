@@ -131,7 +131,7 @@ test("the page carries a self and inline content security policy", async ({ page
   await ready(page);
   const content = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   expect(content).toContain("default-src 'self'");
-  expect(content).toContain("script-src 'self' 'unsafe-inline'");
-  expect(content).not.toMatch(/https?:\/\//);
+  expect(content).toContain("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net");
+  expect(content.replace("https://cdn.jsdelivr.net", "")).not.toMatch(/https?:\/\//);
   await expect(page.locator(".item").first()).toBeVisible();
 });

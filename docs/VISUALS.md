@@ -157,9 +157,10 @@ choice is stored in this browser. The board JSON is not written.
 When the toggle is on, the page loads Mermaid `12.4.1` from jsDelivr
 (`https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js`) only
 after the block is on screen, and only from an `http` or `https` page that
-is online. The library runs with `securityLevel: "strict"`. If the script
-fails, a content-security policy blocks it, the request takes longer than
-about 4 seconds, or the browser is offline, the code block stays and the
-page shows no error.
+is online. The content security policy allows that host on `script-src` and
+nothing else outside the page. The library runs with `securityLevel: "strict"`.
+If the script fails, a content-security policy blocks it, the request takes
+longer than about 4 seconds, or the browser is offline, the code block stays
+and the page shows no error.
 
 The UI never writes `visuals` or `mermaid` back into the board JSON.

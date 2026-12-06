@@ -35,7 +35,7 @@ test("the single file inlines the board and makes no font or module request", ()
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
   assert.ok(policy, "CSP meta");
   assert.match(policy[1], /default-src 'self'/);
-  assert.match(policy[1], /script-src 'self' 'unsafe-inline'/);
+  assert.match(policy[1], /script-src 'self' 'unsafe-inline' https:\/\/cdn\.jsdelivr\.net/);
   assert.match(policy[1], /style-src 'self' 'unsafe-inline'/);
-  assert.equal(/https?:\/\//.test(policy[1]), false);
+  assert.equal(/https?:\/\//.test(policy[1].replace("https://cdn.jsdelivr.net", "")), false);
 });
