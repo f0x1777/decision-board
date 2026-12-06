@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mermaid-default="off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Mermaid is not loaded. If a later build pins it, add only https://cdn.jsdelivr.net to script-src. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Mermaid 12.4.1 is the only outside script, and only when Sprint settings allows it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Decision board</title>
 <meta name="description" content="One static inbox where AI agents file questions, decisions, and exact confirmations, and a human decides.">
 <meta property="og:title" content="Decision Board">
@@ -171,6 +171,11 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .hover-card .hover-title{margin:0;font-weight:500;font-size:14px;line-height:1.35}
 .hover-card .hover-excerpt{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .hover-card .hover-warn{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--amber)}
+.hover-card .hover-visual{margin-top:10px;min-width:0}
+.hover-card .visuals{margin:0}
+.hover-card .visual{padding:10px 12px 8px;box-shadow:none;background:var(--wash)}
+.hover-card .visual-scroll{max-height:140px}
+.hover-card .visual-as-text,.hover-card .visual-note{display:none}
 @media (hover:none){.hover-card{display:none !important}}
 .item .s{grid-column:2/4;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .w{color:var(--mute);font-size:12px}
@@ -183,7 +188,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .empty b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
 
 .read{overflow:auto;min-width:0}
-.read-in{max-width:720px;margin:0 auto;padding:28px 32px 48px}
+.read-in{max-width:720px;margin:0 auto;padding:28px 32px 48px;min-width:0}
 .back{display:none}
 .kicker{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:500;background:var(--wash);color:var(--ink);white-space:nowrap;flex:none}
@@ -195,6 +200,81 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.mut{color:var(--mute)}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
+
+/* charts and diagrams. Paint comes from the theme tokens. */
+.visuals{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%;margin:0 0 16px}
+.visual{margin:0;padding:14px 16px 12px;border-radius:16px;background:var(--panel);box-shadow:var(--lift);max-width:100%;min-width:0}
+.visual-title{margin:0 0 12px;font-size:13px;font-weight:500;line-height:1.35}
+.visual-unit{color:var(--mute);font-weight:400}
+.visual-unit::before{content:" · "}
+.visual-plot{width:100%;min-width:0;contain:inline-size}
+.visual-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.visual text{font-family:Geist,ui-sans-serif,system-ui,sans-serif;fill:var(--ink)}
+.visual .muted{fill:var(--mute);font-size:11px}
+.visual .plot{display:block;width:100%;height:auto;max-width:100%}
+.visual .grid{stroke:var(--edge2);stroke-width:1}
+.visual .line{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.visual .line-0{stroke:var(--signal)}
+.visual .line-1{stroke:var(--ink)}
+.visual .line-2{stroke:var(--mute);stroke-dasharray:4 3}
+.visual .line-3{stroke:var(--signal);stroke-dasharray:1.5 3}
+.visual .dot{fill:var(--panel);stroke-width:1.6}
+.visual .dot-0{stroke:var(--signal)}
+.visual .dot-1{stroke:var(--ink)}
+.visual .dot-2{stroke:var(--mute)}
+.visual .dot-3{stroke:var(--signal)}
+.bars{container-type:inline-size;display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name val" "bar bar";gap:5px 12px;align-items:baseline}
+.bar-name{grid-area:name;min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+.bar-val{grid-area:val;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bar-svg{grid-area:bar;display:block;width:100%;height:8px}
+.bar-track{fill:var(--wash2)}
+.bar-fill{fill:var(--signal)}
+@container (min-width:520px){
+  .bar-row{grid-template-columns:minmax(0,38%) minmax(40px,1fr) auto;grid-template-areas:"name bar val";align-items:center;gap:0 12px}
+}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;list-style:none;margin:8px 0 0;padding:0;color:var(--mute);font-size:12px}
+.legend li{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:16px;height:3px;border-radius:2px;background:var(--signal);flex:none}
+.swatch-1{background:var(--ink)}
+.swatch-2{background:var(--mute)}
+.swatch-3{background:repeating-linear-gradient(90deg,var(--signal) 0 3px,transparent 3px 5px)}
+.visual .diagram{display:block;max-width:none}
+.visual .group{fill:color-mix(in srgb,var(--ink) 3%,transparent);stroke:var(--edge2);stroke-width:1}
+.visual .edge{fill:none;stroke:var(--mute);stroke-width:1.25}
+.visual .arrow{fill:var(--signal)}
+.visual .node-shape{fill:var(--wash);stroke:var(--edge2);stroke-width:1}
+.visual .is-external .node-shape{stroke-dasharray:3 2}
+.visual .node-icon{color:var(--signal)}
+.visual .glyph{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.visual .glyph-fill{fill:currentColor;stroke:none}
+.visual .node-label{font-size:12px;font-weight:500}
+.visual .edge-label{fill:var(--mute);font-size:10px}
+.visual .edge-label-bg{fill:var(--panel)}
+.visual-table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
+.visual-table th,.visual-table td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--edge);font-weight:400;overflow-wrap:anywhere}
+.visual-table thead th{color:var(--mute);font-weight:500;font-size:11px}
+.visual-table tbody th{color:var(--ink);font-weight:500}
+.visual-as-text{margin-top:10px}
+.visual-as-text summary{color:var(--mute);font-size:12px;cursor:pointer}
+.visual-as-text p{margin:6px 0 0;color:var(--mute);font-size:12px;line-height:1.45}
+.visual-error{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--wash);color:var(--mute);font-size:12px;line-height:1.4}
+.visual-error b{color:var(--ink);font-weight:500}
+.visual-note{margin:8px 0 0;color:var(--mute);font-size:12px}
+.mermaid-fallback{margin:0 0 16px;padding:14px 16px 12px;border-radius:16px;background:var(--panel);box-shadow:var(--lift);max-width:100%;min-width:0}
+.mermaid-view{max-width:100%;min-width:0;overflow-x:auto}
+.mermaid-view svg{display:block;height:auto;max-width:none}
+.mermaid-fallback.is-drawn>.mermaid-code,.mermaid-fallback.is-drawn>.visual-note{display:none}
+.mermaid-source{display:none;margin-top:10px}
+.mermaid-fallback.is-drawn .mermaid-source{display:block}
+.mermaid-code{position:relative;margin:0;padding:12px 76px 12px 12px;border-radius:10px;background:var(--wash)}
+.mermaid-code pre{margin:0;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 "Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
+.mermaid-code .copy{position:absolute;top:8px;right:8px;height:24px;padding:0 8px;border-radius:6px;background:var(--panel);box-shadow:var(--shadow);font:500 11px Geist,ui-sans-serif,sans-serif;color:var(--mute)}
+.opt-block .visuals{margin:0 0 8px}
+.opt-block .visual{box-shadow:none;background:var(--wash);padding:10px 12px}
+.recorded-visuals{margin:16px 0 0}
+.recorded-visuals .sub{margin:0 0 8px}
+.opts legend+.opt-block>.opt{border-top:0}
 
 /* the confirmation card */
 .slab{border-radius:16px;background:var(--panel);box-shadow:var(--lift);overflow:hidden;scroll-margin-top:16px}
@@ -238,7 +318,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .opts{border:0;margin:0;padding:6px 18px 4px;border-top:1px solid var(--edge)}
 .opts legend{padding:12px 0 6px;font-weight:500;float:left;width:100%}
 .opt{display:grid;grid-template-columns:18px 22px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 0;border-top:1px solid var(--edge);cursor:pointer;clear:both}
-.opts legend+.opt{border-top:0}
+.opts legend+.opt,.opts legend+.opt-block>.opt{border-top:0}
 .opt input{margin:2px 0 0;accent-color:var(--signal)}
 .opt .oid{font:500 12px "Geist Mono",monospace;color:var(--mute);margin-top:1px}
 .opt .ol{font-weight:500}
@@ -732,6 +812,8 @@ body.focus-on{overflow:hidden}
 .focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;margin:8px 0 12px}
 .focus-card .kicker{margin:0;color:var(--mute);font-size:13px}
 .focus-card .lede{font-size:16px;line-height:1.5;margin:0 0 16px}
+.focus-card .visuals{margin:0 0 16px}
+.focus-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
 .focus-card .advice{padding:0 0 12px}
 .focus-card .diff{margin:0 0 16px}
 .focus-card h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--mute)}
@@ -1379,6 +1461,27 @@ body.focus-on{overflow:hidden}
         "risk": "low",
         "reversible": true
       },
+      "visuals": [
+        {
+          "type": "bar",
+          "title": "Median time to the right document",
+          "unit": "s",
+          "series": [
+            {
+              "label": "A · Compact list",
+              "value": 18.4
+            },
+            {
+              "label": "B · Group by source",
+              "value": 9.1
+            },
+            {
+              "label": "C · Preview pane",
+              "value": 11.6
+            }
+          ]
+        }
+      ],
       "links": [
         {
           "type": "issue",
@@ -1444,6 +1547,43 @@ body.focus-on{overflow:hidden}
         "risk": "low",
         "reversible": true
       },
+      "visuals": [
+        {
+          "type": "compare",
+          "title": "What each choice costs",
+          "columns": [
+            "Keep one release",
+            "Drop in v1.0",
+            "Optional plugin"
+          ],
+          "rows": [
+            {
+              "label": "Schema cleanup",
+              "values": [
+                "Blocked until 1.1",
+                "Unblocked now",
+                "Unblocked now"
+              ]
+            },
+            {
+              "label": "Self-hosted path",
+              "values": [
+                "Warning on import",
+                "Convert files first",
+                "Install the plugin"
+              ]
+            },
+            {
+              "label": "Effort",
+              "values": [
+                "A deprecation notice",
+                "Delete the importer",
+                "About four days"
+              ]
+            }
+          ]
+        }
+      ],
       "links": [
         {
           "type": "issue",
@@ -1595,6 +1735,84 @@ body.focus-on{overflow:hidden}
       "due": "2026-12-13",
       "status": "in_progress",
       "needs": "agent",
+      "visuals": [
+        {
+          "type": "diagram",
+          "title": "Language tag on import",
+          "direction": "LR",
+          "nodes": [
+            {
+              "id": "web",
+              "label": "Web",
+              "kind": "service"
+            },
+            {
+              "id": "api",
+              "label": "API",
+              "kind": "service"
+            },
+            {
+              "id": "queue",
+              "label": "Import queue",
+              "kind": "queue"
+            },
+            {
+              "id": "worker",
+              "label": "Worker",
+              "kind": "service"
+            },
+            {
+              "id": "db",
+              "label": "Documents DB",
+              "kind": "db"
+            },
+            {
+              "id": "lang",
+              "label": "Language API",
+              "kind": "external"
+            }
+          ],
+          "edges": [
+            {
+              "from": "web",
+              "to": "api",
+              "label": "upload"
+            },
+            {
+              "from": "api",
+              "to": "queue",
+              "label": "job"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db",
+              "label": "tag"
+            },
+            {
+              "from": "worker",
+              "to": "lang",
+              "label": "detect"
+            }
+          ],
+          "groups": [
+            {
+              "id": "quarry",
+              "label": "Quarry",
+              "nodes": [
+                "web",
+                "api",
+                "queue",
+                "worker",
+                "db"
+              ]
+            }
+          ]
+        }
+      ],
       "links": [
         {
           "type": "issue",
@@ -1685,6 +1903,42 @@ body.focus-on{overflow:hidden}
       "due": "2026-12-15",
       "status": "in_progress",
       "needs": "agent",
+      "visuals": [
+        {
+          "type": "line",
+          "title": "CI time on main",
+          "unit": "min",
+          "x": [
+            "Nov 10",
+            "Nov 17",
+            "Nov 24",
+            "Dec 1",
+            "Dec 8"
+          ],
+          "series": [
+            {
+              "name": "p50",
+              "values": [
+                14.2,
+                13.1,
+                11.4,
+                9.8,
+                9
+              ]
+            },
+            {
+              "name": "p95",
+              "values": [
+                18.6,
+                17.2,
+                15,
+                13.4,
+                12.1
+              ]
+            }
+          ]
+        }
+      ],
       "links": [
         {
           "type": "issue",
@@ -1775,6 +2029,7 @@ body.focus-on{overflow:hidden}
       "due": "2026-12-20",
       "status": "in_progress",
       "needs": "agent",
+      "mermaid": "flowchart LR\n  v09[0.9 install] --> cfg[Config]\n  cfg --> mig[Migrations]\n  mig --> v10[1.0]",
       "links": [
         {
           "type": "pr",
@@ -2217,7 +2472,24 @@ body.focus-on{overflow:hidden}
         {
           "id": "B",
           "label": "A separate site with versioned URLs",
-          "detail": "Clean version switcher. Two deploys to keep in sync."
+          "detail": "Clean version switcher. Two deploys to keep in sync.",
+          "visuals": [
+            {
+              "type": "bar",
+              "title": "Release-day work for this option",
+              "unit": "hours",
+              "series": [
+                {
+                  "label": "Docs site",
+                  "value": 3
+                },
+                {
+                  "label": "API site",
+                  "value": 5
+                }
+              ]
+            }
+          ]
         }
       ],
       "recommended": "A"
@@ -2263,7 +2535,32 @@ body.focus-on{overflow:hidden}
       }
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "item": "DAT-5",
+      "by": "you",
+      "at": "2026-12-03T16:12:00Z",
+      "decision": "Keep the 0.9 export",
+      "note": "Only the 0.8 snapshot bucket is deleted.",
+      "visuals": [
+        {
+          "type": "bar",
+          "title": "Storage before the deletion",
+          "unit": "TB",
+          "series": [
+            {
+              "label": "0.8 snapshots",
+              "value": 2.1
+            },
+            {
+              "label": "0.9 export",
+              "value": 0.4
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "repoActivity": [
     {
       "type": "commit",
@@ -3382,6 +3679,7 @@ function previewDataset(item) {
     previewTitle: title,
     previewBody: excerpt(item?.summary || item?.lede || ""),
   };
+  if (item?.id) data.previewId = String(item.id);
   const warning = titleWarning(title);
   if (warning) data.previewWarn = warning;
   return data;
@@ -5366,6 +5664,1200 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, cleanAttachmentName, classifyFile, dataUrlBytes, attachmentRefusal, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
 })();
 
+// src/prefs.js
+__mods["src/prefs.js"] = (() => {
+// Browser-only flags. The board JSON is never written.
+// A thrown storage (private mode, some canvases) falls back to this session.
+
+const ONBOARD_KEY = "decision-board:onboarded";
+const SOUND_KEY = "decision-board:sound";
+const MERMAID_KEY = "decision-board:mermaid";
+const CHECK_KEY = "decision-board:checklist";
+const PING_KEY = "decision-board:pings";
+const LAST_PROJECT_KEY = "decision-board:last-project";
+
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
+
+function readRaw(key) {
+  try {
+    return { ok: true, value: localStorage.getItem(key) };
+  } catch {
+    return { ok: false, value: null };
+  }
+}
+
+function writeRaw(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isOnboarded() {
+  if (memory.onboarded) return true;
+  const raw = readRaw(ONBOARD_KEY);
+  if (!raw.ok) return false;
+  return raw.value === "1";
+}
+
+function setOnboarded() {
+  memory.onboarded = true;
+  writeRaw(ONBOARD_KEY, "1");
+}
+
+function clearOnboarded() {
+  memory.onboarded = false;
+  writeRaw(ONBOARD_KEY, null);
+}
+
+function readLastProject() {
+  if (memory.lastSet) return memory.lastProject;
+  const raw = readRaw(LAST_PROJECT_KEY);
+  if (!raw.ok) return memory.lastProject;
+  if (raw.value && /^[A-Za-z0-9._-]+$/.test(raw.value)) return raw.value;
+  return null;
+}
+
+function writeLastProject(id) {
+  if (!/^[A-Za-z0-9._-]+$/.test(id || "")) return;
+  memory.lastProject = id;
+  memory.lastSet = true;
+  writeRaw(LAST_PROJECT_KEY, id);
+}
+
+function soundEnabled() {
+  const raw = readRaw(SOUND_KEY);
+  if (!raw.ok) return memory.sound;
+  return raw.value === "on";
+}
+
+function setSoundEnabled(on) {
+  memory.sound = Boolean(on);
+  writeRaw(SOUND_KEY, on ? "on" : "off");
+}
+
+function pingSeconds(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 60;
+  return Math.min(300, Math.max(15, Math.round(n)));
+}
+
+/** Opt-in board polling. Off until the operator turns it on. The board JSON is not written. */
+function readPings() {
+  const raw = readRaw(PING_KEY);
+  if (!raw.ok) return memory.pings ? { ...memory.pings } : { on: false, seconds: 60 };
+  if (!raw.value) return { on: false, seconds: 60 };
+  try {
+    const parsed = JSON.parse(raw.value);
+    return { on: parsed.on === true, seconds: pingSeconds(parsed.seconds) };
+  } catch {
+    return { on: false, seconds: 60 };
+  }
+}
+
+function writePings(patch) {
+  const next = { ...readPings(), ...patch };
+  next.on = next.on === true;
+  next.seconds = pingSeconds(next.seconds);
+  memory.pings = next;
+  writeRaw(PING_KEY, JSON.stringify(next));
+  return next;
+}
+
+/** `"on"`, `"off"`, or null when this browser has not chosen. */
+function mermaidChoice() {
+  const raw = readRaw(MERMAID_KEY);
+  if (!raw.ok) return memory.mermaid;
+  if (raw.value === "on" || raw.value === "off") return raw.value;
+  return null;
+}
+
+function setMermaidChoice(on) {
+  memory.mermaid = on ? "on" : "off";
+  writeRaw(MERMAID_KEY, memory.mermaid);
+}
+
+function checkMemory() {
+  return { ...memory.check };
+}
+
+function readChecklist() {
+  const raw = readRaw(CHECK_KEY);
+  if (!raw.ok) return checkMemory();
+  if (!raw.value) return { dismissed: false, inbox: false, sent: false };
+  try {
+    const parsed = JSON.parse(raw.value);
+    return {
+      dismissed: parsed.dismissed === true,
+      inbox: parsed.inbox === true,
+      sent: parsed.sent === true,
+    };
+  } catch {
+    return { dismissed: false, inbox: false, sent: false };
+  }
+}
+
+function writeChecklist(patch) {
+  const next = { ...readChecklist(), ...patch };
+  memory.check = next;
+  writeRaw(CHECK_KEY, JSON.stringify(next));
+  return next;
+}
+
+function noteChecklist(key) {
+  const cur = readChecklist();
+  if (cur[key]) return cur;
+  return writeChecklist({ [key]: true });
+}
+
+/** Needs-you count in the tab title. Zero stays unbadged. */
+function formatTitle(count, viewTitle, projectName) {
+  const badge = count > 0 ? `(${count}) ` : "";
+  return `${badge}${viewTitle} · ${projectName}`;
+}
+
+/**
+ * Overview checklist. Confirmations and notes count only from this browser's
+ * overlay (`human` activity), not from history in the board file.
+ */
+function checklistItems(state, flags) {
+  const human = (state?.activity || []).filter((entry) => entry?.human);
+  const decided = human.some((entry) => {
+    const text = entry.text || "";
+    return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
+  });
+  const noted = human.some((entry) => entry.kind === "note");
+  return [
+    { id: "inbox", label: "Open Inbox", done: Boolean(flags.inbox), href: "#inbox" },
+    { id: "decide", label: "Confirm or decide once", done: decided, href: "#inbox" },
+    { id: "note", label: "Leave a note", done: noted, href: "#inbox" },
+    { id: "send", label: "Send answers to the agent", done: Boolean(flags.sent) },
+  ];
+}
+
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
+})();
+
+// src/mermaid.js
+__mods["src/mermaid.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { mermaidChoice } = __mods["src/prefs.js"];
+// Optional Mermaid drawing. The source is always text first.
+// A pinned CDN script loads only when Sprint settings allow it, the host
+// can make a network request, and the figure is on screen. Any failure
+// leaves the copyable code block in place.
+
+
+const MERMAID_SRC = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js";
+const TIMEOUT_MS = 4000;
+
+let loadPromise = null;
+let loadFailed = false;
+const watchers = new WeakMap();
+
+function mermaidHostAllowsNetwork() {
+  try {
+    if (typeof location === "undefined") return false;
+    if (location.protocol !== "http:" && location.protocol !== "https:") return false;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mermaidDefaultOn() {
+  try {
+    return document.documentElement.getAttribute("data-mermaid-default") === "on";
+  } catch {
+    return false;
+  }
+}
+
+/** True only when this host may load the CDN and the toggle resolves to on. */
+function mermaidRenderingEnabled() {
+  if (!mermaidHostAllowsNetwork()) return false;
+  const choice = mermaidChoice();
+  if (choice === "off") return false;
+  if (choice === "on") return true;
+  return mermaidDefaultOn();
+}
+
+function copyButton(text) {
+  let btn;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+    } catch {
+      btn.textContent = "Copy failed";
+    }
+    setTimeout(() => {
+      btn.textContent = "Copy";
+    }, 1600);
+  };
+  btn = h("button.copy", { type: "button", onclick: copy, "aria-label": "Copy diagram source" }, "Copy");
+  return btn;
+}
+
+function sourceBlock(text) {
+  return h("div.mermaid-code", null, copyButton(text), h("pre.mermaid-src", null, h("code", null, text)));
+}
+
+function adoptSvg(markup) {
+  if (typeof markup !== "string" || !markup.includes("<svg")) return null;
+  const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+  const root = doc.documentElement;
+  if (!root || root.localName !== "svg") return null;
+  if (root.querySelector("parsererror")) return null;
+  const svg = document.importNode(root, true);
+  svg.querySelectorAll("script").forEach((node) => node.remove());
+  for (const el of svg.querySelectorAll("*")) {
+    for (const attr of [...el.attributes]) {
+      const name = attr.name.toLowerCase();
+      const value = attr.value.trim().toLowerCase();
+      if (name.startsWith("on") || value.startsWith("javascript:")) el.removeAttribute(attr.name);
+    }
+  }
+  svg.setAttribute("role", "img");
+  return svg;
+}
+
+function loadMermaid() {
+  if (loadFailed) return Promise.reject(new Error("unavailable"));
+  if (loadPromise) return loadPromise;
+  loadPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (ok, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (ok) resolve(value);
+      else reject(value);
+    };
+    const timer = setTimeout(() => done(false, new Error("timeout")), TIMEOUT_MS);
+    const script = document.createElement("script");
+    script.src = MERMAID_SRC;
+    script.async = true;
+    script.onload = () => {
+      const api = globalThis.mermaid;
+      if (!api || typeof api.initialize !== "function" || typeof api.render !== "function") done(false, new Error("api"));
+      else done(true, api);
+    };
+    script.onerror = () => done(false, new Error("load"));
+    document.head.appendChild(script);
+  }).catch((err) => {
+    loadFailed = true;
+    loadPromise = null;
+    throw err;
+  });
+  return loadPromise;
+}
+
+async function drawSvg(text) {
+  const api = await loadMermaid();
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const ready = api.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: dark ? "dark" : "default",
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif",
+    flowchart: { htmlLabels: false },
+  });
+  if (ready && typeof ready.then === "function") await ready;
+  const id = `mmd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    const rendered = await api.render(id, text);
+    const svg = adoptSvg(rendered && rendered.svg);
+    if (!svg) throw new Error("svg");
+    return svg;
+  } finally {
+    document.getElementById(id)?.remove();
+  }
+}
+
+function showDrawing(figure, svg) {
+  const view = figure.querySelector(".mermaid-view");
+  if (!view) return;
+  view.replaceChildren(svg);
+  figure.classList.add("is-drawn");
+  const unit = figure.querySelector(".visual-unit");
+  if (unit) unit.remove();
+}
+
+function watch(figure, text) {
+  watchers.get(figure)?.disconnect();
+  watchers.delete(figure);
+  if (!mermaidRenderingEnabled() || figure.classList.contains("is-drawn")) return;
+  if (typeof IntersectionObserver !== "function") return;
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    observer.disconnect();
+    watchers.delete(figure);
+    attempt(figure, text);
+  });
+  watchers.set(figure, observer);
+  observer.observe(figure);
+}
+
+function attempt(figure, text) {
+  if (!mermaidRenderingEnabled() || !figure.isConnected) return;
+  const ticket = Number(figure.dataset.mermaidTicket || 0) + 1;
+  figure.dataset.mermaidTicket = String(ticket);
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+  }, TIMEOUT_MS);
+  drawSvg(text).then(
+    (svg) => {
+      clearTimeout(timer);
+      if (expired || !figure.isConnected) return;
+      if (figure.dataset.mermaidTicket !== String(ticket)) return;
+      if (!mermaidRenderingEnabled()) return;
+      showDrawing(figure, svg);
+    },
+    () => {
+      clearTimeout(timer);
+    },
+  );
+}
+
+function refreshMermaid() {
+  for (const figure of document.querySelectorAll(".mermaid-fallback")) {
+    const text = figure.querySelector(".mermaid-src code")?.textContent || "";
+    figure.classList.remove("is-drawn");
+    figure.querySelector(".mermaid-view")?.replaceChildren();
+    if (!figure.querySelector(".visual-unit")) {
+      const caption = figure.querySelector(".visual-title");
+      if (caption) caption.append(h("span.visual-unit", null, "Not drawn"));
+    }
+    if (text) watch(figure, text);
+  }
+}
+
+function renderMermaid(source) {
+  if (typeof source !== "string" || !source.trim()) return null;
+  const text = source.length > 8000 ? source.slice(0, 8000) : source;
+  const figure = h(
+    "figure.mermaid-fallback",
+    null,
+    h("figcaption.visual-title", null, "Diagram source", h("span.visual-unit", null, "Not drawn")),
+    h("div.mermaid-view", { "aria-label": "Mermaid diagram" }),
+    sourceBlock(text),
+    h("details.mermaid-source", null, h("summary", null, "Show source"), sourceBlock(text)),
+    h("p.visual-note", null, "Mermaid is shown as text. A visuals spec is what the board draws itself."),
+  );
+  queueMicrotask(() => watch(figure, text));
+  return figure;
+}
+
+return { mermaidHostAllowsNetwork, mermaidDefaultOn, mermaidRenderingEnabled, refreshMermaid, renderMermaid };
+})();
+
+// src/visuals.js
+__mods["src/visuals.js"] = (() => {
+const { h } = __mods["src/h.js"];
+// Charts and diagrams for board data.
+// Strings become text nodes. Marks are SVG elements created with
+// createElementNS. Nothing from the board is parsed as HTML or as raw SVG.
+
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const MAX_BAR = 12;
+const MAX_LINE_X = 24;
+const MAX_LINE_SERIES = 4;
+const MAX_NODES = 20;
+const MAX_EDGES = 40;
+const MAX_GROUPS = 8;
+const MAX_COLUMNS = 6;
+const MAX_ROWS = 12;
+const MAX_VISUALS = 4;
+
+const NODE_W = 124;
+const NODE_H = 48;
+const GAP_X = 36;
+const GAP_Y = 16;
+const PAD = 16;
+
+const KINDS = new Set(["service", "db", "queue", "external", "user"]);
+
+let markerSeq = 0;
+
+function fail(reason) {
+  return { ok: false, reason };
+}
+
+function clean(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+function isFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function shortText(value, max) {
+  if (typeof value !== "string") return "";
+  const text = clean(value);
+  if (!text || text.length > max) return "";
+  return text;
+}
+
+function formatNumber(n) {
+  if (!Number.isFinite(n)) return "";
+  const abs = Math.abs(n);
+  if (abs !== 0 && abs < 0.01) return n.toPrecision(2);
+  if (Number.isInteger(n)) return String(n);
+  return String(Math.round(n * 100) / 100);
+}
+
+function formatValue(n, unit) {
+  const num = formatNumber(n);
+  if (!unit) return num;
+  if (unit === "%") return `${num}%`;
+  return `${num} ${unit}`;
+}
+
+function fit(text, max) {
+  const s = String(text);
+  if (s.length <= max) return s;
+  return `${s.slice(0, Math.max(1, max - 1))}…`;
+}
+
+function num(n) {
+  return Math.round(n * 10) / 10;
+}
+
+function svgEl(tag, attrs) {
+  const el = document.createElementNS(SVG_NS, tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v != null && v !== false) el.setAttribute(k, String(v));
+    }
+  }
+  return el;
+}
+
+function svgText(text, x, y, attrs) {
+  const el = svgEl("text", { x: num(x), y: num(y), ...attrs });
+  el.textContent = text;
+  return el;
+}
+
+/**
+ * @returns {{ ok: true, value: object } | { ok: false, reason: string }}
+ */
+function validateVisual(spec) {
+  try {
+    return validateInner(spec);
+  } catch {
+    return fail("The spec could not be read.");
+  }
+}
+
+function validateInner(spec) {
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) return fail("Expected an object.");
+  const type = spec.type;
+  if (typeof type !== "string" || !type) return fail("Missing type.");
+  if (!["bar", "line", "diagram", "compare"].includes(type)) return fail(`Unknown type "${fit(type, 24)}".`);
+  const title = shortText(spec.title, 140);
+  if (!title) return fail("Title is required.");
+  if (type === "bar") return validateBar(spec, title);
+  if (type === "line") return validateLine(spec, title);
+  if (type === "diagram") return validateDiagram(spec, title);
+  return validateCompare(spec, title);
+}
+
+function optionalUnit(spec) {
+  if (spec.unit == null || spec.unit === "") return "";
+  const unit = shortText(spec.unit, 24);
+  if (!unit) return null;
+  return unit;
+}
+
+function validateBar(spec, title) {
+  const unit = optionalUnit(spec);
+  if (unit == null) return fail("Unit must be short text.");
+  if (!Array.isArray(spec.series) || !spec.series.length) return fail("Bar series must be a non-empty list.");
+  if (spec.series.length > MAX_BAR) return fail(`Bar series is limited to ${MAX_BAR}.`);
+  const series = [];
+  for (const row of spec.series) {
+    if (!row || typeof row !== "object") return fail("Each bar needs a label and a value.");
+    const label = shortText(row.label, 80);
+    if (!label) return fail("Each bar needs a label.");
+    if (!isFiniteNumber(row.value)) return fail(`Bar value for "${fit(label, 40)}" must be a finite number.`);
+    series.push({ label, value: row.value });
+  }
+  return { ok: true, value: { type: "bar", title, unit, series } };
+}
+
+function validateLine(spec, title) {
+  const unit = optionalUnit(spec);
+  if (unit == null) return fail("Unit must be short text.");
+  if (!Array.isArray(spec.x) || !spec.x.length) return fail("Line needs an x axis.");
+  if (spec.x.length > MAX_LINE_X) return fail(`Line x axis is limited to ${MAX_LINE_X} points.`);
+  const x = [];
+  for (const point of spec.x) {
+    if (typeof point === "number") {
+      if (!isFiniteNumber(point)) return fail("Line x values must be finite numbers or text.");
+      x.push(formatNumber(point));
+    } else {
+      const label = shortText(point, 24);
+      if (!label) return fail("Each x label must be short text or a finite number.");
+      x.push(label);
+    }
+  }
+  if (!Array.isArray(spec.series) || !spec.series.length) return fail("Line needs at least one series.");
+  if (spec.series.length > MAX_LINE_SERIES) return fail(`Line series is limited to ${MAX_LINE_SERIES}.`);
+  const series = [];
+  for (const row of spec.series) {
+    if (!row || typeof row !== "object") return fail("Each line series needs a name and values.");
+    const name = shortText(row.name, 40);
+    if (!name) return fail("Each line series needs a name.");
+    if (!Array.isArray(row.values)) return fail(`Series "${fit(name, 40)}" needs values.`);
+    if (row.values.length !== x.length) {
+      return fail(`Series "${fit(name, 40)}" has ${row.values.length} values but x has ${x.length}.`);
+    }
+    const values = [];
+    for (const v of row.values) {
+      if (!isFiniteNumber(v)) return fail(`Series "${fit(name, 40)}" has a value that is not a finite number.`);
+      values.push(v);
+    }
+    series.push({ name, values });
+  }
+  return { ok: true, value: { type: "line", title, unit, x, series } };
+}
+
+function validateDiagram(spec, title) {
+  if (spec.direction !== "LR" && spec.direction !== "TB") return fail("Diagram direction must be LR or TB.");
+  if (!Array.isArray(spec.nodes) || !spec.nodes.length) return fail("Diagram needs at least one node.");
+  if (spec.nodes.length > MAX_NODES) return fail(`Diagram is limited to ${MAX_NODES} nodes.`);
+  const nodes = [];
+  const ids = new Set();
+  for (const node of spec.nodes) {
+    if (!node || typeof node !== "object") return fail("Each node needs an id and a label.");
+    const id = typeof node.id === "string" ? node.id.trim() : "";
+    if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) return fail("Each node id must be short and use letters, numbers, dots, or dashes.");
+    if (ids.has(id)) return fail(`Duplicate node id "${id}".`);
+    ids.add(id);
+    const label = shortText(node.label, 80);
+    if (!label) return fail(`Node "${id}" needs a label.`);
+    let kind = "";
+    if (node.kind != null && node.kind !== "") {
+      if (typeof node.kind !== "string" || !KINDS.has(node.kind)) {
+        return fail(`Node kind must be service, db, queue, external, or user.`);
+      }
+      kind = node.kind;
+    }
+    nodes.push({ id, label, kind });
+  }
+  if (!Array.isArray(spec.edges)) return fail("Diagram edges must be a list.");
+  if (spec.edges.length > MAX_EDGES) return fail(`Diagram is limited to ${MAX_EDGES} edges.`);
+  const edges = [];
+  for (const edge of spec.edges) {
+    if (!edge || typeof edge !== "object") return fail("Each edge needs from and to.");
+    const from = typeof edge.from === "string" ? edge.from.trim() : "";
+    const to = typeof edge.to === "string" ? edge.to.trim() : "";
+    if (!ids.has(from) || !ids.has(to)) return fail(`Edge from "${fit(from || "?", 20)}" to "${fit(to || "?", 20)}" names an unknown node.`);
+    if (from === to) return fail("An edge must join two different nodes.");
+    let label = "";
+    if (edge.label != null && edge.label !== "") {
+      label = shortText(edge.label, 40);
+      if (!label) return fail("Edge labels must be short text.");
+    }
+    edges.push({ from, to, label });
+  }
+  const groups = [];
+  if (spec.groups != null) {
+    if (!Array.isArray(spec.groups)) return fail("Diagram groups must be a list.");
+    if (spec.groups.length > MAX_GROUPS) return fail(`Diagram is limited to ${MAX_GROUPS} groups.`);
+    for (const group of spec.groups) {
+      if (!group || typeof group !== "object") return fail("Each group needs an id, a label, and nodes.");
+      const id = typeof group.id === "string" ? group.id.trim() : "";
+      if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) return fail("Each group id must be short and use letters, numbers, dots, or dashes.");
+      const label = shortText(group.label, 40);
+      if (!label) return fail(`Group "${id || "?"}" needs a label.`);
+      if (!Array.isArray(group.nodes) || !group.nodes.length) return fail(`Group "${id}" needs nodes.`);
+      const members = [];
+      for (const member of group.nodes) {
+        const mid = typeof member === "string" ? member.trim() : "";
+        if (!ids.has(mid)) return fail(`Group "${id}" lists unknown node "${fit(mid || "?", 20)}".`);
+        members.push(mid);
+      }
+      groups.push({ id, label, nodes: members });
+    }
+  }
+  return { ok: true, value: { type: "diagram", title, direction: spec.direction, nodes, edges, groups } };
+}
+
+function validateCompare(spec, title) {
+  if (!Array.isArray(spec.columns) || !spec.columns.length) return fail("Compare needs columns.");
+  if (spec.columns.length > MAX_COLUMNS) return fail(`Compare is limited to ${MAX_COLUMNS} columns.`);
+  const columns = [];
+  for (const column of spec.columns) {
+    const label = shortText(column, 40);
+    if (!label) return fail("Each column needs a short label.");
+    columns.push(label);
+  }
+  if (!Array.isArray(spec.rows) || !spec.rows.length) return fail("Compare needs rows.");
+  if (spec.rows.length > MAX_ROWS) return fail(`Compare is limited to ${MAX_ROWS} rows.`);
+  const rows = [];
+  for (const row of spec.rows) {
+    if (!row || typeof row !== "object") return fail("Each row needs a label and values.");
+    const label = shortText(row.label, 40);
+    if (!label) return fail("Each row needs a label.");
+    if (!Array.isArray(row.values) || row.values.length !== columns.length) {
+      return fail(`Row "${fit(label, 40)}" has ${Array.isArray(row.values) ? row.values.length : 0} values but there are ${columns.length} columns.`);
+    }
+    const values = [];
+    for (const cell of row.values) {
+      if (typeof cell !== "string") return fail(`Row "${fit(label, 40)}" has a cell that is not text.`);
+      const text = clean(cell);
+      if (text.length > 80) return fail(`A cell in "${fit(label, 40)}" is too long.`);
+      values.push(text);
+    }
+    rows.push({ label, values });
+  }
+  return { ok: true, value: { type: "compare", title, columns, rows } };
+}
+
+/** Plain-text equivalent of a valid spec. */
+function visualText(spec) {
+  if (spec.type === "bar") {
+    const bits = spec.series.map((s) => `${s.label}: ${formatValue(s.value, spec.unit)}`);
+    return `${spec.title}. ${bits.join("; ")}.`;
+  }
+  if (spec.type === "line") {
+    const bits = spec.series.map((s) => {
+      const pairs = spec.x.map((x, i) => `${x} ${formatValue(s.values[i], spec.unit)}`);
+      return `${s.name}: ${pairs.join(", ")}`;
+    });
+    return `${spec.title}. ${bits.join("; ")}.`;
+  }
+  if (spec.type === "diagram") {
+    const byId = new Map(spec.nodes.map((n) => [n.id, n.label]));
+    const nodes = spec.nodes.map((n) => n.label).join(", ");
+    const edges = spec.edges.map((e) => {
+      const base = `${byId.get(e.from)} → ${byId.get(e.to)}`;
+      return e.label ? `${base} (${e.label})` : base;
+    });
+    const groups = (spec.groups || []).map((g) => `${g.label}: ${g.nodes.map((id) => byId.get(id)).join(", ")}`);
+    return [spec.title, nodes, edges.join("; "), groups.join("; ")].filter(Boolean).join(". ") + ".";
+  }
+  const rows = spec.rows.map((r) => `${r.label}: ${r.values.map((v) => v || "—").join(", ")}`);
+  return `${spec.title}. Columns: ${spec.columns.join(", ")}. ${rows.join(". ")}.`;
+}
+
+/**
+ * Longest-path ranks, then a simple layered placement.
+ * Groups stay in one band. Nodes outside every group sit beside that band.
+ */
+function layoutDiagram(spec) {
+  const direction = spec.direction;
+  const nodes = spec.nodes.map((n) => ({ id: n.id, label: n.label, kind: n.kind || "", rank: 0 }));
+  const incoming = new Map(nodes.map((n) => [n.id, []]));
+  for (const edge of spec.edges) incoming.get(edge.to).push(edge.from);
+  const rank = new Map();
+  const state = new Map();
+  const limit = nodes.length;
+  function visit(id) {
+    if (state.get(id) === 1) return 0;
+    if (state.get(id) === 2) return rank.get(id);
+    state.set(id, 1);
+    let r = 0;
+    for (const pred of incoming.get(id)) r = Math.max(r, visit(pred) + 1);
+    if (r > limit) r = limit;
+    state.set(id, 2);
+    rank.set(id, r);
+    return r;
+  }
+  for (const node of nodes) visit(node.id);
+  for (const node of nodes) node.rank = rank.get(node.id);
+
+  const grouped = new Set((spec.groups || []).flatMap((g) => g.nodes));
+  const hasGroups = grouped.size > 0;
+  const inBand = (node) => !hasGroups || grouped.has(node.id);
+  const byRank = new Map();
+  for (const node of nodes) {
+    if (!byRank.has(node.rank)) byRank.set(node.rank, []);
+    byRank.get(node.rank).push(node);
+  }
+
+  const alongSize = direction === "TB" ? NODE_H : NODE_W;
+  const alongGap = direction === "TB" ? GAP_Y : GAP_X;
+  const crossSize = direction === "TB" ? NODE_W : NODE_H;
+  const crossGap = direction === "TB" ? GAP_X : GAP_Y;
+  const ranks = [...byRank.keys()];
+  const bandCount = Math.max(1, ...ranks.map((r) => byRank.get(r).filter(inBand).length));
+  const bandCross = bandCount * crossSize + (bandCount - 1) * crossGap;
+  const padX = PAD;
+  const padY = PAD + (hasGroups ? 4 : 0);
+
+  function place(node, along, cross) {
+    if (direction === "TB") {
+      node.x = cross;
+      node.y = along;
+    } else {
+      node.x = along;
+      node.y = cross;
+    }
+    node.w = NODE_W;
+    node.h = NODE_H;
+  }
+
+  for (const r of ranks) {
+    const col = byRank.get(r);
+    const band = col.filter(inBand);
+    const outside = col.filter((node) => !inBand(node));
+    const used = band.length ? band.length * crossSize + Math.max(0, band.length - 1) * crossGap : 0;
+    const offset = band.length ? (bandCross - used) / 2 : 0;
+    const along = (direction === "TB" ? padY : padX) + r * (alongSize + alongGap);
+    const crossOrigin = direction === "TB" ? padX : padY;
+    band.forEach((node, i) => place(node, along, crossOrigin + offset + i * (crossSize + crossGap)));
+    outside.forEach((node, i) => place(node, along, crossOrigin + bandCross + 28 + i * (crossSize + crossGap)));
+  }
+
+  const groups = (spec.groups || []).map((group) => {
+    const members = group.nodes.map((id) => nodes.find((node) => node.id === id)).filter(Boolean);
+    const minX = Math.min(...members.map((node) => node.x)) - 10;
+    const minY = Math.min(...members.map((node) => node.y)) - 22;
+    const maxX = Math.max(...members.map((node) => node.x + node.w)) + 10;
+    const maxY = Math.max(...members.map((node) => node.y + node.h)) + 10;
+    return { id: group.id, label: group.label, x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  });
+
+  const boxes = [...nodes.map((node) => ({ x: node.x, y: node.y, w: node.w, h: node.h })), ...groups];
+  const shiftX = Math.max(0, PAD - Math.min(...boxes.map((box) => box.x)));
+  const shiftY = Math.max(0, PAD - Math.min(...boxes.map((box) => box.y)));
+  if (shiftX || shiftY) {
+    for (const node of nodes) {
+      node.x += shiftX;
+      node.y += shiftY;
+    }
+    for (const group of groups) {
+      group.x += shiftX;
+      group.y += shiftY;
+    }
+    for (const box of boxes) {
+      box.x += shiftX;
+      box.y += shiftY;
+    }
+  }
+  const width = Math.ceil(Math.max(...boxes.map((box) => box.x + box.w)) + PAD);
+  const height = Math.ceil(Math.max(...boxes.map((box) => box.y + box.h)) + PAD);
+  return { direction, nodes, groups, edges: spec.edges.map((e) => ({ ...e })), width, height };
+}
+
+function visualError(reason) {
+  return h(
+    "p.visual-error",
+    { role: "note", dataset: { visual: "error" } },
+    h("b", null, "Couldn't draw this visual"),
+    `. ${reason}`,
+  );
+}
+
+function caption(spec) {
+  const showUnit = (spec.type === "bar" || spec.type === "line") && spec.unit;
+  return h("figcaption.visual-title", null, spec.title, showUnit ? h("span.visual-unit", null, spec.unit) : null);
+}
+
+function textDetails(text) {
+  return h("details.visual-as-text", null, h("summary", null, "Show as text"), h("p", null, text));
+}
+
+function renderVisual(spec) {
+  const check = validateVisual(spec);
+  if (!check.ok) return visualError(check.reason);
+  try {
+    const value = check.value;
+    const text = visualText(value);
+    const label = text.length > 800 ? `${text.slice(0, 799)}…` : text;
+    return h(
+      "figure.visual",
+      { dataset: { visual: value.type }, "aria-label": label },
+      caption(value),
+      value.type === "bar"
+        ? barPlot(value)
+        : value.type === "line"
+          ? linePlot(value)
+          : value.type === "diagram"
+            ? diagramPlot(value)
+            : comparePlot(value),
+      textDetails(text),
+    );
+  } catch {
+    return visualError("Something went wrong while drawing.");
+  }
+}
+
+function renderVisuals(list, slot = "item") {
+  if (list == null) return null;
+  if (!Array.isArray(list)) return visualError("Visuals must be a list.");
+  if (!list.length) return null;
+  const shown = list.slice(0, MAX_VISUALS);
+  const extra = list.length > MAX_VISUALS ? visualError(`Only the first ${MAX_VISUALS} visuals are drawn.`) : null;
+  return h("div.visuals", { dataset: { visualSlot: slot } }, shown.map((spec) => renderVisual(spec)), extra);
+}
+
+function barPlot(spec) {
+  const values = spec.series.map((s) => s.value);
+  let min = Math.min(0, ...values);
+  let max = Math.max(0, ...values);
+  if (min === max) max = min + 1;
+  const span = max - min || 1;
+  return h(
+    "div.bars",
+    null,
+    spec.series.map((row) => {
+      const start = ((0 - min) / span) * 100;
+      const end = ((row.value - min) / span) * 100;
+      const left = Math.min(start, end);
+      const width = Math.abs(end - start);
+      const svg = svgEl("svg", {
+        class: "bar-svg",
+        width: "100%",
+        height: "8",
+        "aria-hidden": "true",
+        focusable: "false",
+      });
+      svg.append(svgEl("rect", { class: "bar-track", x: "0", y: "0", width: "100%", height: "8", rx: "4" }));
+      if (width > 0.3) {
+        svg.append(svgEl("rect", {
+          class: "bar-fill",
+          x: `${num(left)}%`,
+          y: "0",
+          width: `${num(Math.max(width, 0.8))}%`,
+          height: "8",
+          rx: "4",
+        }));
+      }
+      return h("div.bar-row", null, h("span.bar-name", null, row.label), h("span.bar-val", null, formatNumber(row.value)), svg);
+    }),
+  );
+}
+
+function linePlot(spec) {
+  const host = h("div.visual-plot");
+  let last = -1;
+  const paint = () => {
+    const w = host.clientWidth;
+    if (!w || Math.abs(w - last) < 0.5) return;
+    last = w;
+    try {
+      host.replaceChildren(drawLine(Math.floor(w), spec));
+    } catch {
+      host.replaceChildren();
+    }
+  };
+  queueMicrotask(() => {
+    paint();
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(() => paint());
+      observer.observe(host);
+    }
+  });
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(paint);
+  return h(
+    "div",
+    null,
+    host,
+    h(
+      "ul.legend",
+      null,
+      spec.series.map((series, i) => h("li", null, h("span", { class: `swatch swatch-${i}`, "aria-hidden": "true" }), series.name)),
+    ),
+  );
+}
+
+function niceTicks(min, max) {
+  const span = max - min || 1;
+  const step0 = span / 3;
+  const mag = 10 ** Math.floor(Math.log10(step0));
+  const residual = step0 / mag;
+  const nice = [1, 2, 2.5, 5, 10].find((n) => residual <= n) || 10;
+  const step = nice * mag;
+  const start = Math.ceil((min - step * 1e-6) / step) * step;
+  const ticks = [];
+  for (let v = start, guard = 0; v <= max + step * 0.01 && guard < 6; v += step, guard += 1) {
+    ticks.push(Math.round(v * 1e6) / 1e6);
+  }
+  const axisMin = ticks.length ? Math.min(min, ticks[0]) : min;
+  const axisMax = ticks.length ? Math.max(max, ticks[ticks.length - 1]) : max;
+  return { min: axisMin, max: axisMax === axisMin ? axisMin + step : axisMax, ticks: ticks.length ? ticks : [min, max] };
+}
+
+function drawLine(w, spec) {
+  const height = 176;
+  const pad = { l: 36, r: 10, t: 12, b: 24 };
+  const innerW = Math.max(10, w - pad.l - pad.r);
+  const innerH = height - pad.t - pad.b;
+  const values = spec.series.flatMap((s) => s.values);
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  } else {
+    const slack = (max - min) * 0.12;
+    min -= slack;
+    max += slack;
+  }
+  const axis = niceTicks(min, max);
+  const yOf = (v) => pad.t + (1 - (v - axis.min) / (axis.max - axis.min || 1)) * innerH;
+  const xOf = (i) => pad.l + (spec.x.length === 1 ? innerW / 2 : (i / (spec.x.length - 1)) * innerW);
+  const svg = svgEl("svg", {
+    class: "plot",
+    viewBox: `0 0 ${w} ${height}`,
+    width: String(w),
+    height: String(height),
+    "aria-hidden": "true",
+    focusable: "false",
+  });
+  for (const tick of axis.ticks) {
+    const y = yOf(tick);
+    svg.append(svgEl("line", { class: "grid", x1: pad.l, x2: w - pad.r, y1: num(y), y2: num(y) }));
+    svg.append(svgText(formatNumber(tick), pad.l - 6, y, { class: "muted", "text-anchor": "end", "dominant-baseline": "middle" }));
+  }
+  spec.series.forEach((series, si) => {
+    const d = series.values.map((v, i) => `${i === 0 ? "M" : "L"} ${num(xOf(i))} ${num(yOf(v))}`).join(" ");
+    svg.append(svgEl("path", { class: `line line-${si}`, d }));
+    series.values.forEach((v, i) => {
+      svg.append(svgEl("circle", { class: `dot dot-${si}`, cx: num(xOf(i)), cy: num(yOf(v)), r: "2.6" }));
+    });
+  });
+  const step = Math.ceil(spec.x.length / 6);
+  spec.x.forEach((label, i) => {
+    if (i % step !== 0 && i !== spec.x.length - 1) return;
+    svg.append(svgText(fit(String(label), 12), xOf(i), height - 6, { class: "muted", "text-anchor": "middle" }));
+  });
+  return svg;
+}
+
+function diagramPlot(spec) {
+  const layout = layoutDiagram(spec);
+  return h("div.visual-scroll", null, drawDiagram(layout));
+}
+
+function labelLines(label) {
+  const words = clean(label).split(" ");
+  const max = 16;
+  const lines = [];
+  let cur = "";
+  for (const word of words) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (cur && next.length > max) {
+      lines.push(cur);
+      cur = word;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > 2) {
+    const extra = lines.slice(1).join(" ");
+    lines.length = 2;
+    lines[1] = fit(extra, max);
+  }
+  return lines.map((line) => (line.length > max ? fit(line, max) : line));
+}
+
+function kindGlyph(kind) {
+  const g = svgEl("g", { class: "node-icon" });
+  if (kind === "db") {
+    g.append(svgEl("path", { class: "glyph", d: "M2 4.4C2 3 4.7 2 8 2s6 1 6 2.4v7.2c0 1.4-2.7 2.4-6 2.4s-6-1-6-2.4Z" }));
+    g.append(svgEl("path", { class: "glyph", d: "M2 4.4c0 1.4 2.7 2.4 6 2.4s6-1 6-2.4" }));
+  } else if (kind === "queue") {
+    g.append(svgEl("rect", { class: "glyph", x: "1.6", y: "3", width: "12.8", height: "10", rx: "2" }));
+    g.append(svgEl("path", { class: "glyph", d: "M4 7.2h8M4 10.2h5.5" }));
+  } else if (kind === "external") {
+    g.append(svgEl("rect", { class: "glyph", x: "1.6", y: "1.6", width: "12.8", height: "12.8", rx: "3" }));
+    g.append(svgEl("path", { class: "glyph", d: "M6.2 10.2 10.4 6M7.4 6H10.4V9" }));
+  } else if (kind === "user") {
+    g.append(svgEl("circle", { class: "glyph", cx: "8", cy: "5.2", r: "2.3" }));
+    g.append(svgEl("path", { class: "glyph", d: "M3.2 14a4.8 4.8 0 0 1 9.6 0" }));
+  } else if (kind === "service") {
+    g.append(svgEl("rect", { class: "glyph", x: "1.6", y: "1.6", width: "12.8", height: "12.8", rx: "3" }));
+    g.append(svgEl("circle", { class: "glyph-fill", cx: "8", cy: "8", r: "1.7" }));
+  } else {
+    g.append(svgEl("circle", { class: "glyph-fill", cx: "8", cy: "8", r: "2.4" }));
+  }
+  return g;
+}
+
+function drawDiagram(layout) {
+  const markerId = `vis-arrow-${++markerSeq}`;
+  const svg = svgEl("svg", {
+    class: "diagram",
+    viewBox: `0 0 ${layout.width} ${layout.height}`,
+    width: String(layout.width),
+    height: String(layout.height),
+    "aria-hidden": "true",
+    focusable: "false",
+  });
+  const defs = svgEl("defs");
+  const marker = svgEl("marker", {
+    id: markerId,
+    viewBox: "0 0 10 10",
+    refX: "8",
+    refY: "5",
+    markerWidth: "7",
+    markerHeight: "7",
+    orient: "auto",
+  });
+  marker.append(svgEl("path", { class: "arrow", d: "M0 0 L10 5 L0 10 Z" }));
+  defs.append(marker);
+  svg.append(defs);
+
+  for (const group of layout.groups) {
+    svg.append(svgEl("rect", {
+      class: "group",
+      x: num(group.x),
+      y: num(group.y),
+      width: num(group.w),
+      height: num(group.h),
+      rx: "12",
+    }));
+    svg.append(svgText(group.label, group.x + 10, group.y + 14, { class: "muted group-label" }));
+  }
+
+  const byId = new Map(layout.nodes.map((node) => [node.id, node]));
+  const portsByEdge = edgePorts(layout, byId);
+  const labelLayer = svgEl("g");
+  for (const edge of layout.edges) {
+    const [x1, y1, x2, y2] = portsByEdge.get(edge);
+    svg.append(svgEl("path", {
+      class: "edge",
+      d: curve(x1, y1, x2, y2, layout.direction),
+      "marker-end": `url(#${markerId})`,
+    }));
+    if (edge.label) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const text = fit(edge.label, 16);
+      const tw = Math.max(28, text.length * 5.8 + 10);
+      const lx = mx - tw / 2;
+      const ly = my - 16;
+      labelLayer.append(svgEl("rect", { class: "edge-label-bg", x: num(lx), y: num(ly), width: num(tw), height: "14", rx: "4" }));
+      labelLayer.append(svgText(text, mx, ly + 7, { class: "edge-label", "text-anchor": "middle", "dominant-baseline": "central" }));
+    }
+  }
+
+  for (const node of layout.nodes) {
+    const g = svgEl("g", { class: node.kind === "external" ? "node is-external" : "node" });
+    g.setAttribute("data-id", node.id);
+    if (node.kind) g.setAttribute("data-kind", node.kind);
+    g.append(svgEl("rect", {
+      class: "node-shape",
+      x: num(node.x),
+      y: num(node.y),
+      width: NODE_W,
+      height: NODE_H,
+      rx: "10",
+    }));
+    const icon = kindGlyph(node.kind);
+    icon.setAttribute("transform", `translate(${num(node.x + 10)} ${num(node.y + (NODE_H - 16) / 2)})`);
+    g.append(icon);
+    const lines = labelLines(node.label);
+    const textX = node.x + 32;
+    const mid = node.y + NODE_H / 2;
+    lines.forEach((line, i) => {
+      const y = lines.length === 1 ? mid : mid + (i === 0 ? -8 : 8);
+      g.append(svgText(line, textX, y, { class: "node-label", "dominant-baseline": "central" }));
+    });
+    svg.append(g);
+  }
+  svg.append(labelLayer);
+  return svg;
+}
+
+function edgePorts(layout, byId) {
+  const meta = layout.edges.map((edge) => {
+    const a = byId.get(edge.from);
+    const b = byId.get(edge.to);
+    const out = layout.direction === "TB" ? (b.y >= a.y ? "s" : "n") : (b.x >= a.x ? "e" : "w");
+    const inn = layout.direction === "TB" ? (b.y >= a.y ? "n" : "s") : (b.x >= a.x ? "w" : "e");
+    return { edge, a, b, out, inn };
+  });
+  const buckets = new Map();
+  for (const row of meta) {
+    for (const key of [`${row.edge.from}:${row.out}`, `${row.edge.to}:${row.inn}`]) {
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(row);
+    }
+  }
+  const slot = (key, row) => {
+    const list = buckets.get(key);
+    if (list.length === 1) return 0.5;
+    return (list.indexOf(row) + 1) / (list.length + 1);
+  };
+  const point = (node, side, t) => {
+    const along = node.x + 10 + (node.w - 20) * t;
+    const cross = node.y + 10 + (node.h - 20) * t;
+    if (side === "e") return [node.x + node.w, cross];
+    if (side === "w") return [node.x, cross];
+    if (side === "s") return [along, node.y + node.h];
+    return [along, node.y];
+  };
+  const placed = new Map();
+  for (const row of meta) {
+    const [x1, y1] = point(row.a, row.out, slot(`${row.edge.from}:${row.out}`, row));
+    const [x2, y2] = point(row.b, row.inn, slot(`${row.edge.to}:${row.inn}`, row));
+    placed.set(row.edge, [x1, y1, x2, y2]);
+  }
+  return placed;
+}
+
+function curve(x1, y1, x2, y2, direction) {
+  if (direction === "TB") {
+    const c = Math.max(16, Math.abs(y2 - y1) / 2);
+    const dir = y2 >= y1 ? 1 : -1;
+    return `M ${num(x1)} ${num(y1)} C ${num(x1)} ${num(y1 + dir * c)}, ${num(x2)} ${num(y2 - dir * c)}, ${num(x2)} ${num(y2)}`;
+  }
+  const c = Math.max(14, Math.abs(x2 - x1) / 2);
+  const dir = x2 >= x1 ? 1 : -1;
+  return `M ${num(x1)} ${num(y1)} C ${num(x1 + dir * c)} ${num(y1)}, ${num(x2 - dir * c)} ${num(y2)}, ${num(x2)} ${num(y2)}`;
+}
+
+function comparePlot(spec) {
+  return h(
+    "div.visual-scroll",
+    null,
+    h(
+      "table.visual-table",
+      null,
+      h(
+        "thead",
+        null,
+        h(
+          "tr",
+          null,
+          h("th", { scope: "col" }, ""),
+          spec.columns.map((column) => h("th", { scope: "col" }, column)),
+        ),
+      ),
+      h(
+        "tbody",
+        null,
+        spec.rows.map((row) =>
+          h(
+            "tr",
+            null,
+            h("th", { scope: "row" }, row.label),
+            row.values.map((cell) => h("td", null, cell || "—")),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+return { formatNumber, validateVisual, visualText, layoutDiagram, renderVisual, renderVisuals };
+})();
+
 // src/views/common.js
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -5595,6 +7087,8 @@ __mods["src/views/focus.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { confirmation, questionFor } = __mods["src/model.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
+const { renderMermaid } = __mods["src/mermaid.js"];
+const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 // One pending item at a time. The board JSON is never written from here.
 
@@ -5647,11 +7141,16 @@ function caughtUp(actions, left) {
 function optionRow(opt, index, rec, actions) {
   const recommended = rec?.option === opt.id;
   return h(
-    "button.optbtn",
-    { type: "button", onclick: () => actions.choose(index + 1) },
-    h("kbd", null, String(index + 1)),
-    h("span.ol", null, opt.label),
-    recommended ? h("span.pill.sig", null, "Recommended") : null,
+    "div.focus-opt",
+    null,
+    h(
+      "button.optbtn",
+      { type: "button", onclick: () => actions.choose(index + 1) },
+      h("kbd", null, String(index + 1)),
+      h("span.ol", null, opt.label),
+      recommended ? h("span.pill.sig", null, "Recommended") : null,
+    ),
+    renderVisuals(opt.visuals, "option"),
   );
 }
 
@@ -5699,6 +7198,8 @@ function focusPanel(ctx, pos, session, actions) {
         h("h2", { id: "focus-title" }, it.title),
         blockingMark(it, ctx.state, ctx.now),
         it.lede ? h("p.lede", null, it.lede) : null,
+        renderVisuals(it.visuals, "item"),
+        renderMermaid(it.mermaid),
         adviceNote(it),
         q
           ? h(
@@ -5726,169 +7227,6 @@ function focusPanel(ctx, pos, session, actions) {
 }
 
 return { focusPanel };
-})();
-
-// src/prefs.js
-__mods["src/prefs.js"] = (() => {
-// Browser-only flags. The board JSON is never written.
-// A thrown storage (private mode, some canvases) falls back to this session.
-
-const ONBOARD_KEY = "decision-board:onboarded";
-const SOUND_KEY = "decision-board:sound";
-const CHECK_KEY = "decision-board:checklist";
-const PING_KEY = "decision-board:pings";
-const LAST_PROJECT_KEY = "decision-board:last-project";
-
-const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
-
-function readRaw(key) {
-  try {
-    return { ok: true, value: localStorage.getItem(key) };
-  } catch {
-    return { ok: false, value: null };
-  }
-}
-
-function writeRaw(key, value) {
-  try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function isOnboarded() {
-  if (memory.onboarded) return true;
-  const raw = readRaw(ONBOARD_KEY);
-  if (!raw.ok) return false;
-  return raw.value === "1";
-}
-
-function setOnboarded() {
-  memory.onboarded = true;
-  writeRaw(ONBOARD_KEY, "1");
-}
-
-function clearOnboarded() {
-  memory.onboarded = false;
-  writeRaw(ONBOARD_KEY, null);
-}
-
-function readLastProject() {
-  if (memory.lastSet) return memory.lastProject;
-  const raw = readRaw(LAST_PROJECT_KEY);
-  if (!raw.ok) return memory.lastProject;
-  if (raw.value && /^[A-Za-z0-9._-]+$/.test(raw.value)) return raw.value;
-  return null;
-}
-
-function writeLastProject(id) {
-  if (!/^[A-Za-z0-9._-]+$/.test(id || "")) return;
-  memory.lastProject = id;
-  memory.lastSet = true;
-  writeRaw(LAST_PROJECT_KEY, id);
-}
-
-function soundEnabled() {
-  const raw = readRaw(SOUND_KEY);
-  if (!raw.ok) return memory.sound;
-  return raw.value === "on";
-}
-
-function setSoundEnabled(on) {
-  memory.sound = Boolean(on);
-  writeRaw(SOUND_KEY, on ? "on" : "off");
-}
-
-function pingSeconds(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return 60;
-  return Math.min(300, Math.max(15, Math.round(n)));
-}
-
-/** Opt-in board polling. Off until the operator turns it on. The board JSON is not written. */
-function readPings() {
-  const raw = readRaw(PING_KEY);
-  if (!raw.ok) return memory.pings ? { ...memory.pings } : { on: false, seconds: 60 };
-  if (!raw.value) return { on: false, seconds: 60 };
-  try {
-    const parsed = JSON.parse(raw.value);
-    return { on: parsed.on === true, seconds: pingSeconds(parsed.seconds) };
-  } catch {
-    return { on: false, seconds: 60 };
-  }
-}
-
-function writePings(patch) {
-  const next = { ...readPings(), ...patch };
-  next.on = next.on === true;
-  next.seconds = pingSeconds(next.seconds);
-  memory.pings = next;
-  writeRaw(PING_KEY, JSON.stringify(next));
-  return next;
-}
-
-function checkMemory() {
-  return { ...memory.check };
-}
-
-function readChecklist() {
-  const raw = readRaw(CHECK_KEY);
-  if (!raw.ok) return checkMemory();
-  if (!raw.value) return { dismissed: false, inbox: false, sent: false };
-  try {
-    const parsed = JSON.parse(raw.value);
-    return {
-      dismissed: parsed.dismissed === true,
-      inbox: parsed.inbox === true,
-      sent: parsed.sent === true,
-    };
-  } catch {
-    return { dismissed: false, inbox: false, sent: false };
-  }
-}
-
-function writeChecklist(patch) {
-  const next = { ...readChecklist(), ...patch };
-  memory.check = next;
-  writeRaw(CHECK_KEY, JSON.stringify(next));
-  return next;
-}
-
-function noteChecklist(key) {
-  const cur = readChecklist();
-  if (cur[key]) return cur;
-  return writeChecklist({ [key]: true });
-}
-
-/** Needs-you count in the tab title. Zero stays unbadged. */
-function formatTitle(count, viewTitle, projectName) {
-  const badge = count > 0 ? `(${count}) ` : "";
-  return `${badge}${viewTitle} · ${projectName}`;
-}
-
-/**
- * Overview checklist. Confirmations and notes count only from this browser's
- * overlay (`human` activity), not from history in the board file.
- */
-function checklistItems(state, flags) {
-  const human = (state?.activity || []).filter((entry) => entry?.human);
-  const decided = human.some((entry) => {
-    const text = entry.text || "";
-    return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
-  });
-  const noted = human.some((entry) => entry.kind === "note");
-  return [
-    { id: "inbox", label: "Open Inbox", done: Boolean(flags.inbox), href: "#inbox" },
-    { id: "decide", label: "Confirm or decide once", done: decided, href: "#inbox" },
-    { id: "note", label: "Leave a note", done: noted, href: "#inbox" },
-    { id: "send", label: "Send answers to the agent", done: Boolean(flags.sent) },
-  ];
-}
-
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
 })();
 
 // src/sound.js
@@ -5962,20 +7300,24 @@ return { armSound, playSound };
 // src/preview.js
 __mods["src/preview.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { renderVisuals } = __mods["src/visuals.js"];
 const DELAY_MS = 600;
 
 /**
  * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
  * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
- * Text only: the card is built with text nodes.
+ * The title and excerpt are text. The first visual, when the item has one, is
+ * the same SVG the reading pane draws. Mermaid stays out of the card.
  */
-function bindHoverPreview(doc = document) {
+function bindHoverPreview(doc = document, resolveItem = () => null) {
+  const visualHost = h("div.hover-visual", { hidden: true });
   const card = h(
     "div.hover-card",
     { hidden: true, role: "tooltip" },
     h("p.hover-title"),
     h("p.hover-excerpt"),
     h("p.hover-warn"),
+    visualHost,
   );
   doc.body.append(card);
   const titleEl = card.querySelector(".hover-title");
@@ -5990,12 +7332,18 @@ function bindHoverPreview(doc = document) {
     return !window.matchMedia("(hover: none)").matches;
   }
 
+  function clearVisual() {
+    visualHost.replaceChildren();
+    visualHost.hidden = true;
+  }
+
   function hide() {
     window.clearTimeout(timer);
     timer = 0;
     pending = null;
     current = null;
     card.hidden = true;
+    clearVisual();
   }
 
   function place(el) {
@@ -6026,6 +7374,14 @@ function bindHoverPreview(doc = document) {
     const warn = el.dataset.previewWarn || "";
     warnEl.textContent = warn;
     warnEl.hidden = !warn;
+    clearVisual();
+    const item = resolveItem(el.dataset.previewId || "");
+    const first = item && Array.isArray(item.visuals) ? item.visuals[0] : null;
+    const drawn = first ? renderVisuals([first], "hover") : null;
+    if (drawn) {
+      visualHost.hidden = false;
+      visualHost.append(drawn);
+    }
     current = el;
     pending = null;
     place(el);
@@ -6090,6 +7446,8 @@ const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
+const { renderMermaid } = __mods["src/mermaid.js"];
+const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const TABS = [
@@ -6281,11 +7639,28 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
+    renderVisuals(it.visuals, "item"),
+    renderMermaid(it.mermaid),
     actionCard(ctx, it),
+    recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
+  );
+}
+
+function recordedDecisionVisuals(ctx, it) {
+  const rows = (ctx.state.decisions || []).filter((d) => d && d.item === it.id && Array.isArray(d.visuals) && d.visuals.length);
+  if (!rows.length) return null;
+  return h(
+    "div.recorded-visuals",
+    null,
+    rows.map((d) => [
+      h("p.sub", null, "Recorded decision", d.decision ? ` · ${d.decision}` : ""),
+      d.note ? h("p.sub", null, d.note) : null,
+      renderVisuals(d.visuals, "decision"),
+    ]),
   );
 }
 
@@ -6453,13 +7828,18 @@ function decisionCard(ctx, it) {
     h("legend", null, q.prompt),
     (q.options || []).map((o) =>
       h(
-        "label.opt",
+        "div.opt-block",
         null,
-        h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
-        h("span.oid", null, o.id),
-        h("span.ol", null, o.label),
-        o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
-        o.detail ? h("span.od", null, o.detail) : null,
+        h(
+          "label.opt",
+          null,
+          h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
+          h("span.oid", null, o.id),
+          h("span.ol", null, o.label),
+          o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
+          o.detail ? h("span.od", null, o.detail) : null,
+        ),
+        renderVisuals(o.visuals, "option"),
       ),
     ),
   );
@@ -8830,7 +10210,8 @@ return { TOUR_STEPS, nextIndex, isTourOpen, bindTour, startTour, replayTour, tou
 __mods["src/views/settings.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } = __mods["src/model.js"];
-const { readPings, setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
+const { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
+const { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } = __mods["src/mermaid.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { replayTour } = __mods["src/tour.js"];
 const { confirmInPlace, sprintBanner } = __mods["src/views/common.js"];
@@ -8942,6 +10323,22 @@ function settingsView(ctx) {
                   armSound();
                   playSound("landed");
                 }
+              },
+            }),
+          ),
+          row(
+            h("label", { for: "mermaid-on" }, "Render Mermaid diagrams (loads from CDN)", h("small", null, mermaidHostAllowsNetwork()
+              ? "Off in the single-file board. GitHub Pages starts with this on. A visuals spec is still what to write."
+              : "This host does not load scripts from the network. The source stays text.")),
+            h("input.toggle", {
+              id: "mermaid-on",
+              type: "checkbox",
+              role: "switch",
+              checked: mermaidChoice() === "on" || (mermaidChoice() == null && mermaidDefaultOn()),
+              disabled: !mermaidHostAllowsNetwork(),
+              onchange: (e) => {
+                setMermaidChoice(e.target.checked);
+                refreshMermaid();
               },
             }),
           ),
@@ -9798,7 +11195,7 @@ function renderToasts() {
 
 // ---------- render ----------
 
-const hoverPreview = bindHoverPreview();
+const hoverPreview = bindHoverPreview(document, (id) => state?.items?.find((it) => it.id === id) || null);
 
 function render() {
   hoverPreview.hide();

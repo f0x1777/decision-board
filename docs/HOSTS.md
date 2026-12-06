@@ -77,7 +77,7 @@ Claude Artifacts, ChatGPT canvas, and any other host that accepts a single HTML 
 
 Copy that file. For one project, replace **only** the contents of `<script type="application/json" id="board-data">`. For several, edit `#board-index` and each `data-project` block. `src` in the index is the block id (`quarry`, `lumen`), not a URL. Do not edit the CSS, the module script, or the shell. The JSON must stay valid. `<` in the JSON is written as `\u003c` so the block cannot close the script tag or start an HTML comment. After `JSON.parse`, those characters are `<` again. Do not add a `fetch`: the host may not allow it, and the page will not use it while the index is inline.
 
-The page is under 16 MiB with the sample board. Keep the replacement JSON inside that budget. The file makes no network request: no fonts, no `fetch` of the board, no CDN script.
+The page is under 16 MiB with the sample board. Keep the replacement JSON inside that budget. With the defaults, the file makes no network request: no fonts, no `fetch` of the board, no CDN script. Sprint settings can turn on Mermaid rendering. That loads one pinned script, and only on an `http` or `https` page. `file://` and an offline browser keep the diagram as text.
 
 ### Prompt for an agent
 

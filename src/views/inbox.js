@@ -7,6 +7,8 @@ import { attachmentRefusal, classifyFile } from "../store.js";
 import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
+import { renderMermaid } from "../mermaid.js";
+import { renderVisuals } from "../visuals.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 
@@ -199,11 +201,28 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
+    renderVisuals(it.visuals, "item"),
+    renderMermaid(it.mermaid),
     actionCard(ctx, it),
+    recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
+  );
+}
+
+function recordedDecisionVisuals(ctx, it) {
+  const rows = (ctx.state.decisions || []).filter((d) => d && d.item === it.id && Array.isArray(d.visuals) && d.visuals.length);
+  if (!rows.length) return null;
+  return h(
+    "div.recorded-visuals",
+    null,
+    rows.map((d) => [
+      h("p.sub", null, "Recorded decision", d.decision ? ` · ${d.decision}` : ""),
+      d.note ? h("p.sub", null, d.note) : null,
+      renderVisuals(d.visuals, "decision"),
+    ]),
   );
 }
 
@@ -371,13 +390,18 @@ function decisionCard(ctx, it) {
     h("legend", null, q.prompt),
     (q.options || []).map((o) =>
       h(
-        "label.opt",
+        "div.opt-block",
         null,
-        h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
-        h("span.oid", null, o.id),
-        h("span.ol", null, o.label),
-        o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
-        o.detail ? h("span.od", null, o.detail) : null,
+        h(
+          "label.opt",
+          null,
+          h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
+          h("span.oid", null, o.id),
+          h("span.ol", null, o.label),
+          o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
+          o.detail ? h("span.od", null, o.detail) : null,
+        ),
+        renderVisuals(o.visuals, "option"),
       ),
     ),
   );

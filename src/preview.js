@@ -1,19 +1,23 @@
 import { h } from "./h.js";
+import { renderVisuals } from "./visuals.js";
 
 const DELAY_MS = 600;
 
 /**
  * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
  * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
- * Text only: the card is built with text nodes.
+ * The title and excerpt are text. The first visual, when the item has one, is
+ * the same SVG the reading pane draws. Mermaid stays out of the card.
  */
-export function bindHoverPreview(doc = document) {
+export function bindHoverPreview(doc = document, resolveItem = () => null) {
+  const visualHost = h("div.hover-visual", { hidden: true });
   const card = h(
     "div.hover-card",
     { hidden: true, role: "tooltip" },
     h("p.hover-title"),
     h("p.hover-excerpt"),
     h("p.hover-warn"),
+    visualHost,
   );
   doc.body.append(card);
   const titleEl = card.querySelector(".hover-title");
@@ -28,12 +32,18 @@ export function bindHoverPreview(doc = document) {
     return !window.matchMedia("(hover: none)").matches;
   }
 
+  function clearVisual() {
+    visualHost.replaceChildren();
+    visualHost.hidden = true;
+  }
+
   function hide() {
     window.clearTimeout(timer);
     timer = 0;
     pending = null;
     current = null;
     card.hidden = true;
+    clearVisual();
   }
 
   function place(el) {
@@ -64,6 +74,14 @@ export function bindHoverPreview(doc = document) {
     const warn = el.dataset.previewWarn || "";
     warnEl.textContent = warn;
     warnEl.hidden = !warn;
+    clearVisual();
+    const item = resolveItem(el.dataset.previewId || "");
+    const first = item && Array.isArray(item.visuals) ? item.visuals[0] : null;
+    const drawn = first ? renderVisuals([first], "hover") : null;
+    if (drawn) {
+      visualHost.hidden = false;
+      visualHost.append(drawn);
+    }
     current = el;
     pending = null;
     place(el);

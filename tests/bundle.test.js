@@ -17,6 +17,8 @@ test("the single file inlines the board and makes no font or module request", ()
   assert.match(html, /data-project="lumen"/);
   assert.equal(html.includes("fonts.googleapis"), false);
   assert.equal(html.includes("fonts.gstatic"), false);
+  assert.match(html, /data-mermaid-default="off"/);
+  assert.equal(html.includes('src="https://cdn.jsdelivr.net'), false);
   assert.equal(html.includes('src="src/'), false);
   assert.equal(/^\s*import\s/m.test(html), false);
   const block = html.match(/<script type="application\/json" id="board-data"[^>]*>\n([\s\S]*?)\n<\/script>/);
@@ -33,7 +35,7 @@ test("the single file inlines the board and makes no font or module request", ()
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
   assert.ok(policy, "CSP meta");
   assert.match(policy[1], /default-src 'self'/);
-  assert.match(policy[1], /script-src 'self' 'unsafe-inline'/);
+  assert.match(policy[1], /script-src 'self' 'unsafe-inline' https:\/\/cdn\.jsdelivr\.net/);
   assert.match(policy[1], /style-src 'self' 'unsafe-inline'/);
-  assert.equal(/https?:\/\//.test(policy[1]), false);
+  assert.equal(/https?:\/\//.test(policy[1].replace("https://cdn.jsdelivr.net", "")), false);
 });

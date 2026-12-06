@@ -3,11 +3,12 @@
 
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
+const MERMAID_KEY = "decision-board:mermaid";
 const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
 
 function readRaw(key) {
   try {
@@ -96,6 +97,19 @@ export function writePings(patch) {
   memory.pings = next;
   writeRaw(PING_KEY, JSON.stringify(next));
   return next;
+}
+
+/** `"on"`, `"off"`, or null when this browser has not chosen. */
+export function mermaidChoice() {
+  const raw = readRaw(MERMAID_KEY);
+  if (!raw.ok) return memory.mermaid;
+  if (raw.value === "on" || raw.value === "off") return raw.value;
+  return null;
+}
+
+export function setMermaidChoice(on) {
+  memory.mermaid = on ? "on" : "off";
+  writeRaw(MERMAID_KEY, memory.mermaid);
 }
 
 function checkMemory() {

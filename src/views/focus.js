@@ -3,6 +3,8 @@
 import { h } from "../h.js";
 import { confirmation, questionFor } from "../model.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
+import { renderMermaid } from "../mermaid.js";
+import { renderVisuals } from "../visuals.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
@@ -53,11 +55,16 @@ function caughtUp(actions, left) {
 function optionRow(opt, index, rec, actions) {
   const recommended = rec?.option === opt.id;
   return h(
-    "button.optbtn",
-    { type: "button", onclick: () => actions.choose(index + 1) },
-    h("kbd", null, String(index + 1)),
-    h("span.ol", null, opt.label),
-    recommended ? h("span.pill.sig", null, "Recommended") : null,
+    "div.focus-opt",
+    null,
+    h(
+      "button.optbtn",
+      { type: "button", onclick: () => actions.choose(index + 1) },
+      h("kbd", null, String(index + 1)),
+      h("span.ol", null, opt.label),
+      recommended ? h("span.pill.sig", null, "Recommended") : null,
+    ),
+    renderVisuals(opt.visuals, "option"),
   );
 }
 
@@ -105,6 +112,8 @@ export function focusPanel(ctx, pos, session, actions) {
         h("h2", { id: "focus-title" }, it.title),
         blockingMark(it, ctx.state, ctx.now),
         it.lede ? h("p.lede", null, it.lede) : null,
+        renderVisuals(it.visuals, "item"),
+        renderMermaid(it.mermaid),
         adviceNote(it),
         q
           ? h(

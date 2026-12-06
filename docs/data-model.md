@@ -175,6 +175,26 @@ the page passes it through `safeUrl`), and optional `type` (a MIME type) and
   "type": "application/pdf", "size": 248110 }
 ```
 
+## Visuals
+
+`visuals` is an optional array of at most four charts. It may sit on an item,
+on a question option, or on a recorded decision. The page draws each entry as
+text or as SVG it builds itself. It does not fetch a chart library, and it
+does not treat the spec as HTML. A spec it cannot draw becomes a one-line
+note with the reason. The full rules, and when to skip a visual, are in
+[VISUALS.md](VISUALS.md).
+
+```json
+{ "type": "bar", "title": "Median time to the right document", "unit": "s",
+  "series": [{ "label": "B · Group by source", "value": 9.1 }] }
+```
+
+`type` is `bar`, `line`, `diagram`, or `compare`.
+
+`mermaid` on an item is optional plain text, at most 8000 characters. The
+reading pane shows it in a code block with a Copy button. Drawing it is a
+browser setting, not a field on the board: see [VISUALS.md](VISUALS.md).
+
 ## Whose turn is it
 
 The inbox tabs come from one pure function, `turn(item, state)` in
