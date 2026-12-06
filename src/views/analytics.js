@@ -3,6 +3,7 @@ import {
   EMPTY_COPY,
   WEEKDAYS,
   collectActivity,
+  collectUndated,
   countPhrase,
   filterEvents,
   heatLevel,
@@ -36,7 +37,9 @@ export function analyticsView(ctx) {
 
   const all = collectActivity(ctx.state, { start, end, tz: ctx.tz });
   const events = filterEvents(all, { type, group: laneId });
-  const summary = summarize(events);
+  // Linked PRs with no `updated` time still count in the totals.
+  const undated = filterEvents(collectUndated(ctx.state, ctx.sprint.id, all), { type, group: laneId });
+  const summary = summarize(events, undated);
   const day = selectedDay(ui, days, events, isoDay(ctx.today));
   const hours = hoursFor(events, day);
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
@@ -56,7 +59,7 @@ export function analyticsView(ctx) {
         null,
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
-        events.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
         rosterBlock(ctx),
       ),
     ),
@@ -138,7 +141,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   return h(
     "div",
     null,
-    kpiRow(summary.kpis, windowLabel),
+    kpiRow(summary.kpis, windowLabel, summary.undated),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -147,7 +150,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   );
 }
 
-function kpiRow(kpis, windowLabel) {
+function kpiRow(kpis, windowLabel, undated = 0) {
   const tiles = [
     [kpis.open, "open"],
     [kpis.merged, "merged"],
@@ -164,6 +167,13 @@ function kpiRow(kpis, windowLabel) {
       tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
     ),
     kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
+    undated
+      ? h(
+          "p.an-note",
+          { id: "an-undated" },
+          `${countPhrase(undated, "linked pull request")} ${undated === 1 ? "has" : "have"} no \`updated\` time. ${undated === 1 ? "It counts" : "They count"} in these totals and by group, not in the charts by day and hour.`,
+        )
+      : null,
   );
 }
 
@@ -511,5 +521,5 @@ function selectedDay(ui, days, events, today) {
   if (ui.day && days.includes(ui.day)) return ui.day;
   const active = days.filter((day) => events.some((ev) => ev.day === day));
   const untilToday = active.filter((day) => day <= today);
-  return (untilToday.at(-1) || active.at(-1) || days.at(-1) || today);
+  return untilToday.at(-1) || active.at(-1) || (days.includes(today) ? today : days.at(-1)) || today;
 }
