@@ -5,12 +5,18 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#stack");
   await page.waitForSelector(".app");
+  const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
+  expect(height).toBeGreaterThan(200);
   const code = page.locator("[data-task='code']");
   await expect(code.getByRole("heading", { name: "Code" })).toBeVisible();
   await expect(code.getByText(/using Sonnet, medium effort/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Opus" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sonnet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Grok" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Builder agent" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Auditor agent" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Audit", exact: true })).toBeVisible();
   await code.locator("select").selectOption("opus");
   await expect(code.locator("[data-state='pending']")).toHaveText("Pending · sent to coordinator");
   await code.getByRole("button", { name: "High" }).click();
@@ -28,7 +34,7 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   expect(text).toContain('"effort": "high"');
 });
 
-test("search opens the stack and a project without a roster stays quiet", async ({ page }) => {
+test("search opens the stack and a board without a roster explains the fields", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#inbox");
   await page.waitForSelector(".app");
@@ -36,9 +42,26 @@ test("search opens the stack and a project without a roster stays quiet", async 
   await page.getByRole("combobox", { name: "Search items, issues and pull requests" }).fill("stack");
   await page.getByRole("option", { name: /Open the stack/ }).click();
   await expect(page).toHaveURL(/#(?:\/p\/[^/?#]+\/)?stack$/);
-  await page.goto("/#/p/lumen/overview");
+  await page.goto("/?data=data/lite-example.json#stack");
+  await page.waitForSelector(".app");
+  await page.waitForFunction(() => !document.querySelector(".main")?.textContent?.includes("Loading the board"));
+  await expect(page.getByText("No roster on this board")).toBeVisible();
+  await expect(page.locator(".stack-view")).toContainText("roster");
+  await expect(page.locator(".stack-view")).toContainText("routing");
+  const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
+  expect(height).toBeGreaterThan(80);
   await expect(page.getByRole("link", { name: "Stack", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Roster" })).toHaveCount(0);
+});
+
+test("lumen stack shows its roster", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/p/lumen/stack");
+  await page.waitForSelector(".stack-view");
+  await expect(page.getByRole("heading", { name: "Sonnet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Code" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Research" })).toBeVisible();
+  const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
+  expect(height).toBeGreaterThan(200);
 });
 
 test("stack fits a phone and stays readable in the dark", async ({ page }) => {

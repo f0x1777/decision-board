@@ -1,5 +1,7 @@
 // Pure routing for one board or several. No DOM, no storage.
 
+import { sanitizeColor } from "./model.js";
+
 const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
 
@@ -25,7 +27,10 @@ export function parseManifest(value) {
     const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
     if (!ID.test(id) || !src || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name, src });
+    const color = sanitizeColor(row.color);
+    const entry = { id, name, src };
+    if (color) entry.color = color;
+    out.push(entry);
   }
   return out;
 }

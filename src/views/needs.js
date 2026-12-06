@@ -1,5 +1,5 @@
 import { h } from "../h.js";
-import { nowFor, turn } from "../model.js";
+import { nowFor, safeColor, turn } from "../model.js";
 import { ageMs, blockImpact, isStuck } from "../decide.js";
 import { blockingMark } from "./signals.js";
 
@@ -61,7 +61,12 @@ export function needsView(ctx) {
           {
             href: ctx.projectHref(row.projectId, "inbox", row.item.id, { sprint: null, lane: null, tab: null }),
           },
-          h("span.tag", null, row.projectName),
+          h(
+            "span.tag",
+            null,
+            h("span.dot", { style: { background: safeColor(ctx.projectAccent?.(row.projectId)) }, "aria-hidden": "true" }),
+            row.projectName,
+          ),
           h("span.t", null, row.item.title),
           h("span.id.mono", null, row.item.id),
           h("span.s", null, KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),

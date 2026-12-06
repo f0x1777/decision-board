@@ -1,6 +1,6 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
-import { confirmation, daysBetween, nowFor, parseDay, questionFor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
 import { armSound, playSound } from "./sound.js";
@@ -13,7 +13,7 @@ import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
-import { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, writeLastProject, writePings } from "./prefs.js";
+import { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } from "./prefs.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
@@ -144,6 +144,7 @@ function buildCtx() {
       return turnCache.get(it.id);
     },
     projects,
+    projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
     itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null }),
@@ -296,6 +297,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
+  paintAccent();
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
 
@@ -415,9 +417,30 @@ function projectMark(name) {
   return (name || "B").slice(0, 1).toUpperCase();
 }
 
+function accentFor(id) {
+  const project = projects.find((p) => p.id === id);
+  return resolveProjectColor({
+    id,
+    board: project?.state?.project?.color,
+    index: project?.indexColor,
+    override: readProjectColors()[id],
+  });
+}
+
+function paintAccent() {
+  const accent = state?.project?.id ? accentFor(state.project.id) : "";
+  if (!accent) return;
+  document.documentElement.style.setProperty("--project", safeColor(accent));
+  document.documentElement.dataset.projectColor = accent;
+}
+
+function projectDot(color) {
+  return h("span.dot", { style: { background: safeColor(color) }, "aria-hidden": "true" });
+}
+
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, name, h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small", null, detail), hint ? h("small.stale", null, hint) : null);
 }
 
 function staleLine() {
@@ -492,6 +515,7 @@ function renderSide(ctx) {
   const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
 
   els.side.replaceChildren(
+    ...[
     workspaceBlock(name, state.project.tagline || "Decision board", "side"),
     h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
     h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), "Focus", h("kbd", null, "f")),
@@ -548,6 +572,7 @@ function renderSide(ctx) {
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), "Sprint settings"),
       themeToggle(),
     ),
+  ].filter((node) => node instanceof Node),
   );
 }
 
@@ -1042,6 +1067,7 @@ function rememberNext() {
   if (pos.mode !== "item") return;
   const next = pos.queue[pos.index + 1];
   focusSession.armed = false;
+  focusSession.showSame = false;
   if (next) {
     focusSession.cursor = next.id;
     focusSession.passed = false;
@@ -1089,6 +1115,7 @@ function moveFocus(delta) {
   }
   const next = pos.index + delta;
   focusSession.armed = false;
+  focusSession.showSame = false;
   if (next >= pos.queue.length) {
     focusSession.passed = true;
   } else if (next >= 0) {
@@ -1173,16 +1200,24 @@ function renderFocus(ctx) {
     restart: () => {
       focusSession.passed = false;
       focusSession.armed = false;
+      focusSession.showSame = false;
       focusSession.cursor = pendingItems(state, nowFor(state))[0]?.id || null;
       render();
     },
     choose: focusChoose,
     confirm: confirmInFocus,
     accept: focusAccept,
+    toggleDiff: () => {
+      focusSession.showSame = !focusSession.showSame;
+      render();
+    },
   });
   host.hidden = false;
   document.body.classList.add("focus-on");
   host.replaceChildren(panel);
+  host.onclick = (e) => {
+    if (e.target === host) closeFocus(true);
+  };
   panel.focus();
 }
 
@@ -1228,9 +1263,27 @@ function handleFocusKey(e) {
     confirmInFocus();
     return;
   }
+  if (key === "Enter" && e.target?.closest?.("button, a, select, textarea, input")) return;
   if (key === "Enter" || key === "a") {
     e.preventDefault();
     focusAccept();
+  }
+}
+
+function trapFocus(e) {
+  const root = document.getElementById("focus");
+  if (!root) return;
+  const items = [...root.querySelectorAll("button, a[href], select, textarea, input")].filter((el) => !el.disabled && el.getClientRects().length);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || !root.contains(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+    e.preventDefault();
+    first.focus();
   }
 }
 
@@ -1304,6 +1357,10 @@ document.addEventListener("keydown", (e) => {
   }
   if (palState) return;
   if (focusSession) {
+    if (e.key === "Tab") {
+      trapFocus(e);
+      return;
+    }
     if (!typing(e.target)) handleFocusKey(e);
     return;
   }
@@ -1395,6 +1452,7 @@ document.addEventListener("keydown", (e) => {
 // ---------- projects ----------
 
 let projState = null;
+let colorEdit = null;
 
 function switchAnchor() {
   const nodes = [...document.querySelectorAll("[data-proj-switch]")];
@@ -1417,6 +1475,60 @@ function toggleProj(anchor) {
   else openProj(anchor || switchAnchor());
 }
 
+function applyProjectColor(id, value) {
+  const returnFocus = projState?.returnFocus;
+  const anchor = projState?.anchor;
+  writeProjectColor(id, value);
+  render();
+  colorEdit = id;
+  const next = (anchor?.isConnected && anchor) || switchAnchor();
+  if (next) openProj(next);
+  if (projState && returnFocus) projState.returnFocus = returnFocus;
+}
+
+function repaintProj() {
+  const anchor = (projState?.anchor?.isConnected && projState.anchor) || switchAnchor();
+  const saved = colorEdit;
+  const returnFocus = projState?.returnFocus;
+  document.removeEventListener("pointerdown", projPointer, true);
+  document.getElementById("proj-pop")?.remove();
+  projState = null;
+  colorEdit = saved;
+  if (anchor) openProj(anchor);
+  if (projState && returnFocus) projState.returnFocus = returnFocus;
+}
+
+function colorSwatches(project) {
+  const accent = accentFor(project.id);
+  return h(
+    "div.swatches",
+    { role: "group", "aria-label": `Colors for ${project.name}` },
+    PROJECT_PALETTE.map((hex) =>
+      h("button.swatch", {
+        type: "button",
+        "aria-label": hex,
+        "aria-pressed": accent === hex ? "true" : "false",
+        style: { background: hex },
+        onclick: (e) => {
+          e.stopPropagation();
+          applyProjectColor(project.id, hex);
+        },
+      }),
+    ),
+    h(
+      "button.proj-set",
+      {
+        type: "button",
+        onclick: (e) => {
+          e.stopPropagation();
+          applyProjectColor(project.id, "");
+        },
+      },
+      "Use the board color",
+    ),
+  );
+}
+
 function openProj(anchor) {
   if (!multi || !anchor || projState || !state) return;
   closeKeys(false);
@@ -1425,22 +1537,46 @@ function openProj(anchor) {
   const returnFocus = document.activeElement;
   const rows = projects.map((project) => {
     const n = youCount(project.state);
+    const open = colorEdit === project.id;
     return h(
-      "button.proj-row",
-      {
-        type: "button",
-        "aria-current": project.id === state.project.id ? "true" : null,
-        onclick: () => {
-          closeProj(false);
-          const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
-          if (location.hash === next) render();
-          else location.hash = next;
-        },
-      },
-      h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
-      h("span.nm", null, project.name),
-      project.id === mainId ? h("span.main", null, "Main") : null,
-      h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
+      "div.proj-item",
+      null,
+      h(
+        "div.proj-line",
+        null,
+        h(
+          "button.proj-row",
+          {
+            type: "button",
+            "aria-current": project.id === state.project.id ? "true" : null,
+            onclick: () => {
+              closeProj(false);
+              const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
+              if (location.hash === next) render();
+              else location.hash = next;
+            },
+          },
+          h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
+          h("span.nm", null, project.name),
+          project.id === mainId ? h("span.main", null, "Main") : null,
+          h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
+        ),
+        h(
+          "button.proj-tint",
+          {
+            type: "button",
+            "aria-label": `Pick a color for ${project.name}`,
+            "aria-expanded": open ? "true" : "false",
+            onclick: (e) => {
+              e.stopPropagation();
+              colorEdit = open ? null : project.id;
+              repaintProj();
+            },
+          },
+          projectDot(accentFor(project.id)),
+        ),
+      ),
+      open ? colorSwatches(project) : null,
     );
   });
   const set = state.project.id === mainId
@@ -1449,8 +1585,10 @@ function openProj(anchor) {
   const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set);
   document.body.append(pop);
   const rect = anchor.getBoundingClientRect();
-  let width = rect.width;
-  if (width < 196) width = Math.min(240, window.innerWidth - 16);
+  const maxWidth = Math.max(160, window.innerWidth - 16);
+  let width = Math.min(rect.width, maxWidth);
+  if (width < 220) width = Math.min(260, maxWidth);
+  if (colorEdit) width = Math.min(Math.max(width, 260), maxWidth);
   let left = rect.left;
   if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - width);
   let top = rect.bottom + 6;
@@ -1492,6 +1630,7 @@ function closeProj(restore = false) {
   if (!projState) return;
   const rf = projState.returnFocus;
   projState = null;
+  colorEdit = null;
   document.removeEventListener("pointerdown", projPointer, true);
   document.getElementById("proj-pop")?.remove();
   for (const el of document.querySelectorAll("[data-proj-switch]")) el.setAttribute("aria-expanded", "false");
@@ -1544,7 +1683,7 @@ async function boot() {
     for (const { entry, next, boardState } of loaded) {
       const id = boardState.project?.id;
       if (!id || opened.some((p) => p.id === id)) continue;
-      const rec = { id, name: boardState.project?.name || entry.name || id, store: next, state: boardState };
+      const rec = { id, name: boardState.project?.name || entry.name || id, indexColor: entry.color || "", store: next, state: boardState };
       next.subscribe((value) => {
         rec.state = value;
         if (!booted) return;

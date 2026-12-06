@@ -13,7 +13,8 @@
         "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9._-]+$" },
         "name": { "type": "string", "minLength": 1 },
         "updatedAt": { "type": "string", "format": "date-time", "description": "When the board was last published. The page compares it to the wall clock." },
-        "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." }
+        "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
+        "color": { "type": "string", "description": "Optional project accent. Hex or a named token, sanitized like a lane color." }
       }
     },
     "items": {

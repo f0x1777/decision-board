@@ -9,6 +9,7 @@
     "timezone": "UTC",
     "asOf": "2026-12-09T10:20:00Z",
     "notesHint": "Agents read notes every 15 min",
+    "color": "#2231dd",
     "routingEditable": true
   },
   "currentSprint": "s-2026-12",

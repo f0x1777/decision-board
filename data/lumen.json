@@ -8,7 +8,8 @@
     "operator": "you",
     "timezone": "UTC",
     "asOf": "2026-12-09T10:20:00Z",
-    "notesHint": "Agents read notes every 15 min"
+    "notesHint": "Agents read notes every 15 min",
+    "color": "#b45309"
   },
   "currentSprint": "s-2026-12",
   "sprints": [
@@ -30,6 +31,14 @@
   "people": [
     { "id": "you", "name": "You", "kind": "human", "role": "Operator", "initials": "Y", "color": "ink" },
     { "id": "lumen-agent", "name": "lumen-agent", "kind": "agent", "role": "Firmware", "lane": "firmware", "model": "Sonnet", "initials": "LA", "color": "#2231dd" }
+  ],
+  "roster": [
+    { "id": "sonnet", "name": "Sonnet", "kind": "model", "provider": "Anthropic", "role": "Firmware changes", "usedFor": ["code"], "costTier": "mid", "status": "active", "model": "sonnet", "effort": "medium" },
+    { "id": "haiku", "name": "Haiku", "kind": "model", "provider": "Anthropic", "role": "Reads the thermal log", "usedFor": ["research"], "costTier": "low", "status": "active", "model": "auto", "effort": "low", "resolved": { "model": "haiku", "effort": "low" } }
+  ],
+  "routing": [
+    { "taskClass": "code", "primary": "sonnet", "fallback": "haiku", "model": "sonnet", "effort": "medium" },
+    { "taskClass": "research", "primary": "haiku", "fallback": "sonnet", "model": "auto", "effort": "low", "resolved": { "model": "haiku", "effort": "low" } }
   ],
   "items": [
     {

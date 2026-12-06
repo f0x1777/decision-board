@@ -22,6 +22,7 @@
         "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
         "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." },
+        "color": { "type": "string", "description": "Optional project accent. A hex color (#rgb, #rrggbb, #rrggbbaa) or a named token: ink, faint, mute, signal, panel, green, red, amber, violet, blue. Sanitized the same way as lane and person colors. Absent: a stable color from the project id. A local override in the switcher is not stored here." },
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },

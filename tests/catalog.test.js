@@ -21,6 +21,19 @@ test("parseManifest keeps well-formed rows and drops the rest", () => {
   assert.deepEqual(parseManifest({ boards: "nope" }), []);
 });
 
+test("parseManifest keeps a safe color and drops a bad one", () => {
+  const rows = parseManifest({
+    boards: [
+      { id: "quarry", name: "Quarry", color: "#2231DD", src: "data/sample.json" },
+      { id: "lumen", name: "Lumen", color: "url(https://evil.example)", src: "data/lumen.json" },
+      { id: "notes", name: "Notes", color: "amber", src: "data/lite-example.json" },
+    ],
+  });
+  assert.equal(rows[0].color, "#2231dd");
+  assert.equal("color" in rows[1], false);
+  assert.equal(rows[2].color, "amber");
+});
+
 test("chooseMain prefers a known last project", () => {
   assert.equal(chooseMain(["quarry", "lumen"], "lumen"), "lumen");
   assert.equal(chooseMain(["quarry", "lumen"], "missing"), "quarry");

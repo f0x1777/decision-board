@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { parseManifest } from "../src/catalog.js";
 import { createLocalStore } from "../src/store.js";
 import { agentTree, annotateAnswers, blockingItems, countLabel, mergeBoards } from "../src/writers.js";
@@ -125,4 +126,18 @@ test("notify stays empty until a new pending or blocking item appears", () => {
   assert.equal(webhookRequest("https://api.telegram.org/bot123/sendMessage", "hello", ""), null);
   const telegram = webhookRequest("https://api.telegram.org/bot123/sendMessage", "hello", "42");
   assert.match(telegram.init.body, /"chat_id":"42"/);
+});
+
+test("merging the quarry sources keeps roster and routing", () => {
+  const sample = JSON.parse(readFileSync(new URL("../data/sample.json", import.meta.url), "utf8"));
+  const group = JSON.parse(readFileSync(new URL("../data/quarry-group.json", import.meta.url), "utf8"));
+  const merged = mergeBoards([
+    { src: "data/sample.json", board: sample },
+    { src: "data/quarry-group.json", board: group },
+  ]);
+  assert.equal(merged.board.roster.length, sample.roster.length);
+  assert.equal(merged.board.routing.length, sample.routing.length);
+  assert.ok(merged.board.roster.some((row) => row.id === "opus"));
+  assert.ok(merged.board.routing.some((row) => row.taskClass === "code"));
+  assert.equal(merged.board.project.color, "#2231dd");
 });

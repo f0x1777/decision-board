@@ -101,7 +101,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .find kbd,.side-act kbd{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .nav{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:var(--r-s);color:color-mix(in srgb,var(--ink) 80%,var(--ground));transition:background-color 160ms ease;width:100%}
 .nav:hover{background:var(--wash2)}
-.nav[aria-current="page"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink);font-weight:500}
+.nav[aria-current="page"]{background:var(--panel);box-shadow:var(--shadow), inset 3px 0 0 var(--project, var(--signal));color:var(--ink);font-weight:500}
+.with-dot{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.wn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav .n{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--mute)}
 .nav .n.hot{color:var(--signal-ink);background:var(--signal);border-radius:9px;padding:1px 6px}
 .sec{margin:14px 8px 4px;font-size:12px;color:var(--mute)}
@@ -447,8 +449,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .kpi span{color:var(--mute);font-size:12px}
 .lanes .lrow{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:12px;align-items:center;padding:7px 0}
 .lanes .lrow .nm{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stack{height:8px;border-radius:4px;background:var(--wash2);display:flex;overflow:hidden;gap:2px}
-.stack i{display:block;height:100%}
+/* Status mix on Overview and Analytics. Not the Stack view: that class used to clip the page to 8px. */
+.mix{height:8px;border-radius:4px;background:var(--wash2);display:flex;overflow:hidden;gap:2px}
+.mix i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:auto;padding-top:10px;color:var(--mute);font-size:12px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:8px;height:8px;border-radius:2px}
@@ -648,7 +651,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .app{grid-template-columns:minmax(0,1fr);padding:0;height:auto;min-height:100dvh}
   .mbar{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 12px;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
   .mbar .ws{padding:0;flex:1;min-width:0}
-  .mbar .ws div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .ws div,.mbar .proj-btn>div{white-space:normal;overflow:hidden}
+  .mbar .with-dot{display:flex;max-width:100%}
+  .mbar .with-dot .dot{display:none}
+  .mbar .logo{box-shadow:inset 0 -3px 0 var(--project, transparent)}
+  .mbar .ws small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .qrow{align-items:start}
+  .qrow .s{white-space:normal;overflow:visible;text-overflow:clip}
   .mbar .ib{width:36px;height:36px;border-radius:var(--r-s);display:grid;place-items:center;position:relative}
   .mbar .ib .n{position:absolute;top:3px;right:2px;font:500 10px "Geist Mono",monospace;color:var(--signal-ink);background:var(--signal);border-radius:8px;padding:0 4px}
   .side{display:none;position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:31;background:var(--ground);box-shadow:var(--lift);padding-top:14px}
@@ -687,7 +696,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale{display:none}
-  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack select{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint{min-height:44px}
+  .swatch{width:44px;height:44px}
+  .proj-tint{width:44px;height:44px}
   .mbar .ib{width:44px;height:44px}
   .find,.side-act,.nav,.lane{height:auto}
 }
@@ -756,7 +767,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .proj-btn .n,.proj-row .n{margin-left:auto;font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--mute)}
 .proj-btn .n.hot,.proj-row .n.hot{color:var(--signal-ink);background:var(--signal);border-radius:9px;padding:1px 6px}
 .proj-pop{position:fixed;z-index:36;background:var(--panel);color:var(--ink);border-radius:12px;box-shadow:var(--lift);padding:6px;display:flex;flex-direction:column;gap:2px}
-.proj-row{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 8px;border-radius:8px;text-align:left;color:inherit}
+.proj-item{display:flex;flex-direction:column;min-width:0}
+.proj-line{display:flex;align-items:center;gap:2px;min-width:0}
+.proj-row{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 8px;border-radius:8px;text-align:left;color:inherit;min-width:0}
+.proj-tint{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.proj-tint:hover,.proj-tint:focus-visible{background:var(--wash)}
+.swatches{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 8px 8px}
+.swatch{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent);flex:none}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--ink)}
 .proj-row:hover,.proj-row:focus-visible{background:var(--wash)}
 .proj-row[aria-current="true"]{background:var(--wash)}
 .proj-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
@@ -766,14 +784,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .proj-set{display:flex;align-items:center;min-height:28px;padding:0 8px;margin:2px 0 0;border-radius:8px}
 .proj-set:hover{background:var(--wash);color:var(--ink)}
 .mbar .proj-btn{flex:1;min-width:0}
-.mbar .proj-btn>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbar .proj-btn>div{min-width:0;overflow:hidden}
 .needs{padding:4px 0 24px}
 .need{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:12px 16px;border-top:1px solid var(--edge);color:inherit}
 .need:first-child{border-top:0}
 .need:hover{background:var(--wash)}
-.need .tag{grid-row:1/3;align-self:center;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.need .tag{grid-row:1/3;align-self:center;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .need .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.need .s{color:var(--mute);font-size:12px}
+.need .s{color:var(--mute);font-size:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .need .id{color:var(--mute)}
 .item.stuck,.need.stuck{box-shadow:inset 3px 0 0 var(--amber)}
 .blockmark{color:var(--mute);font-size:12px}
@@ -787,59 +805,70 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .wchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:4px 10px;border:1px solid var(--edge);border-radius:999px;background:var(--wash);color:inherit}
 .wchip .lab{font-weight:500}
 .wchip .ttl{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.wchip:hover .ttl,.wchip:focus-visible .ttl{max-width:36em;white-space:normal}
 .btn kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--faint);border:1px solid var(--edge);border-radius:4px;padding:0 4px}
-.diff{margin:12px 18px 0;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.diff{margin:12px 18px 0;border:1px solid var(--edge);border-radius:10px;overflow:auto}
 .diff h3{margin:0;padding:10px 12px;font-size:12px;font-weight:500}
-.diff-row{display:grid;grid-template-columns:minmax(8em,0.8fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:6px 12px;border-top:1px solid var(--edge);font:12px/1.45 "Geist Mono",ui-monospace,monospace}
+.diff-row{display:grid;grid-template-columns:minmax(9em,1fr) minmax(12em,1.4fr) minmax(12em,1.4fr);gap:8px;padding:6px 12px;border-top:1px solid var(--edge);font:12px/1.45 "Geist Mono",ui-monospace,monospace;min-width:28em}
 .diff-head{color:var(--faint);border-top:0}
 .diff-row.changed{background:color-mix(in srgb,var(--amber) 16%,var(--panel))}
 .diff-row.added{background:color-mix(in srgb,var(--green) 12%,var(--panel))}
 .diff-row.removed{background:color-mix(in srgb,var(--red) 10%,var(--panel))}
-.diff-row .k{color:var(--ink);overflow-wrap:anywhere}
-.diff-row .v{color:var(--mute);overflow-wrap:anywhere;white-space:pre-wrap}
+.diff-row .k{color:var(--ink);overflow-wrap:break-word}
+.diff-row .v{color:var(--mute);overflow-wrap:break-word;white-space:pre-wrap}
+.diff-more{display:block;width:100%;padding:8px 12px;text-align:left;color:var(--mute);font-size:12px;border-top:1px solid var(--edge)}
+.diff-more:hover,.diff-more:focus-visible{color:var(--ink);background:var(--wash)}
 .dlbl{display:none;color:var(--faint)}
 body.focus-on{overflow:hidden}
-#focus{position:fixed;inset:0;z-index:45;background:var(--ground);color:var(--ink)}
+#focus{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(8,9,12,.56)}
 #focus[hidden]{display:none}
-.focus{height:100%;display:flex;flex-direction:column;background:var(--ground)}
-.focus-bar{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 20px;border-bottom:1px solid var(--edge);background:var(--panel)}
+.focus{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-radius:16px;box-shadow:var(--lift);overflow:hidden}
+.focus:focus{outline:none}
+.focus-bar{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px 0 20px;border-bottom:1px solid var(--edge);background:var(--panel);flex:none}
 .focus-bar .prog{font:500 13px "Geist Mono",ui-monospace,monospace}
-.focus-bar .kind{color:var(--mute);font-size:13px}
 .focus-bar .sp{flex:1}
-.focus-body{flex:1;overflow:auto;display:flex;justify-content:center;padding:40px 20px 28px}
-.focus-card{width:min(640px,100%)}
-.focus-card.stuck{box-shadow:inset 3px 0 0 var(--amber)}
-.focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;margin:8px 0 12px}
-.focus-card .kicker{margin:0;color:var(--mute);font-size:13px}
-.focus-card .lede{font-size:16px;line-height:1.5;margin:0 0 16px}
+.focus-body{flex:1;overflow:auto;padding:28px 32px 8px;min-height:0}
+.focus-card{min-width:0}
+.focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.25;margin:10px 0 14px}
+.focus-card .kicker{display:flex;align-items:center;gap:8px;margin:0;color:var(--mute);font-size:13px;flex-wrap:wrap}
+.focus-card .lane-tag{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.focus-card .kind{color:var(--mute)}
+.focus-card .blockmark{display:inline-flex;margin:0 0 14px}
+.focus-card .lede{font-size:16px;line-height:1.55;margin:0 0 18px}
 .focus-card .visuals{margin:0 0 16px}
 .focus-opt{display:flex;flex-direction:column;gap:8px;min-width:0}
-.focus-card .advice{padding:0 0 12px}
-.focus-card .diff{margin:0 0 16px}
+.focus-card .advice{padding:0 0 16px}
+.focus-card .diff{margin:0 0 18px}
 .focus-card h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--mute)}
 .focus-opts{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px}
 .focus-opts .prompt{margin:0 0 4px}
 .optbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);text-align:left;color:inherit}
 .optbtn kbd{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--mute);min-width:1.2em}
-.optbtn .ol{flex:1}
-.focus-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.focus-links{margin-top:8px}
-.focus-foot{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--edge);background:var(--panel);color:var(--mute);font-size:12px}
-.focus-foot kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
-.focus-card.end{align-self:center;text-align:left}
+.optbtn .ol{flex:1;min-width:0}
+.focus-dock{flex:none;position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--edge)}
+.focus-acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
+.focus-links{margin-top:4px}
+.focus-foot{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 20px 14px;color:var(--mute);font-size:12px}
+.focus-foot kbd,.focus-bar kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
+.focus-card.end{padding-bottom:20px}
 @media (max-width:720px){
-  .diff-row{grid-template-columns:minmax(0,1fr)}
+  .diff-row{grid-template-columns:minmax(0,1fr);min-width:0}
   .diff-head{display:none}
   .dlbl{display:inline}
-  .focus-card h2{font-size:24px}
+  .focus-card h2{font-size:22px}
+  .focus-body{padding:20px 16px 8px}
+  .focus-acts{flex-direction:column;align-items:stretch}
+  .focus-acts .btn{white-space:normal;height:auto;min-height:44px;text-align:center}
+  #focus{padding:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom))}
+  .focus{max-height:calc(100dvh - 16px);border-radius:12px}
   .wchip .ttl{max-width:140px}
 }
 @media (max-width:720px){
   .need{grid-template-columns:minmax(0,1fr) auto}
   .need .tag{grid-row:auto;grid-column:1/3;width:auto}
 }
-.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
-.stack h2{font-size:13px;font-weight:500;margin:0}
+.stack-view{display:flex;flex-direction:column;gap:18px;min-width:0;height:auto;overflow:visible}
+.stack-view h2{font-size:13px;font-weight:500;margin:0}
 .stack-lead,.stack-meta,.stack-hint{margin:0;color:var(--mute);font-size:12px}
 .stack-hint{color:var(--faint)}
 .stack-state{margin:0;font-size:12px;font-weight:500}
@@ -847,14 +876,15 @@ body.focus-on{overflow:hidden}
 .stack-state[data-state="applied"]{color:var(--green)}
 .stack-rows,.stack-cards{display:grid;gap:12px;min-width:0}
 .stack-cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.stack .card{gap:8px}
-.stack .card h3{margin:0}
-.stack .card p{margin:0}
-.stack .chips{display:flex;flex-wrap:wrap;gap:4px}
+.stack-view .card{gap:8px}
+.stack-view .card h3{margin:0}
+.stack-view .card p{margin:0}
+.stack-view .chips{display:flex;flex-wrap:wrap;gap:4px}
 .stack-knobs{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;max-width:100%}
 .stack-knobs label{font-size:12px;color:var(--mute)}
-.stack select{height:28px;max-width:100%;border:0;border-radius:6px;background:var(--wash);padding:0 8px}
-.stack .seg{min-width:0;max-width:100%;flex-wrap:wrap}
+.stack-view select{height:28px;max-width:100%;border:0;border-radius:6px;background:var(--wash);padding:0 8px}
+.stack-view .seg{min-width:0;max-width:100%;flex-wrap:wrap}
+.stack-view code{font:500 12px "Geist Mono",ui-monospace,monospace}
 .roster-counts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .roster-counts li{min-width:0}
 @media (max-width:600px){
@@ -885,6 +915,7 @@ body.focus-on{overflow:hidden}
     {
       "id": "quarry",
       "name": "Quarry",
+      "color": "#2231dd",
       "src": [
         "quarry",
         "quarry-group"
@@ -893,12 +924,13 @@ body.focus-on{overflow:hidden}
     {
       "id": "lumen",
       "name": "Lumen",
+      "color": "#b45309",
       "src": "lumen"
     }
   ]
 }
 </script>
-<script type="application/json" id="board-data" data-project="quarry">
+<script type="application/json" id="board-data" data-project="quarry" data-color="#2231dd">
 {
   "version": 1,
   "project": {
@@ -910,6 +942,7 @@ body.focus-on{overflow:hidden}
     "timezone": "UTC",
     "asOf": "2026-12-09T10:20:00Z",
     "notesHint": "Agents read notes every 15 min",
+    "color": "#2231dd",
     "routingEditable": true
   },
   "currentSprint": "s-2026-12",
@@ -3117,7 +3150,7 @@ body.focus-on{overflow:hidden}
   ]
 }
 </script>
-<script type="application/json" data-project="lumen">
+<script type="application/json" data-project="lumen" data-color="#b45309">
 {
   "version": 1,
   "project": {
@@ -3128,7 +3161,8 @@ body.focus-on{overflow:hidden}
     "operator": "you",
     "timezone": "UTC",
     "asOf": "2026-12-09T10:20:00Z",
-    "notesHint": "Agents read notes every 15 min"
+    "notesHint": "Agents read notes every 15 min",
+    "color": "#b45309"
   },
   "currentSprint": "s-2026-12",
   "sprints": [
@@ -3179,6 +3213,60 @@ body.focus-on{overflow:hidden}
       "model": "Sonnet",
       "initials": "LA",
       "color": "#2231dd"
+    }
+  ],
+  "roster": [
+    {
+      "id": "sonnet",
+      "name": "Sonnet",
+      "kind": "model",
+      "provider": "Anthropic",
+      "role": "Firmware changes",
+      "usedFor": [
+        "code"
+      ],
+      "costTier": "mid",
+      "status": "active",
+      "model": "sonnet",
+      "effort": "medium"
+    },
+    {
+      "id": "haiku",
+      "name": "Haiku",
+      "kind": "model",
+      "provider": "Anthropic",
+      "role": "Reads the thermal log",
+      "usedFor": [
+        "research"
+      ],
+      "costTier": "low",
+      "status": "active",
+      "model": "auto",
+      "effort": "low",
+      "resolved": {
+        "model": "haiku",
+        "effort": "low"
+      }
+    }
+  ],
+  "routing": [
+    {
+      "taskClass": "code",
+      "primary": "sonnet",
+      "fallback": "haiku",
+      "model": "sonnet",
+      "effort": "medium"
+    },
+    {
+      "taskClass": "research",
+      "primary": "haiku",
+      "fallback": "sonnet",
+      "model": "auto",
+      "effort": "low",
+      "resolved": {
+        "model": "haiku",
+        "effort": "low"
+      }
     }
   ],
   "items": [
@@ -3657,6 +3745,40 @@ function safeColor(value) {
   return COLOR_TOKENS[s.toLowerCase()] || NEUTRAL_COLOR;
 }
 
+/** Curated project accents. Stable, distinct, and safe as a small dot on either theme. */
+const PROJECT_PALETTE = ["#2231dd", "#0b7a55", "#b45309", "#7e22ce", "#0f766e", "#be123c", "#1d4ed8", "#a16207"];
+
+/**
+ * Hex or a named token, or empty. The same allowlist as safeColor.
+ * A bad value, including url(), is dropped. No network request.
+ */
+function sanitizeColor(value) {
+  if (typeof value !== "string") return "";
+  const s = value.trim();
+  if (HEX_COLOR.test(s)) return s.toLowerCase();
+  const key = s.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(COLOR_TOKENS, key) ? key : "";
+}
+
+/** Same id, same color, in this process and the next. */
+function hashProjectColor(id) {
+  let hash = 2166136261;
+  const text = String(id ?? "");
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return PROJECT_PALETTE[(hash >>> 0) % PROJECT_PALETTE.length];
+}
+
+/**
+ * Local override, then project.color, then the index color, then the palette.
+ * Each input is sanitized. A bad value is skipped.
+ */
+function resolveProjectColor({ id, board, index, override } = {}) {
+  return sanitizeColor(override) || sanitizeColor(board) || sanitizeColor(index) || hashProjectColor(id);
+}
+
 /** Empty when the title is within the cap. The item still renders either way. */
 function titleWarning(title) {
   const text = title == null ? "" : String(title);
@@ -3765,7 +3887,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/stack.js
@@ -4182,7 +4304,7 @@ return { EFFORTS, cleanStack, hasStack, byList, rosterName, shown, latestOverrid
 
 // src/lite.js
 __mods["src/lite.js"] = (() => {
-const { isoDay } = __mods["src/model.js"];
+const { isoDay, sanitizeColor } = __mods["src/model.js"];
 const { cleanStack } = __mods["src/stack.js"];
 // Lite boards and freshness.
 //
@@ -4312,6 +4434,13 @@ function normalizeBoard(raw, now = new Date()) {
       delete project.blockedAfterHours;
     }
   }
+  if (project.color != null && project.color !== "") {
+    const color = sanitizeColor(project.color);
+    if (!color) {
+      issue(issues, "/project/color", "color must be a hex color or a named token.");
+      delete project.color;
+    } else project.color = color;
+  } else if (project.color != null) delete project.color;
   if (board.version == null) board.version = 1;
 
   if (!Array.isArray(board.sprints) || board.sprints.length === 0) {
@@ -4519,6 +4648,17 @@ function pendingItems(state, now) {
     .sort((a, b) => comparePending(a, b, state, clock));
 }
 
+/** Label a person can read. A decision uses the option label. "confirm" reads as Confirm as is. */
+function recommendationName(item, state) {
+  const rec = recommendationOf(item);
+  if (!rec?.option) return "";
+  const q = (state?.questions || []).find((entry) => entry && entry.id === item?.question);
+  const opt = (q?.options || []).find((entry) => entry && entry.id === rec.option);
+  if (opt?.label) return String(opt.label).trim();
+  if (rec.option === "confirm") return "Confirm as is";
+  return rec.option;
+}
+
 function recommendationOf(item) {
   const raw = item?.recommendation;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -4663,7 +4803,7 @@ function linkLabel(link) {
   return "Link";
 }
 
-return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
+return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationName, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
 })();
 
 // src/writers.js
@@ -5666,17 +5806,20 @@ return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, clean
 
 // src/prefs.js
 __mods["src/prefs.js"] = (() => {
+const { sanitizeColor } = __mods["src/model.js"];
 // Browser-only flags. The board JSON is never written.
 // A thrown storage (private mode, some canvases) falls back to this session.
+
 
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
 const MERMAID_KEY = "decision-board:mermaid";
 const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
+const COLOR_KEY = "decision-board:project-colors";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null };
 
 function readRaw(key) {
   try {
@@ -5814,6 +5957,42 @@ function noteChecklist(key) {
 }
 
 /** Needs-you count in the tab title. Zero stays unbadged. */
+function colorMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, value] of Object.entries(raw)) {
+    if (!/^[A-Za-z0-9._-]+$/.test(id)) continue;
+    const color = sanitizeColor(value);
+    if (color) out[id] = color;
+  }
+  return out;
+}
+
+/** Per-project color overrides. Local only. Not part of the answers export. */
+function readProjectColors() {
+  if (memory.colors) return { ...memory.colors };
+  const raw = readRaw(COLOR_KEY);
+  if (!raw.ok) return memory.colors ? { ...memory.colors } : {};
+  if (!raw.value) return {};
+  try {
+    return colorMap(JSON.parse(raw.value));
+  } catch {
+    return {};
+  }
+}
+
+/** Empty color clears the override and the board color shows again. */
+function writeProjectColor(id, color) {
+  if (!/^[A-Za-z0-9._-]+$/.test(id || "")) return readProjectColors();
+  const next = readProjectColors();
+  const clean = sanitizeColor(color);
+  if (clean) next[id] = clean;
+  else delete next[id];
+  memory.colors = next;
+  writeRaw(COLOR_KEY, JSON.stringify(next));
+  return { ...next };
+}
+
 function formatTitle(count, viewTitle, projectName) {
   const badge = count > 0 ? `(${count}) ` : "";
   return `${badge}${viewTitle} · ${projectName}`;
@@ -5838,7 +6017,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readProjectColors, writeProjectColor, formatTitle, checklistItems };
 })();
 
 // src/mermaid.js
@@ -6984,7 +7163,7 @@ __mods["src/views/signals.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { safeUrl } = __mods["src/model.js"];
 const { linkPill } = __mods["src/views/common.js"];
-const { blockLabel, diffRows, linkKind, linkLabel, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
+const { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
 // Small presentational pieces for blockers, recommendations, diffs, and work chips.
 // Every string from the board becomes a text node.
 
@@ -7002,16 +7181,27 @@ function blockingMark(item, state, now) {
 
 const RISK_PILL = { low: "grn", medium: "amb", high: "red" };
 
-function adviceNote(item) {
+function recommendedLine(item, state) {
+  const rec = recommendationOf(item);
+  if (!rec) return "";
+  const name = recommendationName(item, state);
+  if (name && rec.reason) return `Recommended: ${name} — ${rec.reason}`;
+  if (name) return `Recommended: ${name}`;
+  if (rec.reason) return `Recommended: ${rec.reason}`;
+  return "";
+}
+
+function adviceNote(item, state) {
   const rec = recommendationOf(item);
   if (!rec) return null;
+  const line = recommendedLine(item, state);
   const risk = riskLabel(rec.risk);
   const reversible = reversibleLabel(rec.reversible);
-  if (!rec.reason && !risk && !reversible) return null;
+  if (!line && !risk && !reversible) return null;
   return h(
     "div.advice",
     null,
-    rec.reason ? h("p", null, rec.reason) : null,
+    line ? h("p", null, line) : null,
     risk || reversible
       ? h(
           "div.chips",
@@ -7023,29 +7213,45 @@ function adviceNote(item) {
   );
 }
 
-function diffBlock(before, after) {
+function diffRow(row) {
+  return h(
+    `div.diff-row.${row.kind}`,
+    null,
+    h("span.k", null, row.key),
+    h("span.v", null, h("span.dlbl", null, "Before "), row.before),
+    h("span.v", null, h("span.dlbl", null, "After "), row.after),
+  );
+}
+
+function diffBlock(before, after, opts = {}) {
   const rows = diffRows(before, after);
   if (!rows.length) return null;
+  const same = rows.filter((row) => row.kind === "same");
+  const changed = rows.filter((row) => row.kind !== "same");
+  const collapse = Boolean(opts.collapseSame) && same.length > 0 && !opts.showSame;
+  const visible = collapse ? changed : rows;
+  const toggle = opts.collapseSame && same.length
+    ? h(
+        "button.diff-more",
+        { type: "button", "aria-expanded": opts.showSame ? "true" : "false", onclick: opts.onToggle },
+        opts.showSame ? `Hide ${same.length} unchanged` : `${same.length} unchanged — show`,
+      )
+    : null;
   return h(
     "section.diff",
     { "aria-label": "Before and after" },
     h("h3", null, "Before and after"),
-    h(
-      "div.diff-row.diff-head",
-      { "aria-hidden": "true" },
-      h("span", null, "Key"),
-      h("span", null, "Before"),
-      h("span", null, "After"),
-    ),
-    rows.map((row) =>
-      h(
-        `div.diff-row.${row.kind}`,
-        null,
-        h("span.k", null, row.key),
-        h("span.v", null, h("span.dlbl", null, "Before "), row.before),
-        h("span.v", null, h("span.dlbl", null, "After "), row.after),
-      ),
-    ),
+    visible.length
+      ? h(
+          "div.diff-row.diff-head",
+          { "aria-hidden": "true" },
+          h("span", null, "Key"),
+          h("span", null, "Before"),
+          h("span", null, "After"),
+        )
+      : null,
+    visible.map(diffRow),
+    toggle,
   );
 }
 
@@ -7067,14 +7273,15 @@ function workChips(links) {
       const label = linkLabel(link);
       const title = typeof link?.title === "string" ? link.title.trim() : "";
       const href = safeUrl(link?.url);
+      const tip = title || label;
       const body = [
         icon(chipIcon(kind)),
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
       ];
-      if (!href) return h("span.wchip", null, ...body);
-      return h("a.wchip", { href, target: "_blank", rel: "noopener noreferrer" }, ...body);
+      if (!href) return h("span.wchip", { title: tip }, ...body);
+      return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
     }),
   );
 }
@@ -7090,6 +7297,7 @@ const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/dec
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
+const { laneDot } = __mods["src/views/common.js"];
 // One pending item at a time. The board JSON is never written from here.
 
 
@@ -7102,37 +7310,44 @@ function keysLine() {
     null,
     h("span", null, key("1 2 3"), " option"),
     h("span", null, key("y"), " confirm"),
-    h("span", null, key("Enter"), " accept"),
-    h("span", null, key("j k"), " move"),
     h("span", null, key("s"), " skip"),
+    h("span", null, key("j k"), " move"),
     h("span", null, key("Esc"), " exit"),
+  );
+}
+
+function shell(bar, body, dock) {
+  return h(
+    "div.focus",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+    bar,
+    h("div.focus-body", null, body),
+    dock,
+  );
+}
+
+function bar(progress, close) {
+  return h(
+    "div.focus-bar",
+    null,
+    h("span.prog", { id: "focus-progress" }, progress),
+    h("span.sp"),
+    h("button.btn.ghost", { type: "button", onclick: close, "aria-keyshortcuts": "Escape" }, "Close", h("kbd", null, "Esc")),
   );
 }
 
 function caughtUp(actions, left) {
   const empty = !left;
-  return h(
-    "div.focus",
-    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+  return shell(
+    bar(empty ? "Done" : "End of the list", actions.close),
     h(
-      "div.focus-bar",
+      "article.focus-card.end",
       null,
-      h("span.prog", { id: "focus-progress" }, empty ? "Done" : "End of the list"),
-      h("span.sp"),
-      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
-    ),
-    h(
-      "div.focus-body",
-      null,
-      h(
-        "div.focus-card.end",
-        null,
-        h("h2", { id: "focus-title" }, empty ? "You're all caught up" : "You've seen them all"),
-        h("p.lede", null, empty ? "Nothing on this sprint needs you." : `${left} still need you.`),
-        empty
-          ? h("button.btn", { type: "button", onclick: actions.close }, "Back to the board")
-          : h("button.btn", { type: "button", onclick: actions.restart }, "Review again"),
-      ),
+      h("h2", { id: "focus-title" }, empty ? "You're all caught up" : "You've seen them all"),
+      h("p.lede", null, empty ? "Nothing on this sprint needs you." : `${left} still need you.`),
+      empty
+        ? h("button.btn.sig", { type: "button", onclick: actions.close }, "Back to the board")
+        : h("button.btn.sig", { type: "button", onclick: actions.restart }, "Review again"),
     ),
     keysLine(),
   );
@@ -7154,6 +7369,10 @@ function optionRow(opt, index, rec, actions) {
   );
 }
 
+function quiet(label, onclick, extra) {
+  return h("button.btn", { type: "button", onclick, ...extra }, label);
+}
+
 function focusPanel(ctx, pos, session, actions) {
   if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
   const it = pos.item;
@@ -7162,67 +7381,69 @@ function focusPanel(ctx, pos, session, actions) {
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const pkg = cs?.pkg;
   const diff = it.kind === "confirm" ? confirmDiff(it, pkg) : null;
-  const canAccept = acceptTarget(it, ctx.state);
+  const canAccept = Boolean(acceptTarget(it, ctx.state));
   const stuck = isStuck(it, ctx.state.project, ctx.now);
+  const lane = ctx.lane(it.lane);
   const links = [...(it.links || [])];
+  const armed = Boolean(session.armed);
 
-  let primary = null;
+  let confirmBtn = null;
   if (it.kind === "confirm" && pkg && cs.state !== "valid" && cs.state !== "none") {
-    primary = h(
-      "button.btn.sig",
+    const primary = armed || !canAccept;
+    confirmBtn = h(
+      primary ? "button.btn.sig" : "button.btn",
       { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
-      session.armed ? "Confirm — can't be undone?" : "Confirm as is",
+      armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    primary = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    confirmBtn = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
-  return h(
-    "div.focus",
-    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+  const acceptBtn = canAccept
+    ? h(armed ? "button.btn" : "button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, "Accept recommendation")
+    : null;
+
+  return shell(
+    bar(`${pos.index + 1} of ${pos.total}`, actions.close),
     h(
-      "div.focus-bar",
-      null,
-      h("span.prog", { id: "focus-progress" }, `${pos.index + 1} of ${pos.total}`),
-      h("span.kind", null, KIND[it.kind] || it.kind),
-      h("span.sp"),
-      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
-    ),
-    h(
-      "div.focus-body",
-      null,
+      "article.focus-card",
+      { class: stuck ? "stuck" : null },
       h(
-        stuck ? "article.focus-card.stuck" : "article.focus-card",
+        "p.kicker",
         null,
-        h("p.kicker", null, h("span.mono", null, it.id)),
-        h("h2", { id: "focus-title" }, it.title),
-        blockingMark(it, ctx.state, ctx.now),
-        it.lede ? h("p.lede", null, it.lede) : null,
-        renderVisuals(it.visuals, "item"),
-        renderMermaid(it.mermaid),
-        adviceNote(it),
-        q
-          ? h(
-              "div.focus-opts",
-              { role: "group", "aria-label": q.prompt || "Options" },
-              q.prompt ? h("p.prompt", null, q.prompt) : null,
-              (q.options || []).map((opt, index) => optionRow(opt, index, rec, actions)),
-            )
-          : null,
-        diff ? diffBlock(diff.before, diff.after) : null,
-        links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
-        h(
-          "div.focus-acts",
-          null,
-          canAccept
-            ? h("button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, "Accept recommendation")
-            : null,
-          primary,
-          h("button.btn.ghost", { type: "button", onclick: actions.skip }, "Skip"),
-        ),
+        lane ? h("span.lane-tag", null, laneDot(lane), lane.name) : null,
+        h("span.mono", null, it.id),
+        h("span.kind", null, KIND[it.kind] || it.kind),
       ),
+      h("h2", { id: "focus-title" }, it.title),
+      blockingMark(it, ctx.state, ctx.now),
+      it.lede ? h("p.lede", null, it.lede) : null,
+      renderVisuals(it.visuals, "item"),
+      renderMermaid(it.mermaid),
+      adviceNote(it, ctx.state),
+      q
+        ? h(
+            "div.focus-opts",
+            { role: "group", "aria-label": q.prompt || "Options" },
+            q.prompt ? h("p.prompt", null, q.prompt) : null,
+            (q.options || []).map((opt, index) => optionRow(opt, index, rec, actions)),
+          )
+        : null,
+      diff
+        ? diffBlock(diff.before, diff.after, {
+            collapseSame: true,
+            showSame: Boolean(session.showSame),
+            onToggle: actions.toggleDiff,
+          })
+        : null,
+      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
     ),
-    keysLine(),
+    h(
+      "div.focus-dock",
+      null,
+      h("div.focus-acts", null, acceptBtn, confirmBtn, quiet("Skip", actions.skip)),
+      keysLine(),
+    ),
   );
 }
 
@@ -7806,7 +8027,7 @@ function confirmCard(ctx, it) {
     ),
     h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
     confirmDiff(it, pkg) ? diffBlock(confirmDiff(it, pkg).before, confirmDiff(it, pkg).after) : null,
-    adviceNote(it),
+    adviceNote(it, ctx.state),
     note,
     h("div.slab-f", null, h(`span.hint${cs.state === "expired" ? ".exp" : ""}`, null, hint), ...buttons),
   );
@@ -7878,7 +8099,7 @@ function decisionCard(ctx, it) {
       h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
-    adviceNote(it),
+    adviceNote(it, ctx.state),
     opts,
     ta,
     h(
@@ -8673,7 +8894,7 @@ function progressCard(ctx, items) {
           "a.lrow",
           { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${li.length} done` },
           h("span.nm", null, laneDot(lane), lane.name),
-          h("span.stack", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
           h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${li.length}`),
         );
       }),
@@ -9232,7 +9453,7 @@ function kpiRow(kpis, windowLabel) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-kpi" },
-    h("h2", { id: "an-kpi" }, "This sprint", h("span", null, windowLabel)),
+    h("h2", { id: "an-kpi" }, "This sprint", windowLabel === "this sprint" ? null : h("span", null, windowLabel)),
     h(
       "div.kpis.an-kpis",
       null,
@@ -9287,7 +9508,7 @@ function groupRow(lane, stats) {
     null,
     h("span.nm", null, lane.color ? laneDot(lane) : null, lane.name),
     h(
-      "span.stack",
+      "span.mix",
       { "aria-hidden": "true" },
       stats.prs
         ? segs.map(([n, color]) => (n ? h("i", { style: { width: `${(n / stats.prs) * 100}%`, background: color } }) : null))
@@ -10398,7 +10619,9 @@ return { settingsView };
 
 // src/catalog.js
 __mods["src/catalog.js"] = (() => {
+const { sanitizeColor } = __mods["src/model.js"];
 // Pure routing for one board or several. No DOM, no storage.
+
 
 const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
@@ -10425,7 +10648,10 @@ function parseManifest(value) {
     const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
     if (!ID.test(id) || !src || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name, src });
+    const color = sanitizeColor(row.color);
+    const entry = { id, name, src };
+    if (color) entry.color = color;
+    out.push(entry);
   }
   return out;
 }
@@ -10540,6 +10766,7 @@ return { parseManifest, chooseMain, sameOriginBoardUrl, formatProjectHash, parse
 // src/boards.js
 __mods["src/boards.js"] = (() => {
 const { parseManifest, sameOriginBoardUrl } = __mods["src/catalog.js"];
+const { sanitizeColor } = __mods["src/model.js"];
 // Find the boards for this page. Inline JSON wins, so a single file never fetches.
 
 
@@ -10548,7 +10775,7 @@ function inlineBoards(doc) {
   for (const el of doc.querySelectorAll('script[type="application/json"][data-project]')) {
     const id = el.getAttribute("data-project")?.trim();
     if (!id || map.has(id)) continue;
-    map.set(id, el.textContent || "");
+    map.set(id, { text: el.textContent || "", color: el.getAttribute("data-color") || "" });
   }
   return map;
 }
@@ -10560,8 +10787,10 @@ function fail(message, inline) {
 }
 
 function oneSource(src, entry, inline, baseHref) {
-  if (inline.has(src)) return { src, text: inline.get(src) };
-  if (inline.has(entry.id) && src === entry.src) return { src, text: inline.get(entry.id) };
+  const block = inline.get(src);
+  if (block) return { src, text: block.text };
+  const byId = inline.get(entry.id);
+  if (byId && src === entry.src) return { src, text: byId.text };
   const url = sameOriginBoardUrl(src, baseHref);
   if (!url) throw fail(`Project ${entry.id} source ${src} is not on this origin.`, false);
   return { src, url };
@@ -10573,9 +10802,20 @@ function entriesFromManifest(manifest, inline, baseHref, inlineError) {
   return rows.map((entry) => {
     const list = Array.isArray(entry.src) ? entry.src : [entry.src];
     const sources = list.map((src) => oneSource(src, entry, inline, baseHref));
-    if (sources.length === 1 && sources[0].text != null) return { ...entry, text: sources[0].text };
-    if (sources.length === 1) return { ...entry, url: sources[0].url };
-    return { ...entry, sources };
+    let color = entry.color || "";
+    if (!color) {
+      for (const src of list) {
+        color = sanitizeColor(inline.get(src)?.color || "");
+        if (color) break;
+      }
+      if (!color) color = sanitizeColor(inline.get(entry.id)?.color || "");
+    }
+    const base = { ...entry };
+    if (color) base.color = color;
+    else delete base.color;
+    if (sources.length === 1 && sources[0].text != null) return { ...base, text: sources[0].text };
+    if (sources.length === 1) return { ...base, url: sources[0].url };
+    return { ...base, sources };
   });
 }
 
@@ -10603,7 +10843,10 @@ async function discoverBoards(doc, loc, fetchImpl = globalThis.fetch.bind(global
   }
 
   if (inline.size > 1) {
-    const boards = [...inline].map(([id, text]) => ({ id, name: id, src: id, text }));
+    const boards = [...inline].map(([id, block]) => {
+      const color = sanitizeColor(block.color);
+      return { id, name: id, src: id, text: block.text, ...(color ? { color } : {}) };
+    });
     return { boards, single: false };
   }
 
@@ -10667,7 +10910,7 @@ return { discoverBoards };
 // src/views/needs.js
 __mods["src/views/needs.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { nowFor, turn } = __mods["src/model.js"];
+const { nowFor, safeColor, turn } = __mods["src/model.js"];
 const { ageMs, blockImpact, isStuck } = __mods["src/decide.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
 const KIND = { confirm: "Confirm", decision: "Decision", task: "Task" };
@@ -10728,7 +10971,12 @@ function needsView(ctx) {
           {
             href: ctx.projectHref(row.projectId, "inbox", row.item.id, { sprint: null, lane: null, tab: null }),
           },
-          h("span.tag", null, row.projectName),
+          h(
+            "span.tag",
+            null,
+            h("span.dot", { style: { background: safeColor(ctx.projectAccent?.(row.projectId)) }, "aria-hidden": "true" }),
+            row.projectName,
+          ),
           h("span.t", null, row.item.title),
           h("span.id.mono", null, row.item.id),
           h("span.s", null, KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),
@@ -10760,12 +11008,25 @@ function stackView(ctx) {
       "div.scroll",
       null,
       h(
-        "div.ov.stack",
+        "div.ov.stack-view",
         null,
-        h("p.stack-lead", null, editable ? "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file." : "The coordinator publishes this roster. This page cannot change it."),
+        routing.length || roster.length
+          ? h("p.stack-lead", null, editable ? "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file." : "The coordinator publishes this roster. This page cannot change it.")
+          : null,
         routing.length ? routingSection(ctx, routing, editable) : null,
         roster.length ? rosterSection(ctx, roster, editable) : null,
-        !routing.length && !roster.length ? h("div.empty", null, h("b", null, "No roster on this board"), "Add roster and routing to the board JSON when a coordinator should publish them.") : null,
+        !routing.length && !roster.length
+          ? h(
+              "div.empty",
+              null,
+              h("b", null, "No roster on this board"),
+              "A coordinator can publish ",
+              h("code", null, "roster"),
+              " (models, agents, and tools) and ",
+              h("code", null, "routing"),
+              " (which member handles each task class). Until those fields are in the board JSON, Stack has nothing to show.",
+            )
+          : null,
       ),
     ),
   );
@@ -10911,7 +11172,7 @@ return { stackView };
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
-const { confirmation, daysBetween, nowFor, parseDay, questionFor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -10924,7 +11185,7 @@ const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
-const { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, writeLastProject, writePings } = __mods["src/prefs.js"];
+const { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } = __mods["src/prefs.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
@@ -11054,6 +11315,7 @@ function buildCtx() {
       return turnCache.get(it.id);
     },
     projects,
+    projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
     itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null }),
@@ -11206,6 +11468,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
+  paintAccent();
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
 
@@ -11325,9 +11588,30 @@ function projectMark(name) {
   return (name || "B").slice(0, 1).toUpperCase();
 }
 
+function accentFor(id) {
+  const project = projects.find((p) => p.id === id);
+  return resolveProjectColor({
+    id,
+    board: project?.state?.project?.color,
+    index: project?.indexColor,
+    override: readProjectColors()[id],
+  });
+}
+
+function paintAccent() {
+  const accent = state?.project?.id ? accentFor(state.project.id) : "";
+  if (!accent) return;
+  document.documentElement.style.setProperty("--project", safeColor(accent));
+  document.documentElement.dataset.projectColor = accent;
+}
+
+function projectDot(color) {
+  return h("span.dot", { style: { background: safeColor(color) }, "aria-hidden": "true" });
+}
+
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, name, h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small", null, detail), hint ? h("small.stale", null, hint) : null);
 }
 
 function staleLine() {
@@ -11402,6 +11686,7 @@ function renderSide(ctx) {
   const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
 
   els.side.replaceChildren(
+    ...[
     workspaceBlock(name, state.project.tagline || "Decision board", "side"),
     h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
     h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), "Focus", h("kbd", null, "f")),
@@ -11458,6 +11743,7 @@ function renderSide(ctx) {
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), "Sprint settings"),
       themeToggle(),
     ),
+  ].filter((node) => node instanceof Node),
   );
 }
 
@@ -11952,6 +12238,7 @@ function rememberNext() {
   if (pos.mode !== "item") return;
   const next = pos.queue[pos.index + 1];
   focusSession.armed = false;
+  focusSession.showSame = false;
   if (next) {
     focusSession.cursor = next.id;
     focusSession.passed = false;
@@ -11999,6 +12286,7 @@ function moveFocus(delta) {
   }
   const next = pos.index + delta;
   focusSession.armed = false;
+  focusSession.showSame = false;
   if (next >= pos.queue.length) {
     focusSession.passed = true;
   } else if (next >= 0) {
@@ -12083,16 +12371,24 @@ function renderFocus(ctx) {
     restart: () => {
       focusSession.passed = false;
       focusSession.armed = false;
+      focusSession.showSame = false;
       focusSession.cursor = pendingItems(state, nowFor(state))[0]?.id || null;
       render();
     },
     choose: focusChoose,
     confirm: confirmInFocus,
     accept: focusAccept,
+    toggleDiff: () => {
+      focusSession.showSame = !focusSession.showSame;
+      render();
+    },
   });
   host.hidden = false;
   document.body.classList.add("focus-on");
   host.replaceChildren(panel);
+  host.onclick = (e) => {
+    if (e.target === host) closeFocus(true);
+  };
   panel.focus();
 }
 
@@ -12138,9 +12434,27 @@ function handleFocusKey(e) {
     confirmInFocus();
     return;
   }
+  if (key === "Enter" && e.target?.closest?.("button, a, select, textarea, input")) return;
   if (key === "Enter" || key === "a") {
     e.preventDefault();
     focusAccept();
+  }
+}
+
+function trapFocus(e) {
+  const root = document.getElementById("focus");
+  if (!root) return;
+  const items = [...root.querySelectorAll("button, a[href], select, textarea, input")].filter((el) => !el.disabled && el.getClientRects().length);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || !root.contains(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (active === last || !root.contains(active))) {
+    e.preventDefault();
+    first.focus();
   }
 }
 
@@ -12214,6 +12528,10 @@ document.addEventListener("keydown", (e) => {
   }
   if (palState) return;
   if (focusSession) {
+    if (e.key === "Tab") {
+      trapFocus(e);
+      return;
+    }
     if (!typing(e.target)) handleFocusKey(e);
     return;
   }
@@ -12305,6 +12623,7 @@ document.addEventListener("keydown", (e) => {
 // ---------- projects ----------
 
 let projState = null;
+let colorEdit = null;
 
 function switchAnchor() {
   const nodes = [...document.querySelectorAll("[data-proj-switch]")];
@@ -12327,6 +12646,60 @@ function toggleProj(anchor) {
   else openProj(anchor || switchAnchor());
 }
 
+function applyProjectColor(id, value) {
+  const returnFocus = projState?.returnFocus;
+  const anchor = projState?.anchor;
+  writeProjectColor(id, value);
+  render();
+  colorEdit = id;
+  const next = (anchor?.isConnected && anchor) || switchAnchor();
+  if (next) openProj(next);
+  if (projState && returnFocus) projState.returnFocus = returnFocus;
+}
+
+function repaintProj() {
+  const anchor = (projState?.anchor?.isConnected && projState.anchor) || switchAnchor();
+  const saved = colorEdit;
+  const returnFocus = projState?.returnFocus;
+  document.removeEventListener("pointerdown", projPointer, true);
+  document.getElementById("proj-pop")?.remove();
+  projState = null;
+  colorEdit = saved;
+  if (anchor) openProj(anchor);
+  if (projState && returnFocus) projState.returnFocus = returnFocus;
+}
+
+function colorSwatches(project) {
+  const accent = accentFor(project.id);
+  return h(
+    "div.swatches",
+    { role: "group", "aria-label": `Colors for ${project.name}` },
+    PROJECT_PALETTE.map((hex) =>
+      h("button.swatch", {
+        type: "button",
+        "aria-label": hex,
+        "aria-pressed": accent === hex ? "true" : "false",
+        style: { background: hex },
+        onclick: (e) => {
+          e.stopPropagation();
+          applyProjectColor(project.id, hex);
+        },
+      }),
+    ),
+    h(
+      "button.proj-set",
+      {
+        type: "button",
+        onclick: (e) => {
+          e.stopPropagation();
+          applyProjectColor(project.id, "");
+        },
+      },
+      "Use the board color",
+    ),
+  );
+}
+
 function openProj(anchor) {
   if (!multi || !anchor || projState || !state) return;
   closeKeys(false);
@@ -12335,22 +12708,46 @@ function openProj(anchor) {
   const returnFocus = document.activeElement;
   const rows = projects.map((project) => {
     const n = youCount(project.state);
+    const open = colorEdit === project.id;
     return h(
-      "button.proj-row",
-      {
-        type: "button",
-        "aria-current": project.id === state.project.id ? "true" : null,
-        onclick: () => {
-          closeProj(false);
-          const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
-          if (location.hash === next) render();
-          else location.hash = next;
-        },
-      },
-      h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
-      h("span.nm", null, project.name),
-      project.id === mainId ? h("span.main", null, "Main") : null,
-      h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
+      "div.proj-item",
+      null,
+      h(
+        "div.proj-line",
+        null,
+        h(
+          "button.proj-row",
+          {
+            type: "button",
+            "aria-current": project.id === state.project.id ? "true" : null,
+            onclick: () => {
+              closeProj(false);
+              const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
+              if (location.hash === next) render();
+              else location.hash = next;
+            },
+          },
+          h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
+          h("span.nm", null, project.name),
+          project.id === mainId ? h("span.main", null, "Main") : null,
+          h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
+        ),
+        h(
+          "button.proj-tint",
+          {
+            type: "button",
+            "aria-label": `Pick a color for ${project.name}`,
+            "aria-expanded": open ? "true" : "false",
+            onclick: (e) => {
+              e.stopPropagation();
+              colorEdit = open ? null : project.id;
+              repaintProj();
+            },
+          },
+          projectDot(accentFor(project.id)),
+        ),
+      ),
+      open ? colorSwatches(project) : null,
     );
   });
   const set = state.project.id === mainId
@@ -12359,8 +12756,10 @@ function openProj(anchor) {
   const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set);
   document.body.append(pop);
   const rect = anchor.getBoundingClientRect();
-  let width = rect.width;
-  if (width < 196) width = Math.min(240, window.innerWidth - 16);
+  const maxWidth = Math.max(160, window.innerWidth - 16);
+  let width = Math.min(rect.width, maxWidth);
+  if (width < 220) width = Math.min(260, maxWidth);
+  if (colorEdit) width = Math.min(Math.max(width, 260), maxWidth);
   let left = rect.left;
   if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - width);
   let top = rect.bottom + 6;
@@ -12402,6 +12801,7 @@ function closeProj(restore = false) {
   if (!projState) return;
   const rf = projState.returnFocus;
   projState = null;
+  colorEdit = null;
   document.removeEventListener("pointerdown", projPointer, true);
   document.getElementById("proj-pop")?.remove();
   for (const el of document.querySelectorAll("[data-proj-switch]")) el.setAttribute("aria-expanded", "false");
@@ -12454,7 +12854,7 @@ async function boot() {
     for (const { entry, next, boardState } of loaded) {
       const id = boardState.project?.id;
       if (!id || opened.some((p) => p.id === id)) continue;
-      const rec = { id, name: boardState.project?.name || entry.name || id, store: next, state: boardState };
+      const rec = { id, name: boardState.project?.name || entry.name || id, indexColor: entry.color || "", store: next, state: boardState };
       next.subscribe((value) => {
         rec.state = value;
         if (!booted) return;
