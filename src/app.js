@@ -13,11 +13,12 @@ import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
-import { formatTitle, isOnboarded, noteChecklist, readLastProject, writeLastProject } from "./prefs.js";
+import { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, writeLastProject, writePings } from "./prefs.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
+import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
 
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
@@ -82,13 +83,14 @@ function parseRoute() {
     sprint: parsed.sprint,
     lane: parsed.lane,
     tab: parsed.tab,
+    agent: parsed.agent,
     projectId: parsed.projectId,
   };
 }
 
 function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
-  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, tab: view === route.view ? route.tab : null };
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   return formatProjectHash({
     multi,
@@ -98,6 +100,7 @@ function makeHref(route, view, id, params, projectId = route.projectId) {
     sprint: merged.sprint,
     lane: merged.lane,
     tab: merged.tab,
+    agent: merged.agent,
   });
 }
 
@@ -116,6 +119,9 @@ function buildCtx() {
 
   const turnCache = new Map();
   const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
+  let visibleItems = sprintItems;
+  if (route.lane) visibleItems = visibleItems.filter((item) => item.lane === route.lane);
+  if (route.agent) visibleItems = visibleItems.filter((item) => item.agent === route.agent || item.group === route.agent || item.parentAgent === route.agent);
   const ctx = {
     state,
     store,
@@ -127,7 +133,7 @@ function buildCtx() {
     today: todayFor(state),
     tz: state.project.timezone || "UTC",
     sprintItems,
-    visibleItems: route.lane ? sprintItems.filter((i) => i.lane === route.lane) : sprintItems,
+    visibleItems,
     person: (id) => people.get(id),
     lane: (id) => lanes.get(id),
     item: (id) => items.get(id),
@@ -138,7 +144,13 @@ function buildCtx() {
     projects,
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null }),
+    onPings: (on, seconds) => {
+      writePings({ on, seconds });
+      if (on) requestPingPermission();
+      syncPings();
+      render();
+    },
     go: (hash) => {
       location.hash = hash;
     },
@@ -368,6 +380,31 @@ function focusConfirm() {
 
 // ---------- sidebar and mobile bar ----------
 
+function agentNav(ctx, cur) {
+  const nodes = flattenAgents(agentTree(ctx.state, ctx.now));
+  if (!nodes.length) return null;
+  return h(
+    "div",
+    null,
+    h("div.sec", { id: "agents-h" }, "Agents"),
+    h(
+      "nav",
+      { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
+      nodes.map((node) =>
+        h(
+          "a.lane",
+          {
+            href: ctx.href("inbox", null, { agent: ctx.route.agent === node.id && cur === "inbox" ? null : node.id, lane: null, tab: null }),
+            aria: { label: countLabel(node) ? `${node.name}, ${countLabel(node)}` : node.name, current: cur === "inbox" && ctx.route.agent === node.id ? "true" : null },
+          },
+          node.name,
+          node.pending ? h("span.n.mono", null, String(node.pending)) : null,
+        ),
+      ),
+    ),
+  );
+}
+
 function counts(ctx) {
   return { you: ctx.sprintItems.filter((i) => ctx.turn(i) === "you").length };
 }
@@ -458,7 +495,7 @@ function renderSide(ctx) {
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
-          { href: ctx.href(v, null, { lane: null, tab: null }), aria: { current: cur === v ? "page" : null } },
+          { href: ctx.href(v, null, { lane: null, tab: null, agent: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
           label,
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
@@ -483,6 +520,7 @@ function renderSide(ctx) {
           ),
         )
       : h("p.empty-line", null, "No lanes on this board."),
+    agentNav(ctx, cur),
     h(
       "div.sprintcard",
       null,
@@ -731,6 +769,16 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
+    ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
+      type: "action",
+      action: "agent",
+      agentId: node.id,
+      icon: "layers",
+      id: node.name,
+      title: "Filter by agent",
+      hint: countLabel(node) || "open",
+      hay: `agent filter ${node.name} ${node.id} ${countLabel(node)}`.toLowerCase(),
+    })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
   ];
   if (githubRepoTarget(state.project?.repo)) {
@@ -921,6 +969,7 @@ function choose(i) {
   }
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
+    else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });
     else if (e.action === "main") setMain(state.project.id);
@@ -1478,7 +1527,7 @@ async function boot() {
   try {
     const loaded = await Promise.all(
       found.boards.map(async (entry) => {
-        const next = createLocalStore(entry.text != null ? { boardText: entry.text } : { url: entry.url });
+        const next = createLocalStore(entry.sources ? { sources: entry.sources } : entry.text != null ? { boardText: entry.text } : { url: entry.url });
         const boardState = await next.load();
         return { entry, next, boardState };
       }),
@@ -1507,7 +1556,55 @@ async function boot() {
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
   render();
+  syncPings();
   if (!isOnboarded()) startTour();
+}
+
+const seenBlocking = new Map();
+let pingTimer = null;
+
+function requestPingPermission() {
+  if (typeof Notification === "undefined" || Notification.permission !== "default") return;
+  Notification.requestPermission().catch(() => {});
+}
+
+function syncPings() {
+  if (pingTimer) clearInterval(pingTimer);
+  pingTimer = null;
+  const pref = readPings();
+  if (!pref.on) return;
+  for (const project of projects) seenBlocking.set(project.id, new Set(blockingItems(project.state).map((item) => item.id)));
+  pingTimer = setInterval(tickPings, pref.seconds * 1000);
+}
+
+async function tickPings() {
+  if (!readPings().on) return;
+  for (const project of projects) {
+    if (!project.store.canFetch?.()) continue;
+    let next;
+    try {
+      next = await project.store.reload();
+    } catch {
+      continue;
+    }
+    const ids = new Set(blockingItems(next).map((item) => item.id));
+    const prev = seenBlocking.get(project.id) || new Set();
+    const fresh = [...ids].filter((id) => !prev.has(id));
+    seenBlocking.set(project.id, ids);
+    if (!fresh.length) continue;
+    const item = next.items.find((entry) => entry.id === fresh[0]);
+    const count = fresh.length;
+    const title = count === 1 ? "1 new blocking item" : `${count} new blocking items`;
+    const body = item ? `${item.id} · ${item.title}` : project.name;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        new Notification(title, { body });
+      } catch {
+        /* the host refused the notification */
+      }
+    }
+    if (project.id === live?.projectId || live?.view === "needs") render();
+  }
 }
 
 boot();

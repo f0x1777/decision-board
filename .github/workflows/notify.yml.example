@@ -1,0 +1,27 @@
+# Copy this file to notify.yml to turn it on. Leave it as .example and it does not run.
+# Set the repository secret NOTIFY_WEBHOOK to a Slack incoming webhook,
+# a Discord webhook, an ntfy.sh topic URL, or a Telegram bot sendMessage URL.
+# Telegram also needs TELEGRAM_CHAT_ID. When NOTIFY_WEBHOOK is empty, the
+# script exits without posting.
+
+name: Notify
+
+on:
+  push:
+    paths:
+      - "data/**"
+      - "boards.json"
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Post new pending or blocking items
+        env:
+          NOTIFY_WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/notify-diff.mjs

@@ -167,13 +167,14 @@ function jsonBlock(attrs, file) {
 function boardBlocks() {
   const index = {
     boards: [
-      { id: "quarry", name: "Quarry", src: "quarry" },
+      { id: "quarry", name: "Quarry", src: ["quarry", "quarry-group"] },
       { id: "lumen", name: "Lumen", src: "lumen" },
     ],
   };
   return [
     `<script type="application/json" id="board-index">\n${escapeJsonForHtmlScript(JSON.stringify(index, null, 2))}\n</script>`,
     jsonBlock('id="board-data" data-project="quarry"', "data/sample.json"),
+    jsonBlock('data-project="quarry-group"', "data/quarry-group.json"),
     jsonBlock('data-project="lumen"', "data/lumen.json"),
   ].join("\n");
 }

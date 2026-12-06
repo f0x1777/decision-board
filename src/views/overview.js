@@ -1,6 +1,7 @@
 import { h } from "../h.js";
 import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
 import { comparePending } from "../decide.js";
+import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } from "./common.js";
@@ -53,6 +54,7 @@ export function overviewView(ctx) {
         null,
         h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
         progressChecklist(ctx),
+        agentCard(ctx),
         h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
       ),
     ),
@@ -86,6 +88,22 @@ function progressChecklist(ctx) {
       ),
     ),
     h("div.foot", null, h("button.btn.ghost", { type: "button", onclick: () => { writeChecklist({ dismissed: true }); ctx.redraw(); } }, "Dismiss")),
+  );
+}
+
+function agentCard(ctx) {
+  const nodes = agentTree(ctx.state, ctx.now);
+  if (!nodes.length) return null;
+  return h("section.card.agents", { "aria-label": "Agents" }, h("h3", null, "Agents"), h("div.tree", null, nodes.map((node) => agentNode(ctx, node))));
+}
+
+function agentNode(ctx, node) {
+  const meta = countLabel(node);
+  return h(
+    "div",
+    null,
+    h("a.node", { href: ctx.href("inbox", null, { agent: node.id, lane: null, tab: null }) }, h("span", null, node.name), meta ? h("span.meta", null, meta) : null),
+    node.children.length ? h("div.kids", null, node.children.map((kid) => agentNode(ctx, kid))) : null,
   );
 }
 

@@ -21,7 +21,7 @@ The modular page, served over `http` or `https`, loads `src/*.js` and fetches `b
 
 The page picks its boards in this order. A hit does not fall through to a later fetch. Inline JSON never fetches, so a single file and an artifact host stay offline.
 
-1. **`#board-index`** — `<script type="application/json" id="board-index">` with `{ "boards": [{ "id", "name", "src" }] }`. `src` is either another block’s `data-project` id, or a same-origin URL. A parse error stays on the page.
+1. **`#board-index`** — `<script type="application/json" id="board-index">` with `{ "boards": [{ "id", "name", "src" }] }`. `src` is one source or a list. Each entry is another block’s `data-project` id, or a same-origin URL. A list is merged into one project. A parse error stays on the page.
 2. **Several `[data-project]` blocks** — each `<script type="application/json" data-project="…">` is one board, when there is no index and there are at least two.
 3. **`#board-data`** — one board, the previous single-file path. A parse error does not fall through to `fetch`.
 4. **`?data=<url>`** — one same-origin board. A cross-origin value is refused.

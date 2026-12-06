@@ -3,6 +3,17 @@
 const VIEWS = new Set(["inbox", "overview", "analytics", "team", "roadmap", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
 
+function sourceOf(src) {
+  if (typeof src === "string" && src.trim()) return src.trim();
+  if (!Array.isArray(src) || !src.length) return null;
+  const list = [];
+  for (const entry of src) {
+    if (typeof entry !== "string" || !entry.trim()) return null;
+    list.push(entry.trim());
+  }
+  return list;
+}
+
 export function parseManifest(value) {
   if (!value || typeof value !== "object" || !Array.isArray(value.boards)) return [];
   const out = [];
@@ -10,7 +21,7 @@ export function parseManifest(value) {
   for (const row of value.boards) {
     if (!row || typeof row !== "object") continue;
     const id = typeof row.id === "string" ? row.id.trim() : "";
-    const src = typeof row.src === "string" ? row.src.trim() : "";
+    const src = sourceOf(row.src);
     const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
     if (!ID.test(id) || !src || seen.has(id)) continue;
     seen.add(id);
@@ -38,12 +49,18 @@ export function sameOriginBoardUrl(src, baseHref) {
   }
 }
 
-export function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab }) {
+function queryId(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return ID.test(text) ? text : null;
+}
+
+export function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent }) {
   const v = VIEWS.has(view) ? view : "inbox";
   const qs = new URLSearchParams();
   if (sprint) qs.set("sprint", sprint);
   if (lane) qs.set("lane", lane);
   if (tab) qs.set("tab", tab);
+  if (queryId(agent)) qs.set("agent", queryId(agent));
   const q = qs.toString();
   const item = v === "inbox" && itemId ? `/${encodeURIComponent(itemId)}` : "";
   const tail = `${item}${q ? `?${q}` : ""}`;
@@ -67,6 +84,7 @@ function splitHash(hash) {
     sprint: params.get("sprint"),
     lane: params.get("lane"),
     tab: params.get("tab"),
+    agent: params.get("agent"),
   };
 }
 
@@ -77,7 +95,8 @@ function splitHash(hash) {
  */
 export function parseLocationHash(hash, { multi = false, ids = [], mainId = null } = {}) {
   const fallback = chooseMain(ids, mainId);
-  const { parts, sprint, lane, tab } = splitHash(hash);
+  const { parts, sprint, lane, tab, agent } = splitHash(hash);
+  const agentId = queryId(agent);
   let projectId = fallback;
   let view = "inbox";
   let itemId = null;
@@ -104,7 +123,7 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
   if (!multi && view === "needs") view = "inbox";
   if (multi && !ids.includes(projectId)) projectId = fallback;
 
-  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab });
+  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId });
   const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
   let redirect = null;
   if (multi) {
@@ -112,5 +131,5 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
   } else if (!shaped) {
     redirect = canonical;
   }
-  return { projectId, view, itemId, sprint, lane, tab, redirect };
+  return { projectId, view, itemId, sprint, lane, tab, agent: agentId, redirect };
 }

@@ -35,6 +35,7 @@
 
 import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } from "./model.js";
 import { normalizeBoard } from "./lite.js";
+import { annotateAnswers, mergeBoards } from "./writers.js";
 
 const OVERLAY_VERSION = 1;
 
@@ -500,7 +501,7 @@ const KIND_ORDER = ["artifact", "local", "memory"];
  * window.storage (Claude artifacts), then localStorage, then memory for this
  * page only. The UI never writes the board JSON.
  */
-export function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, storageKey, env } = {}) {
+export function createLocalStore({ url = "data/sample.json", board: providedBoard, boardText, sources, storageKey, env } = {}) {
   let board = null;
   let dataIssues = [];
   let overlay = emptyOverlay();
@@ -510,6 +511,13 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
   let lastCommittedId = null;
   const listeners = new Set();
   const fetchImpl = env?.fetch || ((...args) => globalThis.fetch(...args));
+  const sourceList = Array.isArray(sources) && sources.length
+    ? sources
+    : boardText != null
+      ? [{ src: "inline", text: boardText }]
+      : providedBoard !== undefined
+        ? [{ src: "inline", board: providedBoard }]
+        : [{ src: url, url }];
 
   function backendsFor(storageKey) {
     if (typeof env?.backends === "function") return env.backends(storageKey).filter(Boolean);
@@ -554,12 +562,37 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     }
   }
 
-  function takeBoard(value) {
+  function takeBoard(value, extraIssues = []) {
     const stamp = value?.project?.asOf ? new Date(value.project.asOf) : new Date();
     const clock = Number.isNaN(stamp.getTime()) ? new Date() : stamp;
     const next = normalizeBoard(value, clock);
     board = next.board;
-    dataIssues = next.issues;
+    dataIssues = [...extraIssues, ...next.issues];
+  }
+
+  async function readPart(source) {
+    if (source.board !== undefined) return source.board;
+    if (source.text != null) {
+      try {
+        return JSON.parse(source.text);
+      } catch (err) {
+        const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
+        failure.inline = true;
+        throw failure;
+      }
+    }
+    const res = await fetchImpl(source.url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Could not load ${source.url} (${res.status})`);
+    return res.json();
+  }
+
+  async function loadSources() {
+    const parts = [];
+    for (const source of sourceList) {
+      parts.push({ src: source.src || source.url || "inline", board: await readPart(source) });
+    }
+    if (parts.length === 1) return { board: parts[0].board, issues: [] };
+    return mergeBoards(parts);
   }
 
   function emit() {
@@ -599,24 +632,22 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
   return {
     async load() {
-      if (boardText != null) {
-        try {
-          takeBoard(JSON.parse(boardText));
-        } catch (err) {
-          const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
-          failure.inline = true;
-          throw failure;
-        }
-      } else if (providedBoard !== undefined) {
-        takeBoard(providedBoard);
-      } else {
-        const res = await fetchImpl(url, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
-        takeBoard(await res.json());
-      }
+      const merged = await loadSources();
+      takeBoard(merged.board, merged.issues);
       key ||= overlayKey(board.project?.id);
       await useBackend(key);
       overlay = await readOverlay();
+      return emit();
+    },
+
+    canFetch() {
+      return sourceList.some((source) => source.url);
+    },
+
+    async reload() {
+      if (!sourceList.some((source) => source.url)) return state;
+      const merged = await loadSources();
+      takeBoard(merged.board, merged.issues);
       return emit();
     },
 
@@ -732,7 +763,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     },
 
     exportAnswers(exportedAt) {
-      return buildExport(overlay, { projectId: board?.project?.id || "default", exportedAt });
+      return annotateAnswers(buildExport(overlay, { projectId: board?.project?.id || "default", exportedAt }), board);
     },
 
     async reset() {

@@ -19,11 +19,15 @@ routing, reviews, CI, specs) is in [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 | Role | Does | Never does |
 |---|---|---|
 | **Operator** (human) | Answers questions, confirms protected operations, sets priorities and the sprint. | Runs the mechanics the agents can do themselves. |
-| **Coordinator** (agent) | Owns the board document. Turns worker output into items, reads the operator's actions, dispatches work. | Executes a protected operation without a valid confirmation. |
-| **Worker** (agent) | Implements one task in its own branch or worktree, reports results to the coordinator. | Writes to the board directly or asks the operator directly. |
+| **Top coordinator** | Owns the index and its own source file. Reads the answers export, routes each one by `agent`, and is the only agent that talks to the operator about priorities across groups. | Writes another coordinator's file. Executes a protected operation without a valid confirmation. |
+| **Group coordinator** | Writes only its own source file. Turns reports from its subagents into items. Prefixes ids (`GA-12`) so they stay unique. | Writes the top file or another group's file. Asks the operator about another group's priority. |
+| **Executing subagent** | Does one task and reports the result to its group coordinator. | Writes the board. Talks to the operator. |
 
-One coordinator per board. Workers report to it; it is the only writer. This
-keeps item ids unique, avoids races and gives the operator one voice to read.
+The top coordinator and each group coordinator write only the file listed for
+them in `src`. Subagents never write a board file. That is what keeps
+concurrent writers from conflicting. Item ids are prefixed per writer
+(`GA-12`, `GB-3`). Answers in the export carry `agent` when the item has one;
+route the answer back to that agent.
 
 ## 2. The loop
 
@@ -32,7 +36,8 @@ works well):
 
 1. **Read human actions** since the last run: confirmations, answers, notes,
    status changes, sprint edits. Process each exactly once and mark it as
-   read in your own log.
+   read in your own log. When an answer, confirmation, or note carries
+   `agent`, hand it to that agent.
 2. **Act** on each one: dispatch the work, close the item, or hand it to the
    lane that owns it.
 3. **Sync worker results** into items: status, a one-line note, updated
@@ -353,4 +358,4 @@ One link can hold more than one board. The human switches the project in the hea
 
 Each project keeps its own overlay, `decision-board:overlay:<project.id>`. **Send answers to agent** exports the project on screen. Do not mix two projects into one export. A confirmation still matches only that project's package object.
 
-The index is `boards.json` (`{boards:[{id,name,src}]}`), or `<script type="application/json" id="board-index">`, or several `<script type="application/json" data-project="…">` blocks. `id` matches `project.id`. On a host that cannot fetch, the JSON is inline and `src` names that block. One board hides the switcher and keeps `#inbox` links.
+The index is `boards.json` (`{boards:[{id,name,src}]}`), or `<script type="application/json" id="board-index">`, or several `<script type="application/json" data-project="…">` blocks. `id` matches `project.id`. `src` is one file or a list of files. A list is merged at load by id; a duplicate id is shown in the validation banner and the first copy is kept. On a host that cannot fetch, the JSON is inline and each `src` entry names a `data-project` block. One board hides the switcher and keeps `#inbox` links.

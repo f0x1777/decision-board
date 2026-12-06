@@ -25,6 +25,32 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | `activity` | The log. Plain text, newest first after merge. Do not put pull requests or commits here. |
 | `repoActivity` | Optional. Pull requests and commits for Analytics. `group` is a lane id. |
 
+## Several writers, one project
+
+`boards.json` (or the inline `#board-index`) may set `src` to a list:
+
+```json
+{ "id": "quarry", "name": "Quarry", "src": ["data/coordinator.json", "data/group-a.json"] }
+```
+
+The page merges those files at load. The first file is the project. Later files add rows. Lists with an `id` (`items`, `packages`, `questions`, `people`, `lanes`, `sprints`, `milestones`, `activity`) are merged by that id. The same id in a second file is a duplicate: the banner names both files and the first copy is kept. On a host that cannot fetch, each entry in `src` is a `data-project` block id, not a URL.
+
+The top coordinator writes only the first file. Each group coordinator writes only its own file. Executing subagents do not write the board. Prefix ids per writer (`GA-12`) so two files do not collide.
+
+`project.updatedAt`, when several files set it, becomes the oldest of those times, so a quiet writer still shows as stale.
+
+## Who filed an item
+
+These fields are optional. Nothing is shown when they are absent.
+
+| Field | What it is |
+|---|---|
+| `agent` | The agent the item is for. The answers export copies it onto answers, confirmations, decisions, and notes so the coordinator can route them. |
+| `group` | The group coordinator, when that is not `agent`. |
+| `parentAgent` | The coordinator above `agent`. |
+
+The overview draws a tree, coordinator then group then agent, with pending and blocked counts. The inbox can filter by any of those ids. A board with none of the fields has no Agents section.
+
 ### `asOf` and `updatedAt`
 
 `project.asOf` freezes "now" for demos and snapshots. `nowFor` in
