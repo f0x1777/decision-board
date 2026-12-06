@@ -95,10 +95,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ws{display:flex;align-items:center;gap:8px;padding:6px 6px 10px;font-weight:600}
 .logo{width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .ws small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-.find{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r-s);background:var(--panel);box-shadow:var(--shadow);color:var(--mute);margin-bottom:6px;width:100%}
+.find,.side-act{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r-s);background:var(--panel);box-shadow:var(--shadow);color:var(--mute);margin-bottom:6px;width:100%}
 .side-acts{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
 .side-acts .nav{height:auto;min-height:30px;white-space:normal;line-height:1.3;padding-top:6px;padding-bottom:6px;text-align:left}
-.find kbd{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--faint)}
+.find kbd,.side-act kbd{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .nav{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:var(--r-s);color:color-mix(in srgb,var(--ink) 80%,var(--ground));transition:background-color 160ms ease;width:100%}
 .nav:hover{background:var(--wash2)}
 .nav[aria-current="page"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink);font-weight:500}
@@ -602,9 +602,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale{display:none}
-  .nav,.lane,.find,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn{min-height:44px}
   .mbar .ib{width:44px;height:44px}
-  .find,.nav,.lane{height:auto}
+  .find,.side-act,.nav,.lane{height:auto}
 }
 @media (max-width:600px){
   .strip{gap:2px}
@@ -690,6 +690,63 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .need .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .need .s{color:var(--mute);font-size:12px}
 .need .id{color:var(--mute)}
+.item.stuck,.need.stuck{box-shadow:inset 3px 0 0 var(--amber)}
+.blockmark{color:var(--mute);font-size:12px}
+.blockmark .who{color:var(--faint)}
+.blockmark.stuck{color:var(--ink);background:color-mix(in srgb,var(--amber) 18%,var(--panel));border-radius:8px;padding:2px 8px}
+.blockmark.stuck .who{color:var(--mute)}
+.advice{display:flex;flex-direction:column;gap:8px;padding:12px 18px 0}
+.advice p{margin:0;color:var(--ink)}
+.advice .chips{display:flex;flex-wrap:wrap;gap:6px}
+.wchips{display:flex;flex-wrap:wrap;gap:8px}
+.wchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:4px 10px;border:1px solid var(--edge);border-radius:999px;background:var(--wash);color:inherit}
+.wchip .lab{font-weight:500}
+.wchip .ttl{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.btn kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--faint);border:1px solid var(--edge);border-radius:4px;padding:0 4px}
+.diff{margin:12px 18px 0;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.diff h3{margin:0;padding:10px 12px;font-size:12px;font-weight:500}
+.diff-row{display:grid;grid-template-columns:minmax(8em,0.8fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:6px 12px;border-top:1px solid var(--edge);font:12px/1.45 "Geist Mono",ui-monospace,monospace}
+.diff-head{color:var(--faint);border-top:0}
+.diff-row.changed{background:color-mix(in srgb,var(--amber) 16%,var(--panel))}
+.diff-row.added{background:color-mix(in srgb,var(--green) 12%,var(--panel))}
+.diff-row.removed{background:color-mix(in srgb,var(--red) 10%,var(--panel))}
+.diff-row .k{color:var(--ink);overflow-wrap:anywhere}
+.diff-row .v{color:var(--mute);overflow-wrap:anywhere;white-space:pre-wrap}
+.dlbl{display:none;color:var(--faint)}
+body.focus-on{overflow:hidden}
+#focus{position:fixed;inset:0;z-index:45;background:var(--ground);color:var(--ink)}
+#focus[hidden]{display:none}
+.focus{height:100%;display:flex;flex-direction:column;background:var(--ground)}
+.focus-bar{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 20px;border-bottom:1px solid var(--edge);background:var(--panel)}
+.focus-bar .prog{font:500 13px "Geist Mono",ui-monospace,monospace}
+.focus-bar .kind{color:var(--mute);font-size:13px}
+.focus-bar .sp{flex:1}
+.focus-body{flex:1;overflow:auto;display:flex;justify-content:center;padding:40px 20px 28px}
+.focus-card{width:min(640px,100%)}
+.focus-card.stuck{box-shadow:inset 3px 0 0 var(--amber)}
+.focus-card h2{font-size:28px;font-weight:500;letter-spacing:-0.02em;line-height:1.2;margin:8px 0 12px}
+.focus-card .kicker{margin:0;color:var(--mute);font-size:13px}
+.focus-card .lede{font-size:16px;line-height:1.5;margin:0 0 16px}
+.focus-card .advice{padding:0 0 12px}
+.focus-card .diff{margin:0 0 16px}
+.focus-card h3{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--mute)}
+.focus-opts{display:flex;flex-direction:column;gap:8px;margin:8px 0 16px}
+.focus-opts .prompt{margin:0 0 4px}
+.optbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);text-align:left;color:inherit}
+.optbtn kbd{font:500 12px "Geist Mono",ui-monospace,monospace;color:var(--mute);min-width:1.2em}
+.optbtn .ol{flex:1}
+.focus-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.focus-links{margin-top:8px}
+.focus-foot{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 20px;border-top:1px solid var(--edge);background:var(--panel);color:var(--mute);font-size:12px}
+.focus-foot kbd{font:500 11px "Geist Mono",ui-monospace,monospace;color:var(--ink);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
+.focus-card.end{align-self:center;text-align:left}
+@media (max-width:720px){
+  .diff-row{grid-template-columns:minmax(0,1fr)}
+  .diff-head{display:none}
+  .dlbl{display:inline}
+  .focus-card h2{font-size:24px}
+  .wchip .ttl{max-width:140px}
+}
 @media (max-width:720px){
   .need{grid-template-columns:minmax(0,1fr) auto}
   .need .tag{grid-row:auto;grid-column:1/3;width:auto}
@@ -985,6 +1042,18 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
       "due": "2026-12-10",
       "status": "in_progress",
       "needs": "you",
+      "blocks": [
+        "DAT-11",
+        "search",
+        "data-agent"
+      ],
+      "blockedSince": "2026-12-09T04:20:00Z",
+      "recommendation": {
+        "option": "confirm",
+        "reason": "The snapshot replay finished with zero errors.",
+        "risk": "medium",
+        "reversible": true
+      },
       "package": "pkg-dat-7",
       "milestone": "ms-rc",
       "links": [
@@ -1074,6 +1143,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
       "status": "in_review",
       "needs": "you",
       "question": "q-web-9",
+      "recommendation": {
+        "option": "B",
+        "reason": "Grouped results tested better on large workspaces.",
+        "risk": "low",
+        "reversible": true
+      },
       "links": [
         {
           "type": "issue",
@@ -1083,6 +1158,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
           "url": "https://git.example.org/quarry/quarry/issues/119",
           "lane": "web",
           "updated": "2026-12-08T18:20:00Z"
+        },
+        {
+          "type": "linear",
+          "url": "https://linear.app/quarry/issue/LIN-119/search-layout",
+          "title": "Search results layout",
+          "state": "open"
         },
         {
           "type": "pr",
@@ -1119,6 +1200,17 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
       "status": "todo",
       "needs": "you",
       "question": "q-dat-11",
+      "blocks": [
+        "schema-cleanup",
+        "data-agent"
+      ],
+      "blockedSince": "2026-12-09T08:20:00Z",
+      "recommendation": {
+        "option": "A",
+        "reason": "11% of imports still use it. One more release keeps those installs working.",
+        "risk": "low",
+        "reversible": true
+      },
       "links": [
         {
           "type": "issue",
@@ -1164,6 +1256,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
           "url": "https://git.example.org/quarry/quarry/issues/126",
           "lane": "docs",
           "updated": "2026-12-07T15:00:00Z"
+        },
+        {
+          "type": "pr",
+          "url": "https://github.com/quarry/docs/pull/58",
+          "title": "Publish the API reference",
+          "state": "merged"
         }
       ]
     },
@@ -1744,6 +1842,16 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
       "changes": "documents.language is filled for every existing row. The indexer is paused for up to one hour and catches up afterwards.",
       "irreversible": "The batch writes themselves. Old values are kept in documents_language_backup until Dec 31.",
       "undo": "Run 0042_down, which restores language from the backup table without touching rows written after the window.",
+      "before": {
+        "database": "prod-primary",
+        "migration": "0042_backfill_document_language",
+        "rows_estimated": 182400,
+        "batch_size": 2000,
+        "window_utc": "2026-12-10 02:00–03:00",
+        "pause": [
+          "indexer"
+        ]
+      },
       "object": {
         "database": "prod-primary",
         "migration": "0042_backfill_document_language",
@@ -2706,6 +2814,8 @@ const ICONS = {
   lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
   clip: [["path", { d: "M16.5 7.5v8a4.5 4.5 0 0 1-9 0V8a3 3 0 0 1 6 0v7.5a1.5 1.5 0 0 1-3 0V9" }]],
   link: [["path", { d: "M10 13a5 5 0 0 0 7.54.54l2-2a5 5 0 0 0-7.07-7.07l-1.13 1.13" }], ["path", { d: "M14 11a5 5 0 0 0-7.54-.54l-2 2a5 5 0 0 0 7.07 7.07l1.13-1.13" }]],
+  focus: [["path", { d: "M4 9V5h4" }], ["path", { d: "M16 5h4v4" }], ["path", { d: "M20 15v4h-4" }], ["path", { d: "M8 19H4v-4" }], ["circle", { cx: 12, cy: 12, r: 3 }]],
+  linear: [["path", { d: "M5 19 19 5" }]],
 };
 
 function icon(name, cls = "i") {
@@ -2938,7 +3048,10 @@ function linkCountLabel(item) {
 /** "2 merged / 1 in review" */
 function linkStateSummary(item) {
   const counts = {};
-  for (const l of item.links || []) counts[l.state] = (counts[l.state] || 0) + 1;
+  for (const l of item.links || []) {
+    if (!l?.state || !(l.state in LINK_STATES)) continue;
+    counts[l.state] = (counts[l.state] || 0) + 1;
+  }
   return LINK_ORDER.filter((s) => counts[s]).map((s) => `${counts[s]} ${LINK_STATES[s].toLowerCase()}`).join(" / ");
 }
 
@@ -3127,6 +3240,39 @@ function defaultSprint(now) {
   };
 }
 
+const RISKS = new Set(["low", "medium", "high"]);
+
+function checkDecideFields(item, path, issues) {
+  if (item.blocks != null) {
+    const ok = Array.isArray(item.blocks) && item.blocks.every((entry) => typeof entry === "string" && entry.trim());
+    if (!ok) {
+      issue(issues, `${path}/blocks`, "blocks must be a list of item ids or agent names.");
+      delete item.blocks;
+    } else item.blocks = item.blocks.map((entry) => entry.trim());
+  }
+  if (item.blockedSince != null && item.blockedSince !== "") {
+    if (typeof item.blockedSince !== "string" || Number.isNaN(Date.parse(item.blockedSince))) {
+      issue(issues, `${path}/blockedSince`, "blockedSince must be an ISO-8601 time.");
+      delete item.blockedSince;
+    }
+  }
+  const rec = item.recommendation;
+  if (rec == null) return;
+  if (!rec || typeof rec !== "object" || Array.isArray(rec)) {
+    issue(issues, `${path}/recommendation`, "recommendation must be an object.");
+    delete item.recommendation;
+    return;
+  }
+  if (rec.risk != null && rec.risk !== "" && !RISKS.has(rec.risk)) {
+    issue(issues, `${path}/recommendation/risk`, "risk must be low, medium, or high.");
+    delete rec.risk;
+  }
+  if (rec.reversible != null && typeof rec.reversible !== "boolean") {
+    issue(issues, `${path}/recommendation/reversible`, "reversible must be true or false.");
+    delete rec.reversible;
+  }
+}
+
 function positiveHours(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -3169,6 +3315,12 @@ function normalizeBoard(raw, now = new Date()) {
     if (positiveHours(project.staleAfterHours) == null) {
       issue(issues, "/project/staleAfterHours", "staleAfterHours must be a positive number of hours.");
       delete project.staleAfterHours;
+    }
+  }
+  if (project.blockedAfterHours != null && project.blockedAfterHours !== "") {
+    if (positiveHours(project.blockedAfterHours) == null) {
+      issue(issues, "/project/blockedAfterHours", "blockedAfterHours must be a positive number of hours.");
+      delete project.blockedAfterHours;
     }
   }
   if (board.version == null) board.version = 1;
@@ -3258,6 +3410,7 @@ function normalizeBoard(raw, now = new Date()) {
     else if (!sprintIds.has(item.sprint)) {
       issue(issues, `${path}/sprint`, `Sprint "${item.sprint}" is not on this board.`);
     }
+    checkDecideFields(item, path, issues);
     items.push(item);
   });
   board.items = items;
@@ -4046,127 +4199,234 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 return { emptyOverlay, ATTACH_FILE_CAP, ATTACH_ITEM_CAP, ATTACH_TOTAL_CAP, cleanAttachmentName, classifyFile, dataUrlBytes, attachmentRefusal, overlayKey, parseOverlay, buildExport, formatExport, artifactKeyAllowed, unwrapStorageValue, artifactBackend, localBackend, memoryBackend, firstWorkingBackend, githubRepoTarget, githubNewIssueUrl, resolveState, createLocalStore };
 })();
 
-// src/preview.js
-__mods["src/preview.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const DELAY_MS = 600;
+// src/decide.js
+__mods["src/decide.js"] = (() => {
+const { ago, nowFor, turn } = __mods["src/model.js"];
+// Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
+// No DOM. The page only reads these fields. Absent fields render nothing.
 
-/**
- * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
- * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
- * Text only: the card is built with text nodes.
- */
-function bindHoverPreview(doc = document) {
-  const card = h(
-    "div.hover-card",
-    { hidden: true, role: "tooltip" },
-    h("p.hover-title"),
-    h("p.hover-excerpt"),
-    h("p.hover-warn"),
-  );
-  doc.body.append(card);
-  const titleEl = card.querySelector(".hover-title");
-  const bodyEl = card.querySelector(".hover-excerpt");
-  const warnEl = card.querySelector(".hover-warn");
 
-  let timer = 0;
-  let pending = null;
-  let current = null;
+const DEFAULT_BLOCKED_HOURS = 4;
 
-  function allowed() {
-    return !window.matchMedia("(hover: none)").matches;
-  }
+const RISKS = new Set(["low", "medium", "high"]);
 
-  function hide() {
-    window.clearTimeout(timer);
-    timer = 0;
-    pending = null;
-    current = null;
-    card.hidden = true;
-  }
-
-  function place(el) {
-    const r = el.getBoundingClientRect();
-    const margin = 8;
-    card.hidden = false;
-    card.style.left = `${Math.round(r.left)}px`;
-    card.style.top = `${Math.round(r.bottom + margin)}px`;
-    const box = card.getBoundingClientRect();
-    let left = r.left;
-    let top = r.bottom + margin;
-    if (top + box.height > window.innerHeight - margin) top = r.top - box.height - margin;
-    if (top < margin) top = margin;
-    if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
-    if (left < margin) left = margin;
-    card.style.left = `${Math.round(left)}px`;
-    card.style.top = `${Math.round(top)}px`;
-  }
-
-  function show(el) {
-    if (!allowed() || !el?.isConnected) return hide();
-    const title = el.dataset.previewTitle || "";
-    if (!title) return hide();
-    titleEl.textContent = title;
-    const body = el.dataset.previewBody || "";
-    bodyEl.textContent = body;
-    bodyEl.hidden = !body;
-    const warn = el.dataset.previewWarn || "";
-    warnEl.textContent = warn;
-    warnEl.hidden = !warn;
-    current = el;
-    pending = null;
-    place(el);
-  }
-
-  function hostOf(node) {
-    return node instanceof Element ? node.closest("[data-preview-title]") : null;
-  }
-
-  doc.addEventListener("mouseover", (e) => {
-    const el = hostOf(e.target);
-    if (!el || !allowed()) return;
-    if (el === current || el === pending) return;
-    window.clearTimeout(timer);
-    pending = el;
-    timer = window.setTimeout(() => {
-      if (pending === el) show(el);
-    }, DELAY_MS);
-  });
-
-  doc.addEventListener("mouseout", (e) => {
-    const el = hostOf(e.target);
-    if (!el) return;
-    if (hostOf(e.relatedTarget) === el) return;
-    if (pending === el) {
-      window.clearTimeout(timer);
-      pending = null;
-    }
-    if (current === el) hide();
-  });
-
-  doc.addEventListener("focusin", (e) => {
-    const el = hostOf(e.target);
-    if (!el) return;
-    window.clearTimeout(timer);
-    show(el);
-  });
-
-  doc.addEventListener("focusout", (e) => {
-    const el = hostOf(e.target);
-    if (!el) return;
-    if (hostOf(e.relatedTarget) === el) return;
-    if (current === el || pending === el) hide();
-  });
-
-  doc.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hide();
-  });
-  doc.addEventListener("scroll", hide, true);
-
-  return { hide };
+function blockedAfterHours(project) {
+  const n = Number(project?.blockedAfterHours);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_BLOCKED_HOURS;
 }
 
-return { bindHoverPreview };
+function blockEntries(item) {
+  if (!Array.isArray(item?.blocks)) return [];
+  return item.blocks.map((entry) => String(entry ?? "").trim()).filter(Boolean);
+}
+
+function blockImpact(item) {
+  return blockEntries(item).length;
+}
+
+/** Milliseconds since blockedSince. Items without that field have age 0. */
+function ageMs(item, now) {
+  if (!item?.blockedSince || !(now instanceof Date)) return 0;
+  const t = new Date(item.blockedSince).getTime();
+  if (Number.isNaN(t)) return 0;
+  return Math.max(0, now.getTime() - t);
+}
+
+function isStuck(item, project, now) {
+  if (!item?.blockedSince) return false;
+  const age = ageMs(item, now);
+  if (age <= 0) return false;
+  return age > blockedAfterHours(project) * 3600000;
+}
+
+function blockNames(item, state) {
+  const ids = new Set((state?.items || []).map((it) => it?.id).filter(Boolean));
+  const people = new Map((state?.people || []).filter((p) => p && p.id).map((p) => [p.id, p.name || p.id]));
+  return blockEntries(item).map((entry) => (ids.has(entry) ? entry : people.get(entry) || entry));
+}
+
+/**
+ * "Blocking 3 · 2h" plus the names the agent listed.
+ * Null when `blocks` is missing or empty, so the page stays quiet.
+ */
+function blockLabel(item, state, now) {
+  const names = blockNames(item, state);
+  if (!names.length) return null;
+  let text = `Blocking ${names.length}`;
+  if (item?.blockedSince && !Number.isNaN(new Date(item.blockedSince).getTime())) {
+    const age = ago(item.blockedSince, now instanceof Date ? now : new Date());
+    if (age) text += ` · ${age}`;
+  }
+  return {
+    text,
+    names,
+    stuck: isStuck(item, state?.project, now instanceof Date ? now : new Date()),
+  };
+}
+
+/** Higher blocking impact first, then older blockedSince, then id. */
+function comparePending(a, b, state, now) {
+  const impact = blockImpact(b) - blockImpact(a);
+  if (impact) return impact;
+  const age = ageMs(b, now) - ageMs(a, now);
+  if (age) return age;
+  return String(a?.id || "").localeCompare(String(b?.id || ""));
+}
+
+/** Items on the current sprint that still need the human, in focus order. */
+function pendingItems(state, now) {
+  const clock = now instanceof Date ? now : nowFor(state);
+  const sprint = state?.currentSprint;
+  return (state?.items || [])
+    .filter((it) => it && it.sprint === sprint && turn(it, state) === "you")
+    .sort((a, b) => comparePending(a, b, state, clock));
+}
+
+function recommendationOf(item) {
+  const raw = item?.recommendation;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const option = raw.option == null ? "" : String(raw.option).trim();
+  const reason = raw.reason == null ? "" : String(raw.reason).trim();
+  const risk = RISKS.has(raw.risk) ? raw.risk : null;
+  const reversible = typeof raw.reversible === "boolean" ? raw.reversible : null;
+  if (!option && !reason && !risk && reversible == null) return null;
+  return { option, reason, risk, reversible };
+}
+
+function riskLabel(risk) {
+  if (risk === "low") return "Low risk";
+  if (risk === "medium") return "Medium risk";
+  if (risk === "high") return "High risk";
+  return "";
+}
+
+function reversibleLabel(value) {
+  if (value === true) return "Reversible";
+  if (value === false) return "Not reversible";
+  return "";
+}
+
+/**
+ * Where a one-step accept lands.
+ * A confirmation still returns the package object so the caller runs confirm().
+ */
+function acceptTarget(item, state) {
+  const rec = recommendationOf(item);
+  if (!rec || !item) return null;
+  if (item.kind === "decision") {
+    const q = (state?.questions || []).find((entry) => entry.id === item.question);
+    if (!q) return null;
+    const opt = (q.options || []).find((entry) => entry.id === rec.option);
+    if (!opt) return null;
+    if (q.answer?.choice === opt.id) return null;
+    return { kind: "answer", questionId: q.id, choice: opt.id };
+  }
+  if (item.kind === "confirm") {
+    const pkg = (state?.packages || []).find((entry) => entry.id === item.package);
+    if (!pkg) return null;
+    return { kind: "confirm" };
+  }
+  return null;
+}
+
+function hasOwn(obj, key) {
+  return !!obj && typeof obj === "object" && !Array.isArray(obj) && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+/** Item diff, package diff, or package.before beside the exact object. */
+function confirmDiff(item, pkg) {
+  for (const diff of [item?.diff, pkg?.diff]) {
+    if (hasOwn(diff, "before") || hasOwn(diff, "after")) {
+      return { before: diff.before, after: hasOwn(diff, "after") ? diff.after : pkg?.object };
+    }
+  }
+  if (hasOwn(pkg, "before")) return { before: pkg.before, after: pkg.object };
+  return null;
+}
+
+function flatValue(value) {
+  if (value == null) return "null";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return JSON.stringify(value);
+}
+
+function flatten(value, prefix, out) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const keys = Object.keys(value);
+    if (!keys.length) out.push([prefix || "(empty)", "{}"]);
+    for (const key of keys) flatten(value[key], prefix ? `${prefix}.${key}` : key, out);
+    return;
+  }
+  out.push([prefix || "(value)", flatValue(value)]);
+}
+
+/** Rows of key, before, after, and same | changed | added | removed. Text only. */
+function diffRows(before, after) {
+  const left = [];
+  const right = [];
+  flatten(before, "", left);
+  flatten(after, "", right);
+  const keys = [];
+  const seen = new Set();
+  for (const [key] of left) if (!seen.has(key)) { seen.add(key); keys.push(key); }
+  for (const [key] of right) if (!seen.has(key)) { seen.add(key); keys.push(key); }
+  const L = new Map(left);
+  const R = new Map(right);
+  return keys.map((key) => {
+    const hasL = L.has(key);
+    const hasR = R.has(key);
+    let kind = "same";
+    if (!hasL) kind = "added";
+    else if (!hasR) kind = "removed";
+    else if (L.get(key) !== R.get(key)) kind = "changed";
+    return { key, before: hasL ? L.get(key) : "", after: hasR ? R.get(key) : "", kind };
+  });
+}
+
+const WORK_TYPES = new Set(["pr", "issue", "linear", "url"]);
+
+/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
+function detectWorkUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "github.com") {
+    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
+    if (!match) return null;
+    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
+  }
+  if (host === "linear.app") {
+    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
+    if (!match) return { type: "linear", label: "Linear" };
+    return { type: "linear", label: match[1].toUpperCase() };
+  }
+  return null;
+}
+
+function linkKind(link) {
+  const explicit = link?.type;
+  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
+  return detectWorkUrl(link?.url)?.type || "url";
+}
+
+function linkLabel(link) {
+  const detected = detectWorkUrl(link?.url);
+  if (detected?.label) return detected.label;
+  if (WORK_TYPES.has(link?.type) && Number.isInteger(link?.number)) return `#${link.number}`;
+  if (link?.type === "linear") return "Linear";
+  const title = typeof link?.title === "string" ? link.title.trim() : "";
+  if (title) return title.length > 42 ? `${title.slice(0, 41)}…` : title;
+  return "Link";
+}
+
+return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
 })();
 
 // src/views/common.js
@@ -4288,6 +4548,247 @@ function dueLabel(days) {
 }
 
 return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
+})();
+
+// src/views/signals.js
+__mods["src/views/signals.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { safeUrl } = __mods["src/model.js"];
+const { linkPill } = __mods["src/views/common.js"];
+const { blockLabel, diffRows, linkKind, linkLabel, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
+// Small presentational pieces for blockers, recommendations, diffs, and work chips.
+// Every string from the board becomes a text node.
+
+
+function blockingMark(item, state, now) {
+  const info = blockLabel(item, state, now);
+  if (!info) return null;
+  return h(
+    info.stuck ? "span.blockmark.stuck" : "span.blockmark",
+    null,
+    info.text,
+    info.names.length ? h("span.who", null, ` · ${info.names.join(", ")}`) : null,
+  );
+}
+
+const RISK_PILL = { low: "grn", medium: "amb", high: "red" };
+
+function adviceNote(item) {
+  const rec = recommendationOf(item);
+  if (!rec) return null;
+  const risk = riskLabel(rec.risk);
+  const reversible = reversibleLabel(rec.reversible);
+  if (!rec.reason && !risk && !reversible) return null;
+  return h(
+    "div.advice",
+    null,
+    rec.reason ? h("p", null, rec.reason) : null,
+    risk || reversible
+      ? h(
+          "div.chips",
+          null,
+          risk ? h(`span.pill.${RISK_PILL[rec.risk] || "mut"}`, null, risk) : null,
+          reversible ? h(`span.pill.${rec.reversible ? "mut" : "amb"}`, null, reversible) : null,
+        )
+      : null,
+  );
+}
+
+function diffBlock(before, after) {
+  const rows = diffRows(before, after);
+  if (!rows.length) return null;
+  return h(
+    "section.diff",
+    { "aria-label": "Before and after" },
+    h("h3", null, "Before and after"),
+    h(
+      "div.diff-row.diff-head",
+      { "aria-hidden": "true" },
+      h("span", null, "Key"),
+      h("span", null, "Before"),
+      h("span", null, "After"),
+    ),
+    rows.map((row) =>
+      h(
+        `div.diff-row.${row.kind}`,
+        null,
+        h("span.k", null, row.key),
+        h("span.v", null, h("span.dlbl", null, "Before "), row.before),
+        h("span.v", null, h("span.dlbl", null, "After "), row.after),
+      ),
+    ),
+  );
+}
+
+function chipIcon(kind) {
+  if (kind === "pr") return "pr";
+  if (kind === "issue") return "issue";
+  if (kind === "linear") return "linear";
+  return "link";
+}
+
+function workChips(links) {
+  const list = links || [];
+  if (!list.length) return null;
+  return h(
+    "div.wchips",
+    null,
+    list.map((link) => {
+      const kind = linkKind(link);
+      const label = linkLabel(link);
+      const title = typeof link?.title === "string" ? link.title.trim() : "";
+      const href = safeUrl(link?.url);
+      const body = [
+        icon(chipIcon(kind)),
+        h("span.lab", null, label),
+        title && title !== label ? h("span.ttl", null, title) : null,
+        link?.state ? linkPill(link.state) : null,
+      ];
+      if (!href) return h("span.wchip", null, ...body);
+      return h("a.wchip", { href, target: "_blank", rel: "noopener noreferrer" }, ...body);
+    }),
+  );
+}
+
+return { blockingMark, adviceNote, diffBlock, workChips };
+})();
+
+// src/views/focus.js
+__mods["src/views/focus.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { confirmation, questionFor } = __mods["src/model.js"];
+const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
+const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
+// One pending item at a time. The board JSON is never written from here.
+
+
+const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+
+function keysLine() {
+  const key = (text) => h("kbd", null, text);
+  return h(
+    "div.focus-foot",
+    null,
+    h("span", null, key("1 2 3"), " option"),
+    h("span", null, key("y"), " confirm"),
+    h("span", null, key("Enter"), " accept"),
+    h("span", null, key("j k"), " move"),
+    h("span", null, key("s"), " skip"),
+    h("span", null, key("Esc"), " exit"),
+  );
+}
+
+function caughtUp(actions, left) {
+  const empty = !left;
+  return h(
+    "div.focus",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+    h(
+      "div.focus-bar",
+      null,
+      h("span.prog", { id: "focus-progress" }, empty ? "Done" : "End of the list"),
+      h("span.sp"),
+      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
+    ),
+    h(
+      "div.focus-body",
+      null,
+      h(
+        "div.focus-card.end",
+        null,
+        h("h2", { id: "focus-title" }, empty ? "You're all caught up" : "You've seen them all"),
+        h("p.lede", null, empty ? "Nothing on this sprint needs you." : `${left} still need you.`),
+        empty
+          ? h("button.btn", { type: "button", onclick: actions.close }, "Back to the board")
+          : h("button.btn", { type: "button", onclick: actions.restart }, "Review again"),
+      ),
+    ),
+    keysLine(),
+  );
+}
+
+function optionRow(opt, index, rec, actions) {
+  const recommended = rec?.option === opt.id;
+  return h(
+    "button.optbtn",
+    { type: "button", onclick: () => actions.choose(index + 1) },
+    h("kbd", null, String(index + 1)),
+    h("span.ol", null, opt.label),
+    recommended ? h("span.pill.sig", null, "Recommended") : null,
+  );
+}
+
+function focusPanel(ctx, pos, session, actions) {
+  if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
+  const it = pos.item;
+  const rec = recommendationOf(it);
+  const q = it.kind === "decision" ? questionFor(it, ctx.state) : null;
+  const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
+  const pkg = cs?.pkg;
+  const diff = it.kind === "confirm" ? confirmDiff(it, pkg) : null;
+  const canAccept = acceptTarget(it, ctx.state);
+  const stuck = isStuck(it, ctx.state.project, ctx.now);
+  const links = [...(it.links || [])];
+
+  let primary = null;
+  if (it.kind === "confirm" && pkg && cs.state !== "valid" && cs.state !== "none") {
+    primary = h(
+      "button.btn.sig",
+      { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
+      session.armed ? "Confirm — can't be undone?" : "Confirm as is",
+    );
+  } else if (it.kind === "task") {
+    primary = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+  }
+
+  return h(
+    "div.focus",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+    h(
+      "div.focus-bar",
+      null,
+      h("span.prog", { id: "focus-progress" }, `${pos.index + 1} of ${pos.total}`),
+      h("span.kind", null, KIND[it.kind] || it.kind),
+      h("span.sp"),
+      h("button.btn.ghost", { type: "button", onclick: actions.close }, "Close"),
+    ),
+    h(
+      "div.focus-body",
+      null,
+      h(
+        stuck ? "article.focus-card.stuck" : "article.focus-card",
+        null,
+        h("p.kicker", null, h("span.mono", null, it.id)),
+        h("h2", { id: "focus-title" }, it.title),
+        blockingMark(it, ctx.state, ctx.now),
+        it.lede ? h("p.lede", null, it.lede) : null,
+        adviceNote(it),
+        q
+          ? h(
+              "div.focus-opts",
+              { role: "group", "aria-label": q.prompt || "Options" },
+              q.prompt ? h("p.prompt", null, q.prompt) : null,
+              (q.options || []).map((opt, index) => optionRow(opt, index, rec, actions)),
+            )
+          : null,
+        diff ? diffBlock(diff.before, diff.after) : null,
+        links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
+        h(
+          "div.focus-acts",
+          null,
+          canAccept
+            ? h("button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, "Accept recommendation")
+            : null,
+          primary,
+          h("button.btn.ghost", { type: "button", onclick: actions.skip }, "Skip"),
+        ),
+      ),
+    ),
+    keysLine(),
+  );
+}
+
+return { focusPanel };
 })();
 
 // src/prefs.js
@@ -4492,13 +4993,138 @@ function playNow(ac, kind) {
 return { armSound, playSound };
 })();
 
+// src/preview.js
+__mods["src/preview.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const DELAY_MS = 600;
+
+/**
+ * A floating card for a list row. Hover waits ~600ms. Keyboard focus shows it
+ * at once. Hidden on leave, blur, Escape, and scroll. Touch (hover: none) never shows it.
+ * Text only: the card is built with text nodes.
+ */
+function bindHoverPreview(doc = document) {
+  const card = h(
+    "div.hover-card",
+    { hidden: true, role: "tooltip" },
+    h("p.hover-title"),
+    h("p.hover-excerpt"),
+    h("p.hover-warn"),
+  );
+  doc.body.append(card);
+  const titleEl = card.querySelector(".hover-title");
+  const bodyEl = card.querySelector(".hover-excerpt");
+  const warnEl = card.querySelector(".hover-warn");
+
+  let timer = 0;
+  let pending = null;
+  let current = null;
+
+  function allowed() {
+    return !window.matchMedia("(hover: none)").matches;
+  }
+
+  function hide() {
+    window.clearTimeout(timer);
+    timer = 0;
+    pending = null;
+    current = null;
+    card.hidden = true;
+  }
+
+  function place(el) {
+    const r = el.getBoundingClientRect();
+    const margin = 8;
+    card.hidden = false;
+    card.style.left = `${Math.round(r.left)}px`;
+    card.style.top = `${Math.round(r.bottom + margin)}px`;
+    const box = card.getBoundingClientRect();
+    let left = r.left;
+    let top = r.bottom + margin;
+    if (top + box.height > window.innerHeight - margin) top = r.top - box.height - margin;
+    if (top < margin) top = margin;
+    if (left + box.width > window.innerWidth - margin) left = window.innerWidth - box.width - margin;
+    if (left < margin) left = margin;
+    card.style.left = `${Math.round(left)}px`;
+    card.style.top = `${Math.round(top)}px`;
+  }
+
+  function show(el) {
+    if (!allowed() || !el?.isConnected) return hide();
+    const title = el.dataset.previewTitle || "";
+    if (!title) return hide();
+    titleEl.textContent = title;
+    const body = el.dataset.previewBody || "";
+    bodyEl.textContent = body;
+    bodyEl.hidden = !body;
+    const warn = el.dataset.previewWarn || "";
+    warnEl.textContent = warn;
+    warnEl.hidden = !warn;
+    current = el;
+    pending = null;
+    place(el);
+  }
+
+  function hostOf(node) {
+    return node instanceof Element ? node.closest("[data-preview-title]") : null;
+  }
+
+  doc.addEventListener("mouseover", (e) => {
+    const el = hostOf(e.target);
+    if (!el || !allowed()) return;
+    if (el === current || el === pending) return;
+    window.clearTimeout(timer);
+    pending = el;
+    timer = window.setTimeout(() => {
+      if (pending === el) show(el);
+    }, DELAY_MS);
+  });
+
+  doc.addEventListener("mouseout", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    if (hostOf(e.relatedTarget) === el) return;
+    if (pending === el) {
+      window.clearTimeout(timer);
+      pending = null;
+    }
+    if (current === el) hide();
+  });
+
+  doc.addEventListener("focusin", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    window.clearTimeout(timer);
+    show(el);
+  });
+
+  doc.addEventListener("focusout", (e) => {
+    const el = hostOf(e.target);
+    if (!el) return;
+    if (hostOf(e.relatedTarget) === el) return;
+    if (current === el || pending === el) hide();
+  });
+
+  doc.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hide();
+  });
+  doc.addEventListener("scroll", hide, true);
+
+  return { hide };
+}
+
+return { bindHoverPreview };
+})();
+
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
+const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
+const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 const TABS = [
   ["open", "Open"],
   ["waiting", "Waiting on agent"],
@@ -4585,7 +5211,16 @@ function inboxView(ctx) {
   const view = h(
     "section.view",
     { "aria-labelledby": "h-inbox" },
-    h("div.top", null, h("h1", { id: "h-inbox" }, "Inbox"), h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`), laneChip, h("span.sp"), seg),
+    h(
+      "div.top",
+      null,
+      h("h1", { id: "h-inbox" }, "Inbox"),
+      h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
+      laneChip,
+      h("span.sp"),
+      h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
+      seg,
+    ),
     sprintBanner(ctx),
     h(
       `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
@@ -4623,8 +5258,9 @@ function listRow(ctx, it, sel) {
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
   const files = attachmentCount(ctx, it);
+  const blocking = blockingMark(it, ctx.state, ctx.now);
   return h(
-    "a.item",
+    isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
       href: ctx.itemHref(it),
       aria: { current: sel && sel.id === it.id ? "true" : null },
@@ -4635,7 +5271,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || cs?.state === "expired"
+    lc || files || blocking || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -4643,6 +5279,7 @@ function listRow(ctx, it, sel) {
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
+          blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
         )
       : null,
@@ -4669,6 +5306,7 @@ function readPane(ctx, it) {
       statusPill(it.status),
     ),
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     actionCard(ctx, it),
     linkedWork(ctx, it),
@@ -4788,8 +5426,11 @@ function confirmCard(ctx, it) {
       ? []
       : [
           h("button.btn", { type: "button", disabled: ro, onclick: handleNotYet }, "Not yet"),
+          acceptTarget(it, ctx.state)
+            ? h("button.btn.sig", { type: "button", disabled: ro, "data-accept": "1", onclick: handleConfirm }, "Accept recommendation")
+            : null,
           h(
-            "button.btn.sig",
+            acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
             { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleConfirm },
             "Confirm as is",
           ),
@@ -4816,6 +5457,8 @@ function confirmCard(ctx, it) {
       h("dt", null, "How to revert"), h("dd", null, pkg.undo || "—"),
     ),
     h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
+    confirmDiff(it, pkg) ? diffBlock(confirmDiff(it, pkg).before, confirmDiff(it, pkg).after) : null,
+    adviceNote(it),
     note,
     h("div.slab-f", null, h(`span.hint${cs.state === "expired" ? ".exp" : ""}`, null, hint), ...buttons),
   );
@@ -4827,7 +5470,9 @@ function decisionCard(ctx, it) {
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const ro = ctx.readOnly || it.status === "done";
-  const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || q.recommended || q.options?.[0]?.id, text: q.answer?.text || "" });
+  const rec = recommendationOf(it);
+  const recommendedId = rec?.option || q.recommended;
+  const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
 
   const opts = h(
     "fieldset.opts",
@@ -4840,7 +5485,7 @@ function decisionCard(ctx, it) {
         h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
         h("span.oid", null, o.id),
         h("span.ol", null, o.label),
-        o.id === q.recommended ? h("span.pill.sig", null, "Recommended") : h("span"),
+        o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
         o.detail ? h("span.od", null, o.detail) : null,
       ),
     ),
@@ -4877,17 +5522,45 @@ function decisionCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(agent), face(me)),
-      h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, q.recommended ? `Recommends ${q.recommended} · you can add context` : "Pick one option")),
+      h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
+    adviceNote(it),
     opts,
     ta,
     h(
       "div.slab-f",
       null,
       h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
+      acceptTarget(it, ctx.state)
+        ? h(
+            "button.btn.sig",
+            {
+              type: "button",
+              disabled: ro,
+              "data-accept": "1",
+              onclick: () => {
+                const target = acceptTarget(it, ctx.state);
+                if (!target) return;
+                draft.choice = target.choice;
+                const nextHref = nextOpenHref(ctx, it);
+                return ctx.act(
+                  async () => {
+                    await ctx.store.answer(target.questionId, target.choice, draft.text);
+                    ctx.setPendingFocus("detail");
+                    ctx.go(nextHref);
+                  },
+                  `Answered ${it.id}`,
+                  null,
+                  undoOf(ctx, it.id, `answer ${target.choice}`),
+                );
+              },
+            },
+            "Accept recommendation",
+          )
+        : null,
       h(
-        "button.btn.sig",
+        acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
         { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleAnswer },
         answered ? "Update answer" : "Send answer",
       ),
@@ -4956,29 +5629,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
-    links.length
-      ? h(
-          "div",
-          { role: "list" },
-          links.map((l) => {
-            const url = safeUrl(l.url);
-            const lane = ctx.lane(l.lane);
-            const what = l.type === "pr" ? "Pull request" : "Issue";
-            return h(
-              "div.lk",
-              { role: "listitem" },
-              h(`span.lico.st-${l.state}`, { title: what }, icon(l.type === "pr" ? "pr" : "issue")),
-              h("span.num.mono", null, `#${l.number}`),
-              h("span.tt", null, h("span.sr-only", null, `${what} `), l.title),
-              h("span.meta", null, lane ? h("span", { style: "display:inline-flex;align-items:center;gap:6px" }, laneDot(lane), lane.name) : null, l.updated ? agoTime(l.updated, ctx) : null),
-              linkPill(l.state),
-              url
-                ? h("a.ext", { href: url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${what.toLowerCase()} #${l.number} in a new tab` }, icon("out"))
-                : h("span"),
-            );
-          }),
-        )
-      : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+    links.length ? workChips(links) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }
 
@@ -5475,6 +6126,8 @@ return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
+const { comparePending } = __mods["src/decide.js"];
+const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
 const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
@@ -5491,7 +6144,7 @@ function sprintSeg(ctx, view) {
 function overviewView(ctx) {
   const items = ctx.sprintItems;
   const r = sprintRange(ctx.sprint);
-  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
+  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
   const key = ctx.sprint.keyDate;
 
   const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
@@ -5610,7 +6263,7 @@ function heroRow(ctx, it) {
     "div.qrow",
     { dataset: previewDataset(it) },
     kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub)),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub, " ", blockingMark(it, ctx.state, ctx.now))),
     right,
   );
 }
@@ -7546,7 +8199,9 @@ return { discoverBoards };
 // src/views/needs.js
 __mods["src/views/needs.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { turn } = __mods["src/model.js"];
+const { nowFor, turn } = __mods["src/model.js"];
+const { ageMs, blockImpact, isStuck } = __mods["src/decide.js"];
+const { blockingMark } = __mods["src/views/signals.js"];
 const KIND = { confirm: "Confirm", decision: "Decision", task: "Task" };
 const RANK = { confirm: 0, decision: 1, task: 2 };
 
@@ -7563,15 +8218,23 @@ function needsRows(projects) {
         projectId: project.id,
         projectName: project.name || state.project?.name || project.id,
         item,
+        state,
       });
     }
   }
-  rows.sort(
-    (a, b) =>
+  rows.sort((a, b) => {
+    const nowA = nowFor(a.state);
+    const nowB = nowFor(b.state);
+    const impact = blockImpact(b.item) - blockImpact(a.item);
+    if (impact) return impact;
+    const age = ageMs(b.item, nowB) - ageMs(a.item, nowA);
+    if (age) return age;
+    return (
       a.projectName.localeCompare(b.projectName) ||
       (RANK[a.item.kind] ?? 9) - (RANK[b.item.kind] ?? 9) ||
-      a.item.id.localeCompare(b.item.id),
-  );
+      a.item.id.localeCompare(b.item.id)
+    );
+  });
   return rows;
 }
 
@@ -7593,14 +8256,14 @@ function needsView(ctx) {
         : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
       rows.map((row) =>
         h(
-          "a.need",
+          isStuck(row.item, row.state.project, nowFor(row.state)) ? "a.need.stuck" : "a.need",
           {
             href: ctx.projectHref(row.projectId, "inbox", row.item.id, { sprint: null, lane: null, tab: null }),
           },
           h("span.tag", null, row.projectName),
           h("span.t", null, row.item.title),
           h("span.id.mono", null, row.item.id),
-          h("span.s", null, KIND[row.item.kind] || row.item.kind),
+          h("span.s", null, KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),
         ),
       ),
     ),
@@ -7614,7 +8277,10 @@ return { needsRows, needsView };
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
-const { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { confirmation, daysBetween, nowFor, parseDay, questionFor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
+const { focusPanel } = __mods["src/views/focus.js"];
+const { armSound, playSound } = __mods["src/sound.js"];
 const { staleHint } = __mods["src/lite.js"];
 const { bindHoverPreview } = __mods["src/preview.js"];
 const { inboxGroups, inboxView, selectedItem } = __mods["src/views/inbox.js"];
@@ -7756,6 +8422,7 @@ function buildCtx() {
     setPendingFocus: (f) => (pendingFocus = f),
     act,
     announce,
+    openFocus,
     redraw() {
       render();
     },
@@ -7917,6 +8584,7 @@ function render() {
   else window.scrollTo(0, 0);
 
   afterRender(ctx, focusKey, sameRoute);
+  renderFocus(ctx);
   if (isTourOpen()) tourAfterRender();
   prevRoute = ctx.route;
   navSource = null;
@@ -8058,6 +8726,7 @@ function renderSide(ctx) {
   els.side.replaceChildren(
     workspaceBlock(name, state.project.tagline || "Decision board", "side"),
     h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), "Focus", h("kbd", null, "f")),
     answerActions(),
     h(
       "nav",
@@ -8148,6 +8817,7 @@ function renderMbar(ctx) {
       githubRepoTarget(state.project?.repo)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
         : null,
+      h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
       h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
       h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
@@ -8336,6 +9006,7 @@ let palState = null;
 function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
+    { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
     { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
   ];
   if (githubRepoTarget(state.project?.repo)) {
@@ -8395,10 +9066,12 @@ function paletteEntries() {
   for (const project of sources) {
     for (const it of project.state.items) {
       for (const l of it.links || []) {
-        const k = `${project.id}-${l.type}-${l.number}`;
+        const label = linkLabel(l);
+        const iconType = l.type === "pr" || l.type === "issue" || l.type === "linear" ? l.type : "link";
+        const k = `${project.id}-${iconType}-${l.number ?? l.url ?? label}`;
         if (seen.has(k)) continue;
         seen.add(k);
-        entries.push({ type: l.type, projectId: project.id, item: it, id: `#${l.number}`, title: l.title, state: l.state, hay: `#${l.number} ${l.number} ${l.title} ${l.state} ${project.name} ${l.type === "pr" ? "pr pull request" : "issue"}`.toLowerCase(), ctx });
+        entries.push({ type: iconType, projectId: project.id, item: it, id: label, title: l.title || label, state: l.state || "", hay: `${label} ${l.number ?? ""} ${l.title || ""} ${l.url || ""} ${l.state || ""} ${project.name} ${l.type || ""}`.toLowerCase(), ctx });
       }
     }
   }
@@ -8523,7 +9196,8 @@ function choose(i) {
     return;
   }
   if (e.type === "action") {
-    if (e.action === "issue") openGithubIssue();
+    if (e.action === "focus") openFocus();
+    else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });
     else if (e.action === "main") setMain(state.project.id);
     else sendAnswers();
@@ -8549,12 +9223,246 @@ function closePalette(restore = true) {
   if (restore && rf?.isConnected) rf.focus();
 }
 
+// ---------- focus mode ----------
+
+let focusSession = null;
+
+function focusHost() {
+  let host = document.getElementById("focus");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "focus";
+    host.hidden = true;
+    document.body.append(host);
+  }
+  return host;
+}
+
+function irreversibleStep(text) {
+  const t = String(text || "").trim();
+  if (!t || t === "—" || t === "-") return false;
+  return !/^nothing\b/i.test(t);
+}
+
+function focusPosition() {
+  const now = nowFor(state);
+  const queue = pendingItems(state, now);
+  if (!queue.length) return { mode: "empty", queue, index: 0, total: 0, item: null };
+  if (focusSession?.passed) return { mode: "pass", queue, index: queue.length, total: queue.length, item: null };
+  let index = queue.findIndex((it) => it.id === focusSession?.cursor);
+  if (index < 0) index = 0;
+  focusSession.cursor = queue[index].id;
+  return { mode: "item", queue, index, total: queue.length, item: queue[index] };
+}
+
+function rememberNext() {
+  const pos = focusPosition();
+  if (pos.mode !== "item") return;
+  const next = pos.queue[pos.index + 1];
+  focusSession.armed = false;
+  if (next) {
+    focusSession.cursor = next.id;
+    focusSession.passed = false;
+  } else focusSession.passed = true;
+}
+
+function focusUndo(itemId, label) {
+  return () => {
+    const eventId = store.lastCommitted();
+    return eventId ? { eventId, itemId, label } : null;
+  };
+}
+
+function openFocus() {
+  if (!state || isTourOpen()) return;
+  closePalette(false);
+  closeKeys(false);
+  closeExportDialog(false);
+  closeProj(false);
+  toggleSheet(false);
+  focusSession = { cursor: null, passed: false, armed: false, returnFocus: document.activeElement };
+  render();
+  announce("Focus mode");
+}
+
+function closeFocus(restore = true) {
+  if (!focusSession) return;
+  const rf = focusSession.returnFocus;
+  focusSession = null;
+  render();
+  if (restore && rf?.isConnected) rf.focus();
+}
+
+function moveFocus(delta) {
+  const pos = focusPosition();
+  if (!pos.queue.length) return;
+  if (pos.mode !== "item") {
+    if (delta < 0) {
+      focusSession.passed = false;
+      focusSession.cursor = pos.queue[pos.queue.length - 1].id;
+      focusSession.armed = false;
+      render();
+    }
+    return;
+  }
+  const next = pos.index + delta;
+  focusSession.armed = false;
+  if (next >= pos.queue.length) {
+    focusSession.passed = true;
+  } else if (next >= 0) {
+    focusSession.passed = false;
+    focusSession.cursor = pos.queue[next].id;
+  }
+  render();
+}
+
+function focusChoose(n) {
+  const pos = focusPosition();
+  const it = pos.item;
+  if (!it || it.kind !== "decision") return;
+  const q = questionFor(it, state);
+  const opt = q?.options?.[n - 1];
+  if (!opt) return;
+  rememberNext();
+  const ctx = buildCtx();
+  armSound();
+  ctx.act(async () => {
+    await store.answer(q.id, opt.id, "");
+  }, `Answered ${it.id}`, null, focusUndo(it.id, `answer ${opt.id}`));
+}
+
+function confirmInFocus() {
+  const pos = focusPosition();
+  const it = pos.item;
+  if (!it) return;
+  if (it.kind === "task") {
+    rememberNext();
+    const ctx = buildCtx();
+    ctx.act(async () => {
+      await store.setStatus(it.id, "done");
+    }, `Marked ${it.id} done`, null, focusUndo(it.id, "marked done"));
+    return;
+  }
+  if (it.kind !== "confirm") return;
+  const cs = confirmation(it, state);
+  if (!cs.pkg || cs.state === "none" || cs.state === "valid") return;
+  if (irreversibleStep(cs.pkg.irreversible) && !focusSession.armed) {
+    focusSession.armed = true;
+    render();
+    return;
+  }
+  rememberNext();
+  const ctx = buildCtx();
+  armSound();
+  ctx.act(async () => {
+    await store.confirm(it.id, cs.pkg.object);
+    playSound("confirm");
+  }, `Confirmed ${it.id}`, null, focusUndo(it.id, "confirmation"));
+}
+
+function focusAccept() {
+  const pos = focusPosition();
+  const it = pos.item;
+  const target = it && acceptTarget(it, state);
+  if (!target) return;
+  if (target.kind === "answer") {
+    rememberNext();
+    const ctx = buildCtx();
+    ctx.act(async () => {
+      await store.answer(target.questionId, target.choice, "");
+    }, `Answered ${it.id}`, null, focusUndo(it.id, `answer ${target.choice}`));
+    return;
+  }
+  confirmInFocus();
+}
+
+function renderFocus(ctx) {
+  const host = focusHost();
+  if (!focusSession || !state) {
+    host.hidden = true;
+    host.replaceChildren();
+    document.body.classList.remove("focus-on");
+    return;
+  }
+  const pos = focusPosition();
+  const panel = focusPanel(ctx, pos, focusSession, {
+    close: () => closeFocus(true),
+    skip: () => moveFocus(1),
+    restart: () => {
+      focusSession.passed = false;
+      focusSession.armed = false;
+      focusSession.cursor = pendingItems(state, nowFor(state))[0]?.id || null;
+      render();
+    },
+    choose: focusChoose,
+    confirm: confirmInFocus,
+    accept: focusAccept,
+  });
+  host.hidden = false;
+  document.body.classList.add("focus-on");
+  host.replaceChildren(panel);
+  panel.focus();
+}
+
+function handleFocusKey(e) {
+  const key = e.key;
+  if (key === "Escape") {
+    e.preventDefault();
+    if (focusSession.armed) {
+      focusSession.armed = false;
+      render();
+      return;
+    }
+    closeFocus(true);
+    return;
+  }
+  if (key === "f") {
+    e.preventDefault();
+    closeFocus(true);
+    return;
+  }
+  if (key === "j" || key === "ArrowDown" || key === "ArrowRight") {
+    e.preventDefault();
+    moveFocus(1);
+    return;
+  }
+  if (key === "k" || key === "ArrowUp" || key === "ArrowLeft") {
+    e.preventDefault();
+    moveFocus(-1);
+    return;
+  }
+  if (key === "s") {
+    e.preventDefault();
+    moveFocus(1);
+    return;
+  }
+  if (key === "1" || key === "2" || key === "3") {
+    e.preventDefault();
+    focusChoose(Number(key));
+    return;
+  }
+  if (key === "y") {
+    e.preventDefault();
+    confirmInFocus();
+    return;
+  }
+  if (key === "Enter" || key === "a") {
+    e.preventDefault();
+    focusAccept();
+  }
+}
+
 // ---------- keyboard cheat sheet ----------
 
 function keyRows() {
   const rows = [
     ["⌘K or Ctrl K", "Search"],
     ["/", "Search"],
+    ["f", "Focus mode"],
+    ["1  2  3", "Pick an option in focus"],
+    ["y", "Confirm in focus"],
+    ["Enter", "Accept the recommendation"],
+    ["s", "Skip in focus"],
   ];
   if (multi) rows.push(["p", "Projects"]);
   rows.push(["j  k", "Next and previous item"], ["Enter", "Open the selected item"], ["c", "Focus Confirm as is"], ["?", "This sheet"], ["Esc", "Close"]);
@@ -8564,7 +9472,7 @@ function keyRows() {
 let keysState = null;
 
 function openKeys() {
-  if (keysState || palState || exportState || projState || isTourOpen() || !state) return;
+  if (keysState || palState || exportState || projState || focusSession || isTourOpen() || !state) return;
   const returnFocus = document.activeElement;
   const scrim = h(
     "div.pal-scrim",
@@ -8613,6 +9521,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (palState) return;
+  if (focusSession) {
+    if (!typing(e.target)) handleFocusKey(e);
+    return;
+  }
   if (e.key === "Escape") {
     if (exportState) {
       e.preventDefault();
@@ -8646,6 +9558,20 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     openPalette();
     return;
+  }
+  if (e.key === "f") {
+    e.preventDefault();
+    if (exportState || projState) return;
+    openFocus();
+    return;
+  }
+  if (e.key === "a") {
+    const accept = document.querySelector("[data-accept]");
+    if (accept) {
+      e.preventDefault();
+      accept.click();
+      return;
+    }
   }
   if (e.key === "p" && multi) {
     e.preventDefault();

@@ -1,5 +1,7 @@
 import { h } from "../h.js";
 import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
+import { comparePending } from "../decide.js";
+import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } from "./common.js";
 
@@ -17,7 +19,7 @@ export function sprintSeg(ctx, view) {
 export function overviewView(ctx) {
   const items = ctx.sprintItems;
   const r = sprintRange(ctx.sprint);
-  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
+  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
   const key = ctx.sprint.keyDate;
 
   const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
@@ -136,7 +138,7 @@ function heroRow(ctx, it) {
     "div.qrow",
     { dataset: previewDataset(it) },
     kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub)),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub, " ", blockingMark(it, ctx.state, ctx.now))),
     right,
   );
 }

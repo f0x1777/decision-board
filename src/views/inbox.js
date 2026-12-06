@@ -4,8 +4,10 @@ import {
   linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, linkPill, sprintBanner, statusPill, topbar } from "./common.js";
+import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
+import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
+import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 
 const TABS = [
   ["open", "Open"],
@@ -93,7 +95,16 @@ export function inboxView(ctx) {
   const view = h(
     "section.view",
     { "aria-labelledby": "h-inbox" },
-    h("div.top", null, h("h1", { id: "h-inbox" }, "Inbox"), h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`), laneChip, h("span.sp"), seg),
+    h(
+      "div.top",
+      null,
+      h("h1", { id: "h-inbox" }, "Inbox"),
+      h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
+      laneChip,
+      h("span.sp"),
+      h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
+      seg,
+    ),
     sprintBanner(ctx),
     h(
       `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
@@ -131,8 +142,9 @@ function listRow(ctx, it, sel) {
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
   const files = attachmentCount(ctx, it);
+  const blocking = blockingMark(it, ctx.state, ctx.now);
   return h(
-    "a.item",
+    isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
       href: ctx.itemHref(it),
       aria: { current: sel && sel.id === it.id ? "true" : null },
@@ -143,7 +155,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || cs?.state === "expired"
+    lc || files || blocking || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -151,6 +163,7 @@ function listRow(ctx, it, sel) {
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
+          blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
         )
       : null,
@@ -177,6 +190,7 @@ function readPane(ctx, it) {
       statusPill(it.status),
     ),
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     actionCard(ctx, it),
     linkedWork(ctx, it),
@@ -296,8 +310,11 @@ function confirmCard(ctx, it) {
       ? []
       : [
           h("button.btn", { type: "button", disabled: ro, onclick: handleNotYet }, "Not yet"),
+          acceptTarget(it, ctx.state)
+            ? h("button.btn.sig", { type: "button", disabled: ro, "data-accept": "1", onclick: handleConfirm }, "Accept recommendation")
+            : null,
           h(
-            "button.btn.sig",
+            acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
             { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleConfirm },
             "Confirm as is",
           ),
@@ -324,6 +341,8 @@ function confirmCard(ctx, it) {
       h("dt", null, "How to revert"), h("dd", null, pkg.undo || "—"),
     ),
     h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
+    confirmDiff(it, pkg) ? diffBlock(confirmDiff(it, pkg).before, confirmDiff(it, pkg).after) : null,
+    adviceNote(it),
     note,
     h("div.slab-f", null, h(`span.hint${cs.state === "expired" ? ".exp" : ""}`, null, hint), ...buttons),
   );
@@ -335,7 +354,9 @@ function decisionCard(ctx, it) {
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const ro = ctx.readOnly || it.status === "done";
-  const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || q.recommended || q.options?.[0]?.id, text: q.answer?.text || "" });
+  const rec = recommendationOf(it);
+  const recommendedId = rec?.option || q.recommended;
+  const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
 
   const opts = h(
     "fieldset.opts",
@@ -348,7 +369,7 @@ function decisionCard(ctx, it) {
         h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
         h("span.oid", null, o.id),
         h("span.ol", null, o.label),
-        o.id === q.recommended ? h("span.pill.sig", null, "Recommended") : h("span"),
+        o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
         o.detail ? h("span.od", null, o.detail) : null,
       ),
     ),
@@ -385,17 +406,45 @@ function decisionCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(agent), face(me)),
-      h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, q.recommended ? `Recommends ${q.recommended} · you can add context` : "Pick one option")),
+      h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
+    adviceNote(it),
     opts,
     ta,
     h(
       "div.slab-f",
       null,
       h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
+      acceptTarget(it, ctx.state)
+        ? h(
+            "button.btn.sig",
+            {
+              type: "button",
+              disabled: ro,
+              "data-accept": "1",
+              onclick: () => {
+                const target = acceptTarget(it, ctx.state);
+                if (!target) return;
+                draft.choice = target.choice;
+                const nextHref = nextOpenHref(ctx, it);
+                return ctx.act(
+                  async () => {
+                    await ctx.store.answer(target.questionId, target.choice, draft.text);
+                    ctx.setPendingFocus("detail");
+                    ctx.go(nextHref);
+                  },
+                  `Answered ${it.id}`,
+                  null,
+                  undoOf(ctx, it.id, `answer ${target.choice}`),
+                );
+              },
+            },
+            "Accept recommendation",
+          )
+        : null,
       h(
-        "button.btn.sig",
+        acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
         { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleAnswer },
         answered ? "Update answer" : "Send answer",
       ),
@@ -464,29 +513,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
-    links.length
-      ? h(
-          "div",
-          { role: "list" },
-          links.map((l) => {
-            const url = safeUrl(l.url);
-            const lane = ctx.lane(l.lane);
-            const what = l.type === "pr" ? "Pull request" : "Issue";
-            return h(
-              "div.lk",
-              { role: "listitem" },
-              h(`span.lico.st-${l.state}`, { title: what }, icon(l.type === "pr" ? "pr" : "issue")),
-              h("span.num.mono", null, `#${l.number}`),
-              h("span.tt", null, h("span.sr-only", null, `${what} `), l.title),
-              h("span.meta", null, lane ? h("span", { style: "display:inline-flex;align-items:center;gap:6px" }, laneDot(lane), lane.name) : null, l.updated ? agoTime(l.updated, ctx) : null),
-              linkPill(l.state),
-              url
-                ? h("a.ext", { href: url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${what.toLowerCase()} #${l.number} in a new tab` }, icon("out"))
-                : h("span"),
-            );
-          }),
-        )
-      : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+    links.length ? workChips(links) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }
 

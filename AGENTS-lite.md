@@ -92,9 +92,23 @@ Every item on a full board has: `id`, `kind`, `title`, `status`, `sprint`. A lit
   "status": "todo",
   "sprint": "s-2026-12",
   "needs": "you",
-  "question": "q-123"
+  "question": "q-123",
+  "recommendation": {
+    "option": "B",
+    "reason": "Grouped results tested better on large workspaces.",
+    "risk": "low",
+    "reversible": true
+  },
+  "links": [
+    { "type": "pr", "url": "https://github.com/acme/app/pull/140", "state": "open", "title": "Prototype B" }
+  ]
 }
 ```
+
+`links`, `recommendation`, `blocks`, `blockedSince`, and `diff` are optional.
+Leave them off when you have nothing to say. When you publish a decision,
+attach the issues and pull requests it rests on, or a Linear link when Linear
+is connected. Put `state` in the JSON. The page does not fetch it.
 
 ---
 

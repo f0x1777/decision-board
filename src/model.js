@@ -190,7 +190,10 @@ export function linkCountLabel(item) {
 /** "2 merged / 1 in review" */
 export function linkStateSummary(item) {
   const counts = {};
-  for (const l of item.links || []) counts[l.state] = (counts[l.state] || 0) + 1;
+  for (const l of item.links || []) {
+    if (!l?.state || !(l.state in LINK_STATES)) continue;
+    counts[l.state] = (counts[l.state] || 0) + 1;
+  }
   return LINK_ORDER.filter((s) => counts[s]).map((s) => `${counts[s]} ${LINK_STATES[s].toLowerCase()}`).join(" / ");
 }
 

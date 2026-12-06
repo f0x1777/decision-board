@@ -127,6 +127,22 @@ The operator decides from the item, so the evidence must be one click away.
 Update link states on every loop. A merged PR that still shows "review" is
 a small lie that erodes trust in the whole board.
 
+When you publish a decision, attach those issues and pull requests. If
+Linear is connected, add those links too (`type`: `linear`, plus `url` and
+`state`). The page does not call GitHub or Linear. It only labels a
+`github.com` URL as `repo#123` and a `linear.app` URL as `LIN-123`.
+
+Optional, and hidden when absent:
+
+- `blocks` and `blockedSince` — what this item is holding up, and since
+  when. The page shows `Blocking 3 · 2h` and highlights a block older than
+  `project.blockedAfterHours` (default 4).
+- `recommendation` — `{ option, reason, risk, reversible }`. Accepting it
+  on a confirmation still stores a copy of the exact `object`.
+- `diff` — `{ before, after }`, or `before` beside the package `object`.
+  Add it when the human asks what will change. `before` is not part of the
+  object a confirmation is checked against.
+
 ## 7. Writing style on the board
 
 - Short, specific, verifiable. Numbers with units and dates with the year.

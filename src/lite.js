@@ -33,6 +33,39 @@ function defaultSprint(now) {
   };
 }
 
+const RISKS = new Set(["low", "medium", "high"]);
+
+function checkDecideFields(item, path, issues) {
+  if (item.blocks != null) {
+    const ok = Array.isArray(item.blocks) && item.blocks.every((entry) => typeof entry === "string" && entry.trim());
+    if (!ok) {
+      issue(issues, `${path}/blocks`, "blocks must be a list of item ids or agent names.");
+      delete item.blocks;
+    } else item.blocks = item.blocks.map((entry) => entry.trim());
+  }
+  if (item.blockedSince != null && item.blockedSince !== "") {
+    if (typeof item.blockedSince !== "string" || Number.isNaN(Date.parse(item.blockedSince))) {
+      issue(issues, `${path}/blockedSince`, "blockedSince must be an ISO-8601 time.");
+      delete item.blockedSince;
+    }
+  }
+  const rec = item.recommendation;
+  if (rec == null) return;
+  if (!rec || typeof rec !== "object" || Array.isArray(rec)) {
+    issue(issues, `${path}/recommendation`, "recommendation must be an object.");
+    delete item.recommendation;
+    return;
+  }
+  if (rec.risk != null && rec.risk !== "" && !RISKS.has(rec.risk)) {
+    issue(issues, `${path}/recommendation/risk`, "risk must be low, medium, or high.");
+    delete rec.risk;
+  }
+  if (rec.reversible != null && typeof rec.reversible !== "boolean") {
+    issue(issues, `${path}/recommendation/reversible`, "reversible must be true or false.");
+    delete rec.reversible;
+  }
+}
+
 function positiveHours(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -75,6 +108,12 @@ export function normalizeBoard(raw, now = new Date()) {
     if (positiveHours(project.staleAfterHours) == null) {
       issue(issues, "/project/staleAfterHours", "staleAfterHours must be a positive number of hours.");
       delete project.staleAfterHours;
+    }
+  }
+  if (project.blockedAfterHours != null && project.blockedAfterHours !== "") {
+    if (positiveHours(project.blockedAfterHours) == null) {
+      issue(issues, "/project/blockedAfterHours", "blockedAfterHours must be a positive number of hours.");
+      delete project.blockedAfterHours;
     }
   }
   if (board.version == null) board.version = 1;
@@ -164,6 +203,7 @@ export function normalizeBoard(raw, now = new Date()) {
     else if (!sprintIds.has(item.sprint)) {
       issue(issues, `${path}/sprint`, `Sprint "${item.sprint}" is not on this board.`);
     }
+    checkDecideFields(item, path, issues);
     items.push(item);
   });
   board.items = items;

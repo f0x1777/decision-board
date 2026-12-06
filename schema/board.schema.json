@@ -20,6 +20,7 @@
         "asOf": { "type": "string", "format": "date-time", "description": "Freeze 'now' for demos and snapshots. Omit in real use." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "When an agent last published this board. The page may show a stale hint from the wall clock. It does not change nowFor." },
         "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
+        "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." }
       }
     },
@@ -171,15 +172,37 @@
     },
     "link": {
       "type": "object",
-      "required": ["type", "number", "title", "state"],
+      "required": ["type"],
       "properties": {
-        "type": { "enum": ["pr", "issue"] },
+        "type": { "enum": ["pr", "issue", "linear", "url"] },
         "number": { "type": "integer" },
-        "title": { "type": "string" },
-        "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"] },
-        "url": { "type": "string", "format": "uri", "description": "Only http(s) URLs become links." },
+        "title": { "type": "string", "description": "Rendered as text. Optional when the URL is enough to label the chip." },
+        "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"], "description": "Written by the agent. The page does not fetch it." },
+        "url": { "type": "string", "format": "uri", "description": "Only http(s) URLs become links, via safeUrl. github.com and linear.app URLs are labeled from the URL text." },
         "lane": { "type": "string" },
         "updated": { "type": "string", "format": "date-time" }
+      },
+      "anyOf": [
+        { "required": ["number", "title", "state"] },
+        { "required": ["url"] }
+      ]
+    },
+    "recommendation": {
+      "type": "object",
+      "description": "The agent's preferred option. Shown only when present. Accepting a confirmation still stores a copy of the exact object.",
+      "properties": {
+        "option": { "type": "string", "description": "Option id for a decision, or a short label for a confirmation." },
+        "reason": { "type": "string", "description": "One line, rendered as text." },
+        "risk": { "enum": ["low", "medium", "high"] },
+        "reversible": { "type": "boolean" }
+      }
+    },
+    "jsonDiff": {
+      "type": "object",
+      "description": "Optional before/after JSON. The page renders it as text and highlights changed keys. Add it when the human asks what will change.",
+      "properties": {
+        "before": { "description": "Any JSON value." },
+        "after": { "description": "Any JSON value. When omitted on a package diff, the exact object is the after side." }
       }
     },
     "item": {
@@ -200,6 +223,14 @@
         "due": { "$ref": "#/$defs/day" },
         "status": { "enum": ["todo", "in_progress", "in_review", "blocked", "done"] },
         "needs": { "enum": ["you", "agent"], "description": "Whose turn it is, for tasks and decisions." },
+        "blocks": {
+          "type": "array",
+          "description": "Item ids or agent names this item is holding up. Omitted means the page shows nothing.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "blockedSince": { "type": "string", "format": "date-time", "description": "When this item started blocking other work. Highlighted after project.blockedAfterHours (default 4)." },
+        "recommendation": { "$ref": "#/$defs/recommendation" },
+        "diff": { "$ref": "#/$defs/jsonDiff" },
         "package": { "type": "string", "description": "Package id. Required for kind=confirm." },
         "question": { "type": "string", "description": "Question id. Required for kind=decision." },
         "milestone": { "type": "string" },
@@ -232,6 +263,8 @@
         "changes": { "type": "string" },
         "irreversible": { "type": "string" },
         "undo": { "type": "string" },
+        "before": { "description": "Optional previous JSON. Not part of the exact object. The current object is the after side." },
+        "diff": { "$ref": "#/$defs/jsonDiff" },
         "object": { "type": "object", "description": "The exact object. A confirmation is valid only while its stored copy JSON-equals this." }
       }
     },

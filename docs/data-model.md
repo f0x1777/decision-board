@@ -91,6 +91,36 @@ Every item has a `kind`:
 ```
 
 `state` is one of `open`, `draft`, `review`, `queued`, `merged`, `closed`.
+The page does not fetch it.
+
+`type` may also be `linear` or `url`. `number` and `title` are optional when
+`url` is set. A `github.com` issue or pull URL is labeled `repo#123`. A
+`linear.app` URL is labeled `LIN-123` when that id is in the path. Anything
+else uses the title, or `#number` when the agent set one. The chip is a link
+only after `safeUrl`. Coordinators attach the issues, pull requests, or
+Linear links (when Linear is connected) at the moment they publish a decision.
+
+### Blockers, recommendation, and diff
+
+These fields are optional. Nothing is shown when they are absent.
+
+`blocks` is a list of item ids or agent names this item is holding up.
+`blockedSince` is an ISO time. Together they read `Blocking 3 · 2h`, with
+the names after it. Needs-you and focus order by how many entries `blocks`
+has, then by how long `blockedSince` has been set. A block older than
+`project.blockedAfterHours` (a positive number of hours, default 4) is
+highlighted.
+
+`recommendation` is `{ option, reason, risk, reversible }`. `risk` is
+`low`, `medium`, or `high`. The matching option is tagged Recommended, and
+one click or the Enter key accepts it. On a confirmation that accept still
+runs *Confirm as is*: the stored copy is the package `object`, and it
+expires if that object changes.
+
+`diff` is `{ before, after }` on the item or the package. A package may
+instead set `before` next to `object` (the after side). `before` is not part
+of the exact object. The page prints both as text and marks the keys that
+differ. Agents add a diff when the human asks what will change.
 
 `attachments` is optional. Agents use it for files the human should open.
 Each entry has a `name` (shown as text), an `url` (`http` or `https` only;
