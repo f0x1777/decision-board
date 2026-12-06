@@ -82,6 +82,25 @@ operator attention. Only file what is truly theirs.
 An answer to a question is **not** a confirmation. If the chosen option leads
 to a protected operation, prepare a `confirm` item for it (section 5).
 
+## Visuals
+
+Add a `visuals` array when a picture decides the ask faster than a sentence:
+an infrastructure change, a cost or latency comparison, a migration, a flow
+of three or more steps, or a choice between two or more options that have
+numbers. Skip it for a single number or a yes/no.
+
+Use only `bar`, `line`, `diagram` (at most 20 nodes), and `compare`. Put the
+array on the item. When the picture belongs to one option or a recorded
+decision, put it there instead. Shapes, limits, and examples are in
+[docs/VISUALS.md](docs/VISUALS.md). The page draws them. It does not load a
+library.
+
+`mermaid` on an item is a fallback. The board shows that text in a code
+block with a Copy button and does not draw it. Prefer `visuals`.
+
+[skills/decision-board-visuals/SKILL.md](skills/decision-board-visuals/SKILL.md)
+is the short version of these rules.
+
 ## 5. Protected operations and exact confirmation (`confirm`)
 
 Treat as protected anything that is hard to undo or reaches outside the

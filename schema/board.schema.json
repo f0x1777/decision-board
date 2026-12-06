@@ -97,7 +97,13 @@
           "by": { "type": "string" },
           "at": { "type": "string", "format": "date-time" },
           "decision": { "type": "string", "description": "e.g. not_yet" },
-          "note": { "type": "string" }
+          "note": { "type": "string" },
+          "visuals": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Optional charts for this recorded decision. Same shapes as item visuals.",
+            "items": { "$ref": "#/$defs/visual" }
+          }
         }
       }
     },
@@ -268,6 +274,17 @@
           "type": "array",
           "description": "Optional files an agent attached. The UI renders name as text and passes url through safeUrl. http(s) only.",
           "items": { "$ref": "#/$defs/attachment" }
+        },
+        "visuals": {
+          "type": "array",
+          "maxItems": 4,
+          "description": "Optional charts and diagrams. The page draws each one as text or as SVG. See docs/VISUALS.md.",
+          "items": { "$ref": "#/$defs/visual" }
+        },
+        "mermaid": {
+          "type": "string",
+          "maxLength": 8000,
+          "description": "Optional Mermaid source. Shown as a code block with a Copy button. The board does not render it."
         }
       }
     },
@@ -303,7 +320,17 @@
           "items": {
             "type": "object",
             "required": ["id", "label"],
-            "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "detail": { "type": "string" } }
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "detail": { "type": "string" },
+              "visuals": {
+                "type": "array",
+                "maxItems": 4,
+                "description": "Optional charts for this option. Same shapes as item visuals.",
+                "items": { "$ref": "#/$defs/visual" }
+              }
+            }
           }
         },
         "recommended": { "type": "string" },
@@ -369,6 +396,139 @@
           "properties": {
             "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
             "effort": { "enum": ["low", "medium", "high", "max"] }
+          }
+        }
+      }
+    },
+    "visual": {
+      "description": "One chart or diagram. The page rejects anything it cannot draw and shows the reason as text.",
+      "oneOf": [
+        { "$ref": "#/$defs/visualBar" },
+        { "$ref": "#/$defs/visualLine" },
+        { "$ref": "#/$defs/visualDiagram" },
+        { "$ref": "#/$defs/visualCompare" }
+      ]
+    },
+    "visualBar": {
+      "type": "object",
+      "required": ["type", "title", "series"],
+      "properties": {
+        "type": { "const": "bar" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "unit": { "type": "string", "maxLength": 24 },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["label", "value"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "value": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "visualLine": {
+      "type": "object",
+      "required": ["type", "title", "x", "series"],
+      "properties": {
+        "type": { "const": "line" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "unit": { "type": "string", "maxLength": 24 },
+        "x": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": { "type": ["string", "number"] }
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["name", "values"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "values": { "type": "array", "minItems": 1, "maxItems": 24, "items": { "type": "number" } }
+            }
+          }
+        }
+      }
+    },
+    "visualDiagram": {
+      "type": "object",
+      "required": ["type", "title", "direction", "nodes", "edges"],
+      "properties": {
+        "type": { "const": "diagram" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "direction": { "enum": ["LR", "TB"] },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/diagramNode" }
+        },
+        "edges": {
+          "type": "array",
+          "maxItems": 40,
+          "items": { "$ref": "#/$defs/diagramEdge" }
+        },
+        "groups": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/diagramGroup" }
+        }
+      }
+    },
+    "diagramNode": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,40}$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "enum": ["service", "db", "queue", "external", "user"] }
+      }
+    },
+    "diagramEdge": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "maxLength": 40 }
+      }
+    },
+    "diagramGroup": {
+      "type": "object",
+      "required": ["id", "label", "nodes"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,40}$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "visualCompare": {
+      "type": "object",
+      "required": ["type", "title", "columns", "rows"],
+      "properties": {
+        "type": { "const": "compare" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "columns": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["label", "values"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "values": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 80 } }
+            }
           }
         }
       }

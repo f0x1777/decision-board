@@ -214,6 +214,17 @@ an object and proceed.
 
 ---
 
+## Visuals
+
+Optional `visuals` on an item, a question option, or a recorded decision.
+Types are `bar`, `line`, `diagram`, and `compare`. Add one for infrastructure,
+a migration, a flow of three or more steps, or a numeric comparison across
+options. Skip a single number or a yes/no. Details and examples:
+[docs/VISUALS.md](docs/VISUALS.md).
+
+`mermaid` on an item is shown as text with a Copy button. The board does not
+render it. Prefer `visuals`.
+
 ## Never invent fields
 
 The schema defines every allowed field. Do not add fields not in the schema.
@@ -232,3 +243,4 @@ license to invent fields in the JSON you write.
 - [ ] `object` in a package is immutable after confirmation
 - [ ] Check `jsonEqual(confirmation.object, package.object)` before executing
 - [ ] Append to `activity[]` with plain text; it renders as text, not HTML
+- [ ] A visual is a `bar`, `line`, `diagram`, or `compare` — or it is omitted

@@ -194,6 +194,18 @@
         "risk": "low",
         "reversible": true
       },
+      "visuals": [
+        {
+          "type": "bar",
+          "title": "Median time to the right document",
+          "unit": "s",
+          "series": [
+            { "label": "A · Compact list", "value": 18.4 },
+            { "label": "B · Group by source", "value": 9.1 },
+            { "label": "C · Preview pane", "value": 11.6 }
+          ]
+        }
+      ],
       "links": [
         { "type": "issue", "number": 119, "title": "Search results layout for v1.0", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/119", "lane": "web", "updated": "2026-12-08T18:20:00Z" },
         { "type": "linear", "url": "https://linear.app/quarry/issue/LIN-119/search-layout", "title": "Search results layout", "state": "open" },
@@ -227,6 +239,18 @@
         "risk": "low",
         "reversible": true
       },
+      "visuals": [
+        {
+          "type": "compare",
+          "title": "What each choice costs",
+          "columns": ["Keep one release", "Drop in v1.0", "Optional plugin"],
+          "rows": [
+            { "label": "Schema cleanup", "values": ["Blocked until 1.1", "Unblocked now", "Unblocked now"] },
+            { "label": "Self-hosted path", "values": ["Warning on import", "Convert files first", "Install the plugin"] },
+            { "label": "Effort", "values": ["A deprecation notice", "Delete the importer", "About four days"] }
+          ]
+        }
+      ],
       "links": [
         { "type": "issue", "number": 96, "title": "Deprecate the CSV importer", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/96", "lane": "data", "updated": "2026-12-08T10:00:00Z" },
         { "type": "pr", "number": 138, "title": "Deprecation notice for the CSV importer", "state": "open", "url": "https://git.example.org/quarry/quarry/pull/138", "lane": "data", "updated": "2026-12-08T12:31:00Z" }
@@ -324,6 +348,31 @@
       "due": "2026-12-13",
       "status": "in_progress",
       "needs": "agent",
+      "visuals": [
+        {
+          "type": "diagram",
+          "title": "Language tag on import",
+          "direction": "LR",
+          "nodes": [
+            { "id": "web", "label": "Web", "kind": "service" },
+            { "id": "api", "label": "API", "kind": "service" },
+            { "id": "queue", "label": "Import queue", "kind": "queue" },
+            { "id": "worker", "label": "Worker", "kind": "service" },
+            { "id": "db", "label": "Documents DB", "kind": "db" },
+            { "id": "lang", "label": "Language API", "kind": "external" }
+          ],
+          "edges": [
+            { "from": "web", "to": "api", "label": "upload" },
+            { "from": "api", "to": "queue", "label": "job" },
+            { "from": "queue", "to": "worker" },
+            { "from": "worker", "to": "db", "label": "tag" },
+            { "from": "worker", "to": "lang", "label": "detect" }
+          ],
+          "groups": [
+            { "id": "quarry", "label": "Quarry", "nodes": ["web", "api", "queue", "worker", "db"] }
+          ]
+        }
+      ],
       "links": [
         { "type": "issue", "number": 110, "title": "Language detection at import", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/110", "lane": "data", "updated": "2026-12-08T22:10:00Z" },
         { "type": "pr", "number": 127, "title": "Language detector behind a flag", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/127", "lane": "data", "updated": "2026-12-04T10:40:00Z" },
@@ -366,6 +415,18 @@
       "due": "2026-12-15",
       "status": "in_progress",
       "needs": "agent",
+      "visuals": [
+        {
+          "type": "line",
+          "title": "CI time on main",
+          "unit": "min",
+          "x": ["Nov 10", "Nov 17", "Nov 24", "Dec 1", "Dec 8"],
+          "series": [
+            { "name": "p50", "values": [14.2, 13.1, 11.4, 9.8, 9.0] },
+            { "name": "p95", "values": [18.6, 17.2, 15.0, 13.4, 12.1] }
+          ]
+        }
+      ],
       "links": [
         { "type": "issue", "number": 104, "title": "CI is too slow for small changes", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/104", "lane": "platform", "updated": "2026-12-08T14:00:00Z" },
         { "type": "pr", "number": 120, "title": "Cache the dependency layer", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/120", "lane": "platform", "updated": "2026-12-02T11:00:00Z" },
@@ -408,6 +469,7 @@
       "due": "2026-12-20",
       "status": "in_progress",
       "needs": "agent",
+      "mermaid": "flowchart LR\n  v09[0.9 install] --> cfg[Config]\n  cfg --> mig[Migrations]\n  mig --> v10[1.0]",
       "links": [
         { "type": "pr", "number": 130, "title": "Upgrade guide: configuration changes", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/130", "lane": "docs", "updated": "2026-12-06T10:00:00Z" },
         { "type": "pr", "number": 144, "title": "Upgrade guide: database migrations", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/144", "lane": "docs", "updated": "2026-12-09T10:02:00Z" }
@@ -692,7 +754,22 @@
       "prompt": "Where should the generated API reference live?",
       "options": [
         { "id": "A", "label": "Inside the main docs under /api", "detail": "One search box, one deploy. Versions follow the docs site." },
-        { "id": "B", "label": "A separate site with versioned URLs", "detail": "Clean version switcher. Two deploys to keep in sync." }
+        {
+          "id": "B",
+          "label": "A separate site with versioned URLs",
+          "detail": "Clean version switcher. Two deploys to keep in sync.",
+          "visuals": [
+            {
+              "type": "bar",
+              "title": "Release-day work for this option",
+              "unit": "hours",
+              "series": [
+                { "label": "Docs site", "value": 3 },
+                { "label": "API site", "value": 5 }
+              ]
+            }
+          ]
+        }
       ],
       "recommended": "A"
     }
@@ -723,7 +800,26 @@
       "object": { "database": "prod-primary", "migration": "0038_split_documents", "window_utc": "2026-11-11 02:00–02:30", "pause": ["importer"] }
     }
   ],
-  "decisions": [],
+  "decisions": [
+    {
+      "item": "DAT-5",
+      "by": "you",
+      "at": "2026-12-03T16:12:00Z",
+      "decision": "Keep the 0.9 export",
+      "note": "Only the 0.8 snapshot bucket is deleted.",
+      "visuals": [
+        {
+          "type": "bar",
+          "title": "Storage before the deletion",
+          "unit": "TB",
+          "series": [
+            { "label": "0.8 snapshots", "value": 2.1 },
+            { "label": "0.9 export", "value": 0.4 }
+          ]
+        }
+      ]
+    }
+  ],
   "repoActivity": [
     {
       "type": "commit",
