@@ -31,6 +31,7 @@ const store = createLocalStore(storeOptions());
 `storeOptions` in `src/app.js` picks the board document in this order: the
 inline `#board-data` JSON, then `?data=`, then `data/sample.json`. Pass
 `{ board }` to skip the fetch. The adapter still does not write that document.
+Analytics reads `repoActivity` from it and does not fetch pull requests or commits.
 
 ## Default: local
 

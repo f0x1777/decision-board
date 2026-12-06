@@ -111,6 +111,11 @@
           "kind": { "enum": ["note"] }
         }
       }
+    },
+    "repoActivity": {
+      "type": "array",
+      "description": "Pull requests and commits for Analytics. This is not the activity log. group is a lane id. The UI only reads this array.",
+      "items": { "$ref": "#/$defs/repoActivity" }
     }
   },
   "$defs": {
@@ -135,6 +140,21 @@
         "autoNext": { "type": "boolean" },
         "offDays": { "type": "array", "items": { "$ref": "#/$defs/day" } },
         "weeks": { "type": "array", "items": { "type": "string" }, "description": "One label per week, in order." }
+      }
+    },
+    "repoActivity": {
+      "type": "object",
+      "required": ["type", "group", "at"],
+      "properties": {
+        "type": { "enum": ["pr", "commit"] },
+        "group": { "type": "string", "minLength": 1, "description": "Lane id." },
+        "at": { "type": "string", "format": "date-time", "description": "ISO datetime. Bucketed in project.timezone, or UTC." },
+        "url": { "type": "string", "format": "uri", "description": "http(s) only. The UI passes it through safeUrl." },
+        "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"], "description": "Pull request state. Same enum as links." },
+        "number": { "type": "integer" },
+        "sha": { "type": "string", "description": "Commit id. Rendered as text." },
+        "title": { "type": "string", "description": "Rendered as text, never as HTML." },
+        "item": { "type": "string", "description": "Item id, when the event belongs to one." }
       }
     },
     "attachment": {

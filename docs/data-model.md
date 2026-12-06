@@ -22,7 +22,8 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | `questions` | Options for `decision` items. |
 | `confirmations` | Confirmations recorded outside the UI (optional). |
 | `decisions` | Other recorded decisions, such as `not_yet` (optional). |
-| `activity` | The log. Plain text, newest first after merge. |
+| `activity` | The log. Plain text, newest first after merge. Do not put pull requests or commits here. |
+| `repoActivity` | Optional. Pull requests and commits for Analytics. `group` is a lane id. |
 
 ### Note on `asOf` vs `updatedAt` (proposal, schema unchanged)
 
@@ -48,6 +49,31 @@ in this change:
 Until `updatedAt` is in the schema, record the last check in `activity` or
 in the coordinator's own log. Do not overload `asOf`. Reviewers: this PR
 does not add the field; say if it should.
+
+## `repoActivity`
+
+Agents publish this array. The page never writes it and never calls GitHub.
+`activity` stays the human-readable log.
+
+```json
+{ "type": "pr", "group": "platform", "at": "2026-12-08T15:19:00Z",
+  "url": "https://git.example.org/quarry/quarry/pull/151",
+  "state": "review", "number": 151, "title": "Tighten the results keyboard model" }
+```
+
+```json
+{ "type": "commit", "group": "data", "at": "2026-12-01T15:11:00Z",
+  "url": "https://git.example.org/quarry/quarry/commit/b2c3d4e",
+  "sha": "b2c3d4e", "title": "fix: resume token after a dropped batch" }
+```
+
+- `type` is `pr` or `commit`.
+- `group` is a lane id.
+- `at` is an ISO datetime. Analytics buckets it in `project.timezone` (UTC when the zone is omitted).
+- `url` is optional and http(s) only, passed through `safeUrl`. Titles and shas render as text.
+- `state` on a pull request uses the same enum as `links`.
+
+A board with no `repoActivity` still counts linked pull requests whose `updated` time is set. Commits have no other home. Confirmations, answers, and recorded decisions from the overlay are counted as **Your decisions**. They stay in the overlay. Notes are not counted.
 
 ## Items
 

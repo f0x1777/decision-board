@@ -492,6 +492,58 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 .scrim{display:none}
 
+/* analytics */
+.an-lead{margin:0;font-size:15px;font-weight:500;letter-spacing:-.015em}
+.an-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.an-sec{margin-top:26px}
+.an-sec h2{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:500;margin:0 0 10px}
+.an-sec h2 span{color:var(--mute);font-weight:400;font-size:12px}
+.an-sec h2 .an-clear{margin-left:auto;color:var(--signal);font-weight:500;font-size:12px}
+.an-sec h2 .an-clear:hover{text-decoration:underline}
+.an-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.an-note{margin:10px 0 0;color:var(--mute);font-size:12px}
+.an-cap{margin:0 0 8px;color:var(--mute);font-size:12px;min-height:1.4em}
+.an-row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--edge)}
+.an-row:first-child{border-top:0}
+.an-row .nm{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-row .meta{color:var(--mute);font-size:12px;white-space:nowrap}
+.an-bars{display:flex;align-items:flex-end;gap:2px;height:88px;width:100%}
+.an-col{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;border-radius:3px;background:linear-gradient(to top,var(--wash) 1px,transparent 1px)}
+.an-col[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--signal)}
+.an-col:focus-visible,.heat button:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
+.an-bar{display:flex;flex-direction:column-reverse;width:100%;min-height:0;border-radius:2px 2px 0 0;overflow:hidden}
+.an-bar i{display:block;width:100%;min-height:0}
+.an-bar i.pr{background:var(--signal)}
+.an-bar i.cm{background:var(--violet)}
+.an-bar i.you{background:color-mix(in srgb,var(--ink) 55%,var(--panel))}
+.an-hot{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:16px;align-items:start}
+.heat{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px}
+.heat .day{width:2.5em}
+.heat caption.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.heat th,.heat td{padding:0;font-weight:400}
+.heat th[scope="row"]{font-size:11px;color:var(--mute);text-align:left;padding-right:4px}
+.heat .hr{font-size:9px;color:var(--faint);text-align:center;font-weight:400}
+.heat button{display:block;width:100%;aspect-ratio:1;border-radius:2px;background:var(--wash)}
+.heat button[data-lv="1"]{background:color-mix(in srgb,var(--signal) 64%,var(--panel))}
+.heat button[data-lv="2"]{background:color-mix(in srgb,var(--signal) 76%,var(--panel))}
+.heat button[data-lv="3"]{background:color-mix(in srgb,var(--signal) 88%,var(--panel))}
+.heat button[data-lv="4"]{background:var(--signal)}
+.heat button[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.an-top{list-style:none;margin:0;padding:0;color:var(--mute);font-size:12px}
+.an-top li{padding:6px 0;border-top:1px solid var(--edge)}
+.an-top li:first-child{border-top:0;color:var(--ink);font-weight:500}
+.an-list{margin-top:4px}
+.an-ev{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--edge);min-width:0}
+.an-ev:first-child{border-top:0}
+.an-ev .k{font:500 11px "Geist Mono",monospace;color:var(--mute);width:3.6em;flex:none}
+.an-ev .g{color:var(--mute);flex:none}
+.an-ev .tt{flex:1 1 10em;min-width:0;overflow-wrap:anywhere}
+.an-ev time{color:var(--faint);font-size:12px;white-space:nowrap}
+.an-ev .ext{color:var(--signal);font-size:12px;font-weight:500}
+.an-ex{margin:12px 0 0;padding:12px;border-radius:8px;background:var(--wash);color:var(--ink);font:12px/1.45 "Geist Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.card h3 a.an-jump{color:var(--signal);font-weight:500;font-size:12px}
+.card h3 a.an-jump:hover{text-decoration:underline}
+
 @media (max-width:1280px){
   .inbox{grid-template-columns:minmax(260px,320px) minmax(0,1fr)}
   .props{display:none}
@@ -532,6 +584,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .lk .ext{grid-column:4;grid-row:1}
   .lanes .lrow{grid-template-columns:96px minmax(0,1fr) 44px}
   .prs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .an-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 0}
+  .an-hot{grid-template-columns:minmax(0,1fr)}
+  .an-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  .an-row .meta{grid-column:1 / -1;white-space:normal}
   .hrow{grid-template-columns:minmax(0,1fr) auto}
   .hrow .sub{display:none}
   .pal-scrim{padding-top:8px}
@@ -1767,6 +1823,370 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
     }
   ],
   "decisions": [],
+  "repoActivity": [
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-01T15:04:00Z",
+      "sha": "a1b2c3d",
+      "url": "https://git.example.org/quarry/quarry/commit/a1b2c3d",
+      "title": "fix: retry the ruleset check",
+      "item": "PLT-12"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-01T15:11:00Z",
+      "sha": "b2c3d4e",
+      "url": "https://git.example.org/quarry/quarry/commit/b2c3d4e",
+      "title": "fix: resume token after a dropped batch",
+      "item": "DAT-7"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-01T15:22:00Z",
+      "state": "merged",
+      "number": 150,
+      "url": "https://git.example.org/quarry/quarry/pull/150",
+      "title": "Pin the CI image digest",
+      "item": "PLT-12"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-01T15:41:00Z",
+      "sha": "c3d4e5f",
+      "url": "https://git.example.org/quarry/quarry/commit/c3d4e5f",
+      "title": "fix: keep the preview column from jumping"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-08T15:06:00Z",
+      "sha": "d4e5f6a",
+      "url": "https://git.example.org/quarry/quarry/commit/d4e5f6a",
+      "title": "docs: note the protected-branch steps"
+    },
+    {
+      "type": "pr",
+      "group": "web",
+      "at": "2026-12-08T15:19:00Z",
+      "state": "review",
+      "number": 151,
+      "url": "https://git.example.org/quarry/quarry/pull/151",
+      "title": "Tighten the results keyboard model"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-08T15:28:00Z",
+      "sha": "e5f6a7b",
+      "url": "https://git.example.org/quarry/quarry/commit/e5f6a7b",
+      "title": "fix: count short documents in the fallback",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-08T15:47:00Z",
+      "sha": "f6a7b8c",
+      "url": "https://git.example.org/quarry/quarry/commit/f6a7b8c",
+      "title": "chore: split the e2e shard list",
+      "item": "PLT-10"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-01T09:15:00Z",
+      "state": "open",
+      "number": 158,
+      "url": "https://git.example.org/quarry/quarry/pull/158",
+      "title": "Expose the ruleset name in the check",
+      "item": "PLT-12"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-01T11:40:00Z",
+      "sha": "11aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/11aa001",
+      "title": "chore: log batch boundaries",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-01T13:05:00Z",
+      "sha": "11aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/11aa002",
+      "title": "fix: restore focus after the palette closes"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-01T17:30:00Z",
+      "sha": "11aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/11aa003",
+      "title": "docs: describe the exact-object check"
+    },
+    {
+      "type": "pr",
+      "group": "web",
+      "at": "2026-12-01T19:02:00Z",
+      "state": "draft",
+      "number": 159,
+      "url": "https://git.example.org/quarry/quarry/pull/159",
+      "title": "Sketch the two-column results layout"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-08T08:50:00Z",
+      "sha": "18aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa001",
+      "title": "chore: bump the action pin"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-08T10:22:00Z",
+      "state": "queued",
+      "number": 160,
+      "url": "https://git.example.org/quarry/quarry/pull/160",
+      "title": "Queue the language backfill behind 0042",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-08T12:15:00Z",
+      "sha": "18aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa002",
+      "title": "fix: clamp the result title"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-08T14:08:00Z",
+      "sha": "18aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa003",
+      "title": "docs: add the upgrade note for checks"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-08T16:33:00Z",
+      "state": "closed",
+      "number": 161,
+      "url": "https://git.example.org/quarry/quarry/pull/161",
+      "title": "Combine lint and typecheck",
+      "item": "PLT-10"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-08T18:12:00Z",
+      "sha": "18aa004",
+      "url": "https://git.example.org/quarry/quarry/commit/18aa004",
+      "title": "fix: skip empty language rows",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-07T09:12:00Z",
+      "sha": "17aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/17aa001",
+      "title": "fix: wait for the required check",
+      "item": "PLT-12"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-07T10:04:00Z",
+      "state": "open",
+      "number": 152,
+      "url": "https://git.example.org/quarry/quarry/pull/152",
+      "title": "Report rows still missing a language",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-07T11:30:00Z",
+      "sha": "17aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/17aa002",
+      "title": "fix: announce the selected result"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-07T14:02:00Z",
+      "sha": "17aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/17aa003",
+      "title": "docs: list the four lanes"
+    },
+    {
+      "type": "pr",
+      "group": "platform",
+      "at": "2026-12-07T16:40:00Z",
+      "state": "review",
+      "number": 153,
+      "url": "https://git.example.org/quarry/quarry/pull/153",
+      "title": "Require a review on the release workflow",
+      "item": "PLT-8"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-02T09:20:00Z",
+      "sha": "02aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa001",
+      "title": "fix: hold the indexer during 0042",
+      "item": "DAT-7"
+    },
+    {
+      "type": "pr",
+      "group": "web",
+      "at": "2026-12-02T10:15:00Z",
+      "state": "merged",
+      "number": 154,
+      "url": "https://git.example.org/quarry/quarry/pull/154",
+      "title": "Ship the admin theme tokens",
+      "item": "WEB-5"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-02T13:05:00Z",
+      "sha": "02aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa002",
+      "title": "chore: cache the dependency layer key",
+      "item": "PLT-10"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-02T16:22:00Z",
+      "sha": "02aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa003",
+      "title": "docs: write the December week labels"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-02T18:01:00Z",
+      "sha": "02aa004",
+      "url": "https://git.example.org/quarry/quarry/commit/02aa004",
+      "title": "fix: respect reduced motion on the toast"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-09T08:10:00Z",
+      "sha": "09aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/09aa001",
+      "title": "chore: record the morning check"
+    },
+    {
+      "type": "pr",
+      "group": "docs",
+      "at": "2026-12-09T09:05:00Z",
+      "state": "open",
+      "number": 155,
+      "url": "https://git.example.org/quarry/quarry/pull/155",
+      "title": "Draft the launch checklist"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-09T09:40:00Z",
+      "sha": "09aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/09aa002",
+      "title": "fix: stop the backfill at the cap",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-03T11:12:00Z",
+      "sha": "03aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/03aa001",
+      "title": "fix: name the lint job after the ruleset",
+      "item": "PLT-12"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-03T14:33:00Z",
+      "state": "merged",
+      "number": 156,
+      "url": "https://git.example.org/quarry/quarry/pull/156",
+      "title": "Add documents.language in 0042",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-03T17:05:00Z",
+      "sha": "03aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/03aa002",
+      "title": "fix: show the merged count on the card"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-04T10:18:00Z",
+      "sha": "04aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/04aa001",
+      "title": "docs: explain confirmation expiry"
+    },
+    {
+      "type": "pr",
+      "group": "data",
+      "at": "2026-12-04T12:44:00Z",
+      "state": "review",
+      "number": 157,
+      "url": "https://git.example.org/quarry/quarry/pull/157",
+      "title": "Cover short documents in the fallback",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "web",
+      "at": "2026-12-04T15:02:00Z",
+      "sha": "04aa002",
+      "url": "https://git.example.org/quarry/quarry/commit/04aa002",
+      "title": "fix: keep the calendar from overflowing"
+    },
+    {
+      "type": "commit",
+      "group": "platform",
+      "at": "2026-12-04T16:55:00Z",
+      "sha": "04aa003",
+      "url": "https://git.example.org/quarry/quarry/commit/04aa003",
+      "title": "chore: drop the unused cache key",
+      "item": "PLT-10"
+    },
+    {
+      "type": "commit",
+      "group": "data",
+      "at": "2026-12-05T11:08:00Z",
+      "sha": "05aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/05aa001",
+      "title": "fix: retry a single failed batch",
+      "item": "DAT-7"
+    },
+    {
+      "type": "commit",
+      "group": "docs",
+      "at": "2026-12-06T18:22:00Z",
+      "sha": "06aa001",
+      "url": "https://git.example.org/quarry/quarry/commit/06aa001",
+      "title": "docs: note the holiday buffer week"
+    }
+  ],
   "activity": [
     {
       "id": "a-01",
@@ -1983,6 +2403,7 @@ const ICONS = {
   search: [["circle", { cx: 11, cy: 11, r: 6 }], ["path", { d: "m20 20-4.2-4.2" }]],
   inbox: [["path", { d: "M4 13h4l2 3h4l2-3h4" }], ["path", { d: "M5.5 6.5 4 13v5h16v-5l-1.5-6.5A2 2 0 0 0 16.6 5H7.4a2 2 0 0 0-1.9 1.5Z" }]],
   overview: [["rect", { x: 4, y: 4, width: 7, height: 9, rx: 1.5 }], ["rect", { x: 13, y: 4, width: 7, height: 5, rx: 1.5 }], ["rect", { x: 13, y: 11, width: 7, height: 9, rx: 1.5 }], ["rect", { x: 4, y: 15, width: 7, height: 5, rx: 1.5 }]],
+  analytics: [["path", { d: "M4 19V5" }], ["path", { d: "M4 19h16" }], ["path", { d: "M8 16v-4" }], ["path", { d: "M12 16V8" }], ["path", { d: "M16 16v-2" }]],
   team: [["circle", { cx: 9, cy: 8, r: 3 }], ["path", { d: "M3.5 19a5.5 5.5 0 0 1 11 0" }], ["circle", { cx: 17, cy: 9, r: 2.4 }], ["path", { d: "M15.5 14.2A4.5 4.5 0 0 1 21 18.5" }]],
   roadmap: [["path", { d: "M4 6h9M4 12h14M4 18h6" }], ["circle", { cx: 16, cy: 6, r: 1.6 }], ["circle", { cx: 13, cy: 18, r: 1.6 }]],
   log: [["circle", { cx: 12, cy: 12, r: 8 }], ["path", { d: "M12 8v4l2.5 2" }]],
@@ -4467,7 +4888,7 @@ function progressCard(ctx, items) {
   return h(
     "section.card.c-a",
     { "aria-labelledby": "h-prog" },
-    h("h3", { id: "h-prog" }, "Sprint progress", h("span.more", null, `${items.length} items`)),
+    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`)),
     h(
       "div.kpis",
       null,
@@ -4509,7 +4930,7 @@ function prCard(ctx, items) {
   return h(
     "section.card.c-b",
     { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
     h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
     h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
   );
@@ -4598,6 +5019,795 @@ function feedCard(ctx, items) {
 }
 
 return { sprintSeg, overviewView };
+})();
+
+// src/analytics.js
+__mods["src/analytics.js"] = (() => {
+const { parseDay, safeUrl } = __mods["src/model.js"];
+// Pure counts for the Analytics view. No DOM. The UI only reads.
+
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const PR_STATES = new Set(["open", "draft", "review", "queued", "merged", "closed"]);
+
+const EMPTY_COPY = {
+  title: "No PR or commit activity yet",
+  body: "Agents publish `repoActivity` in the board JSON (type, group, at, url). Artifact hosts cannot reach GitHub themselves. Linked pull requests on items still count when they have an `updated` time.",
+  example: `{
+  "type": "commit",
+  "group": "data",
+  "at": "2026-12-05T18:20:00Z",
+  "url": "https://git.example.org/org/repo/commit/abc1234"
+}`,
+};
+
+const fmtCache = new Map();
+function zonedFormat(tz) {
+  const zone = tz || "UTC";
+  if (!fmtCache.has(zone)) {
+    fmtCache.set(
+      zone,
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        weekday: "short",
+        hourCycle: "h23",
+      }),
+    );
+  }
+  return fmtCache.get(zone);
+}
+
+const WEEK_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+/** Local calendar parts in the project timezone. Null when `at` is not a date. */
+function zonedParts(iso, tz) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = {};
+  for (const p of zonedFormat(tz).formatToParts(date)) {
+    if (p.type !== "literal") parts[p.type] = p.value;
+  }
+  const weekday = WEEK_INDEX[parts.weekday];
+  if (weekday == null || !parts.year || !parts.month || !parts.day) return null;
+  let hour = Number(parts.hour);
+  if (!Number.isInteger(hour)) return null;
+  if (hour === 24) hour = 0;
+  if (hour < 0 || hour > 23) return null;
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour, weekday };
+}
+
+function cleanText(value, max = 180) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+/**
+ * Overlay lines that are the human deciding: confirm, answer, or a recorded
+ * decision. Notes, status edits, and the agent log are not included.
+ */
+function isHumanDecision(entry) {
+  if (!entry?.human || typeof entry.at !== "string") return false;
+  const text = entry.text || "";
+  return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
+}
+
+function inWindow(parts, start, end) {
+  return Boolean(parts) && parts.day >= start && parts.day <= end;
+}
+
+function fromRepo(raw, tz) {
+  if (!raw || (raw.type !== "pr" && raw.type !== "commit")) return null;
+  const parts = zonedParts(raw.at, tz);
+  if (!parts) return null;
+  const number = Number.isInteger(raw.number) ? raw.number : null;
+  const sha = cleanText(raw.sha, 64);
+  const title =
+    cleanText(raw.title) ||
+    (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? "Pull request" : "Commit"));
+  return {
+    type: raw.type,
+    group: cleanText(raw.group, 40),
+    at: new Date(raw.at).toISOString(),
+    ...parts,
+    url: safeUrl(raw.url),
+    state: raw.type === "pr" && PR_STATES.has(raw.state) ? raw.state : "",
+    number,
+    sha,
+    title,
+    item: cleanText(raw.item, 40),
+    source: "repo",
+  };
+}
+
+/**
+ * Events inside the sprint's calendar dates, bucketed in `tz`.
+ * `repoActivity` wins over a linked pull request with the same number.
+ * Linked pull requests count only when `updated` is set. Commits come only
+ * from `repoActivity`. Human decisions come from overlay activity.
+ */
+function collectActivity(state, { start, end, tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const events = [];
+  const seenPr = new Set();
+
+  for (const raw of state?.repoActivity || []) {
+    const ev = fromRepo(raw, zone);
+    if (!ev || !inWindow(ev, start, end)) continue;
+    if (ev.type === "pr" && ev.number != null) seenPr.add(ev.number);
+    events.push(ev);
+  }
+
+  for (const item of state?.items || []) {
+    for (const link of item?.links || []) {
+      if (!link || link.type !== "pr" || typeof link.updated !== "string") continue;
+      if (link.number != null && seenPr.has(link.number)) continue;
+      const parts = zonedParts(link.updated, zone);
+      if (!inWindow(parts, start, end)) continue;
+      if (link.number != null) seenPr.add(link.number);
+      const number = Number.isInteger(link.number) ? link.number : null;
+      events.push({
+        type: "pr",
+        group: cleanText(link.lane || item.lane || "", 40),
+        at: new Date(link.updated).toISOString(),
+        ...parts,
+        url: safeUrl(link.url),
+        state: PR_STATES.has(link.state) ? link.state : "",
+        number,
+        sha: "",
+        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
+        item: item.id || "",
+        source: "link",
+      });
+    }
+  }
+
+  const items = new Map((state?.items || []).map((item) => [item.id, item]));
+  for (const entry of state?.activity || []) {
+    if (!isHumanDecision(entry)) continue;
+    const parts = zonedParts(entry.at, zone);
+    if (!inWindow(parts, start, end)) continue;
+    const item = items.get(entry.item);
+    events.push({
+      type: "you",
+      group: cleanText(item?.lane || "", 40),
+      at: new Date(entry.at).toISOString(),
+      ...parts,
+      url: null,
+      state: "",
+      number: null,
+      sha: "",
+      title: cleanText(entry.text, 200),
+      item: entry.item || "",
+      source: "overlay",
+    });
+  }
+
+  events.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return events;
+}
+
+/** `type` is `both`, `pr`, `commit`, or `you`. `group` is a lane id, or null for all. */
+function filterEvents(events, { type = "both", group = null } = {}) {
+  return events.filter((ev) => {
+    if (group && ev.group !== group) return false;
+    if (type === "both") return true;
+    return ev.type === type;
+  });
+}
+
+function emptyCell() {
+  return { prs: 0, commits: 0, yours: 0, total: 0 };
+}
+
+function addEvent(bucket, ev) {
+  if (ev.type === "pr") bucket.prs += 1;
+  else if (ev.type === "commit") bucket.commits += 1;
+  else bucket.yours += 1;
+  bucket.total += 1;
+}
+
+function summarize(events) {
+  const kpis = { open: 0, merged: 0, review: 0, commits: 0, yours: 0 };
+  const groups = new Map();
+  const days = new Map();
+  const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, emptyCell));
+
+  for (const ev of events) {
+    if (ev.type === "pr") {
+      if (ev.state === "open") kpis.open += 1;
+      else if (ev.state === "merged") kpis.merged += 1;
+      else if (ev.state === "review") kpis.review += 1;
+    } else if (ev.type === "commit") kpis.commits += 1;
+    else if (ev.type === "you") kpis.yours += 1;
+
+    const group = groups.get(ev.group) || { id: ev.group, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
+    if (ev.type === "pr") {
+      group.prs += 1;
+      if (ev.state === "open") group.open += 1;
+      else if (ev.state === "merged") group.merged += 1;
+      else if (ev.state === "review") group.review += 1;
+      else group.other += 1;
+    } else if (ev.type === "commit") group.commits += 1;
+    else group.yours += 1;
+    group.total += 1;
+    groups.set(ev.group, group);
+
+    const day = days.get(ev.day) || { day: ev.day, weekday: ev.weekday, ...emptyCell() };
+    addEvent(day, ev);
+    days.set(ev.day, day);
+
+    if (ev.weekday >= 0 && ev.weekday < 7 && ev.hour >= 0 && ev.hour < 24) addEvent(heat[ev.weekday][ev.hour], ev);
+  }
+
+  let hottest = null;
+  const ranked = [];
+  for (let weekday = 0; weekday < 7; weekday += 1) {
+    for (let hour = 0; hour < 24; hour += 1) {
+      const cell = heat[weekday][hour];
+      if (!cell.total) continue;
+      const row = { weekday, hour, ...cell };
+      ranked.push(row);
+      const better =
+        !hottest ||
+        cell.total > hottest.total ||
+        (cell.total === hottest.total && (weekday < hottest.weekday || (weekday === hottest.weekday && hour < hottest.hour)));
+      if (better) hottest = row;
+    }
+  }
+  ranked.sort((a, b) => b.total - a.total || a.weekday - b.weekday || a.hour - b.hour);
+
+  return { kpis, groups: [...groups.values()], days, heat, hottest, top: ranked.slice(0, 5), caption: hottestCaption(hottest) };
+}
+
+function hottestCaption(hot) {
+  if (!hot?.total) return "No events in this sprint yet";
+  const hour = String(hot.hour).padStart(2, "0");
+  const noun = hot.total === 1 ? "event" : "events";
+  return `Hottest hour: ${WEEKDAYS[hot.weekday]} ${hour}:00 · ${hot.total} ${noun}`;
+}
+
+function hoursFor(events, day) {
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, ...emptyCell() }));
+  for (const ev of events) {
+    if (ev.day !== day) continue;
+    addEvent(hours[ev.hour], ev);
+  }
+  return hours;
+}
+
+/** Four steps. 0 is empty. The lightest non-zero step is still distinct. */
+function heatLevel(count, max) {
+  if (!count || count <= 0) return 0;
+  if (!max || max <= 1) return 4;
+  const t = count / max;
+  if (t <= 0.25) return 1;
+  if (t <= 0.5) return 2;
+  if (t <= 0.75) return 3;
+  return 4;
+}
+
+function slotLabel(weekday, hour, cell) {
+  const name = WEEKDAYS_LONG[weekday] || "Day";
+  const hh = String(hour).padStart(2, "0");
+  const commits = cell?.commits || 0;
+  const prs = cell?.prs || 0;
+  const yours = cell?.yours || 0;
+  const bits = [`${commits} commit${commits === 1 ? "" : "s"}`, `${prs} pull request${prs === 1 ? "" : "s"}`];
+  if (yours) bits.push(`${yours} decision${yours === 1 ? "" : "s"}`);
+  return `${name} ${hh}:00, ${bits.join(", ")}`;
+}
+
+/** Mon = 0 … Sun = 6 for a sprint calendar date. */
+function weekdayOf(day) {
+  return (parseDay(day).getUTCDay() + 6) % 7;
+}
+
+function countPhrase(n, singular, plural = `${singular}s`) {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, collectActivity, filterEvents, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
+})();
+
+// src/views/analytics.js
+__mods["src/views/analytics.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { EMPTY_COPY, WEEKDAYS, collectActivity, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
+const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
+const { sprintSeg } = __mods["src/views/overview.js"];
+const TYPES = [
+  ["both", "Both"],
+  ["pr", "PRs"],
+  ["commit", "Commits"],
+  ["you", "Yours"],
+];
+
+function analyticsView(ctx) {
+  const range = sprintRange(ctx.sprint);
+  const start = isoDay(range.start);
+  const end = isoDay(range.end);
+  const days = [];
+  for (let i = 0; i < range.days; i += 1) days.push(isoDay(addDays(range.start, i)));
+
+  const type = TYPES.some(([id]) => id === ctx.route.tab) ? ctx.route.tab : "both";
+  const laneId = ctx.route.lane && ctx.lane(ctx.route.lane) ? ctx.route.lane : null;
+  const ui = ctx.ui.analytics || (ctx.ui.analytics = { day: null, slot: null });
+
+  const all = collectActivity(ctx.state, { start, end, tz: ctx.tz });
+  const events = filterEvents(all, { type, group: laneId });
+  const summary = summarize(events);
+  const day = selectedDay(ui, days, events, isoDay(ctx.today));
+  const hours = hoursFor(events, day);
+  const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
+
+  const windowLabel = ctx.readOnly ? `${fmtDay(range.start)} – ${fmtDay(range.end)}` : "this sprint";
+
+  return h(
+    "section.view",
+    { "aria-label": "Analytics" },
+    topbar("Analytics", ctx.sprint.name, sprintSeg(ctx, "analytics")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.ov",
+        null,
+        h("p.an-lead", { id: "an-hot" }, summary.caption),
+        filters(ctx, type, laneId),
+        events.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+      ),
+    ),
+  );
+}
+
+function filters(ctx, type, laneId) {
+  return h(
+    "div.an-filters",
+    null,
+    h(
+      "nav.seg",
+      { "aria-label": "Activity type" },
+      TYPES.map(([id, label]) =>
+        h(
+          "a",
+          {
+            href: ctx.href("analytics", null, { tab: id === "both" ? null : id }),
+            aria: { current: type === id ? "true" : null },
+          },
+          label,
+        ),
+      ),
+    ),
+    h(
+      "nav.seg",
+      { "aria-label": "Lane" },
+      h("a", { href: ctx.href("analytics", null, { lane: null }), aria: { current: laneId ? null : "true" } }, "All"),
+      ctx.state.lanes.map((lane) =>
+        h(
+          "a",
+          {
+            href: ctx.href("analytics", null, { lane: lane.id }),
+            aria: { current: laneId === lane.id ? "true" : null },
+          },
+          lane.name,
+        ),
+      ),
+    ),
+  );
+}
+
+function emptyState(total, type) {
+  if (total && type === "you") {
+    return h(
+      "div.empty",
+      null,
+      h("b", null, "No decisions from you in this sprint"),
+      "Confirmations, answers, and choices stay in this browser and are counted here. They are not written into the board JSON.",
+    );
+  }
+  if (total) return h("div.empty", null, h("b", null, "Nothing matches this filter"), "Choose Both or All to see the sprint again.");
+  return h(
+    "div.empty",
+    null,
+    h("b", null, EMPTY_COPY.title),
+    EMPTY_COPY.body,
+    h("pre.an-ex", null, EMPTY_COPY.example),
+  );
+}
+
+function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) {
+  const listed = listFor(events, ui.slot);
+  return h(
+    "div",
+    null,
+    kpiRow(summary.kpis, windowLabel),
+    groupSection(ctx, summary),
+    daySection(ctx, summary, days, day, ui),
+    hourSection(ctx, hours, day, ui),
+    hotSection(ctx, summary, maxHeat, ui),
+    listSection(ctx, listed, events, ui, type),
+  );
+}
+
+function kpiRow(kpis, windowLabel) {
+  const tiles = [
+    [kpis.open, "open"],
+    [kpis.merged, "merged"],
+    [kpis.review, "in review"],
+    [kpis.commits, "commits"],
+  ];
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-kpi" },
+    h("h2", { id: "an-kpi" }, "This sprint", h("span", null, windowLabel)),
+    h(
+      "div.kpis.an-kpis",
+      null,
+      tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
+    ),
+    kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
+  );
+}
+
+function groupSection(ctx, summary) {
+  const byId = new Map(summary.groups.map((g) => [g.id, g]));
+  const rows = ctx.state.lanes.map((lane) => ({ lane, stats: byId.get(lane.id) || blankGroup(lane.id) }));
+  for (const stats of summary.groups) {
+    if (!ctx.lane(stats.id)) rows.push({ lane: { id: stats.id, name: stats.id || "Other", color: "" }, stats });
+  }
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-groups" },
+    h("h2", { id: "an-groups" }, "By group"),
+    h(
+      "div",
+      null,
+      rows.map(({ lane, stats }) => groupRow(lane, stats)),
+    ),
+    h(
+      "div.legend",
+      { "aria-hidden": "true" },
+      [
+        ["Merged", "--green"],
+        ["In review", "--violet"],
+        ["Open", "--blue"],
+        ["Other", "--ink"],
+      ].map(([label, token]) => h("span", null, h("i", { style: { background: token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})` } }), label)),
+    ),
+  );
+}
+
+function blankGroup(id) {
+  return { id, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
+}
+
+function groupRow(lane, stats) {
+  const meta = `${stats.open} open / ${stats.merged} merged · ${countPhrase(stats.commits, "commit")}${stats.yours ? ` · ${countPhrase(stats.yours, "decision")}` : ""}`;
+  const segs = [
+    [stats.merged, "var(--green)"],
+    [stats.review, "var(--violet)"],
+    [stats.open, "var(--blue)"],
+    [stats.other, "color-mix(in srgb, var(--ink) 35%, var(--panel))"],
+  ];
+  return h(
+    "div.an-row",
+    null,
+    h("span.nm", null, lane.color ? laneDot(lane) : null, lane.name),
+    h(
+      "span.stack",
+      { "aria-hidden": "true" },
+      stats.prs
+        ? segs.map(([n, color]) => (n ? h("i", { style: { width: `${(n / stats.prs) * 100}%`, background: color } }) : null))
+        : null,
+    ),
+    h("span.meta", null, meta),
+  );
+}
+
+function daySection(ctx, summary, days, day, ui) {
+  const infos = days.map((d) => summary.days.get(d) || { day: d, weekday: weekdayOf(d), prs: 0, commits: 0, yours: 0, total: 0 });
+  const max = Math.max(1, ...infos.map((info) => info.total));
+  const current = infos.find((info) => info.day === day) || infos[0];
+  const cap = h("p.an-cap", { id: "an-day-cap" }, dayCaption(current));
+  const show = (text) => {
+    cap.textContent = text;
+  };
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-days" },
+    h("h2", { id: "an-days" }, "Progress by day"),
+    cap,
+    h(
+      "div.an-bars",
+      { role: "group", "aria-label": "Events by day" },
+      infos.map((info) => dayButton(ctx, info, max, info.day === day, ui, show, dayCaption(current))),
+    ),
+    h(
+      "div.legend",
+      { "aria-hidden": "true" },
+      [
+        ["PRs", "var(--signal)"],
+        ["Commits", "var(--violet)"],
+        ["Your decisions", "color-mix(in srgb, var(--ink) 55%, var(--panel))"],
+      ].map(([label, background]) => h("span", null, h("i", { style: { background } }), label)),
+    ),
+    dayTable(infos),
+  );
+}
+
+function dayButton(ctx, info, max, pressed, ui, show, fallback) {
+  const label = dayCaption(info);
+  const pct = Math.round((info.total / max) * 100);
+  return h(
+    "button.an-col",
+    {
+      type: "button",
+      "aria-label": label,
+      "aria-pressed": pressed ? "true" : "false",
+      dataset: { fk: `day-${info.day}` },
+      onclick: () => {
+        ctx.ui.analytics.day = info.day;
+        ctx.ui.analytics.slot = null;
+        ctx.setPendingFocus(`day-${info.day}`);
+        ctx.redraw();
+      },
+      onfocus: () => show(label),
+      onblur: () => show(fallback),
+      onmouseenter: () => show(label),
+      onmouseleave: () => show(fallback),
+    },
+    h(
+      "span.an-bar",
+      { style: { height: `${pct}%` }, "aria-hidden": "true" },
+      info.prs ? h("i.pr", { style: { flex: String(info.prs) } }) : null,
+      info.commits ? h("i.cm", { style: { flex: String(info.commits) } }) : null,
+      info.yours ? h("i.you", { style: { flex: String(info.yours) } }) : null,
+    ),
+  );
+}
+
+function dayCaption(info) {
+  const when = `${WEEKDAYS[info.weekday] || ""} ${fmtDay(parseDay(info.day))}`.replace(/\s+/g, " ").trim();
+  return `${when} · ${countPhrase(info.prs, "pull request")} · ${countPhrase(info.commits, "commit")}${info.yours ? ` · ${countPhrase(info.yours, "decision")}` : ""}`;
+}
+
+function dayTable(infos) {
+  return h(
+    "table.sr-only",
+    null,
+    h("caption", null, "Events by day"),
+    h("thead", null, h("tr", null, ["Day", "Pull requests", "Commits", "Decisions"].map((name) => h("th", { scope: "col" }, name)))),
+    h(
+      "tbody",
+      null,
+      infos.map((info) =>
+        h("tr", null, h("th", { scope: "row" }, info.day), h("td", null, String(info.prs)), h("td", null, String(info.commits)), h("td", null, String(info.yours))),
+      ),
+    ),
+  );
+}
+
+function hourSection(ctx, hours, day, ui) {
+  const info = { day, weekday: weekdayOf(day), prs: hours.reduce((n, slot) => n + slot.prs, 0), commits: hours.reduce((n, slot) => n + slot.commits, 0), yours: hours.reduce((n, slot) => n + slot.yours, 0), total: hours.reduce((n, slot) => n + slot.total, 0) };
+  const max = Math.max(1, ...hours.map((slot) => slot.total));
+  const cap = h("p.an-cap", { id: "an-hour-cap" }, hourCaption(info, null));
+  const show = (text) => {
+    cap.textContent = text;
+  };
+  const fallback = hourCaption(info, null);
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-hours" },
+    h("h2", { id: "an-hours" }, "Progress by hour", h("span", null, fmtDay(parseDay(day)))),
+    cap,
+    h(
+      "div.an-bars.an-hours",
+      { role: "group", "aria-label": `Events by hour on ${day}` },
+      hours.map((slot) => hourButton(ctx, slot, day, max, ui, show, fallback)),
+    ),
+    h(
+      "table.sr-only",
+      null,
+      h("caption", null, `Events by hour on ${day}`),
+      h("thead", null, h("tr", null, ["Hour", "Pull requests", "Commits", "Decisions"].map((name) => h("th", { scope: "col" }, name)))),
+      h(
+        "tbody",
+        null,
+        hours.map((slot) =>
+          h(
+            "tr",
+            null,
+            h("th", { scope: "row" }, `${String(slot.hour).padStart(2, "0")}:00`),
+            h("td", null, String(slot.prs)),
+            h("td", null, String(slot.commits)),
+            h("td", null, String(slot.yours)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function hourButton(ctx, slot, day, max, ui, show, fallback) {
+  const label = `${String(slot.hour).padStart(2, "0")}:00 · ${countPhrase(slot.prs, "pull request")} · ${countPhrase(slot.commits, "commit")}${slot.yours ? ` · ${countPhrase(slot.yours, "decision")}` : ""}`;
+  const pct = Math.round((slot.total / max) * 100);
+  const pressed = Boolean(ui.slot && ui.slot.hour === slot.hour && (ui.slot.day ? ui.slot.day === day : weekdayOf(day) === ui.slot.weekday));
+  return h(
+    "button.an-col",
+    {
+      type: "button",
+      "aria-label": label,
+      "aria-pressed": pressed ? "true" : "false",
+      dataset: { fk: `hour-${day}-${slot.hour}` },
+      onclick: () => {
+        ctx.ui.analytics.day = day;
+        ctx.ui.analytics.slot = { weekday: weekdayOf(day), hour: slot.hour, day };
+        ctx.setPendingFocus(`hour-${day}-${slot.hour}`);
+        ctx.redraw();
+      },
+      onfocus: () => show(label),
+      onblur: () => show(fallback),
+      onmouseenter: () => show(label),
+      onmouseleave: () => show(fallback),
+    },
+    h(
+      "span.an-bar",
+      { style: { height: `${pct}%` }, "aria-hidden": "true" },
+      slot.prs ? h("i.pr", { style: { flex: String(slot.prs) } }) : null,
+      slot.commits ? h("i.cm", { style: { flex: String(slot.commits) } }) : null,
+      slot.yours ? h("i.you", { style: { flex: String(slot.yours) } }) : null,
+    ),
+  );
+}
+
+function hourCaption(info) {
+  return dayCaption(info);
+}
+
+function hotSection(ctx, summary, maxHeat, ui) {
+  const hours = [0, 6, 12, 18];
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-heat" },
+    h("h2", { id: "an-heat" }, "Hot days and hours"),
+    h(
+      "div.an-hot",
+      null,
+        h(
+          "table.heat",
+          null,
+          h("caption", { class: "sr-only" }, "Events by weekday and hour"),
+          h("colgroup", null, h("col.day"), h("col.hr", { span: "24" })),
+        h(
+          "thead",
+          { "aria-hidden": "true" },
+          h(
+            "tr",
+            null,
+            h("th", null, ""),
+            Array.from({ length: 24 }, (_, hour) => h("th.hr", { scope: "col" }, hours.includes(hour) ? String(hour) : "")),
+          ),
+        ),
+        h(
+          "tbody",
+          null,
+          WEEKDAYS.map((name, weekday) =>
+            h(
+              "tr",
+              null,
+              h("th", { scope: "row" }, name),
+              summary.heat[weekday].map((cell, hour) =>
+                h(
+                  "td",
+                  null,
+                  h("button", {
+                    type: "button",
+                    "data-lv": String(heatLevel(cell.total, maxHeat)),
+                    "aria-label": slotLabel(weekday, hour, cell),
+                    "aria-pressed": ui.slot && ui.slot.weekday === weekday && ui.slot.hour === hour ? "true" : "false",
+                    dataset: { fk: `slot-${weekday}-${hour}` },
+                    onclick: () => {
+                      ctx.ui.analytics.slot = { weekday, hour };
+                      ctx.setPendingFocus(`slot-${weekday}-${hour}`);
+                      ctx.redraw();
+                    },
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      h(
+        "ol.an-top",
+        null,
+        summary.top.length
+          ? summary.top.map((row) => h("li", null, `${WEEKDAYS[row.weekday]} ${String(row.hour).padStart(2, "0")}:00 · ${countPhrase(row.total, "event")}`))
+          : h("li", null, "No events in this sprint yet"),
+      ),
+    ),
+  );
+}
+
+function listFor(events, slot) {
+  if (!slot) return events;
+  return events.filter((ev) => ev.weekday === slot.weekday && ev.hour === slot.hour && (slot.day == null || ev.day === slot.day));
+}
+
+function listSection(ctx, listed, events, ui, type) {
+  const slot = ui.slot;
+  const capped = listed.slice(0, 40);
+  const more = listed.length - capped.length;
+  const heading = slot
+    ? `${slot.day ? fmtDay(parseDay(slot.day)) : WEEKDAYS[slot.weekday]} ${String(slot.hour).padStart(2, "0")}:00`
+    : "Events";
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-list" },
+    h(
+      "h2",
+      { id: "an-list" },
+      heading,
+      h("span", null, String(listed.length)),
+      slot
+        ? h(
+            "button.an-clear",
+            {
+              type: "button",
+              onclick: () => {
+                ctx.ui.analytics.slot = null;
+                ctx.redraw();
+              },
+            },
+            "Show all",
+          )
+        : null,
+    ),
+    capped.length
+      ? h(
+          "div.an-list",
+          { role: "list" },
+          capped.map((ev) => eventRow(ctx, ev)),
+        )
+      : h("p.an-note", null, type === "you" ? "No decisions in this hour." : "No events in this hour."),
+    more > 0 ? h("p.an-note", null, `and ${more} more`) : null,
+  );
+}
+
+function eventRow(ctx, ev) {
+  const lane = ctx.lane(ev.group);
+  const kind = ev.type === "pr" ? "PR" : ev.type === "commit" ? "Commit" : "You";
+  return h(
+    "div.an-ev",
+    { role: "listitem" },
+    h("span.k", null, kind),
+    h("span.g", null, lane?.name || ev.group || "—"),
+    h("span.tt", null, ev.title),
+    ev.state ? linkPill(ev.state) : null,
+    h("time", { datetime: ev.at }, fmtStamp(ev.at, ctx.tz)),
+    ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${ev.title}` }, "Open") : null,
+  );
+}
+
+function selectedDay(ui, days, events, today) {
+  if (ui.day && days.includes(ui.day)) return ui.day;
+  const active = days.filter((day) => events.some((ev) => ev.day === day));
+  const untilToday = active.filter((day) => day <= today);
+  return (untilToday.at(-1) || active.at(-1) || days.at(-1) || today);
+}
+
+return { analyticsView };
 })();
 
 // src/views/team.js
@@ -4934,14 +6144,16 @@ const { daysBetween, nowFor, parseDay, safeColor, safeUrl, sprintRange, todayFor
 const { bindHoverPreview } = __mods["src/preview.js"];
 const { inboxGroups, inboxView, selectedItem } = __mods["src/views/inbox.js"];
 const { overviewView } = __mods["src/views/overview.js"];
+const { analyticsView } = __mods["src/views/analytics.js"];
 const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
-const VIEWS = { inbox: inboxView, overview: overviewView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
 const NAV = [
   ["inbox", "Inbox", "inbox"],
   ["overview", "Overview", "overview"],
+  ["analytics", "Analytics", "analytics"],
   ["team", "Who's doing what", "team"],
   ["roadmap", "Roadmap", "roadmap"],
   ["log", "Log", "log"],
@@ -4977,7 +6189,7 @@ let state = null;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {} };
+const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } };
 
 // ---------- routing ----------
 // #view[/itemId][?sprint=id&lane=id&tab=x]
@@ -4997,7 +6209,8 @@ function parseRoute() {
 
 function makeHref(route, view, id, params) {
   // Keep the sprint in view across views; lane and tab are per-view.
-  const keep = { sprint: route.sprint, lane: view === "inbox" ? route.lane : null, tab: view === route.view ? route.tab : null };
+  const keepLane = view === "inbox" || view === "analytics";
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v);
@@ -5201,7 +6414,7 @@ function render() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {

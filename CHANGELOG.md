@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Items can list `attachments` (`name`, `url`, optional `type` and `size`). Human files stay in the overlay, with a 400 KB file cap, 5 files per item, and 2 MB of data URLs. **Send answers to agent** includes them.
+- **Analytics** reads optional `repoActivity` (pull requests and commits by lane) and linked pull requests that have an `updated` time. Decisions you make in this browser are counted there too. The page does not call GitHub.
 
 ## 0.1.0 — 2026-12-06
 
