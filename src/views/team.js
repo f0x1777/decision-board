@@ -8,14 +8,23 @@ export function teamView(ctx) {
   const items = ctx.sprintItems;
   const moving = items.filter((i) => i.status === "in_progress" || i.status === "in_review").length;
   const agents = ctx.state.people.filter((p) => p.kind === "agent");
-  const me = ctx.person(ctx.state.project.operator);
+  const me = ctx.person(ctx.state.project.operator) || { id: ctx.state.project.operator || "you", name: "You", kind: "human", initials: "Y" };
 
   return h(
     "section.view",
     { "aria-labelledby": "h-team" },
     h("div.top", null, h("h1", { id: "h-team" }, "Who's doing what"), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
     sprintBanner(ctx),
-    h("div.scroll", null, h("div.team", null, youColumn(ctx, me, items), agents.map((a) => agentColumn(ctx, a, items)))),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.team",
+        null,
+        youColumn(ctx, me, items),
+        agents.length ? agents.map((a) => agentColumn(ctx, a, items)) : h("div.empty", null, h("b", null, "No agents on this board"), "People marked as agents appear in their own column."),
+      ),
+    ),
   );
 }
 

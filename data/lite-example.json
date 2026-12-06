@@ -1,0 +1,10 @@
+{
+  "project": {
+    "id": "field-notes",
+    "name": "Field notes"
+  },
+  "items": [
+    { "id": "N-1", "title": "Write down what the lamp did" },
+    { "id": "N-2", "title": "Decide the next measurement" }
+  ]
+}

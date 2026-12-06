@@ -6,6 +6,30 @@ the full guide with guardrails, escalation rules, and templates, see
 
 ---
 
+## Smallest board
+
+A board can be only this:
+
+```json
+{
+  "project": { "id": "field-notes", "name": "Field notes" },
+  "items": [
+    { "id": "N-1", "title": "Write down what the lamp did" }
+  ]
+}
+```
+
+The page fills the rest. It adds a two-week sprint that starts today, sets `currentSprint`, leaves lanes empty, and adds the operator as `you` named You. Each item gets `kind: "task"`, `status: "todo"`, `needs: "you"`, and that sprint. `status: "open"` is the same as `todo`.
+
+Schema: [`schema/board-lite.schema.json`](schema/board-lite.schema.json).
+Example: [`data/lite-example.json`](data/lite-example.json).
+
+`project.updatedAt` is optional. When it is older than `project.staleAfterHours` (default 24 hours), the header says how long ago the board was updated. Leave the field off and nothing is shown. It does not change the clock. `project.asOf` still freezes "today".
+
+A full board, with confirmations and decisions, is still [`schema/board.schema.json`](schema/board.schema.json).
+
+---
+
 ## Board shape
 
 The board is a single JSON document with this structure:
@@ -36,7 +60,7 @@ Full spec: [`docs/data-model.md`](docs/data-model.md).
 | `decision` | Question with options | `question` | `questions[]` entry |
 | `task` | Work | `needs` ("you" or "agent") | — |
 
-Every item has: `id`, `kind`, `title`, `status`, `sprint`.
+Every item on a full board has: `id`, `kind`, `title`, `status`, `sprint`. A lite item needs only `id` and `title`.
 
 ---
 
@@ -164,13 +188,14 @@ an object and proceed.
 
 The schema defines every allowed field. Do not add fields not in the schema.
 Do not guess values. If something is missing, ask the human with a `decision`
-item.
+item. The page may fill defaults when it reads a lite board. That is not a
+license to invent fields in the JSON you write.
 
 ---
 
 ## Quick checklist
 
-- [ ] Every item has `id`, `kind`, `title`, `status`, `sprint`
+- [ ] A lite item has `id` and `title`. A full item also has `kind`, `status`, `sprint`
 - [ ] `confirm` items have a `package` pointing to `packages[]`
 - [ ] `decision` items have a `question` pointing to `questions[]`
 - [ ] Options are mutually exclusive; one is `recommended`

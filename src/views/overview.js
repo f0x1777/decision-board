@@ -45,6 +45,7 @@ export function overviewView(ctx) {
     h(
       "div.scroll",
       null,
+      items.length ? null : h("div.empty", null, h("b", null, "This sprint has no items"), "Add an item with an id and a title and it shows up here."),
       h(
         "div.ov",
         null,

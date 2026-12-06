@@ -18,6 +18,8 @@
         "operator": { "type": "string", "description": "Person id of the human who decides." },
         "timezone": { "type": "string", "description": "IANA zone used to show times. Default UTC." },
         "asOf": { "type": "string", "format": "date-time", "description": "Freeze 'now' for demos and snapshots. Omit in real use." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When an agent last published this board. The page may show a stale hint from the wall clock. It does not change nowFor." },
+        "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." }
       }
     },

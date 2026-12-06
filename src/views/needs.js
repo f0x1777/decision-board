@@ -42,6 +42,9 @@ export function needsView(ctx) {
     h(
       "div.scroll.needs",
       null,
+      rows.length
+        ? null
+        : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
       rows.map((row) =>
         h(
           "a.need",
