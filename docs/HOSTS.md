@@ -361,6 +361,60 @@ after the deploy. The overlay in the operator's browser is untouched.
 | Operator uses **Send answers to agent** and pastes the export, or files it as an issue | Available |
 | Prefilled "new issue" link whose body is the export | Available when `project.repo` is an http(s) `github.com` repository. The page does not call the network. |
 | Agent reads `localStorage` from the published site | Not available. The agent sees the repository, not the browser. |
+| **GitHub inbox**: each entry becomes a comment on an inbox issue, written from the browser with a token the operator pastes once | Available when the board JSON has `project.github: { owner, repo }`. See below. |
+
+#### GitHub inbox (automatic, no paste)
+
+Pages has no backend, so the browser calls the GitHub REST API itself.
+Sources, read on 6 December 2026:
+
+- [CORS](https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests):
+  "The REST API supports cross-origin resource sharing (CORS) for AJAX
+  requests from any origin", and `Authorization` is an allowed header.
+- [Fine-grained tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens):
+  "Each token can be further limited to only access specific repositories",
+  with the `Issues` permission at `read` or `write`.
+- [Permissions per endpoint](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens):
+  creating an issue (`POST /repos/{owner}/{repo}/issues`) needs Issues:
+  write. Creating an issue comment
+  (`POST /repos/{owner}/{repo}/issues/{issue_number}/comments`) is listed
+  under both Issues and Pull requests with the "any one of a set" mark, so
+  Issues: write is enough. If GitHub answers 403, the
+  `X-Accepted-GitHub-Permissions` response header names what it wants.
+- [Issue comments](https://docs.github.com/en/rest/issues/comments): list
+  comments with `since`.
+
+Why a pasted token and not something else:
+
+- **OAuth web flow:** "CORS pre-flight requests (OPTIONS) are not supported
+  at this time" ([authorizing OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)),
+  and the code exchange needs a client secret, which a static page cannot keep.
+- **OAuth device flow:** it needs no client secret. The same page is silent
+  on CORS for `github.com/login/device/code` and
+  `github.com/login/oauth/access_token`, and it describes the flow for
+  "headless apps, such as CLI tools". A page cannot depend on undocumented
+  CORS, so the board does not use it.
+- **`repository_dispatch`:** needs Contents: write
+  ([docs](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)),
+  which is a much wider scope than Issues, and the agent would still need a
+  workflow to store the payload.
+- **Discussions:** GraphQL only, with no gain over an issue.
+
+How it works:
+
+1. The board JSON names the repository: `"project": { ..., "github": { "owner": "...", "repo": "...", "issue": 12, "agents": ["your-agent-login"] } }`. `issue` and `agents` are optional. **No token goes in the JSON**; the schema rejects one.
+2. The operator clicks **Connect GitHub inbox** once and pastes a fine-grained token: **only that repository**, **only Issues: Read and write**, with a short expiry. The prompt says so. The page keeps it in that browser's `localStorage` under `decision-board:github-token:<owner>/<repo>` and refuses anything that is not a `github_pat_` token. **Forget GitHub token** removes it.
+3. The page checks the token once with `GET /repos/{owner}/{repo}`. If that fails, nothing is sent and the export stays the only channel.
+4. On each action the page posts one comment to the inbox issue. If `issue` is not set, the page uses the open issue labelled `decision-board-inbox` whose body has `<!-- decision-board-inbox project=<projectId> -->`, or creates one. The comment is a marker line `<!-- decision-board-entry v1 -->` and one fenced `json` block. The fence is longer than any backtick run inside the block. The block holds the same document as the artifact database ([schema](../schema/inbox-entry.schema.json)).
+5. The agent acks by commenting a line `decision-board-ack <entryId>` (optionally `by <run id>`). The page reads comments on load and every 60 s while visible, and shows "Received by agent". With `agents` set, it only counts ack lines from those logins.
+
+The token is only ever sent to `https://api.github.com`, in the
+`Authorization` header, with `credentials: "omit"` and no referrer. The
+content security policy allows `connect-src 'self' https://api.github.com`
+and nothing else. Anyone with the browser profile can read the token, so
+use a short expiry and the single-repo, Issues-only scope. **On a public
+repository anyone can comment**: the agent must only act on entry comments
+whose author is the operator's login.
 
 ### Copy-paste prompt
 

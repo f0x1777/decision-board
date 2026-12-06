@@ -4,6 +4,7 @@
 
 ### 0.2.1
 
+- GitHub inbox channel for GitHub Pages and other static hosts. With `project.github: {owner, repo}` and a fine-grained token the viewer pastes once (localStorage only, sent only to api.github.com), each entry becomes a comment on the `decision-board-inbox` issue; the agent acks with `decision-board-ack <entryId>`. CSP `connect-src` now allows `https://api.github.com`.
 - Optional artifact database sync. On a Claude Artifact with `db` and `user` declared, each answer, confirmation, decision, note, attachment (metadata), revocation and routing override is also written to `inbox/<projectId>/<kind>/<entryId>`, once per action. The agent acks with `ackAt`/`ackBy` and the item shows "Received by agent". Shape in `schema/inbox-entry.schema.json`. Without `db` nothing changes.
 - Inbox section headers collapse and expand every item in that section. Confirm, Decide, Yours to do, and the same headers on the other inbox tabs. The state is `decision-board:collapsed-sections`, scoped per project. The board JSON is not written. Alt-click toggles every section in the list. Opening an item inside a collapsed section expands it.
 - The README shows the loop animation only. Stills stay in [docs/screenshots](docs/screenshots).

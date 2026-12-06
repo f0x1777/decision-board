@@ -1,6 +1,7 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
 import { connectTransport } from "./transport.js";
+import { forgetToken, githubConfig, saveToken } from "./github.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -602,9 +603,62 @@ function answerActions() {
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
     store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note", "data-transport": transport?.name || "" }, `Answers also reach the agent through ${transport?.note || "this host"}.`) : null,
+    githubInboxControl(),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
+  );
+}
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** project.github set: connect a token once (kept in this browser only), or forget it. */
+function githubInboxControl() {
+  const cfg = githubConfig(state.project);
+  if (!cfg) return null;
+  if (transport && transport.name !== "github") return null;
+  if (transport?.name === "github" && store?.syncing?.()) {
+    return h(
+      "button.nav",
+      {
+        type: "button",
+        id: "github-inbox-forget",
+        onclick: () => {
+          forgetToken(browserStorage(), cfg);
+          location.reload();
+        },
+      },
+      icon("issue"),
+      "Forget GitHub token",
+    );
+  }
+  return h(
+    "button.nav",
+    {
+      type: "button",
+      id: "github-inbox-connect",
+      onclick: async () => {
+        const token = window.prompt(
+          `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
+            "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
+        );
+        if (token == null) return;
+        if (!saveToken(browserStorage(), cfg, token)) {
+          window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
+          return;
+        }
+        await startDbSync();
+        if (transport?.name !== "github") window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
+      },
+    },
+    icon("issue"),
+    "Connect GitHub inbox",
   );
 }
 
@@ -1731,7 +1785,7 @@ let transport = null;
 
 /** Mirror answers through the host's channel (artifact db, ChatGPT, GitHub) and show the agent's acks. Never blocks first paint. */
 async function startDbSync() {
-  const conn = await connectTransport({ win: window, projects: projects.map((p) => p.state?.project).filter(Boolean) });
+  const conn = await connectTransport({ win: window, storage: browserStorage(), projects: projects.map((p) => ({ ...(p.state?.project || {}), id: p.id })) });
   if (!conn) return;
   transport = conn;
   for (const project of projects) {

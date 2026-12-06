@@ -23,6 +23,18 @@
         "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." },
         "color": { "type": "string", "description": "Optional project accent. A hex color (#rgb, #rrggbb, #rrggbbaa) or a named token: ink, faint, mute, signal, panel, green, red, amber, violet, blue. Sanitized the same way as lane and person colors. Absent: a stable color from the project id. A local override in the switcher is not stored here." },
+        "github": {
+          "type": "object",
+          "description": "Optional inbox for a board on GitHub Pages or another static host. With a fine-grained token the viewer pastes once (kept in that browser's localStorage, sent only to api.github.com), each entry becomes a comment on the inbox issue. No token in this file.",
+          "required": ["owner", "repo"],
+          "properties": {
+            "owner": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$" },
+            "repo": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" },
+            "issue": { "type": "integer", "minimum": 1, "description": "Inbox issue number. Absent: the page finds or creates an open issue labelled decision-board-inbox for this project." },
+            "agents": { "type": "array", "items": { "type": "string" }, "description": "GitHub logins whose decision-board-ack lines the page shows. Absent: any commenter's." }
+          },
+          "additionalProperties": false
+        },
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },
