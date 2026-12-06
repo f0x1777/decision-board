@@ -17,6 +17,20 @@ don't.
 It is a static page: plain ES modules, no build step, no runtime dependencies.
 The sample data describes a fictional open-source project called Quarry.
 
+## Run it anywhere
+
+Decision Board works in any artifact-style host where agents render interactive
+UI. See [docs/HOSTS.md](docs/HOSTS.md) for per-host setup instructions covering:
+
+- **Claude Artifacts** — `window.storage` for overlay, inline board JSON
+- **ChatGPT Canvas / Code Preview** — in-memory storage, embedded board
+- **Codex CLI** — file-based board and overlay
+- **Grok Bot** — persistent filesystem at `/workspace`
+- **GitHub Pages** — static hosting with localStorage overlay
+
+For the minimum an agent needs to work with the board, see
+[AGENTS-lite.md](AGENTS-lite.md).
+
 ## Run it
 
 ```sh
@@ -86,7 +100,7 @@ activity     the log
 
 ## How agents write to it
 
-The behaviour agents should follow (roles, the coordinator loop, how to write questions, exact-confirmation rules, good habits) is in [AGENTS.md](AGENTS.md), including the guardrails that make it safe: least privilege, dry-runs, kill switch, prompt-injection rules, budgets and escalation. Copy it into your project. How the agent team does the work (task classification, model routing, reviews, CI and test requirements, specs, migrations, releases) is in [PLAYBOOK.md](PLAYBOOK.md).
+The behaviour agents should follow (roles, the coordinator loop, how to write questions, exact-confirmation rules, good habits) is in [AGENTS.md](AGENTS.md), including the guardrails that make it safe: least privilege, dry-runs, kill switch, prompt-injection rules, budgets and escalation. Copy it into your project. How the agent team does the work (task classification, model routing, reviews, CI and test requirements, specs, migrations, releases) is in [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 
 Agents own the board JSON. The UI never writes to it. A typical agent loop:
 
