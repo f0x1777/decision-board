@@ -190,7 +190,45 @@ function addEvent(bucket, ev) {
   bucket.total += 1;
 }
 
-export function summarize(events) {
+/**
+ * Linked pull requests on items in `sprintId` that have no usable `updated`
+ * time. They cannot be placed on a day or hour, but they still count in the
+ * sprint totals and the per-group bars. A number already seen in the dated
+ * events (or earlier in this list) is skipped.
+ */
+export function collectUndated(state, sprintId, dated = []) {
+  const seen = new Set(dated.filter((ev) => ev.type === "pr" && ev.number != null).map((ev) => ev.number));
+  const out = [];
+  for (const item of state?.items || []) {
+    if (!item || item.sprint !== sprintId) continue;
+    for (const link of item.links || []) {
+      if (!link || link.type !== "pr") continue;
+      if (typeof link.updated === "string" && zonedParts(link.updated, "UTC")) continue;
+      const number = Number.isInteger(link.number) ? link.number : null;
+      if (number != null) {
+        if (seen.has(number)) continue;
+        seen.add(number);
+      }
+      out.push({
+        type: "pr",
+        group: cleanText(link.lane || item.lane || "", 40),
+        state: PR_STATES.has(link.state) ? link.state : "",
+        number,
+        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
+        url: safeUrl(link.url),
+        item: cleanText(item.id, 40),
+        undated: true,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * `undated` (from collectUndated) adds to the KPIs and groups only: it has no
+ * day or hour, so the day bars, hour bars and heatmap ignore it.
+ */
+export function summarize(events, undated = []) {
   const kpis = { open: 0, merged: 0, review: 0, commits: 0, yours: 0 };
   const groups = new Map();
   const days = new Map();
@@ -223,6 +261,21 @@ export function summarize(events) {
     if (ev.weekday >= 0 && ev.weekday < 7 && ev.hour >= 0 && ev.hour < 24) addEvent(heat[ev.weekday][ev.hour], ev);
   }
 
+  for (const ev of undated) {
+    if (!ev || ev.type !== "pr") continue;
+    if (ev.state === "open") kpis.open += 1;
+    else if (ev.state === "merged") kpis.merged += 1;
+    else if (ev.state === "review") kpis.review += 1;
+    const group = groups.get(ev.group) || { id: ev.group, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
+    group.prs += 1;
+    if (ev.state === "open") group.open += 1;
+    else if (ev.state === "merged") group.merged += 1;
+    else if (ev.state === "review") group.review += 1;
+    else group.other += 1;
+    group.total += 1;
+    groups.set(ev.group, group);
+  }
+
   let hottest = null;
   const ranked = [];
   for (let weekday = 0; weekday < 7; weekday += 1) {
@@ -240,11 +293,15 @@ export function summarize(events) {
   }
   ranked.sort((a, b) => b.total - a.total || a.weekday - b.weekday || a.hour - b.hour);
 
-  return { kpis, groups: [...groups.values()], days, heat, hottest, top: ranked.slice(0, 5), caption: hottestCaption(hottest) };
+  const undatedCount = undated.filter((ev) => ev?.type === "pr").length;
+  return { kpis, groups: [...groups.values()], days, heat, hottest, top: ranked.slice(0, 5), undated: undatedCount, caption: hottestCaption(hottest, undatedCount) };
 }
 
-export function hottestCaption(hot) {
-  if (!hot?.total) return "No events in this sprint yet";
+export function hottestCaption(hot, undated = 0) {
+  if (!hot?.total) {
+    if (undated > 0) return `${countPhrase(undated, "linked pull request")} without an \`updated\` time`;
+    return "No events in this sprint yet";
+  }
   const hour = String(hot.hour).padStart(2, "0");
   const noun = hot.total === 1 ? "event" : "events";
   return `Hottest hour: ${WEEKDAYS[hot.weekday]} ${hour}:00 · ${hot.total} ${noun}`;

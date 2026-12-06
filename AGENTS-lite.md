@@ -121,7 +121,7 @@ Every item on a full board has: `id`, `kind`, `title`, `status`, `sprint`. A lit
 }
 ```
 
-`links`, `recommendation`, `blocks`, `blockedSince`, and `diff` are optional.
+`links`, `recommendation`, `blocks`, `blockedSince`, and `diff` are optional. On a pull request link, set `updated` (ISO time of its last change) to place it on the Analytics day and hour charts. Without `updated` it still counts in the Analytics totals and by group.
 Leave them off when you have nothing to say. When you publish a decision,
 attach the issues and pull requests it rests on, or a Linear link when Linear
 is connected. Put `state` in the JSON. The page does not fetch it.

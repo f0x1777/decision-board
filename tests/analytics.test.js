@@ -162,3 +162,30 @@ test("the sample board's hottest hour is Tuesday 15:00", () => {
     assert.ok(events.some((ev) => ev.group === lane && ev.type === "commit"), lane);
   }
 });
+
+test("linked pull requests without `updated` still count on a large board (regression)", async () => {
+  const { largeUndatedBoard } = await import("./fixtures/large-undated-board.js");
+  const { collectUndated } = await import("../src/analytics.js");
+  const state = largeUndatedBoard();
+  const range = { start: "2026-12-01", end: "2026-12-31", tz: state.project.timezone };
+  const dated = collectActivity(state, range);
+  assert.equal(dated.length, 0, "nothing on the board has a time");
+  const undated = collectUndated(state, "s-1", dated);
+  assert.equal(undated.length, 80, "80 distinct linked PRs, the duplicate counted once");
+  const summary = summarize(dated, undated);
+  assert.equal(summary.kpis.open, 14);
+  assert.equal(summary.kpis.merged, 26);
+  assert.equal(summary.kpis.review, 14);
+  assert.equal(summary.undated, 80);
+  assert.equal(summary.groups.length, 8, "four lanes only hold items without links");
+  assert.equal(summary.groups.reduce((n, g) => n + g.prs, 0), 80);
+  assert.equal(summary.hottest, null, "undated PRs never reach the heatmap");
+  assert.notEqual(summary.caption, "No events in this sprint yet");
+  assert.match(summary.caption, /80 linked pull requests without an `updated` time/);
+  // A dated PR with the same number wins over the undated link.
+  const withFeed = { ...state, repoActivity: [{ type: "pr", number: 1001, state: "merged", group: "lane-2", at: "2026-12-03T12:00:00Z" }] };
+  const datedFeed = collectActivity(withFeed, range);
+  assert.equal(collectUndated(withFeed, "s-1", datedFeed).length, 79);
+  // Another sprint's items are not counted.
+  assert.equal(collectUndated(state, "s-0", []).length, 0);
+});
