@@ -1,0 +1,324 @@
+# Run Decision Board on any host
+
+Decision Board is a static page: vanilla ES modules, no build, no dependencies.
+Agents own the board JSON. The UI never writes it. What the human does
+(confirm, answer, note, status, sprint edit) stays in a separate overlay.
+
+Checked against the host docs linked at the bottom on 6 December 2026.
+
+## What works today
+
+Serve the repository from a same-origin static host and open it over `http`
+or `https`. `index.html` loads `src/*.js` and fetches the board JSON
+(`data/sample.json`, or another same-origin file with `?data=`). Opening the
+file from disk does not work: the browser blocks `fetch` on `file://`.
+
+The default adapter stores the overlay in `localStorage` under
+`decision-board:overlay:<project.id>`. Rewriting the board JSON does not
+erase that overlay. The agent cannot read `localStorage`. Today the operator
+copies the value out (browser devtools → Application → Local Storage) and
+pastes it back into the chat, an issue, or a file the agent can read.
+
+There is no export button, no file-backed overlay, and no reader for an
+inlined board document. Those are planned, below.
+
+## Planned, not in this repository yet
+
+| Feature | What it will do |
+|---|---|
+| Inline board | A single HTML file carries the board in `<script type="application/json" id="board-data">…</script>`. The loader reads that element when it is present, and uses `fetch` otherwise. |
+| Storage chain | Overlay writes try `window.storage`, then `localStorage`, then memory. If only memory is available, the page shows a "not saved" banner. |
+| Send answers | A control copies the overlay JSON for the operator to paste to the agent. |
+| Prefilled issue | On a GitHub remote, that control can open a new issue whose body is the overlay JSON. |
+
+Until those land, a host that cannot serve the module files or cannot
+`fetch` a sibling JSON file needs a one-off adaptation in that host. Say so
+in the prompt. Do not tell the operator the upstream page already does it.
+
+---
+
+## Claude Artifacts
+
+### Constraints
+
+[Claude's artifact page constraints](https://code.claude.com/docs/en/artifacts)
+(read 6 December 2026):
+
+- One self-contained page, no backend, so it cannot serve the repository's
+  module files as separate routes.
+- `fetch`, XHR, and WebSocket reach only the page's own origin and the
+  Google Fonts hosts. External images are blocked. Scripts may load from
+  cdnjs, unpkg, the Tailwind CDN, the jQuery CDN, and selected jsDelivr
+  paths such as `/npm/`. Everything else is inlined; images are data URIs.
+- The page cannot start its own download. A generated file needs the
+  downloads capability, which Claude declares at publish time.
+- The rendered page must be 16 MiB or smaller.
+- Published source is one `.html`, `.htm`, or `.md` file.
+
+That page does not mention browser storage. The artifact runtime does expose
+`window.storage` (`get`, `set`, `delete`, `list`) for values that should
+outlive a reload. `localStorage` behavior varies by sandbox and should not
+be the plan: some builds accept a write that does not persist. Prefer
+`window.storage` when it exists. The public constraints table does not
+document quotas; treat size limits you have not measured as unknown.
+
+### (a) Get the board running
+
+Ask Claude to publish **one HTML file** with the CSS and the modules inlined
+(the CSP and the single-file rule require that). Because this repository
+does not yet read `#board-data`, the same prompt must tell Claude to load
+the board from that element instead of `fetch("data/sample.json")`. That
+loader is a host-side adaptation until the inline-board feature lands.
+
+Use `window.storage` for the overlay in that adaptation. If it is missing,
+fall through to memory and show that answers are not saved.
+
+### (b) How the agent updates the board
+
+Claude rewrites the artifact. The board JSON lives inside
+`<script type="application/json" id="board-data">`. An update replaces that
+JSON and republishes. The overlay stays in `window.storage`, keyed by
+`project.id`, so a republish does not wipe answers — once the adaptation
+actually stores them there.
+
+### (c) How answers get back
+
+| Path | Status |
+|---|---|
+| Operator copies the overlay JSON out of the page and pastes it into the chat | Available, once the page can show it. Today the upstream UI has no copy control, and Claude cannot read the artifact's `window.storage` from the public constraints page. |
+| "Send answers to agent" copies the overlay JSON | Planned |
+| Agent reads `window.storage` back through an artifact capability | Not documented on the public constraints page. Do not depend on it. |
+
+### Copy-paste prompt
+
+```
+Publish one HTML artifact of https://github.com/f0x1777/decision-board.
+Inline the CSS and the ES modules. Put the board JSON in
+<script type="application/json" id="board-data"> and load it from that
+element (this repo still fetches data/sample.json; that fetch will fail here).
+Store the human overlay with window.storage when it exists, otherwise memory,
+and show a "not saved" banner in the memory case. Do not call fetch for
+the board or for any other origin.
+```
+
+---
+
+## ChatGPT canvas and code preview
+
+Two surfaces, both sandboxed.
+
+**Code preview** ([OpenAI Help Center, code blocks](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt),
+updated in the first week of December 2026): HTML pages preview inside
+ChatGPT. "Code previews and code execution use a sandboxed environment."
+If a preview needs outside resources, ChatGPT may ask before connecting.
+Workspace admins can turn execution and network access off.
+
+**Canvas** (OpenAI Help Center article 9930697, still published and updated
+in late November 2026; the English URL returned 404 on 6 December 2026, the
+same article is live in other locales): React and HTML render in a sandbox.
+External packages depend on the workspace's canvas network setting, which
+is off by default for enterprise workspaces. ChatGPT asks before the preview
+talks to a third party it does not already know. Lockdown Mode blocks
+approving canvas network access
+([Lockdown Mode](https://help.openai.com/en/articles/20001061-lockdown-mode)).
+
+The help pages do not mention `alert()`, `target="_blank"`, or
+`localStorage`. Independent checks of the preview
+([convika, 30 November 2026](https://convika.com/guides/run-html-code-from-chatgpt-claude-gemini/))
+saw `alert()` do nothing, `target="_blank"` open nothing, and `localStorage`
+either throw `SecurityError` or keep values in memory until reload. Plan for
+that: no modal dialogs, no new tabs, and do not treat storage as durable.
+
+### (a) Get the board running
+
+Ask for one HTML file in a code block (or a canvas), with CSS and scripts
+inlined, and the board JSON in `#board-data`. Preview it. A multi-file
+`fetch` of `data/sample.json` will not resolve inside the sandbox.
+
+A share link shows the conversation, not a hosted app. For a durable board,
+publish the same files on a static host and use the preview only to look.
+
+### (b) How the agent updates the board
+
+The agent edits the HTML block. The operator switches to Preview again.
+There is no board file on disk for the model to patch unless the operator
+pastes one back.
+
+### (c) How answers get back
+
+| Path | Status |
+|---|---|
+| Operator pastes the overlay JSON into the chat | Available, if the page still has it in memory. A reload can drop it. |
+| "Send answers to agent" | Planned |
+| Agent reads the preview's storage | Not available. The preview is a sandbox with no API back to the chat. |
+
+### Copy-paste prompt
+
+```
+Make one HTML file of the decision board (vanilla JS, no build). Inline CSS
+and scripts. Embed the board JSON in <script type="application/json"
+id="board-data"> and read it from there. Keep the overlay in memory and show
+a "not saved" banner. Do not call alert(), do not use target="_blank", and
+do not fetch other origins. I will paste the overlay JSON back to you.
+```
+
+---
+
+## Codex
+
+### Constraints
+
+[Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox/)
+(18 November 2026) and the [sandbox guide](https://learn.chatgpt.com/docs/sandboxing):
+with a repository as the workspace, the default profile may write inside that
+workspace and keeps `.git` and `.codex` read-only. Network is off unless the
+operator allows it. The agent can read and edit the board file directly.
+
+### (a) Get the board running
+
+Clone the repository into the workspace. Serve it with a local static server
+(`python3 -m http.server 8000`). That server needs network or a local listen,
+which may ask for approval because the default sandbox disables network.
+Open `http://localhost:8000`. `file://` still will not load the board.
+
+### (b) How the agent updates the board
+
+The agent edits `data/sample.json`, or a copy such as `data/board.json`
+opened with `?data=data/board.json`. It commits that file if the operator
+wants the change kept. It does not write the overlay.
+
+### (c) How answers get back
+
+| Path | Status |
+|---|---|
+| Operator pastes the `localStorage` overlay into the chat, or saves it as a file in the workspace | Available |
+| A file the agent commits and reads on each loop | Planned (file-backed adapter) |
+| Prefilled GitHub issue | Planned |
+
+`localStorage` belongs to the browser, not to the workspace. Codex will not
+see a click until the operator puts the overlay somewhere it can read.
+
+### Copy-paste prompt
+
+```
+Clone https://github.com/f0x1777/decision-board and serve it with
+python3 -m http.server 8000. Own data/sample.json: add items, packages,
+and questions there. Do not write the overlay. When I paste the
+decision-board:overlay JSON, apply those answers and re-check any
+confirmation with jsonEqual before you act.
+```
+
+---
+
+## Grok Bot
+
+### Constraints
+
+[Use the computer and apps](https://docs.grok.com/grok-bot/computer-and-apps)
+(updated 1 December 2026): a Bot has a persistent cloud computer with a
+browser, a shell, and a filesystem. Durable files go in `/workspace`. Files
+and signed-in browser sessions survive across tasks and are shared by every
+Bot on the account. A GitHub connector can be granted per repository; it
+does not replace the filesystem.
+
+The changelog is a product log, not a storage spec. Do not assume a Bot can
+read a browser's `localStorage` unless it is driving that page.
+
+### (a) Get the board running
+
+Clone the repository under `/workspace` and serve it with a static server.
+Open the served URL in the Bot's browser, or on your own machine if the port
+is reachable. `index.html` from `file://` will not fetch the board JSON.
+
+### (b) How the agent updates the board
+
+The Bot edits the JSON file in `/workspace` and can commit it when GitHub
+access is granted. The UI keeps reading that file on load. Human actions
+stay in the overlay.
+
+### (c) How answers get back
+
+| Path | Status |
+|---|---|
+| Operator pastes the overlay JSON into the Bot chat | Available |
+| Bot reads a file the operator saved into `/workspace` | Available, if you save it there yourself |
+| File-backed overlay the UI writes and the Bot reads | Planned |
+| Prefilled GitHub issue | Planned |
+
+### Copy-paste prompt
+
+```
+Clone https://github.com/f0x1777/decision-board into /workspace and serve
+it with python3 -m http.server 8000. Update the board JSON in the repo when
+the board changes. Leave the overlay alone. I will paste
+decision-board:overlay JSON back into this chat; read answers from that
+paste, and treat a confirmation as valid only while its object JSON-equals
+the package object.
+```
+
+---
+
+## GitHub Pages
+
+### Constraints
+
+[GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+and [Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site):
+
+- Static files only. No PHP, Ruby, or Python on the server.
+- One user or organization site per account. One project site per repository,
+  at `https://<owner>.github.io/<repo>/`.
+- Published site at most 1 GB. Soft bandwidth limit 100 GB per month.
+  Deploys time out after 10 minutes.
+- The entry file is `index.html` at the top of the publishing source.
+- A branch source runs Jekyll unless the source contains an empty
+  `.nojekyll`. This repository has `.nojekyll` at the root, so publish from
+  the repository root on `main`, not from `/docs` (that folder is these
+  documents, and it has no `index.html` for the app).
+- The site is a normal `github.io` origin. `localStorage` works. The pages
+  docs do not offer custom response headers; this app does not need them.
+- Changes can take up to 10 minutes to appear. A push made with
+  `GITHUB_TOKEN` does not start a Pages build.
+
+### (a) Get the board running
+
+Push the repository and set Pages to deploy from the root of `main`.
+Open `https://<owner>.github.io/<repo>/`. Forks on GitHub Free must be
+public. The live demo of this repository is
+`https://f0x1777.github.io/decision-board/`.
+
+### (b) How the agent updates the board
+
+The agent commits the board JSON and pushes. Pages serves the new file
+after the deploy. The overlay in the operator's browser is untouched.
+
+### (c) How answers get back
+
+| Path | Status |
+|---|---|
+| Operator pastes the overlay into chat, or opens a new issue and pastes it | Available |
+| Prefilled "new issue" link whose body is the overlay | Planned |
+| Agent reads `localStorage` from the published site | Not available. The agent sees the repository, not the browser. |
+
+### Copy-paste prompt
+
+```
+This board is the static site at the GitHub Pages URL I give you. Edit the
+board JSON in the repo and push to the Pages source branch. Do not expect
+to see my clicks in the repo. I will paste the decision-board:overlay JSON
+or file it as an issue; apply that, and do not act on a confirmation whose
+object differs from the current package.
+```
+
+---
+
+## Any other static host
+
+If the host can serve the files at one origin (a laptop, a container, Pages
+on another vendor), use the same loop as GitHub Pages: the agent writes the
+JSON, the human decides in the browser, the overlay comes back as pasted
+JSON until the export control exists.
+
+If the host only accepts one HTML blob (another artifact or canvas product),
+use the Claude prompt: inline the assets, read `#board-data`, and do not
+`fetch` the board.
