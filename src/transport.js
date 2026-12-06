@@ -1,0 +1,77 @@
+// Transport seam: how the viewer's entries reach the agent without a paste.
+//
+// Every adapter carries the same entry (dbsync.js entryDocument: the export
+// entry plus kind, projectId, by, writtenAt) and the same ack shape
+// ({ackAt, ackBy}). The export button works in every host; an adapter only
+// adds a second channel.
+//
+// Order (first adapter whose detect() is true and whose connect() succeeds):
+//   artifact-db  window.claude.use present (Claude Artifact with `db`)
+//   chatgpt      window.openai present (ChatGPT app component)
+//   github       board project.github {owner, repo} and a token in this browser
+//   export-only  nothing else: the export button is the only channel
+
+import { connectArtifactDb, createDbSync } from "./dbsync.js";
+import { chatgptAdapter } from "./chatgpt.js";
+
+export const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "export-only"];
+
+/**
+ * Adapter contract:
+ *   name: one of TRANSPORT_ORDER
+ *   detect(env) -> boolean, synchronous and side-effect free
+ *   connect(env) -> Promise<null | { note, forProject(project) -> sync | null }>
+ * A sync is { write(kind, entry), markRemoved(kind, entryId), onAcks(fn), status() },
+ * the same surface as dbsync.js createDbSync. write() never throws.
+ */
+export const artifactDbAdapter = {
+  name: "artifact-db",
+  detect(env) {
+    return Boolean(env?.win?.claude && typeof env.win.claude.use === "function");
+  },
+  async connect(env) {
+    const conn = await connectArtifactDb(env.win.claude, env.options || {});
+    if (!conn || conn.canWrite === false) return null;
+    return {
+      note: "this artifact's database",
+      forProject: (project) => createDbSync({ db: conn.db, uid: conn.uid, projectId: project?.id }),
+    };
+  },
+};
+
+export const ADAPTERS = [artifactDbAdapter, chatgptAdapter];
+
+/** The name of the first adapter that applies to this environment, or "export-only". */
+export function detectTransport(env = {}, adapters = ADAPTERS) {
+  for (const name of TRANSPORT_ORDER) {
+    const adapter = adapters.find((a) => a.name === name);
+    if (adapter && safeDetect(adapter, env)) return name;
+  }
+  return "export-only";
+}
+
+function safeDetect(adapter, env) {
+  try {
+    return Boolean(adapter.detect(env));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Connect the first adapter that detects and connects, in TRANSPORT_ORDER.
+ * Resolves { name, note, forProject } or null (export-only). Never throws.
+ */
+export async function connectTransport(env = {}, adapters = ADAPTERS) {
+  for (const name of TRANSPORT_ORDER) {
+    const adapter = adapters.find((a) => a.name === name);
+    if (!adapter || !safeDetect(adapter, env)) continue;
+    try {
+      const conn = await adapter.connect(env);
+      if (conn && typeof conn.forProject === "function") return { name, note: conn.note || name, forProject: conn.forProject };
+    } catch {
+      /* try the next host channel; the export still works */
+    }
+  }
+  return null;
+}

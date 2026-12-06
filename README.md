@@ -50,7 +50,7 @@ send the answers export, re-check each confirmation with jsonEqual
 against the current package object before you act.
 ```
 
-On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database).
+On a Claude Artifact that declares the `db` and `user` capabilities, answers also go to the artifact database and the agent reads them there, with no paste. The export button stays. Setup: [INSTALL-FOR-AGENTS.md § 5a](INSTALL-FOR-AGENTS.md#5a-optional-answers-reach-you-through-the-artifact-database). Served as a ChatGPT app (Apps SDK), answers reach your MCP server through `callTool`: [§ 5b](INSTALL-FOR-AGENTS.md#5b-optional-answers-reach-you-inside-chatgpt-apps-sdk).
 
 ChatGPT canvas storage may last only until reload — export before you close it. Host-by-host notes: [docs/HOSTS.md](docs/HOSTS.md).
 

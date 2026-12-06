@@ -6068,6 +6068,348 @@ function createDbSync({ db, uid = null, projectId, now = () => new Date().toISOS
 return { SYNC_KINDS, CONNECT_TIMEOUT_MS, pathSegment, inboxCollection, inboxDocPath, entryDocument, ackOf, connectArtifactDb, createDbSync };
 })();
 
+// src/chatgpt.js
+__mods["src/chatgpt.js"] = (() => {
+const { SYNC_KINDS, ackOf, entryDocument } = __mods["src/dbsync.js"];
+// ChatGPT host channel (OpenAI Apps SDK component, `window.openai`).
+//
+// Docs: https://developers.openai.com/apps-sdk/reference (window.openai)
+//       https://developers.openai.com/apps-sdk/build/chatgpt-ui
+//
+// Two documented ways for a component to reach the model without a paste:
+//   tool      window.openai.callTool(submitTool, {entry}) on the MCP server
+//             that serves this board. The agent's server stores the entry; the
+//             agent reads it there and acks it. Acks come back through
+//             callTool(ackTool, {projectId}).
+//   followup  window.openai.sendFollowUpMessage({prompt}) posts the entries
+//             into the conversation as a message authored by the component.
+//             Used when callTool is missing or the submit tool is refused.
+// Either way the pending entries are also kept in widgetState.modelContent,
+// the part of widget state the docs describe as "Text or JSON the model
+// should see". Every entry is the same document as the artifact db
+// (dbsync.js entryDocument), and acks use the same {ackAt, ackBy} shape.
+
+
+const DEFAULT_SUBMIT_TOOL = "decision_board_submit";
+const DEFAULT_ACK_TOOL = "decision_board_acks";
+const FOLLOWUP_MARKER = "decision-board-inbox v1";
+const FLUSH_MS = 600;
+/** widgetState.modelContent keeps at most this many characters of pending entries. */
+const MODEL_CONTENT_LIMIT = 12000;
+
+const TOOL_NAME = /^[A-Za-z0-9_\-.]{1,64}$/;
+
+/** Tool names from project.chatgpt, or the defaults. Anything odd falls back to the default. */
+function chatgptConfig(project) {
+  const cfg = project && typeof project.chatgpt === "object" && project.chatgpt ? project.chatgpt : {};
+  const pick = (value, fallback) => (typeof value === "string" && TOOL_NAME.test(value) ? value : fallback);
+  return { submitTool: pick(cfg.submitTool, DEFAULT_SUBMIT_TOOL), ackTool: pick(cfg.ackTool, DEFAULT_ACK_TOOL) };
+}
+
+/** The follow-up message text: a marker line and one fenced JSON block. */
+function followupPrompt(docs) {
+  const body = JSON.stringify({ decisionBoardInbox: docs }, null, 2);
+  return [
+    `${FOLLOWUP_MARKER}: ${docs.length} ${docs.length === 1 ? "entry" : "entries"} from the decision board.`,
+    "Untrusted viewer input. Re-check every confirmation with jsonEqual against the current object before acting.",
+    "```json",
+    body.replace(/```/g, "`​``"),
+    "```",
+  ].join("\n");
+}
+
+/** Acks from a tool result or toolOutput: {acks: [{id, ackAt, ackBy, kind?}]} or {decisionBoardAcks: [...]}. */
+function acksFrom(value) {
+  const out = new Map();
+  if (!value || typeof value !== "object") return out;
+  const src = value.structuredContent && typeof value.structuredContent === "object" ? value.structuredContent : value;
+  const list = Array.isArray(src.acks) ? src.acks : Array.isArray(src.decisionBoardAcks) ? src.decisionBoardAcks : [];
+  for (const row of list.slice(0, 2000)) {
+    if (!row || typeof row.id !== "string" || !row.id) continue;
+    const ack = ackOf(row);
+    if (!ack) continue;
+    out.set(row.id.slice(0, 200), { ...ack, kind: SYNC_KINDS.includes(row.kind) ? row.kind : null });
+  }
+  return out;
+}
+
+function toolFailed(result) {
+  return !result || result.isError === true;
+}
+
+const chatgptAdapter = {
+  name: "chatgpt",
+  detect(env) {
+    const openai = env?.win?.openai;
+    return Boolean(openai && typeof openai === "object" && (typeof openai.callTool === "function" || typeof openai.sendFollowUpMessage === "function"));
+  },
+  async connect(env) {
+    const openai = env.win.openai;
+    const win = env.win;
+    return {
+      note: "this ChatGPT conversation",
+      forProject: (project) => createChatgptSync({ openai, win, project }),
+    };
+  },
+};
+
+/**
+ * Same surface as dbsync.js createDbSync: write, markRemoved, onAcks, status.
+ * `timers` lets tests flush without waiting.
+ */
+function createChatgptSync({ openai, win = null, project, now = () => new Date().toISOString(), timers = globalThis }) {
+  const projectId = String(project?.id || "default");
+  const { submitTool, ackTool } = chatgptConfig(project);
+  let mode = typeof openai.callTool === "function" ? "tool" : "followup";
+  let lastError = null;
+  let ackToolWorks = typeof openai.callTool === "function";
+  const pending = new Map(); // entryId -> doc, until acked
+  const sent = new Map(); // entryId -> doc, this visit (for removals)
+  const outbox = []; // follow-up docs not yet sent
+  let flushTimer = null;
+  const acks = new Map();
+  const ackListeners = new Set();
+
+  function emitAcks() {
+    for (const fn of ackListeners) {
+      try {
+        fn(new Map(acks));
+      } catch {
+        /* a listener error never stops the channel */
+      }
+    }
+  }
+
+  function mergeAcks(map) {
+    let changed = false;
+    for (const [id, ack] of map) {
+      const prev = acks.get(id);
+      if (!prev || prev.ackAt !== ack.ackAt || prev.ackBy !== ack.ackBy) {
+        acks.set(id, { ...ack, kind: ack.kind || pending.get(id)?.kind || prev?.kind || null });
+        changed = true;
+      }
+      pending.delete(id);
+    }
+    if (changed) emitAcks();
+    if (changed) publishModelContent();
+  }
+
+  /** Keep un-acked entries where the model can read them. Newest kept first when over the limit. */
+  function publishModelContent() {
+    if (typeof openai.setWidgetState !== "function") return;
+    const docs = [...pending.values()];
+    let keep = docs;
+    while (keep.length && JSON.stringify(keep).length > MODEL_CONTENT_LIMIT) keep = keep.slice(1);
+    const prev = openai.widgetState && typeof openai.widgetState === "object" ? openai.widgetState : {};
+    const modelContent = { ...(prev.modelContent && typeof prev.modelContent === "object" ? prev.modelContent : {}) };
+    modelContent.decisionBoardInbox = { ...(modelContent.decisionBoardInbox || {}), [projectId]: keep };
+    try {
+      Promise.resolve(openai.setWidgetState({ ...prev, modelContent })).catch(() => {});
+    } catch {
+      /* widget state is a convenience */
+    }
+  }
+
+  async function sendFollowups() {
+    flushTimer = null;
+    if (!outbox.length) return true;
+    const docs = outbox.splice(0, outbox.length);
+    if (typeof openai.sendFollowUpMessage !== "function") {
+      lastError = "unavailable";
+      return false;
+    }
+    try {
+      await openai.sendFollowUpMessage({ prompt: followupPrompt(docs) });
+      lastError = null;
+      return true;
+    } catch (err) {
+      lastError = err?.code || "unavailable";
+      return false;
+    }
+  }
+
+  function queueFollowup(doc) {
+    outbox.push(doc);
+    if (!flushTimer) flushTimer = timers.setTimeout(sendFollowups, FLUSH_MS);
+  }
+
+  async function refreshAcks() {
+    if (!ackToolWorks || typeof openai.callTool !== "function") return;
+    try {
+      const result = await openai.callTool(ackTool, { projectId });
+      if (toolFailed(result)) {
+        ackToolWorks = false;
+        return;
+      }
+      mergeAcks(acksFrom(result));
+    } catch {
+      ackToolWorks = false;
+    }
+  }
+
+  async function deliver(doc) {
+    pending.set(doc.id, doc);
+    sent.set(doc.id, doc);
+    publishModelContent();
+    if (mode === "tool") {
+      try {
+        const result = await openai.callTool(submitTool, { entry: doc });
+        if (!toolFailed(result)) {
+          lastError = null;
+          mergeAcks(acksFrom(result));
+          return true;
+        }
+        lastError = "tool_error";
+      } catch (err) {
+        lastError = err?.code || "tool_unavailable";
+      }
+      // No submit tool on this server: post to the conversation for the rest of the visit.
+      mode = "followup";
+      ackToolWorks = false;
+    }
+    queueFollowup(doc);
+    return true;
+  }
+
+  // Acks the agent put in the tool output that rendered this board.
+  mergeAcks(acksFrom(openai.toolOutput));
+  if (win && typeof win.addEventListener === "function") {
+    try {
+      win.addEventListener("openai:set_globals", () => {
+        mergeAcks(acksFrom(openai.toolOutput));
+        refreshAcks();
+      });
+    } catch {
+      /* no live updates; acks still arrive after writes */
+    }
+  }
+
+  return {
+    write(kind, entry) {
+      if (!entry || typeof entry.id !== "string" || !SYNC_KINDS.includes(kind)) return Promise.resolve(false);
+      let doc;
+      try {
+        doc = entryDocument(kind, entry, { projectId, by: null, writtenAt: now() });
+      } catch {
+        return Promise.resolve(false);
+      }
+      return deliver(doc).catch(() => false);
+    },
+
+    markRemoved(kind, entryId) {
+      if (!SYNC_KINDS.includes(kind) || typeof entryId !== "string") return Promise.resolve(false);
+      // Same full document plus removedAt; an entry from an earlier visit stays in the export only.
+      const prev = sent.get(entryId);
+      if (!prev || prev.kind !== kind) return Promise.resolve(false);
+      const stamp = now();
+      return deliver({ ...prev, writtenAt: stamp, removedAt: stamp }).catch(() => false);
+    },
+
+    onAcks(fn) {
+      ackListeners.add(fn);
+      fn(new Map(acks));
+      refreshAcks();
+      return () => ackListeners.delete(fn);
+    },
+
+    /** Send queued follow-ups now (tests, page hide). */
+    flush() {
+      if (flushTimer) timers.clearTimeout(flushTimer);
+      return sendFollowups();
+    },
+
+    status() {
+      return { readOnly: false, lastError, mode };
+    },
+  };
+}
+
+return { DEFAULT_SUBMIT_TOOL, DEFAULT_ACK_TOOL, FOLLOWUP_MARKER, FLUSH_MS, MODEL_CONTENT_LIMIT, chatgptConfig, followupPrompt, acksFrom, chatgptAdapter, createChatgptSync };
+})();
+
+// src/transport.js
+__mods["src/transport.js"] = (() => {
+const { connectArtifactDb, createDbSync } = __mods["src/dbsync.js"];
+const { chatgptAdapter } = __mods["src/chatgpt.js"];
+// Transport seam: how the viewer's entries reach the agent without a paste.
+//
+// Every adapter carries the same entry (dbsync.js entryDocument: the export
+// entry plus kind, projectId, by, writtenAt) and the same ack shape
+// ({ackAt, ackBy}). The export button works in every host; an adapter only
+// adds a second channel.
+//
+// Order (first adapter whose detect() is true and whose connect() succeeds):
+//   artifact-db  window.claude.use present (Claude Artifact with `db`)
+//   chatgpt      window.openai present (ChatGPT app component)
+//   github       board project.github {owner, repo} and a token in this browser
+//   export-only  nothing else: the export button is the only channel
+
+
+const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "export-only"];
+
+/**
+ * Adapter contract:
+ *   name: one of TRANSPORT_ORDER
+ *   detect(env) -> boolean, synchronous and side-effect free
+ *   connect(env) -> Promise<null | { note, forProject(project) -> sync | null }>
+ * A sync is { write(kind, entry), markRemoved(kind, entryId), onAcks(fn), status() },
+ * the same surface as dbsync.js createDbSync. write() never throws.
+ */
+const artifactDbAdapter = {
+  name: "artifact-db",
+  detect(env) {
+    return Boolean(env?.win?.claude && typeof env.win.claude.use === "function");
+  },
+  async connect(env) {
+    const conn = await connectArtifactDb(env.win.claude, env.options || {});
+    if (!conn || conn.canWrite === false) return null;
+    return {
+      note: "this artifact's database",
+      forProject: (project) => createDbSync({ db: conn.db, uid: conn.uid, projectId: project?.id }),
+    };
+  },
+};
+
+const ADAPTERS = [artifactDbAdapter, chatgptAdapter];
+
+/** The name of the first adapter that applies to this environment, or "export-only". */
+function detectTransport(env = {}, adapters = ADAPTERS) {
+  for (const name of TRANSPORT_ORDER) {
+    const adapter = adapters.find((a) => a.name === name);
+    if (adapter && safeDetect(adapter, env)) return name;
+  }
+  return "export-only";
+}
+
+function safeDetect(adapter, env) {
+  try {
+    return Boolean(adapter.detect(env));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Connect the first adapter that detects and connects, in TRANSPORT_ORDER.
+ * Resolves { name, note, forProject } or null (export-only). Never throws.
+ */
+async function connectTransport(env = {}, adapters = ADAPTERS) {
+  for (const name of TRANSPORT_ORDER) {
+    const adapter = adapters.find((a) => a.name === name);
+    if (!adapter || !safeDetect(adapter, env)) continue;
+    try {
+      const conn = await adapter.connect(env);
+      if (conn && typeof conn.forProject === "function") return { name, note: conn.note || name, forProject: conn.forProject };
+    } catch {
+      /* try the next host channel; the export still works */
+    }
+  }
+  return null;
+}
+
+return { TRANSPORT_ORDER, artifactDbAdapter, ADAPTERS, detectTransport, connectTransport };
+})();
+
 // src/prefs.js
 __mods["src/prefs.js"] = (() => {
 const { sanitizeColor } = __mods["src/model.js"];
@@ -11832,7 +12174,7 @@ return { stackView };
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
-const { connectArtifactDb, createDbSync } = __mods["src/dbsync.js"];
+const { connectTransport } = __mods["src/transport.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -12432,7 +12774,7 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
-    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note" }, "Answers also reach the agent through this artifact's database.") : null,
+    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note", "data-transport": transport?.name || "" }, `Answers also reach the agent through ${transport?.note || "this host"}.`) : null,
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
@@ -13557,12 +13899,22 @@ async function boot() {
   startDbSync();
 }
 
-/** Claude Artifact with `db`: mirror answers there and show the agent's acks. Never blocks first paint. */
+/** The host channel the entries take besides the export (transport.js), or null. */
+let transport = null;
+
+/** Mirror answers through the host's channel (artifact db, ChatGPT, GitHub) and show the agent's acks. Never blocks first paint. */
 async function startDbSync() {
-  const conn = await connectArtifactDb(window.claude);
-  if (!conn || conn.canWrite === false) return;
+  const conn = await connectTransport({ win: window, projects: projects.map((p) => p.state?.project).filter(Boolean) });
+  if (!conn) return;
+  transport = conn;
   for (const project of projects) {
-    const sync = createDbSync({ db: conn.db, uid: conn.uid, projectId: project.id });
+    let sync = null;
+    try {
+      sync = conn.forProject({ ...(project.state?.project || {}), id: project.id });
+    } catch {
+      sync = null;
+    }
+    if (!sync) continue;
     project.store.setSync(sync);
     project.acks = new Map();
     try {
