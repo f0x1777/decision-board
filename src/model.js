@@ -187,6 +187,23 @@ export function linkCountLabel(item) {
   return parts.join(" · ");
 }
 
+/**
+ * Merge mark for a roadmap bar, from pull-request links only.
+ * Every PR merged → Merged. Some merged → "2/3 merged".
+ * An open, draft, review, or queued PR with none merged → In review.
+ * No pull requests, or only closed ones → nothing.
+ */
+export function prMergeStatus(item) {
+  const prs = (item?.links || []).filter((link) => link && link.type === "pr");
+  if (!prs.length) return null;
+  const merged = prs.filter((link) => link.state === "merged").length;
+  if (merged === prs.length) return { kind: "merged", label: "Merged" };
+  if (merged > 0) return { kind: "partial", label: `${merged}/${prs.length} merged` };
+  const moving = prs.some((link) => link.state === "open" || link.state === "draft" || link.state === "review" || link.state === "queued");
+  if (moving) return { kind: "review", label: "In review" };
+  return null;
+}
+
 /** "2 merged / 1 in review" */
 export function linkStateSummary(item) {
   const counts = {};

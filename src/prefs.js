@@ -9,9 +9,10 @@ const MERMAID_KEY = "decision-board:mermaid";
 const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 const COLOR_KEY = "decision-board:project-colors";
+const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null };
 
 function readRaw(key) {
   try {
@@ -158,6 +159,23 @@ function colorMap(raw) {
     if (color) out[id] = color;
   }
   return out;
+}
+
+const ROADMAP_GROUPS = new Set(["lane", "agent", "none"]);
+
+/** Lane, agent, or none. Local only. Not part of the answers export. */
+export function readRoadmapGroup() {
+  const raw = readRaw(ROADMAP_GROUP_KEY);
+  if (!raw.ok) return memory.roadmapGroup || "lane";
+  if (ROADMAP_GROUPS.has(raw.value)) return raw.value;
+  return memory.roadmapGroup || "lane";
+}
+
+export function writeRoadmapGroup(value) {
+  const next = ROADMAP_GROUPS.has(value) ? value : "lane";
+  memory.roadmapGroup = next;
+  writeRaw(ROADMAP_GROUP_KEY, next);
+  return next;
 }
 
 /** Per-project color overrides. Local only. Not part of the answers export. */

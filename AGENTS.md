@@ -188,6 +188,11 @@ Optional, and hidden when absent:
   start the next sprint with its own id.
 - The sprint length and key date are the operator's call. Plan against them;
   do not change them.
+- The roadmap is a visual aid. It does not drive or constrain the
+  development flow. Do not reorder work, delay it, or block it because of
+  where a bar sits, unless the operator explicitly asked for that. A merge
+  mark on a bar is derived from the item's pull-request `links`. It is not
+  an instruction.
 
 ## 9. Good habits that make this work
 

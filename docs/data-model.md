@@ -143,6 +143,23 @@ Every item has a `kind`:
 `state` is one of `open`, `draft`, `review`, `queued`, `merged`, `closed`.
 The page does not fetch it.
 
+### Roadmap
+
+The roadmap draws each item that has both `start` and `due` (`YYYY-MM-DD`) on the sprint calendar. It is a visual aid for the operator. It does not drive or constrain the development flow. Agents do not reorder, delay, or block work because of a bar's position unless the operator explicitly asked for that.
+
+The operator can group the bars by lane (the workstream) or by `agent`, or turn grouping off. That choice is stored only in `localStorage` under `decision-board:roadmap-group`. It is not written to the board and it is not part of the answers export. Chips hide a group for the current visit. **All** shows every group again.
+
+A merge mark on the bar, and the same words on the hover card, come from links with `type: "pr"`:
+
+| Pull requests | Mark |
+|---|---|
+| Every one `merged` | **Merged**, with a check and a slightly stronger fill |
+| At least one `merged`, and not all | `2/3 merged` |
+| None `merged`, and one is `open`, `draft`, `review`, or `queued` | **In review** |
+| No pull requests, or only `closed` | Nothing |
+
+Issues and other link types do not count. The page does not fetch GitHub.
+
 `type` may also be `linear` or `url`. `number` and `title` are optional when
 `url` is set. A `github.com` issue or pull URL is labeled `repo#123`. A
 `linear.app` URL is labeled `LIN-123` when that id is in the path. Anything

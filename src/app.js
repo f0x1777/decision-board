@@ -303,7 +303,10 @@ function render() {
 
   // Remember scroll and focus across re-renders of the same screen.
   const scroll = {};
-  if (sameRoute) for (const sel of [".list", ".read", ".props", ".view>.scroll"]) scroll[sel] = document.querySelector(sel)?.scrollTop || 0;
+  if (sameRoute) {
+    for (const sel of [".list", ".read", ".props", ".view>.scroll"]) scroll[sel] = document.querySelector(sel)?.scrollTop || 0;
+    scroll[".rm-wrap:left"] = document.querySelector(".rm-wrap")?.scrollLeft || 0;
+  }
   const focusKey = document.activeElement?.dataset?.fk || null;
 
   renderSide(ctx);
@@ -320,7 +323,17 @@ function render() {
   const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
   document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
 
-  if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
+  if (sameRoute) {
+    for (const [sel, top] of Object.entries(scroll)) {
+      if (sel === ".rm-wrap:left") {
+        const el = document.querySelector(".rm-wrap");
+        if (el) el.scrollLeft = top;
+      } else {
+        const el = document.querySelector(sel);
+        if (el) el.scrollTop = top;
+      }
+    }
+  }
   else window.scrollTo(0, 0);
 
   afterRender(ctx, focusKey, sameRoute);
