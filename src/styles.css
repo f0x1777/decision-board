@@ -66,7 +66,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ws{display:flex;align-items:center;gap:8px;padding:6px 6px 10px;font-weight:600}
 .logo{width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .ws small{display:block;font-weight:400;color:var(--mute);font-size:12px}
-.find{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r-s);background:var(--panel);box-shadow:var(--shadow);color:var(--mute);margin-bottom:10px;width:100%}
+.find{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r-s);background:var(--panel);box-shadow:var(--shadow);color:var(--mute);margin-bottom:6px;width:100%}
+.side-acts{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
+.side-acts .nav{height:auto;min-height:30px;white-space:normal;line-height:1.3;padding-top:6px;padding-bottom:6px;text-align:left}
 .find kbd{margin-left:auto;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .nav{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:var(--r-s);color:color-mix(in srgb,var(--ink) 80%,var(--ground));transition:background-color 160ms ease;width:100%}
 .nav:hover{background:var(--wash2)}
@@ -114,7 +116,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .view>.scroll{flex:1;min-height:0;overflow:auto}
 .banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
 .banner b{color:var(--ink);font-weight:500}
-.banner a{color:var(--signal);font-weight:500;margin-left:auto}
+.banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
+.banner.warn{background:color-mix(in srgb,var(--amber) 16%,var(--panel));color:var(--ink)}
+.banner.warn .btn{color:var(--ink);background:var(--panel)}
 .chipf{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px 0 8px;border-radius:12px;background:var(--wash);font-size:12px}
 .chipf button{width:18px;height:18px;border-radius:9px;display:grid;place-items:center;color:var(--mute)}
 .chipf button svg{width:12px;height:12px}
@@ -396,6 +400,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pal .pgh{grid-template-columns:1fr;padding:8px 10px 4px;color:var(--mute);font-size:12px;cursor:default}
 .pal-f{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--edge);color:var(--mute);font-size:12px;flex-wrap:wrap}
 .pal-f kbd{font:500 11px "Geist Mono",monospace;color:var(--ink)}
+.export-dialog{width:min(560px,100%)}
+.export-h{display:flex;align-items:center;gap:12px;padding:14px 16px 12px}
+.export-h h2{margin:0;flex:1;font-size:14px;font-weight:600}
+.export-dialog p{margin:0;padding:0 16px;color:var(--mute)}
+.export-dialog textarea{display:block;width:calc(100% - 32px);margin:12px 16px;min-height:220px;max-height:46vh;resize:vertical;border:0;border-radius:10px;background:var(--wash);padding:12px;font:12px/1.5 "Geist Mono",ui-monospace,monospace;color:var(--ink)}
+.export-dialog .pal-f{justify-content:flex-end}
 
 /* toast stack: newest in front, older ones peek above, spring apart on hover */
 .toasts{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;z-index:60;width:min(380px,calc(100vw - 32px));transform:translateX(-50%);display:grid;pointer-events:none}

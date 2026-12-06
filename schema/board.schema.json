@@ -14,7 +14,7 @@
         "id": { "type": "string", "description": "Stable id. Scopes the local storage key." },
         "name": { "type": "string" },
         "tagline": { "type": "string" },
-        "repo": { "type": "string", "format": "uri" },
+        "repo": { "type": "string", "format": "uri", "description": "Repository URL. When it is an http(s) github.com repository, the UI can open a prefilled issue with the answer export. The page makes no network call." },
         "operator": { "type": "string", "description": "Person id of the human who decides." },
         "timezone": { "type": "string", "description": "IANA zone used to show times. Default UTC." },
         "asOf": { "type": "string", "format": "date-time", "description": "Freeze 'now' for demos and snapshots. Omit in real use." },

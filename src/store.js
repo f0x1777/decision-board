@@ -24,8 +24,12 @@
 //   saveSprint(sprint)                  -> state
 //   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
 //   reset()                             -> state   optional: drop the overlay
+//   persistence()                       -> "artifact" | "local" | "memory"
+//   exportAnswers(exportedAt?)          -> compact export of the overlay
 //
 // See docs/adapters.md for an example adapter backed by a shared database.
+// See docs/HOSTS.md for where the overlay lives, and docs/AGENTS-lite.md for
+// how an agent reads the export.
 
 import { canonical, jsonEqual, STATUSES, validateSprint } from "./model.js";
 
@@ -48,6 +52,223 @@ function clone(value) {
   // JSON round-trip on purpose: the board only stores JSON, and this drops
   // anything that would not survive storage (functions, undefined, Dates).
   return JSON.parse(JSON.stringify(value));
+}
+
+/** `decision-board:overlay:<project.id>`. The shape of the value does not change. */
+export function overlayKey(projectId) {
+  const id = projectId == null || projectId === "" ? "default" : String(projectId);
+  return `decision-board:overlay:${id}`;
+}
+
+export function parseOverlay(raw) {
+  if (raw == null || raw === "") return emptyOverlay();
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return emptyOverlay();
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
+  const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
+  for (const name of ["confirmations", "decisions", "answers", "notes", "statuses", "sprints", "revocations"]) {
+    if (!Array.isArray(overlay[name])) overlay[name] = [];
+  }
+  return overlay;
+}
+
+/**
+ * Compact handoff for an agent. Confirmations carry a deep copy of the object
+ * that was confirmed. Statuses and sprint edits stay in the overlay; they are
+ * not part of the handoff.
+ */
+export function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
+  const ov = overlay && typeof overlay === "object" ? overlay : {};
+  const out = {
+    project: { id: String(projectId || "default") },
+    exportedAt,
+  };
+  for (const name of ["confirmations", "answers", "decisions", "notes", "revocations"]) {
+    const list = Array.isArray(ov[name]) ? ov[name] : [];
+    out[name] = list.map((entry) => clone(entry));
+  }
+  return out;
+}
+
+/** Pretty-printed export. The same string is copied, shown, and put in an issue. */
+export function formatExport(payload) {
+  return JSON.stringify(payload, null, 2);
+}
+
+// Claude artifact keys: under 200 chars, no whitespace, slashes, or quotes.
+export function artifactKeyAllowed(key) {
+  return typeof key === "string" && key.length > 0 && key.length <= 200 && !/[\s/\\'"]/.test(key);
+}
+
+const MISSING_KEY = /not found|does not exist|doesn't exist|no such key|missing key|unknown key|key absent/i;
+const HARD_STORAGE = /quota|too large|too big|exceeds|internal server|rate limit|invalid payload|invalid key|permission|unauthorized|securityerror|network/i;
+
+function isMissingKeyError(err) {
+  return MISSING_KEY.test(String(err?.message || err || ""));
+}
+
+function isHardStorageError(err) {
+  return HARD_STORAGE.test(String(err?.message || err || ""));
+}
+
+/** window.storage returns a string or `{ value }`. Missing keys throw. */
+export function unwrapStorageValue(result) {
+  if (result == null) return null;
+  if (typeof result === "string") return result;
+  if (typeof result === "object" && "value" in result) {
+    const value = result.value;
+    if (value == null) return null;
+    return typeof value === "string" ? value : JSON.stringify(value);
+  }
+  return null;
+}
+
+function listKeys(result) {
+  if (!result) return [];
+  if (Array.isArray(result)) return result.map((entry) => (typeof entry === "string" ? entry : entry?.key)).filter(Boolean);
+  if (!Array.isArray(result.keys)) return [];
+  return result.keys.map((entry) => (typeof entry === "string" ? entry : entry?.key)).filter(Boolean);
+}
+
+/**
+ * Claude artifacts: `window.storage.get/set/delete/list(key, shared)`.
+ * Feature-detect get and set. Personal scope (`shared: false`) so answers are
+ * not published to every visitor. A missing key throws; that is an empty overlay.
+ */
+export function artifactBackend(storage, key) {
+  if (!storage || typeof storage.get !== "function" || typeof storage.set !== "function") return null;
+  if (!artifactKeyAllowed(key)) return null;
+
+  async function read(k) {
+    try {
+      return unwrapStorageValue(await storage.get(k, false));
+    } catch (err) {
+      if (isHardStorageError(err)) throw err;
+      if (isMissingKeyError(err)) return null;
+      if (typeof storage.list === "function") {
+        try {
+          const keys = listKeys(await storage.list(k, false));
+          if (keys.includes(k)) throw err;
+          return null;
+        } catch (listErr) {
+          if (listErr === err || isHardStorageError(listErr)) throw err;
+          return null;
+        }
+      }
+      return null;
+    }
+  }
+
+  return {
+    kind: "artifact",
+    persistent: true,
+    probe() {
+      return read(key);
+    },
+    read,
+    async write(k, value) {
+      await storage.set(k, String(value), false);
+    },
+    async remove(k) {
+      if (typeof storage.delete === "function") await storage.delete(k, false);
+      else if (typeof storage.remove === "function") await storage.remove(k, false);
+    },
+  };
+}
+
+export function localBackend(storage, key) {
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") return null;
+  const probeKey = `${key}:probe`;
+  return {
+    kind: "local",
+    persistent: true,
+    probe() {
+      // Some private modes allow getItem and throw on setItem. Probe a write.
+      storage.getItem(key);
+      storage.setItem(probeKey, "1");
+      try {
+        storage.removeItem(probeKey);
+      } catch {
+        /* the probe value is one character */
+      }
+    },
+    async read(k) {
+      return storage.getItem(k);
+    },
+    async write(k, value) {
+      storage.setItem(k, String(value));
+    },
+    async remove(k) {
+      if (typeof storage.removeItem === "function") storage.removeItem(k);
+    },
+  };
+}
+
+export function memoryBackend() {
+  const map = new Map();
+  return {
+    kind: "memory",
+    persistent: false,
+    async probe() {},
+    async read(k) {
+      return map.has(k) ? map.get(k) : null;
+    },
+    async write(k, value) {
+      map.set(k, String(value));
+    },
+    async remove(k) {
+      map.delete(k);
+    },
+  };
+}
+
+/** First backend whose probe resolves. Memory is the last resort. */
+export async function firstWorkingBackend(candidates) {
+  for (const backend of candidates) {
+    if (!backend) continue;
+    try {
+      await backend.probe();
+      return backend;
+    } catch {
+      /* try the next host */
+    }
+  }
+  return memoryBackend();
+}
+
+/** github.com/owner/name from a repository URL, or null. */
+export function githubRepoTarget(repo) {
+  let url;
+  try {
+    url = new URL(String(repo));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (host !== "github.com" && host !== "www.github.com") return null;
+  const parts = url.pathname.replace(/\.git$/i, "").split("/").filter(Boolean);
+  if (parts.length < 2) return null;
+  const owner = parts[0];
+  const name = parts[1];
+  if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(name)) return null;
+  return { owner, name };
+}
+
+/** Prefilled issue URL. No network. The UI still passes the result through safeUrl. */
+export function githubNewIssueUrl(repo, { title, body } = {}) {
+  const target = githubRepoTarget(repo);
+  if (!target) return null;
+  const issue = new URL(`https://github.com/${target.owner}/${target.name}/issues/new`);
+  if (title) issue.searchParams.set("title", String(title));
+  if (body != null) issue.searchParams.set("body", String(body));
+  return issue.href;
 }
 
 function nowIso() {
@@ -133,36 +354,80 @@ export function resolveState(board, overlay) {
   return state;
 }
 
+function globalArtifactStorage() {
+  try {
+    if (typeof window === "undefined") return undefined;
+    return window.storage;
+  } catch {
+    return undefined;
+  }
+}
+
+function globalLocalStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+const KIND_ORDER = ["artifact", "local", "memory"];
+
 /**
- * Default adapter: fetches the board JSON and keeps the overlay in
- * localStorage. Works offline after the first load; nothing leaves the
- * browser.
+ * Default adapter. Loads the board JSON and keeps the human overlay in the
+ * first host that works: window.storage (Claude artifacts), then localStorage,
+ * then memory for this page only. The UI never writes the board JSON.
  */
-export function createLocalStore({ url = "data/sample.json", storageKey } = {}) {
+export function createLocalStore({ url = "data/sample.json", storageKey, env } = {}) {
   let board = null;
   let overlay = emptyOverlay();
   let state = null;
   let key = storageKey;
+  let backend = memoryBackend();
   let lastCommittedId = null;
   const listeners = new Set();
+  const fetchImpl = env?.fetch || ((...args) => globalThis.fetch(...args));
 
-  function readOverlay() {
+  function backendsFor(storageKey) {
+    if (typeof env?.backends === "function") return env.backends(storageKey).filter(Boolean);
+    const artifact = env && "storage" in env ? env.storage : globalArtifactStorage();
+    const local = env && "localStorage" in env ? env.localStorage : globalLocalStorage();
+    return [artifactBackend(artifact, storageKey), localBackend(local, storageKey)].filter(Boolean);
+  }
+
+  async function useBackend(storageKey) {
+    backend = await firstWorkingBackend(backendsFor(storageKey));
+    return backend;
+  }
+
+  async function readOverlay() {
     try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return emptyOverlay();
-      const parsed = JSON.parse(raw);
-      if (parsed?.v !== OVERLAY_VERSION) return emptyOverlay();
-      return { ...emptyOverlay(), ...parsed };
+      return parseOverlay(await backend.read(key));
     } catch {
       return emptyOverlay();
     }
   }
 
-  function writeOverlay() {
+  async function writeOverlay() {
+    const text = JSON.stringify(overlay);
     try {
-      localStorage.setItem(key, JSON.stringify(overlay));
+      await backend.write(key, text);
+      return;
     } catch {
-      // Private mode or storage full: the change still applies for this session.
+      /* this host rejected the write; try the next one */
+    }
+    const rank = KIND_ORDER.indexOf(backend.kind);
+    const next = backendsFor(key).filter((candidate) => KIND_ORDER.indexOf(candidate.kind) > rank);
+    backend = await firstWorkingBackend(next);
+    try {
+      await backend.write(key, text);
+    } catch {
+      if (backend.kind !== "memory") backend = memoryBackend();
+      try {
+        await backend.write(key, text);
+      } catch {
+        /* the overlay object still holds this page's answers */
+      }
     }
   }
 
@@ -172,8 +437,8 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
     return state;
   }
 
-  function commit() {
-    writeOverlay();
+  async function commit() {
+    await writeOverlay();
     return emit();
   }
 
@@ -183,20 +448,25 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
     return it;
   }
 
-  window.addEventListener("storage", (e) => {
-    if (e.key === key && board) {
-      overlay = readOverlay();
-      emit();
-    }
-  });
+  const listen = env?.addEventListener || (typeof window !== "undefined" && window.addEventListener?.bind(window));
+  if (typeof listen === "function") {
+    listen("storage", (e) => {
+      if (e.key !== key || !board || backend.kind !== "local") return;
+      readOverlay().then((next) => {
+        overlay = next;
+        emit();
+      }).catch(() => {});
+    });
+  }
 
   return {
     async load() {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetchImpl(url, { cache: "no-store" });
       if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
       board = await res.json();
-      key ||= `decision-board:overlay:${board.project?.id || "default"}`;
-      overlay = readOverlay();
+      key ||= overlayKey(board.project?.id);
+      await useBackend(key);
+      overlay = await readOverlay();
       return emit();
     },
 
@@ -273,12 +543,20 @@ export function createLocalStore({ url = "data/sample.json", storageKey } = {}) 
       return lastCommittedId;
     },
 
+    persistence() {
+      return backend.kind;
+    },
+
+    exportAnswers(exportedAt) {
+      return buildExport(overlay, { projectId: board?.project?.id || "default", exportedAt });
+    },
+
     async reset() {
       overlay = emptyOverlay();
       try {
-        localStorage.removeItem(key);
+        await backend.remove(key);
       } catch {
-        /* ignore */
+        /* the in-memory overlay is already empty */
       }
       return emit();
     },

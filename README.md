@@ -62,7 +62,8 @@ To load your own board: `http://localhost:8000/?data=data/my-board.json`.
 - **Log.** Every agent update and every human decision, newest first.
 - **Sprint settings.** Name, length (1–8 weeks or a whole month), start date,
   key date, history. Past sprints open read-only.
-- **Command palette** for items, issues and pull requests.
+- **Command palette** for items, issues, pull requests, and sending answers.
+- **Send answers to agent.** Copies a compact export — confirmations (with the deep-copied object), answers, decisions, notes, revocations — so an agent on any host can read what you decided. If the clipboard is blocked, the same JSON is shown in the page. When `project.repo` is a GitHub repository, the same export can open a prefilled issue. No request is made.
 - Light, dark and auto themes. Works down to 375px. Keyboard first.
 - Deep links: `#inbox/DAT-7`, `#overview?sprint=s-2026-11`, `#inbox?lane=data`.
 
@@ -70,7 +71,7 @@ To load your own board: `http://localhost:8000/?data=data/my-board.json`.
 
 | Key | Does |
 |---|---|
-| `⌘K` / `Ctrl K` / `/` | Open the command palette |
+| `⌘K` / `Ctrl K` / `/` | Open the command palette, including Send answers to agent |
 | `↑` `↓`, `Enter`, `Esc` | Move, open, close in the palette |
 | `j` / `k` | Next / previous item in the inbox |
 | `Enter` | Open the selected item |
@@ -134,9 +135,10 @@ The UI talks to a small storage interface in [`src/store.js`](src/store.js):
 `load`, `subscribe`, `confirm`, `decide`, `answer`, `addNote`, `setStatus`,
 `saveSprint`.
 
-- **Local** (default): board JSON over HTTP, human actions in `localStorage`.
+- **Local** (default): board JSON over HTTP. Human actions go to `window.storage` when a Claude artifact provides it, otherwise `localStorage`, otherwise memory for the page. See [docs/HOSTS.md](docs/HOSTS.md).
+- **Answer export**: how an agent reads what the human sent, including the `jsonEqual` re-check, in [docs/AGENTS-lite.md](docs/AGENTS-lite.md).
 - **Claude Artifacts database**: a documented, untested sketch in
-  [docs/adapters.md](docs/adapters.md).
+  [docs/adapters.md](docs/adapters.md). It is separate from the `window.storage` fallback above.
 
 Writing your own takes one file. Human actions stay in an overlay that is
 merged with the board on load, so agents can rewrite the board without losing
@@ -183,7 +185,8 @@ src/views/*.js        one file per screen
 src/styles.css        the design system
 data/sample.json      fictional sample project
 schema/               JSON Schema for the board
-docs/                 data model, adapters, screenshots
+docs/                 data model, hosts, answer export, adapters, screenshots
+test/                 node --test for the storage chain and the export
 ```
 
 ## Roadmap

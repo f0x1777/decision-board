@@ -11,7 +11,7 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | Key | What it holds |
 |---|---|
 | `version` | Always `1` for now. |
-| `project` | Name, operator id, timezone, optional `asOf` to freeze "now" for demos. A separate `updatedAt` for liveness is proposed below and is not in the schema yet. |
+| `project` | Name, operator id, timezone, optional `repo` (repository URL), optional `asOf` to freeze "now" for demos. A separate `updatedAt` for liveness is proposed below and is not in the schema yet. |
 | `currentSprint` | The sprint agents write to. Other sprints open read-only. |
 | `sprints` | Start date, length (1–8 weeks or `"month"`), key date, week labels, days off. |
 | `lanes` | Workstreams with a colour. |
@@ -97,6 +97,8 @@ one, so a stale tab can't confirm something you never saw.
 
 An agent executing the operation should run the same check: read the latest
 confirmation for the item and compare it with the object it is about to act on.
+The same check applies to a confirmation inside an answer export. See
+[AGENTS-lite.md](AGENTS-lite.md).
 
 ```js
 import { jsonEqual } from "./src/model.js";
@@ -105,8 +107,10 @@ const ok = confirmation && jsonEqual(confirmation.object, pkg.object);
 
 ## The overlay
 
-The default adapter stores the overlay in `localStorage` under
-`decision-board:overlay:<project.id>`:
+The default adapter stores the overlay under
+`decision-board:overlay:<project.id>`, in `window.storage` when that Claude
+artifacts API is present, otherwise `localStorage`, otherwise memory for the
+page only. The shape does not change. See [HOSTS.md](HOSTS.md).
 
 ```json
 {
@@ -116,9 +120,13 @@ The default adapter stores the overlay in `localStorage` under
   "answers":       [{ "id": "a-…", "question": "q-web-9", "at": "…", "choice": "B", "text": "" }],
   "notes":         [{ "id": "n-…", "item": "DAT-7", "at": "…", "text": "Run it after 02:00." }],
   "statuses":      [{ "id": "s-…", "item": "PLT-18", "at": "…", "status": "done" }],
-  "sprints":       [{ "id": "p-…", "at": "…", "sprint": { } }]
+  "sprints":       [{ "id": "p-…", "at": "…", "sprint": { } }],
+  "revocations":   [{ "id": "r-…", "target": "c-…", "item": "DAT-7", "at": "…", "label": "confirmed the exact object as is" }]
 }
 ```
 
-Agents read human actions from wherever your adapter keeps them. See
-[adapters.md](adapters.md).
+`revocations[].target` is an earlier overlay event the human undid. The event
+stays in its list. Agents skip a revoked id. See [AGENTS-lite.md](AGENTS-lite.md).
+
+Agents read human actions from the answer export when they cannot see this
+storage. See [adapters.md](adapters.md) and [HOSTS.md](HOSTS.md).

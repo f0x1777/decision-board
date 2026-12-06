@@ -28,14 +28,25 @@ const store = createLocalStore({ url: dataUrl() });
 
 ## Default: local
 
-`createLocalStore({ url })` fetches the board JSON and keeps the overlay in
-`localStorage`. Nothing leaves the browser. Open tabs stay in sync through the
-`storage` event. Point it at another file with `?data=path/to/board.json`
-(same origin only).
+`createLocalStore({ url })` fetches the board JSON and keeps the overlay in the
+first host that works:
 
-Good for a single operator on one machine, demos, and trying the contract.
-Agents can't read `localStorage`, so for real use pick or write a shared
-adapter.
+1. `window.storage` (Claude artifacts, feature-detected: `get` and `set` are functions),
+2. `localStorage`,
+3. memory for this page only.
+
+Nothing leaves the browser except when the human copies the answer export or
+opens a prefilled GitHub issue. Open tabs that share `localStorage` stay in
+sync through the `storage` event. Point the board at another file with
+`?data=path/to/board.json` (same origin only).
+
+The key stays `decision-board:overlay:<project.id>`. When the page falls
+through to memory, it keeps a banner up so the human can copy answers before
+closing. Agents read that export with [AGENTS-lite.md](AGENTS-lite.md). Host
+details are in [HOSTS.md](HOSTS.md).
+
+Good for a single operator, demos, and trying the contract. Agents cannot read
+`localStorage` or a private `window.storage`, so the export is the handoff.
 
 ## Example: Claude Artifacts database (docs only, untested)
 
