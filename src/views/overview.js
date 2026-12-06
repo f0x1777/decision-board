@@ -1,0 +1,249 @@
+import { h } from "../h.js";
+import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, sprintRange } from "../model.js";
+import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } from "./common.js";
+
+export function sprintSeg(ctx, view) {
+  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
+  return h(
+    "nav.seg",
+    { "aria-label": "Sprint" },
+    sprints.map((s) =>
+      h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
+    ),
+  );
+}
+
+export function overviewView(ctx) {
+  const items = ctx.sprintItems;
+  const r = sprintRange(ctx.sprint);
+  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
+  const key = ctx.sprint.keyDate;
+
+  const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
+  const week = Math.min(r.weeks.length, Math.floor((dayN - 1) / 7) + 1);
+  const weekLabel = ctx.sprint.weeks?.[week - 1];
+
+  let heading;
+  let lead;
+  if (ctx.readOnly) {
+    const done = items.filter((i) => i.status === "done").length;
+    heading = `${ctx.sprint.name} closed with ${done} of ${items.length} done`;
+    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
+  } else {
+    const n = mine.length;
+    const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
+    heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
+    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).join(" · ");
+  }
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-ov" },
+    topbar("Overview", ctx.sprint.name, sprintSeg(ctx, "overview")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.ov",
+        null,
+        h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
+        h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
+      ),
+    ),
+  );
+}
+
+const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
+
+function latestAgentCheck(ctx) {
+  const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
+  if (!last) return null;
+  const p = ctx.person(last.actor);
+  return `${p.name} active ${agoText(last.at, ctx)}`;
+}
+function agoText(iso, ctx) {
+  const t = agoTime(iso, ctx).textContent;
+  return t === "now" ? "just now" : /\d[mhd]$/.test(t) ? `${t} ago` : `on ${t}`;
+}
+
+function heroCard(ctx, mine) {
+  const counts = { confirm: 0, decision: 0, task: 0 };
+  for (const it of mine) counts[it.kind] = (counts[it.kind] || 0) + 1;
+  const more = [counts.confirm && `${counts.confirm} confirm`, counts.decision && `${counts.decision} decide`, counts.task && `${counts.task} yours`].filter(Boolean).join(" · ");
+  return h(
+    "section.card.c-hero",
+    { "aria-labelledby": "h-needs" },
+    h("h3", { id: "h-needs" }, "Needs your decision", more ? h("span.more", null, more) : null),
+    mine.length
+      ? mine.slice(0, 9).map((it) => heroRow(ctx, it))
+      : h("p.sub", { style: "margin:0" }, ctx.readOnly ? "Nothing was left waiting on you." : "Agents are working. New asks show up here and in the inbox."),
+  );
+}
+
+function heroRow(ctx, it) {
+  const href = ctx.itemHref(it);
+  const owner = ctx.person(it.owner);
+  const d = dueIn(it, ctx.today);
+  let sub;
+  let right;
+  if (it.kind === "confirm") {
+    const cs = confirmation(it, ctx.state);
+    sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `${cs.state === "expired" ? "Review" : "Confirm"}: ${it.title}` }, cs.state === "expired" ? "Review" : "Confirm");
+  } else if (it.kind === "decision") {
+    const q = ctx.state.questions.find((x) => x.id === it.question);
+    sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
+  } else {
+    sub = `${it.id} · ${it.summary || ""}`;
+    right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
+  }
+  return h(
+    "div.qrow",
+    null,
+    kindIcon(it, "you"),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub)),
+    right,
+  );
+}
+
+function progressCard(ctx, items) {
+  const total = items.length || 1;
+  const n = (s) => items.filter((i) => i.status === s).length;
+  const done = n("done");
+  const moving = n("in_progress") + n("in_review");
+  const blocked = n("blocked");
+  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
+  return h(
+    "section.card.c-a",
+    { "aria-labelledby": "h-prog" },
+    h("h3", { id: "h-prog" }, "Sprint progress", h("span.more", null, `${items.length} items`)),
+    h(
+      "div.kpis",
+      null,
+      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
+      h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
+    ),
+    h(
+      "div.lanes",
+      { style: "margin-top:14px" },
+      ctx.state.lanes.map((lane) => {
+        const li = items.filter((i) => i.lane === lane.id);
+        if (!li.length) return null;
+        const c = (s) => li.filter((i) => i.status === s).length;
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), li.length), background: color } }) : null);
+        return h(
+          "a.lrow",
+          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${li.length} done` },
+          h("span.nm", null, laneDot(lane), lane.name),
+          h("span.stack", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${li.length}`),
+        );
+      }),
+    ),
+    h(
+      "div.legend",
+      { "aria-hidden": "true" },
+      [["Done", "--green"], ["In review", "--violet"], ["In progress", "--blue"], ["Blocked", "--red"]].map(([l, v]) => h("span", null, h("i", { style: { background: `var(${v})` } }), l)),
+    ),
+  );
+}
+
+function prCard(ctx, items) {
+  const seen = new Map();
+  for (const it of items) for (const l of it.links || []) if (l.type === "pr" && !seen.has(l.number)) seen.set(l.number, l);
+  const prs = [...seen.values()];
+  const c = (s) => prs.filter((p) => p.state === s).length;
+  const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
+  return h(
+    "section.card.c-b",
+    { "aria-labelledby": "h-prs" },
+    h("h3", { id: "h-prs" }, "Pull requests", h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
+    h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
+  );
+}
+
+function calendarCard(ctx, r) {
+  const sprint = ctx.sprint;
+  const ms = (ctx.state.milestones || []).filter((m) => m.sprint === sprint.id);
+  const msDays = new Set(ms.map((m) => m.date));
+  const off = new Set(sprint.offDays || []);
+  const todayIso = isoDay(ctx.today);
+  const keyIso = sprint.keyDate?.date;
+
+  const cells = [];
+  for (let i = 0; i < r.days; i++) {
+    const d = addDays(r.start, i);
+    const iso = isoDay(d);
+    const cls = [
+      iso < todayIso ? "past" : "",
+      iso === todayIso ? "today" : "",
+      off.has(iso) ? "off" : "",
+      iso === keyIso ? "big-ms" : msDays.has(iso) ? "ms" : "",
+    ].filter(Boolean);
+    const label = [fmtDay(d), iso === todayIso ? "today" : "", off.has(iso) ? "day off" : "", ms.filter((m) => m.date === iso).map((m) => m.title).join(", ")].filter(Boolean).join(" · ");
+    cells.push(h(`div${cls.length ? "." + cls.join(".") : ""}`, { title: label, role: "listitem", "aria-label": label }, String(d.getUTCDate())));
+  }
+
+  const upcoming = ms
+    .filter((m) => ctx.readOnly || m.date >= todayIso)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 4);
+
+  return h(
+    "section.card.c-c",
+    { "aria-labelledby": "h-cal" },
+    h("h3", { id: "h-cal" }, "Sprint calendar", h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
+    h("div.strip", { role: "list", "aria-label": "Days of the sprint", style: { gridTemplateColumns: `repeat(${r.days},minmax(0,1fr))` } }, cells),
+    h(
+      "div.weeks",
+      { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
+      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`), " ", h("span", null, sprint.weeks?.[w.index] || ""))),
+    ),
+    upcoming.length
+      ? h(
+          "div",
+          { style: "margin-top:14px;border-top:1px solid var(--edge)" },
+          upcoming.map((m) => {
+            const item = ctx.state.items.find((i) => i.milestone === m.id);
+            const days = daysBetween(ctx.today, parseDay(m.date));
+            const isKey = m.date === keyIso || m.major;
+            const title = item ? h("a.stretch", { href: ctx.itemHref(item) }, h("div.t", null, m.title)) : h("div.t", null, m.title);
+            return h(
+              `div.qrow${isKey ? "" : ".plain"}`,
+              null,
+              h("span.mono", { style: isKey ? "color:var(--signal)" : "color:var(--mute)" }, String(parseDay(m.date).getUTCDate()).padStart(2, "0")),
+              h("div", { style: "min-width:0" }, title),
+              h(`span.pill${isKey ? ".sig" : ""}`, null, days < 0 ? "done" : dueLabel(days)),
+            );
+          }),
+        )
+      : null,
+  );
+}
+
+function feedCard(ctx, items) {
+  const ids = new Set(items.map((i) => i.id));
+  const feed = ctx.state.activity.filter((a) => ids.has(a.item)).slice(0, 7);
+  return h(
+    "section.card.c-d.feed",
+    { "aria-labelledby": "h-latest" },
+    h("h3", { id: "h-latest" }, "Latest", h("a.more", { href: ctx.href("log", null, {}) }, "Log")),
+    feed.length
+      ? feed.map((a) => {
+          const p = ctx.person(a.actor);
+          const it = ctx.item(a.item);
+          return h(
+            "div.fe",
+            null,
+            avatar(p),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+            agoTime(a.at, ctx),
+          );
+        })
+      : h("p.sub", { style: "margin:0" }, "No activity yet."),
+  );
+}

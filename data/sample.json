@@ -1,0 +1,689 @@
+{
+  "version": 1,
+  "project": {
+    "id": "quarry",
+    "name": "Quarry",
+    "tagline": "Decision board",
+    "repo": "https://git.example.org/quarry/quarry",
+    "operator": "you",
+    "timezone": "UTC",
+    "asOf": "2026-12-09T10:20:00Z",
+    "notesHint": "Agents read notes every 15 min"
+  },
+  "currentSprint": "s-2026-12",
+  "sprints": [
+    {
+      "id": "s-2026-12",
+      "name": "December sprint",
+      "start": "2026-12-01",
+      "length": "month",
+      "keyDate": { "date": "2026-12-14", "label": "v1.0 release candidate" },
+      "autoNext": true,
+      "offDays": ["2026-12-25"],
+      "weeks": [
+        "Freeze the v1.0 scope",
+        "Release candidate",
+        "Hardening",
+        "Docs and launch",
+        "Holiday buffer"
+      ]
+    },
+    {
+      "id": "s-2026-11",
+      "name": "November sprint",
+      "start": "2026-11-01",
+      "length": "month",
+      "keyDate": { "date": "2026-11-20", "label": "0.9.0 release" },
+      "autoNext": true,
+      "offDays": [],
+      "weeks": ["Importer rewrite", "Schema migration", "0.9.0 release", "Bug bash", "Wrap-up"]
+    },
+    {
+      "id": "s-2026-10b",
+      "name": "Sprint 0.8",
+      "start": "2026-10-19",
+      "length": 2,
+      "keyDate": { "date": "2026-10-30", "label": "0.8.2 patch" },
+      "autoNext": false,
+      "offDays": [],
+      "weeks": ["Stabilise", "Patch release"]
+    }
+  ],
+  "lanes": [
+    { "id": "platform", "name": "Platform", "color": "#2231dd" },
+    { "id": "data", "name": "Data", "color": "#0b7a55" },
+    { "id": "web", "name": "Web", "color": "#b45309" },
+    { "id": "docs", "name": "Docs", "color": "#7e22ce" }
+  ],
+  "people": [
+    { "id": "you", "name": "You", "kind": "human", "role": "Operator", "initials": "Y", "color": "ink" },
+    { "id": "coordinator", "name": "coordinator", "kind": "agent", "role": "Coordinator · Platform", "lane": "platform", "model": "Opus", "initials": "CO", "color": "#2231dd" },
+    { "id": "data-agent", "name": "data-agent", "kind": "agent", "role": "Data · 2 workers", "lane": "data", "model": "Sonnet", "initials": "DA", "color": "#0b7a55" },
+    { "id": "web-agent", "name": "web-agent", "kind": "agent", "role": "Web · 2 workers", "lane": "web", "model": "Sonnet", "initials": "WA", "color": "#b45309" },
+    { "id": "docs-agent", "name": "docs-agent", "kind": "agent", "role": "Docs · 1 worker", "lane": "docs", "model": "Haiku", "initials": "DO", "color": "#7e22ce" }
+  ],
+  "milestones": [
+    { "id": "ms-scope", "sprint": "s-2026-12", "date": "2026-12-03", "title": "v1.0 scope frozen" },
+    { "id": "ms-key", "sprint": "s-2026-12", "date": "2026-12-11", "title": "Release signing key in place" },
+    { "id": "ms-rc", "sprint": "s-2026-12", "date": "2026-12-14", "title": "v1.0 release candidate tagged", "major": true },
+    { "id": "ms-demo", "sprint": "s-2026-12", "date": "2026-12-18", "title": "Hosted demo opens to the public" },
+    { "id": "ms-ga", "sprint": "s-2026-12", "date": "2026-12-23", "title": "v1.0 release and announcement" },
+    { "id": "ms-09", "sprint": "s-2026-11", "date": "2026-11-20", "title": "0.9.0 release", "major": true }
+  ],
+  "items": [
+    {
+      "id": "PLT-12",
+      "kind": "confirm",
+      "title": "Enable branch protection on main",
+      "summary": "Required checks, no force-push, no bypass",
+      "lede": "CI on main has been green for 40 runs. This turns on protection for main: every change goes through a pull request with test, lint and e2e green, and nobody can force-push or bypass.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-07",
+      "due": "2026-12-10",
+      "status": "in_progress",
+      "needs": "you",
+      "package": "pkg-plt-12",
+      "milestone": "ms-rc",
+      "links": [
+        { "type": "issue", "number": 118, "title": "Protect main before the release candidate", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/118", "lane": "platform", "updated": "2026-12-09T08:40:00Z" },
+        { "type": "pr", "number": 131, "title": "Make e2e a required, reusable workflow", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/131", "lane": "platform", "updated": "2026-12-06T16:12:00Z" },
+        { "type": "pr", "number": 133, "title": "Rename the lint job so checks match the ruleset", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/133", "lane": "platform", "updated": "2026-12-07T11:05:00Z" },
+        { "type": "pr", "number": 134, "title": "Document the protected-branch workflow", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/134", "lane": "docs", "updated": "2026-12-09T09:02:00Z" }
+      ]
+    },
+    {
+      "id": "DAT-7",
+      "kind": "confirm",
+      "title": "Run the backfill migration 0042 on production",
+      "summary": "182k rows in 5k batches · indexer paused 1 h",
+      "lede": "Migration 0042 fills the new language column for every stored document. It was replayed on a production snapshot in 41 minutes with zero errors. The indexer pauses during the window so search results stay consistent.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-08",
+      "due": "2026-12-10",
+      "status": "in_progress",
+      "needs": "you",
+      "package": "pkg-dat-7",
+      "milestone": "ms-rc",
+      "links": [
+        { "type": "issue", "number": 121, "title": "Backfill document language for existing rows", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/121", "lane": "data", "updated": "2026-12-09T07:55:00Z" },
+        { "type": "pr", "number": 129, "title": "Migration 0042: add documents.language", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/129", "lane": "data", "updated": "2026-12-05T13:30:00Z" },
+        { "type": "pr", "number": 137, "title": "Batched backfill script with resume token", "state": "queued", "url": "https://git.example.org/quarry/quarry/pull/137", "lane": "data", "updated": "2026-12-09T09:41:00Z" }
+      ]
+    },
+    {
+      "id": "PLT-15",
+      "kind": "confirm",
+      "title": "Rotate the staging database password",
+      "summary": "New secret version, two consumers restart",
+      "lede": "The staging password is 400 days old. The coordinator writes a new version to the secret store and restarts the services that read it. You confirmed an earlier package; the agent added the worker as a consumer, so it needs your eyes again.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "package": "pkg-plt-15",
+      "links": [
+        { "type": "issue", "number": 124, "title": "Rotate long-lived staging credentials", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/124", "lane": "platform", "updated": "2026-12-09T06:10:00Z" }
+      ]
+    },
+    {
+      "id": "WEB-9",
+      "kind": "decision",
+      "title": "Pick the search results layout for v1.0",
+      "summary": "Two prototypes ready · web-agent recommends B",
+      "lede": "Both prototypes pass the accessibility checks. B groups results by source, which tested better on large workspaces; C adds a preview pane but costs about a week.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-04",
+      "due": "2026-12-11",
+      "status": "in_review",
+      "needs": "you",
+      "question": "q-web-9",
+      "links": [
+        { "type": "issue", "number": 119, "title": "Search results layout for v1.0", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/119", "lane": "web", "updated": "2026-12-08T18:20:00Z" },
+        { "type": "pr", "number": 140, "title": "Prototype B: results grouped by source", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/140", "lane": "web", "updated": "2026-12-08T17:44:00Z" },
+        { "type": "pr", "number": 141, "title": "Prototype C: two columns with preview", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/141", "lane": "web", "updated": "2026-12-08T17:52:00Z" }
+      ]
+    },
+    {
+      "id": "DAT-11",
+      "kind": "decision",
+      "title": "Keep or drop the legacy CSV importer",
+      "summary": "11% of imports last month · blocks the schema cleanup",
+      "lede": "The CSV importer still handles 11% of imports, mostly from self-hosted installs on 0.8. Dropping it in v1.0 unblocks the schema cleanup; keeping it costs one more release of dual writes.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "question": "q-dat-11",
+      "links": [
+        { "type": "issue", "number": 96, "title": "Deprecate the CSV importer", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/96", "lane": "data", "updated": "2026-12-08T10:00:00Z" },
+        { "type": "pr", "number": 138, "title": "Deprecation notice for the CSV importer", "state": "open", "url": "https://git.example.org/quarry/quarry/pull/138", "lane": "data", "updated": "2026-12-08T12:31:00Z" }
+      ]
+    },
+    {
+      "id": "DOC-4",
+      "kind": "decision",
+      "title": "Choose where the API reference lives",
+      "summary": "Generated pages in /docs or a separate site",
+      "lede": "The API reference is generated from the OpenAPI file. docs-agent can publish it inside the main docs site or as its own site with versioned URLs.",
+      "lane": "docs",
+      "owner": "docs-agent",
+      "model": "Haiku",
+      "sprint": "s-2026-12",
+      "week": 3,
+      "due": "2026-12-16",
+      "status": "todo",
+      "needs": "you",
+      "question": "q-doc-4",
+      "links": [
+        { "type": "issue", "number": 126, "title": "Publish the API reference", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/126", "lane": "docs", "updated": "2026-12-07T15:00:00Z" }
+      ]
+    },
+    {
+      "id": "PLT-18",
+      "kind": "task",
+      "title": "Create the release signing key",
+      "summary": "Agents can't hold it · public half goes in the repo",
+      "lede": "Release artifacts will be signed from v1.0. Generate the key on your machine, keep the private half offline, and paste the public key into KEYS. The coordinator wires the release workflow once it lands.",
+      "lane": "platform",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-09",
+      "due": "2026-12-11",
+      "status": "todo",
+      "needs": "you",
+      "milestone": "ms-key",
+      "steps": [
+        { "label": "Generate the key offline", "state": "now" },
+        { "label": "Add the public key to KEYS", "state": "todo" },
+        { "label": "Coordinator signs a test build", "state": "todo" }
+      ],
+      "links": [
+        { "type": "issue", "number": 125, "title": "Sign release artifacts", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/125", "lane": "platform", "updated": "2026-12-08T09:15:00Z" }
+      ]
+    },
+    {
+      "id": "WEB-12",
+      "kind": "task",
+      "title": "Review the v1.0 landing copy",
+      "summary": "Draft is in the PR preview · 6 sections",
+      "lede": "web-agent rewrote the landing page for v1.0. Read the preview, leave comments on the PR, and approve it when the claims match what ships.",
+      "lane": "web",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "todo",
+      "needs": "you",
+      "links": [
+        { "type": "pr", "number": 143, "title": "Landing page copy for v1.0", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/143", "lane": "web", "updated": "2026-12-09T09:58:00Z" }
+      ]
+    },
+    {
+      "id": "DOC-6",
+      "kind": "task",
+      "title": "Record the three-minute demo",
+      "summary": "Script and sample workspace are ready",
+      "lede": "docs-agent wrote the script and seeded a sample workspace. The recording goes on the landing page and in the release notes.",
+      "lane": "docs",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 3,
+      "start": "2026-12-12",
+      "due": "2026-12-17",
+      "status": "todo",
+      "needs": "you",
+      "links": []
+    },
+    {
+      "id": "DAT-9",
+      "kind": "task",
+      "title": "Detect the language of imported documents",
+      "summary": "Detector merged · tuning short texts",
+      "lede": "Every new document gets a language tag at import time. Short documents under 40 characters are still misclassified about 9% of the time.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-13",
+      "status": "in_progress",
+      "needs": "agent",
+      "links": [
+        { "type": "issue", "number": 110, "title": "Language detection at import", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/110", "lane": "data", "updated": "2026-12-08T22:10:00Z" },
+        { "type": "pr", "number": 127, "title": "Language detector behind a flag", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/127", "lane": "data", "updated": "2026-12-04T10:40:00Z" },
+        { "type": "pr", "number": 135, "title": "Fallback rules for short documents", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/135", "lane": "data", "updated": "2026-12-09T08:15:00Z" },
+        { "type": "pr", "number": 139, "title": "Language facet in search filters", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/139", "lane": "web", "updated": "2026-12-09T07:30:00Z" }
+      ]
+    },
+    {
+      "id": "WEB-7",
+      "kind": "task",
+      "title": "Keyboard navigation in search results",
+      "summary": "j/k, Enter and Esc · in the merge queue",
+      "lede": "Search results get the same keyboard model as the rest of the app. Screen reader announcements were checked with two readers.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-02",
+      "due": "2026-12-09",
+      "status": "in_review",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 136, "title": "Keyboard model for search results", "state": "queued", "url": "https://git.example.org/quarry/quarry/pull/136", "lane": "web", "updated": "2026-12-09T09:50:00Z" },
+        { "type": "issue", "number": 108, "title": "Search results are mouse-only", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/108", "lane": "web", "updated": "2026-12-06T12:00:00Z" }
+      ]
+    },
+    {
+      "id": "PLT-10",
+      "kind": "task",
+      "title": "Cut CI time below 8 minutes",
+      "summary": "14 → 9 min so far · test sharding next",
+      "lede": "CI takes 9 minutes on main, down from 14. Sharding the integration suite should bring it under 8.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-15",
+      "status": "in_progress",
+      "needs": "agent",
+      "links": [
+        { "type": "issue", "number": 104, "title": "CI is too slow for small changes", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/104", "lane": "platform", "updated": "2026-12-08T14:00:00Z" },
+        { "type": "pr", "number": 120, "title": "Cache the dependency layer", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/120", "lane": "platform", "updated": "2026-12-02T11:00:00Z" },
+        { "type": "pr", "number": 122, "title": "Skip e2e on docs-only changes", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/122", "lane": "platform", "updated": "2026-12-03T09:20:00Z" },
+        { "type": "pr", "number": 128, "title": "Run lint and typecheck in one job", "state": "closed", "url": "https://git.example.org/quarry/quarry/pull/128", "lane": "platform", "updated": "2026-12-05T16:45:00Z" },
+        { "type": "pr", "number": 142, "title": "Shard the integration suite four ways", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/142", "lane": "platform", "updated": "2026-12-09T09:10:00Z" }
+      ]
+    },
+    {
+      "id": "DAT-13",
+      "kind": "task",
+      "title": "Nightly index compaction",
+      "summary": "Blocked by DAT-7 · needs the language column",
+      "lede": "Compaction rewrites index segments by language. It waits for the backfill in DAT-7 so it does not compact twice.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 3,
+      "start": "2026-12-11",
+      "due": "2026-12-18",
+      "status": "blocked",
+      "needs": "agent",
+      "links": [
+        { "type": "issue", "number": 123, "title": "Compact index segments nightly", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/123", "lane": "data", "updated": "2026-12-08T08:00:00Z" }
+      ]
+    },
+    {
+      "id": "DOC-3",
+      "kind": "task",
+      "title": "Upgrade guide from 0.9 to 1.0",
+      "summary": "Draft covers config and API · migrations next",
+      "lede": "One page that takes a 0.9 install to 1.0 without data loss. Each step links to the PR that introduced the change.",
+      "lane": "docs",
+      "owner": "docs-agent",
+      "model": "Haiku",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "start": "2026-12-07",
+      "due": "2026-12-20",
+      "status": "in_progress",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 130, "title": "Upgrade guide: configuration changes", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/130", "lane": "docs", "updated": "2026-12-06T10:00:00Z" },
+        { "type": "pr", "number": 144, "title": "Upgrade guide: database migrations", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/144", "lane": "docs", "updated": "2026-12-09T10:02:00Z" }
+      ]
+    },
+    {
+      "id": "PLT-8",
+      "kind": "task",
+      "title": "Build releases from signed tags",
+      "summary": "Release workflow runs only on v* tags",
+      "lede": "Releases are built from tags instead of branch heads, so every artifact maps to exactly one commit.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-05",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 112, "title": "Release workflow on tags", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/112", "lane": "platform", "updated": "2026-12-03T15:00:00Z" },
+        { "type": "pr", "number": 115, "title": "Attach checksums to release assets", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/115", "lane": "platform", "updated": "2026-12-04T12:00:00Z" }
+      ]
+    },
+    {
+      "id": "WEB-5",
+      "kind": "task",
+      "title": "Dark mode for the admin pages",
+      "summary": "Shipped · follows the system setting",
+      "lede": "Admin pages now use the same tokens as the app and follow the system theme.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-01",
+      "due": "2026-12-06",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 117, "title": "Theme tokens for admin pages", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/117", "lane": "web", "updated": "2026-12-05T17:30:00Z" }
+      ]
+    },
+    {
+      "id": "DAT-5",
+      "kind": "confirm",
+      "title": "Delete the 0.8 snapshot bucket",
+      "summary": "Confirmed · 2.1 TB removed",
+      "lede": "The 0.8 snapshots were superseded by the 0.9 export and verified against checksums before deletion.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "due": "2026-12-04",
+      "status": "done",
+      "needs": "agent",
+      "package": "pkg-dat-5",
+      "links": [
+        { "type": "issue", "number": 106, "title": "Storage cost: old snapshots", "state": "closed", "url": "https://git.example.org/quarry/quarry/issues/106", "lane": "data", "updated": "2026-12-04T11:00:00Z" }
+      ]
+    },
+    {
+      "id": "PLT-4",
+      "kind": "task",
+      "title": "Publish 0.9.0",
+      "summary": "Tagged, built and announced",
+      "lede": "0.9.0 shipped the new importer and the schema migration.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-11",
+      "week": 3,
+      "start": "2026-11-16",
+      "due": "2026-11-20",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 88, "title": "Release 0.9.0", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/88", "lane": "platform", "updated": "2026-11-20T15:00:00Z" }
+      ]
+    },
+    {
+      "id": "DAT-3",
+      "kind": "task",
+      "title": "Rewrite the document importer",
+      "summary": "Streaming parser · 4x less memory",
+      "lede": "The importer streams documents instead of loading whole files.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-11",
+      "week": 1,
+      "start": "2026-11-02",
+      "due": "2026-11-13",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 81, "title": "Streaming importer", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/81", "lane": "data", "updated": "2026-11-12T10:00:00Z" },
+        { "type": "pr", "number": 84, "title": "Importer memory benchmarks", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/84", "lane": "data", "updated": "2026-11-13T09:00:00Z" }
+      ]
+    },
+    {
+      "id": "DAT-2",
+      "kind": "confirm",
+      "title": "Run schema migration 0038 on production",
+      "summary": "Confirmed · applied in 6 min",
+      "lede": "Migration 0038 split the documents table. Applied in a 30-minute window with the importer paused.",
+      "lane": "data",
+      "owner": "data-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-11",
+      "week": 2,
+      "start": "2026-11-09",
+      "due": "2026-11-11",
+      "status": "done",
+      "needs": "agent",
+      "package": "pkg-dat-2",
+      "links": [
+        { "type": "pr", "number": 83, "title": "Migration 0038: split documents", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/83", "lane": "data", "updated": "2026-11-10T08:00:00Z" }
+      ]
+    },
+    {
+      "id": "WEB-3",
+      "kind": "task",
+      "title": "Search page v2",
+      "summary": "Faceted filters and saved searches",
+      "lede": "New search page with facets and saved searches.",
+      "lane": "web",
+      "owner": "web-agent",
+      "model": "Sonnet",
+      "sprint": "s-2026-11",
+      "week": 2,
+      "start": "2026-11-05",
+      "due": "2026-11-19",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 86, "title": "Search page v2", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/86", "lane": "web", "updated": "2026-11-18T16:00:00Z" },
+        { "type": "pr", "number": 87, "title": "Saved searches", "state": "closed", "url": "https://git.example.org/quarry/quarry/pull/87", "lane": "web", "updated": "2026-11-19T11:00:00Z" }
+      ]
+    },
+    {
+      "id": "PLT-2",
+      "kind": "task",
+      "title": "Patch the 0.8 upload limit",
+      "summary": "0.8.2 shipped with the fix",
+      "lede": "Uploads over 50 MB failed silently in 0.8.1.",
+      "lane": "platform",
+      "owner": "coordinator",
+      "model": "Opus",
+      "sprint": "s-2026-10b",
+      "week": 1,
+      "start": "2026-10-19",
+      "due": "2026-10-30",
+      "status": "done",
+      "needs": "agent",
+      "links": [
+        { "type": "pr", "number": 72, "title": "Stream large uploads", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/72", "lane": "platform", "updated": "2026-10-28T10:00:00Z" }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "id": "pkg-plt-12",
+      "item": "PLT-12",
+      "requestedBy": "coordinator",
+      "policy": "Protected operation · repository settings",
+      "preparedAt": "2026-12-09T08:20:00Z",
+      "what": "The ruleset on main moves from evaluate to active.",
+      "changes": "Every change to main needs a pull request with test, lint and e2e green. Force-push and bypass are off for everyone, agents included.",
+      "irreversible": "Nothing. The ruleset can go back to evaluate at any time.",
+      "undo": "Set enforcement back to evaluate in the repository rulesets.",
+      "object": {
+        "repo": "quarry/quarry",
+        "branch": "main",
+        "enforcement": "active",
+        "required_checks": ["test", "lint", "e2e"],
+        "allow_force_push": false,
+        "bypass": []
+      }
+    },
+    {
+      "id": "pkg-dat-7",
+      "item": "DAT-7",
+      "requestedBy": "data-agent",
+      "policy": "Protected operation · production data",
+      "preparedAt": "2026-12-09T07:50:00Z",
+      "what": "Migration 0042 runs on the production primary in 37 batches of 5,000 rows.",
+      "changes": "documents.language is filled for every existing row. The indexer is paused for up to one hour and catches up afterwards.",
+      "irreversible": "The batch writes themselves. Old values are kept in documents_language_backup until Dec 31.",
+      "undo": "Run 0042_down, which restores language from the backup table without touching rows written after the window.",
+      "object": {
+        "database": "prod-primary",
+        "migration": "0042_backfill_document_language",
+        "rows_estimated": 182400,
+        "batch_size": 5000,
+        "window_utc": "2026-12-10 02:00–03:00",
+        "pause": ["indexer"]
+      }
+    },
+    {
+      "id": "pkg-plt-15",
+      "item": "PLT-15",
+      "requestedBy": "coordinator",
+      "policy": "Protected operation · secrets",
+      "preparedAt": "2026-12-09T09:30:00Z",
+      "what": "A new staging database password is generated and stored as secret version 8.",
+      "changes": "The API and the worker restart and read the new version. The old password stops working 10 minutes later.",
+      "irreversible": "The old password is revoked and cannot be restored.",
+      "undo": "Generate another version. Services pick up whichever version is marked current.",
+      "object": {
+        "environment": "staging",
+        "secret": "db/staging/app-password",
+        "new_version": 8,
+        "consumers": ["api", "worker"],
+        "revoke_old_after_min": 10
+      }
+    },
+    {
+      "id": "pkg-dat-5",
+      "item": "DAT-5",
+      "requestedBy": "data-agent",
+      "policy": "Protected operation · storage",
+      "preparedAt": "2026-12-03T15:00:00Z",
+      "what": "The bucket holding 0.8 snapshots is emptied and deleted.",
+      "changes": "2.1 TB of snapshots are removed. The 0.9 export stays.",
+      "irreversible": "The snapshots are gone for good.",
+      "undo": "None. The 0.9 export is the recovery point.",
+      "object": { "bucket": "quarry-snapshots-0-8", "objects": 1204, "size_tb": 2.1, "keep": "quarry-export-0-9" }
+    },
+    {
+      "id": "pkg-dat-2",
+      "item": "DAT-2",
+      "requestedBy": "data-agent",
+      "policy": "Protected operation · production data",
+      "preparedAt": "2026-11-09T12:00:00Z",
+      "what": "Migration 0038 splits documents into documents and document_bodies.",
+      "changes": "Reads move to the new tables. The importer pauses for 30 minutes.",
+      "irreversible": "Nothing within 7 days; the old table is kept read-only.",
+      "undo": "Run 0038_down within 7 days.",
+      "object": { "database": "prod-primary", "migration": "0038_split_documents", "window_utc": "2026-11-11 02:00–02:30", "pause": ["importer"] }
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-web-9",
+      "item": "WEB-9",
+      "askedBy": "web-agent",
+      "prompt": "Which results layout ships in v1.0?",
+      "options": [
+        { "id": "A", "label": "Keep the compact list", "detail": "No work. Large workspaces stay hard to scan." },
+        { "id": "B", "label": "Group results by source", "detail": "Two days. Tested best with workspaces over 10k documents." },
+        { "id": "C", "label": "Two columns with a preview pane", "detail": "About a week. Pushes the release candidate past Dec 14." }
+      ],
+      "recommended": "B"
+    },
+    {
+      "id": "q-dat-11",
+      "item": "DAT-11",
+      "askedBy": "data-agent",
+      "prompt": "What happens to the CSV importer in v1.0?",
+      "options": [
+        { "id": "A", "label": "Keep it one more release with a deprecation notice", "detail": "Dual writes until 1.1. Self-hosted users get a warning on import." },
+        { "id": "B", "label": "Drop it in v1.0", "detail": "Unblocks the schema cleanup now. 0.8 installs must convert files first." },
+        { "id": "C", "label": "Move it to an optional plugin", "detail": "About four days. Core stays clean, users keep the path." }
+      ],
+      "recommended": "A"
+    },
+    {
+      "id": "q-doc-4",
+      "item": "DOC-4",
+      "askedBy": "docs-agent",
+      "prompt": "Where should the generated API reference live?",
+      "options": [
+        { "id": "A", "label": "Inside the main docs under /api", "detail": "One search box, one deploy. Versions follow the docs site." },
+        { "id": "B", "label": "A separate site with versioned URLs", "detail": "Clean version switcher. Two deploys to keep in sync." }
+      ],
+      "recommended": "A"
+    }
+  ],
+  "confirmations": [
+    {
+      "item": "PLT-15",
+      "by": "you",
+      "at": "2026-12-08T17:05:00Z",
+      "object": {
+        "environment": "staging",
+        "secret": "db/staging/app-password",
+        "new_version": 8,
+        "consumers": ["api"],
+        "revoke_old_after_min": 10
+      }
+    },
+    {
+      "item": "DAT-5",
+      "by": "you",
+      "at": "2026-12-03T16:40:00Z",
+      "object": { "bucket": "quarry-snapshots-0-8", "objects": 1204, "size_tb": 2.1, "keep": "quarry-export-0-9" }
+    },
+    {
+      "item": "DAT-2",
+      "by": "you",
+      "at": "2026-11-10T18:00:00Z",
+      "object": { "database": "prod-primary", "migration": "0038_split_documents", "window_utc": "2026-11-11 02:00–02:30", "pause": ["importer"] }
+    }
+  ],
+  "decisions": [],
+  "activity": [
+    { "id": "a-01", "at": "2026-12-09T10:02:00Z", "actor": "docs-agent", "item": "DOC-3", "text": "opened #144 for the migrations section of the upgrade guide" },
+    { "id": "a-02", "at": "2026-12-09T09:58:00Z", "actor": "web-agent", "item": "WEB-12", "text": "requested your review on #143, landing copy for v1.0" },
+    { "id": "a-03", "at": "2026-12-09T09:50:00Z", "actor": "web-agent", "item": "WEB-7", "text": "#136 entered the merge queue at position 2" },
+    { "id": "a-04", "at": "2026-12-09T09:41:00Z", "actor": "data-agent", "item": "DAT-7", "text": "#137 queued behind #136; backfill script ready" },
+    { "id": "a-05", "at": "2026-12-09T09:30:00Z", "actor": "coordinator", "item": "PLT-15", "text": "added worker as a consumer of the staging password; package changed" },
+    { "id": "a-06", "at": "2026-12-09T08:20:00Z", "actor": "coordinator", "item": "PLT-12", "text": "prepared the branch protection package and ran the read-only preflight" },
+    { "id": "a-07", "at": "2026-12-09T08:15:00Z", "actor": "data-agent", "item": "DAT-9", "text": "#135 ready for review: fallback rules for short documents" },
+    { "id": "a-08", "at": "2026-12-09T07:50:00Z", "actor": "data-agent", "item": "DAT-7", "text": "replayed 0042 on the snapshot: 41 min, 0 errors" },
+    { "id": "a-09", "at": "2026-12-08T17:52:00Z", "actor": "web-agent", "item": "WEB-9", "text": "posted prototypes B (#140) and C (#141) for the results layout" },
+    { "id": "a-10", "at": "2026-12-08T17:05:00Z", "actor": "you", "item": "PLT-15", "text": "confirmed the staging password rotation as is" },
+    { "id": "a-11", "at": "2026-12-08T12:31:00Z", "actor": "data-agent", "item": "DAT-11", "text": "asked whether the CSV importer stays in v1.0" },
+    { "id": "a-12", "at": "2026-12-07T11:05:00Z", "actor": "coordinator", "item": "PLT-12", "text": "merged #133 so check names match the ruleset" },
+    { "id": "a-13", "at": "2026-12-06T16:12:00Z", "actor": "coordinator", "item": "PLT-12", "text": "merged #131: e2e is now a required workflow" },
+    { "id": "a-14", "at": "2026-12-05T17:30:00Z", "actor": "web-agent", "item": "WEB-5", "text": "merged #117 and closed dark mode for admin pages" },
+    { "id": "a-15", "at": "2026-12-05T16:45:00Z", "actor": "coordinator", "item": "PLT-10", "text": "closed #128: one combined job was slower than two" },
+    { "id": "a-16", "at": "2026-12-04T12:00:00Z", "actor": "coordinator", "item": "PLT-8", "text": "releases now build from v* tags only" },
+    { "id": "a-17", "at": "2026-12-04T11:00:00Z", "actor": "data-agent", "item": "DAT-5", "text": "deleted the 0.8 snapshot bucket; 2.1 TB freed" },
+    { "id": "a-18", "at": "2026-12-03T16:40:00Z", "actor": "you", "item": "DAT-5", "text": "confirmed the snapshot bucket deletion as is" },
+    { "id": "a-19", "at": "2026-11-20T15:00:00Z", "actor": "coordinator", "item": "PLT-4", "text": "tagged and published 0.9.0" },
+    { "id": "a-20", "at": "2026-11-11T02:36:00Z", "actor": "data-agent", "item": "DAT-2", "text": "applied 0038 in 6 min; importer resumed" },
+    { "id": "a-21", "at": "2026-11-10T18:00:00Z", "actor": "you", "item": "DAT-2", "text": "confirmed migration 0038 as is" },
+    { "id": "a-22", "at": "2026-10-30T12:00:00Z", "actor": "coordinator", "item": "PLT-2", "text": "shipped 0.8.2 with the upload fix" }
+  ]
+}

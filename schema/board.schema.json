@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/f0x1777/decision-board/schema/board.schema.json",
+  "title": "Decision board",
+  "description": "The board JSON that agents write and the decision board renders.",
+  "type": "object",
+  "required": ["version", "project", "currentSprint", "sprints", "lanes", "people", "items"],
+  "properties": {
+    "version": { "const": 1 },
+    "project": {
+      "type": "object",
+      "required": ["id", "name", "operator"],
+      "properties": {
+        "id": { "type": "string", "description": "Stable id. Scopes the local storage key." },
+        "name": { "type": "string" },
+        "tagline": { "type": "string" },
+        "repo": { "type": "string", "format": "uri" },
+        "operator": { "type": "string", "description": "Person id of the human who decides." },
+        "timezone": { "type": "string", "description": "IANA zone used to show times. Default UTC." },
+        "asOf": { "type": "string", "format": "date-time", "description": "Freeze 'now' for demos and snapshots. Omit in real use." },
+        "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." }
+      }
+    },
+    "currentSprint": { "type": "string", "description": "Sprint id agents write to. Every other sprint is read-only in the UI." },
+    "sprints": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sprint" } },
+    "lanes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "color"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+        }
+      }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "enum": ["human", "agent"] },
+          "role": { "type": "string" },
+          "lane": { "type": "string" },
+          "model": { "type": "string" },
+          "initials": { "type": "string", "maxLength": 3 },
+          "color": { "type": "string", "description": "#rrggbb, or \"ink\" to follow the theme." }
+        }
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "sprint", "date", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "sprint": { "type": "string" },
+          "date": { "$ref": "#/$defs/day" },
+          "title": { "type": "string" },
+          "major": { "type": "boolean" }
+        }
+      }
+    },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "packages": { "type": "array", "items": { "$ref": "#/$defs/package" } },
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/question" } },
+    "confirmations": {
+      "type": "array",
+      "description": "Confirmations recorded elsewhere. The UI adds its own from the human overlay.",
+      "items": {
+        "type": "object",
+        "required": ["item", "at", "object"],
+        "properties": {
+          "item": { "type": "string" },
+          "by": { "type": "string" },
+          "at": { "type": "string", "format": "date-time" },
+          "object": { "description": "Deep copy of the exact object that was confirmed." }
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["item", "at", "decision"],
+        "properties": {
+          "item": { "type": "string" },
+          "by": { "type": "string" },
+          "at": { "type": "string", "format": "date-time" },
+          "decision": { "type": "string", "description": "e.g. not_yet" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "at", "actor", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "at": { "type": "string", "format": "date-time" },
+          "actor": { "type": "string", "description": "Person id." },
+          "item": { "type": ["string", "null"] },
+          "text": { "type": "string", "description": "Plain text. Rendered as text, never as HTML." },
+          "kind": { "enum": ["note"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "sprint": {
+      "type": "object",
+      "required": ["id", "name", "start", "length"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 60 },
+        "start": { "$ref": "#/$defs/day" },
+        "length": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1, "maximum": 8, "description": "Weeks." },
+            { "const": "month", "description": "From start to the day before the same date next month." }
+          ]
+        },
+        "keyDate": {
+          "type": "object",
+          "properties": { "date": { "$ref": "#/$defs/day" }, "label": { "type": "string" } }
+        },
+        "autoNext": { "type": "boolean" },
+        "offDays": { "type": "array", "items": { "$ref": "#/$defs/day" } },
+        "weeks": { "type": "array", "items": { "type": "string" }, "description": "One label per week, in order." }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": ["type", "number", "title", "state"],
+      "properties": {
+        "type": { "enum": ["pr", "issue"] },
+        "number": { "type": "integer" },
+        "title": { "type": "string" },
+        "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"] },
+        "url": { "type": "string", "format": "uri", "description": "Only http(s) URLs become links." },
+        "lane": { "type": "string" },
+        "updated": { "type": "string", "format": "date-time" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "kind", "title", "status", "sprint"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "kind": { "enum": ["confirm", "decision", "task"] },
+        "title": { "type": "string" },
+        "summary": { "type": "string", "description": "One line for lists." },
+        "lede": { "type": "string", "description": "Two or three sentences for the reading pane." },
+        "lane": { "type": "string" },
+        "owner": { "type": "string", "description": "Person id." },
+        "model": { "type": "string" },
+        "sprint": { "type": "string" },
+        "week": { "type": "integer", "minimum": 1 },
+        "start": { "$ref": "#/$defs/day" },
+        "due": { "$ref": "#/$defs/day" },
+        "status": { "enum": ["todo", "in_progress", "in_review", "blocked", "done"] },
+        "needs": { "enum": ["you", "agent"], "description": "Whose turn it is, for tasks and decisions." },
+        "package": { "type": "string", "description": "Package id. Required for kind=confirm." },
+        "question": { "type": "string", "description": "Question id. Required for kind=decision." },
+        "milestone": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "state"],
+            "properties": { "label": { "type": "string" }, "state": { "enum": ["done", "now", "todo"] } }
+          }
+        },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/link" } }
+      }
+    },
+    "package": {
+      "type": "object",
+      "required": ["id", "item", "what", "changes", "irreversible", "undo", "object"],
+      "properties": {
+        "id": { "type": "string" },
+        "item": { "type": "string" },
+        "requestedBy": { "type": "string" },
+        "policy": { "type": "string" },
+        "preparedAt": { "type": "string", "format": "date-time" },
+        "what": { "type": "string" },
+        "changes": { "type": "string" },
+        "irreversible": { "type": "string" },
+        "undo": { "type": "string" },
+        "object": { "type": "object", "description": "The exact object. A confirmation is valid only while its stored copy JSON-equals this." }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["id", "item", "prompt", "options"],
+      "properties": {
+        "id": { "type": "string" },
+        "item": { "type": "string" },
+        "askedBy": { "type": "string" },
+        "prompt": { "type": "string" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "detail": { "type": "string" } }
+          }
+        },
+        "recommended": { "type": "string" },
+        "answer": {
+          "type": "object",
+          "properties": {
+            "choice": { "type": "string" },
+            "text": { "type": "string" },
+            "at": { "type": "string", "format": "date-time" },
+            "by": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

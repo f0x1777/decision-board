@@ -1,0 +1,112 @@
+import { h } from "../h.js";
+import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
+import { sprintBanner } from "./common.js";
+
+const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
+
+export function settingsView(ctx) {
+  const s = ctx.sprint;
+  const ro = ctx.readOnly;
+  const draft = (ctx.ui.sprintDrafts[s.id] ||= structuredClone(s));
+  draft.keyDate ||= { date: "", label: "" };
+
+  const endsNote = h("small", null, rangeText(draft));
+  const msg = h("span.msg", { role: "status" }, ro ? "Past sprints are read-only." : "");
+  const update = (fn) => (e) => {
+    fn(e.target);
+    endsNote.textContent = rangeText(draft);
+    msg.textContent = "Unsaved changes";
+    msg.className = "msg";
+  };
+  const id = (k) => `sp-${k}`;
+
+  const form = h(
+    "form.sbox",
+    {
+      "aria-label": `Settings for ${s.name}`,
+      onsubmit: (e) => {
+        e.preventDefault();
+        const errors = validateSprint(draft);
+        if (errors.length) {
+          msg.textContent = errors.join(" ");
+          msg.className = "msg err";
+          return;
+        }
+        const clean = { ...draft, name: draft.name.trim() };
+        if (!clean.keyDate?.date) delete clean.keyDate;
+        ctx.act(() => ctx.store.saveSprint(clean), "Sprint saved").then(() => delete ctx.ui.sprintDrafts[s.id]);
+      },
+    },
+    row(h("label", { for: id("name") }, "Name", h("small", null, "Shown in the sidebar and the history")),
+      h("input.sel", { id: id("name"), type: "text", maxlength: 60, value: draft.name, disabled: ro, required: true, oninput: update((t) => (draft.name = t.value)) })),
+    row(h("label", { for: id("len") }, "Length", h("small", null, "Lays out the weeks, calendar and roadmap")),
+      h("select.sel", { id: id("len"), disabled: ro, onchange: update((t) => (draft.length = t.value === "month" ? "month" : Number(t.value))) },
+        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthLabel(l))))),
+    row(h("label", { for: id("start") }, "Starts", endsNote),
+      h("input.sel.mono", { id: id("start"), type: "date", value: draft.start, disabled: ro, required: true, oninput: update((t) => (draft.start = t.value)) })),
+    row(h("label", { for: id("key") }, "Key date", h("small", null, "Counted down in the overview")),
+      h("input.sel.mono", { id: id("key"), type: "date", value: draft.keyDate.date || "", disabled: ro, oninput: update((t) => (draft.keyDate.date = t.value)) })),
+    row(h("label", { for: id("keyl") }, "Key date label", h("small", null, "What happens on the key date")),
+      h("input.sel", { id: id("keyl"), type: "text", maxlength: 60, value: draft.keyDate.label || "", disabled: ro, oninput: update((t) => (draft.keyDate.label = t.value)) })),
+    row(h("label", { for: id("auto") }, "Auto-create the next sprint", h("small", null, "Carries open items forward when this one ends")),
+      h("input.toggle", { id: id("auto"), type: "checkbox", role: "switch", checked: Boolean(draft.autoNext), disabled: ro, onchange: update((t) => (draft.autoNext = t.checked)) })),
+    h("div.sform-f", null, msg, ro ? null : h("button.btn.sig", { type: "submit" }, "Save sprint")),
+  );
+
+  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start));
+  const history = h(
+    "div.sbox",
+    { role: "list", "aria-label": "Sprint history" },
+    sprints.map((sp) => {
+      const r = sprintRange(sp);
+      const isCur = sp.id === ctx.state.currentSprint;
+      const phase = sprintPhase(sp, ctx.today);
+      return h(
+        "a.hrow",
+        { role: "listitem", href: ctx.href("settings", null, { sprint: isCur ? null : sp.id }), aria: { current: sp.id === s.id ? "true" : null } },
+        h(isCur ? "b" : "span", null, sp.name),
+        h("span.sub.mono", null, `${fmtDay(r.start)} – ${fmtDay(r.end)}`),
+        isCur ? h("span.pill.sig", null, "Current") : h("span.pill", null, phase === "upcoming" ? "Upcoming" : "Closed"),
+      );
+    }),
+  );
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-set" },
+    h("div.top", null, h("h1", null, "Sprint settings")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.set",
+        null,
+        h("h2", { id: "h-set" }, s.name),
+        h("p", null, "Time-boxed windows for the board. Past sprints stay readable; agents write to the current one."),
+        form,
+        h("h3", null, "History"),
+        history,
+        h("h3", null, "Local data"),
+        h(
+          "div.sbox",
+          null,
+          row(
+            h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored in this browser. The board JSON is not touched.")),
+            h("button.btn", { type: "button", onclick: () => window.confirm("Clear every decision stored in this browser?") && ctx.act(() => ctx.store.reset(), "Local decisions cleared") }, "Clear"),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function row(label, control) {
+  return h("div.srow", null, label, control);
+}
+
+function rangeText(d) {
+  if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return "Pick a start date and length";
+  const r = sprintRange(d);
+  return `${fmtDayLong(r.start)} · ends ${fmtDay(r.end)} · ${r.days} days`;
+}

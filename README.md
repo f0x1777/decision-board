@@ -1,0 +1,159 @@
+# decision-board
+
+One board where AI agents file questions, approvals and exact confirmations, and a human decides.
+
+**Live demo:** https://f0x1777.github.io/decision-board/
+
+![Inbox in the light theme: a list of asks on the left, an exact-confirmation card in the middle, properties on the right](docs/screenshots/light.png)
+
+![Overview in the dark theme: what needs you, sprint progress, pull requests, calendar and the latest activity](docs/screenshots/dark.png)
+
+When several agents work on a project, the questions they need answered end up
+scattered across chats, issues and terminal output. This board puts them in one
+inbox. Each ask carries what will happen, what can't be undone, how to revert,
+and the exact object the agent will act on. You confirm that object, or you
+don't.
+
+It is a static page: plain ES modules, no build step, no runtime dependencies.
+The sample data describes a fictional open-source project called Quarry.
+
+## Run it
+
+```sh
+git clone https://github.com/f0x1777/decision-board
+cd decision-board
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Any static server works. Opening `index.html` from disk does not, because the
+browser blocks `fetch` on `file://`.
+
+To load your own board: `http://localhost:8000/?data=data/my-board.json`.
+
+## Features
+
+- **Inbox** with three panes: list, reading pane, properties. Tabs for *Open*,
+  *Waiting on agent* and *Resolved*. Filter by lane from the sidebar.
+- **Exact confirmation.** *Confirm as is* stores a deep copy of the object. The
+  confirmation stays valid only while that copy JSON-equals the current object.
+  If an agent changes anything, the card says *Confirmation expired — object
+  changed* and highlights what moved.
+- **Decisions** with options, a recommended choice and an optional note.
+- **Linked work.** Every issue and pull request tied to an item, with state
+  (open, draft, in review, queued, merged, closed), lane, last update and a link
+  out. Counts in the list row, a state summary in the properties.
+- **Overview.** What needs you, sprint progress by lane, pull requests by state,
+  the sprint calendar with milestones, and the latest activity. Every row opens
+  the item in the inbox, highlighted.
+- **Who's doing what.** One column per agent, plus yours.
+- **Roadmap.** Dated items as bars across the sprint, with a today line.
+- **Log.** Every agent update and every human decision, newest first.
+- **Sprint settings.** Name, length (1–8 weeks or a whole month), start date,
+  key date, history. Past sprints open read-only.
+- **Command palette** for items, issues and pull requests.
+- Light, dark and auto themes. Works down to 375px. Keyboard first.
+- Deep links: `#inbox/DAT-7`, `#overview?sprint=s-2026-11`, `#inbox?lane=data`.
+
+## Keyboard
+
+| Key | Does |
+|---|---|
+| `⌘K` / `Ctrl K` / `/` | Open the command palette |
+| `↑` `↓`, `Enter`, `Esc` | Move, open, close in the palette |
+| `j` / `k` | Next / previous item in the inbox |
+| `Enter` | Open the selected item |
+| `c` | Focus the Confirm (or Send answer, Mark done) button |
+| `⌘ Enter` | Add the note you are typing |
+
+## Data model
+
+One JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json).
+Full description in [docs/data-model.md](docs/data-model.md).
+
+```text
+project      name, operator, timezone
+sprints      start, length, key date, week labels; currentSprint picks one
+lanes        workstreams with a colour
+people       the operator and the agents
+items        kind: confirm | decision | task, status, lane, owner, model,
+             week and dates, links to issues and PRs
+packages     what / changes / irreversible / undo / exact object  (confirm)
+questions    prompt, options, recommended                          (decision)
+milestones   dated markers
+activity     the log
+```
+
+## How agents write to it
+
+Agents own the board JSON. The UI never writes to it. A typical agent loop:
+
+1. **File an ask.** Append an item. For a protected operation, add a package
+   and set `kind: "confirm"`:
+
+   ```json
+   {
+     "id": "pkg-dat-7", "item": "DAT-7", "requestedBy": "data-agent",
+     "what": "Migration 0042 runs on the production primary in 37 batches.",
+     "changes": "documents.language is filled for every existing row.",
+     "irreversible": "The batch writes. Old values are kept until Dec 31.",
+     "undo": "Run 0042_down.",
+     "object": { "database": "prod-primary", "migration": "0042_backfill_document_language",
+                 "batch_size": 5000, "pause": ["indexer"] }
+   }
+   ```
+
+   For a question, add a `question` with `options` and `recommended`, and set
+   `kind: "decision"`.
+2. **Link the work.** Keep `links` current with every issue and PR, and its state.
+3. **Log progress.** Append to `activity` with plain text. It is rendered as
+   text, never HTML.
+4. **Read the human's answer** from the adapter's overlay. Before executing a
+   confirmed operation, compare the stored copy with the object you are about
+   to act on (`jsonEqual` in `src/model.js`). If they differ, re-ask.
+
+Changing a package's `object` after a confirmation is allowed and expected. It
+expires the confirmation and puts the item back in the inbox.
+
+## Adapters
+
+The UI talks to a small storage interface in [`src/store.js`](src/store.js):
+`load`, `subscribe`, `confirm`, `decide`, `answer`, `addNote`, `setStatus`,
+`saveSprint`.
+
+- **Local** (default): board JSON over HTTP, human actions in `localStorage`.
+- **Claude Artifacts database**: a documented, untested sketch in
+  [docs/adapters.md](docs/adapters.md).
+
+Writing your own takes one file. Human actions stay in an overlay that is
+merged with the board on load, so agents can rewrite the board without losing
+decisions.
+
+## Project layout
+
+```text
+index.html            app shell
+src/app.js            routing, sidebar, palette, keyboard
+src/store.js          adapter interface and the local adapter
+src/model.js          pure derivations: whose turn, confirmation validity, dates
+src/h.js              DOM helper and icons
+src/views/*.js        one file per screen
+src/styles.css        the design system
+data/sample.json      fictional sample project
+schema/               JSON Schema for the board
+docs/                 data model, adapters, screenshots
+```
+
+## Roadmap
+
+- A file-backed adapter that agents can commit to
+- A GitHub adapter that reads linked PR and issue state live
+- Per-item history of package changes, with a full diff
+- A CLI to append items and activity from agent scripts
+- Notifications when something new needs you
+
+Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)

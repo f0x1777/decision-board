@@ -1,0 +1,547 @@
+import { h, icon } from "./h.js";
+import { createLocalStore } from "./store.js";
+import { daysBetween, nowFor, parseDay, sprintRange, todayFor, turn } from "./model.js";
+import { inboxGroups, inboxView, selectedItem } from "./views/inbox.js";
+import { overviewView } from "./views/overview.js";
+import { teamView } from "./views/team.js";
+import { roadmapView } from "./views/roadmap.js";
+import { logView } from "./views/log.js";
+import { settingsView } from "./views/settings.js";
+
+const VIEWS = { inbox: inboxView, overview: overviewView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView };
+const NAV = [
+  ["inbox", "Inbox", "inbox"],
+  ["overview", "Overview", "overview"],
+  ["team", "Who's doing what", "team"],
+  ["roadmap", "Roadmap", "roadmap"],
+  ["log", "Log", "log"],
+];
+
+const $ = (sel) => document.querySelector(sel);
+const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), live: $("#live") };
+
+// Data source: ?data=path/to/board.json (same origin only), default data/sample.json.
+function dataUrl() {
+  const p = new URLSearchParams(location.search).get("data");
+  if (!p) return "data/sample.json";
+  try {
+    const u = new URL(p, location.href);
+    return u.origin === location.origin ? u.href : "data/sample.json";
+  } catch {
+    return "data/sample.json";
+  }
+}
+
+const store = createLocalStore({ url: dataUrl() });
+let state = null;
+let prevRoute = null;
+let navSource = null; // "list" when the user moved within the inbox list
+let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
+const ui = { notes: {}, answers: {}, sprintDrafts: {} };
+
+// ---------- routing ----------
+// #view[/itemId][?sprint=id&lane=id&tab=x]
+
+function parseRoute() {
+  let raw = location.hash.slice(1);
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    /* keep raw */
+  }
+  const [path, qs] = raw.split("?");
+  const [view, id] = path.split("/");
+  const p = new URLSearchParams(qs || "");
+  return { view: view in VIEWS ? view : "inbox", id: id || null, sprint: p.get("sprint"), lane: p.get("lane"), tab: p.get("tab") };
+}
+
+function makeHref(route, view, id, params) {
+  // Keep the sprint in view across views; lane and tab are per-view.
+  const keep = { sprint: route.sprint, lane: view === "inbox" ? route.lane : null, tab: view === route.view ? route.tab : null };
+  const merged = { ...keep, ...params };
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(merged)) if (v) qs.set(k, v);
+  const q = qs.toString();
+  return `#${view}${id ? `/${encodeURIComponent(id)}` : ""}${q ? `?${q}` : ""}`;
+}
+
+// ---------- context ----------
+
+function buildCtx() {
+  const route = parseRoute();
+  const people = new Map(state.people.map((p) => [p.id, p]));
+  const lanes = new Map(state.lanes.map((l) => [l.id, l]));
+  const items = new Map(state.items.map((i) => [i.id, i]));
+
+  // An item link from another sprint switches the sprint in view.
+  let sprintId = route.sprint || state.currentSprint;
+  if (route.id && items.get(route.id) && !route.sprint) sprintId = items.get(route.id).sprint || sprintId;
+  const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
+
+  const turnCache = new Map();
+  const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
+  const ctx = {
+    state,
+    store,
+    route,
+    ui,
+    sprint,
+    readOnly: sprint.id !== state.currentSprint,
+    now: nowFor(state),
+    today: todayFor(state),
+    tz: state.project.timezone || "UTC",
+    sprintItems,
+    visibleItems: route.lane ? sprintItems.filter((i) => i.lane === route.lane) : sprintItems,
+    person: (id) => people.get(id),
+    lane: (id) => lanes.get(id),
+    item: (id) => items.get(id),
+    turn: (it) => {
+      if (!turnCache.has(it.id)) turnCache.set(it.id, turn(it, state));
+      return turnCache.get(it.id);
+    },
+    href: (view, id, params = {}) => makeHref(route, view, id, params),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null }),
+    go: (hash) => {
+      location.hash = hash;
+    },
+    setNavSource: (s) => (navSource = s),
+    setPendingFocus: (f) => (pendingFocus = f),
+    act,
+  };
+  return ctx;
+}
+
+async function act(fn, message, focusAfter) {
+  if (focusAfter) pendingFocus = focusAfter;
+  try {
+    await fn();
+    if (message) announce(message);
+  } catch (err) {
+    announce(err?.message || "That did not work.");
+    window.alert(err?.message || "That did not work.");
+  }
+}
+
+function announce(text) {
+  els.live.textContent = "";
+  requestAnimationFrame(() => (els.live.textContent = text));
+}
+
+// ---------- render ----------
+
+function render() {
+  if (!state) return;
+  const ctx = buildCtx();
+  const sameRoute = prevRoute && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
+
+  // Remember scroll and focus across re-renders of the same screen.
+  const scroll = {};
+  if (sameRoute) for (const sel of [".list", ".read", ".props", ".view>.scroll"]) scroll[sel] = document.querySelector(sel)?.scrollTop || 0;
+  const focusKey = document.activeElement?.dataset?.fk || null;
+
+  renderSide(ctx);
+  renderMbar(ctx);
+  els.main.replaceChildren(VIEWS[ctx.route.view](ctx));
+  document.title = `${titleFor(ctx)} · ${state.project.name}`;
+
+  if (sameRoute) for (const [sel, top] of Object.entries(scroll)) { const el = document.querySelector(sel); if (el) el.scrollTop = top; }
+  else window.scrollTo(0, 0);
+
+  afterRender(ctx, focusKey, sameRoute);
+  prevRoute = ctx.route;
+  navSource = null;
+}
+
+function titleFor(ctx) {
+  if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
+  return { inbox: "Inbox", overview: "Overview", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings" }[ctx.route.view];
+}
+
+function afterRender(ctx, focusKey, sameRoute) {
+  const r = ctx.route;
+  if (r.view === "inbox") {
+    const sel = selectedItem(ctx);
+    const row = sel && document.querySelector(`.item[data-id="${CSS.escape(sel.id)}"]`);
+    if (row && !sameRoute) row.scrollIntoView({ block: "nearest" });
+    const arrived = r.id && !sameRoute && navSource !== "list";
+    if (arrived) {
+      document.querySelector(".read")?.scrollTo?.(0, 0);
+      const card = document.querySelector("[data-flash]");
+      if (card) {
+        card.classList.add("flash");
+        if (pendingFocus === "confirm") card.scrollIntoView({ block: "nearest" });
+        setTimeout(() => card.classList.remove("flash"), 1700);
+      }
+    }
+  }
+
+  const f = pendingFocus;
+  pendingFocus = null;
+  if (f === "confirm") return focusConfirm();
+  if (f === "detail") return document.querySelector("#detail-title")?.focus();
+  if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
+  const key = f || (sameRoute ? focusKey : null);
+  if (key) document.querySelector(`[data-fk="${CSS.escape(key)}"]`)?.focus();
+  else if (!sameRoute && prevRoute && navSource !== "list" && r.view !== "inbox") els.main.focus({ preventScroll: true });
+}
+
+function focusConfirm() {
+  const b = document.querySelector('[data-fk="confirm"]:not(:disabled)');
+  if (b) {
+    b.focus({ preventScroll: true });
+    b.scrollIntoView({ block: "nearest" });
+  }
+}
+
+// ---------- sidebar and mobile bar ----------
+
+function counts(ctx) {
+  return { you: ctx.sprintItems.filter((i) => ctx.turn(i) === "you").length };
+}
+
+function renderSide(ctx) {
+  const c = counts(ctx);
+  const cur = ctx.route.view;
+  const name = state.project.name || "Board";
+  const r = sprintRange(ctx.sprint);
+  const items = ctx.sprintItems;
+  const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
+  const done = Math.round(pct("done"));
+  const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
+  const key = ctx.sprint.keyDate;
+  const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
+
+  els.side.replaceChildren(
+    h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, name.slice(0, 1).toUpperCase()), h("div", null, name, h("small", null, state.project.tagline || "Decision board"))),
+    h("button.find", { type: "button", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
+    h(
+      "nav",
+      { "aria-label": "Views", style: "display:flex;flex-direction:column;gap:2px" },
+      NAV.map(([v, label, ic]) =>
+        h(
+          "a.nav",
+          { href: ctx.href(v, null, { lane: null, tab: null }), aria: { current: cur === v ? "page" : null } },
+          icon(ic),
+          label,
+          v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
+          v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
+        ),
+      ),
+    ),
+    h("div.sec", { id: "lanes-h" }, "Lanes"),
+    h(
+      "nav",
+      { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
+      state.lanes.map((l) =>
+        h(
+          "a.lane",
+          { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+          h("span.dot", { style: { background: l.color }, "aria-hidden": "true" }),
+          l.name,
+          h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
+        ),
+      ),
+    ),
+    h(
+      "div.sprintcard",
+      null,
+      h("div.row", null, h("b", null, ctx.sprint.name), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
+      h(
+        "div.meter",
+        { role: "img", "aria-label": `${done}% done` },
+        h("i", { style: { width: `${pct("done")}%`, background: "var(--green)" } }),
+        h("i", { style: { width: `${pct("in_review")}%`, background: "var(--violet)" } }),
+        h("i", { style: { width: `${pct("in_progress")}%`, background: "var(--blue)" } }),
+      ),
+      h(
+        "div.row.sub",
+        null,
+        h("span", null, `${done}% done`),
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, `${shortLabel(key.label)} in ${keyIn}d`) : ctx.readOnly ? h("span", null, "Closed") : null,
+      ),
+      h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), "Sprint settings"),
+      themeToggle(),
+    ),
+  );
+}
+
+function shortLabel(s = "") {
+  return s.split(/\s+/).slice(0, 2).join(" ") || "Key date";
+}
+
+function renderMbar(ctx) {
+  const c = counts(ctx);
+  const open = els.side.classList.contains("open");
+  els.mbar.replaceChildren(
+    h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
+    h("div.ws", null, h("span.logo", { "aria-hidden": "true" }, (state.project.name || "B").slice(0, 1).toUpperCase()), h("div", null, state.project.name, h("small", null, ctx.sprint.name))),
+    h("button.ib", { type: "button", "aria-label": "Search", onclick: openPalette }, icon("search")),
+    h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+  );
+}
+
+function toggleSheet(force) {
+  const open = force ?? !els.side.classList.contains("open");
+  els.side.classList.toggle("open", open);
+  els.scrim.classList.toggle("open", open);
+  if (open) {
+    els.side.setAttribute("role", "dialog");
+    els.side.setAttribute("aria-modal", "true");
+    els.side.querySelector("a,button")?.focus();
+  } else {
+    els.side.removeAttribute("role");
+    els.side.removeAttribute("aria-modal");
+  }
+  els.mbar.querySelector("[aria-controls='side']")?.setAttribute("aria-expanded", String(open));
+}
+els.scrim.addEventListener("click", () => toggleSheet(false));
+
+// ---------- theme ----------
+
+const THEME_KEY = "decision-board:theme";
+function readTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) || "auto";
+  } catch {
+    return "auto";
+  }
+}
+function applyTheme(choice) {
+  const dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+function setTheme(choice) {
+  try {
+    localStorage.setItem(THEME_KEY, choice);
+  } catch {
+    /* storage blocked: still apply for this page */
+  }
+  applyTheme(choice);
+  render();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => readTheme() === "auto" && applyTheme("auto"));
+function themeToggle() {
+  const cur = readTheme();
+  return h(
+    "div.theme",
+    { role: "group", "aria-label": "Theme" },
+    ["light", "dark", "auto"].map((t) => h("button", { type: "button", "aria-pressed": String(cur === t), onclick: () => setTheme(t) }, t[0].toUpperCase() + t.slice(1))),
+  );
+}
+
+// ---------- command palette ----------
+
+let palState = null;
+
+function paletteEntries() {
+  const ctx = buildCtx();
+  const entries = [];
+  for (const it of state.items) {
+    entries.push({ type: "item", item: it, id: it.id, title: it.title, hay: `${it.id} ${it.title} ${it.summary || ""} ${it.lane}`.toLowerCase(), turn: ctx.turn(it), ctx });
+  }
+  const seen = new Set();
+  for (const it of state.items) {
+    for (const l of it.links || []) {
+      const k = `${l.type}-${l.number}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      entries.push({ type: l.type, item: it, id: `#${l.number}`, title: l.title, state: l.state, hay: `#${l.number} ${l.number} ${l.title} ${l.state} ${l.type === "pr" ? "pr pull request" : "issue"}`.toLowerCase(), ctx });
+    }
+  }
+  return entries;
+}
+
+function openPalette() {
+  if (!state) return;
+  toggleSheet(false);
+  const returnFocus = document.activeElement;
+  const all = paletteEntries();
+  const input = h("input", {
+    type: "text",
+    role: "combobox",
+    "aria-expanded": "true",
+    "aria-controls": "pal-list",
+    "aria-autocomplete": "list",
+    "aria-label": "Search items, issues and pull requests",
+    placeholder: "Search items, issues and pull requests",
+    autocomplete: "off",
+    spellcheck: "false",
+  });
+  const list = h("ul", { id: "pal-list", role: "listbox", "aria-label": "Results" });
+  palState = { all, results: [], index: 0, input, list, returnFocus };
+
+  const dialog = h(
+    "div.pal",
+    { role: "dialog", "aria-modal": "true", "aria-label": "Search" },
+    h("div.pal-in", null, icon("search"), input, h("kbd", null, "Esc")),
+    list,
+    h("div.pal-f", { "aria-hidden": "true" }, h("span", null, h("kbd", null, "↑↓"), " move"), h("span", null, h("kbd", null, "Enter"), " open"), h("span", null, h("kbd", null, "Esc"), " close")),
+  );
+  els.pal.replaceChildren(dialog);
+  els.pal.hidden = false;
+  els.pal.onclick = (e) => e.target === els.pal && closePalette();
+  input.addEventListener("input", () => filterPalette());
+  input.addEventListener("keydown", paletteKey);
+  filterPalette();
+  input.focus();
+}
+
+function filterPalette() {
+  const q = palState.input.value.trim().toLowerCase();
+  const terms = q.split(/\s+/).filter(Boolean);
+  let results;
+  if (!terms.length) {
+    const rank = { you: 0, waiting: 1, resolved: 2 };
+    results = palState.all.filter((e) => e.type === "item" && e.item.sprint === state.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn]);
+  } else {
+    results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
+  }
+  palState.results = results.slice(0, 40);
+  palState.index = 0;
+  drawPalette();
+}
+
+function drawPalette() {
+  const { results, list, input } = palState;
+  const rows = [];
+  let lastGroup = null;
+  results.forEach((e, i) => {
+    const group = e.type === "item" ? "Items" : "Issues and pull requests";
+    if (group !== lastGroup) {
+      rows.push(h("li.pgh", { role: "presentation" }, group));
+      lastGroup = group;
+    }
+    rows.push(
+      h(
+        "li",
+        { id: `pal-${i}`, role: "option", "aria-selected": String(i === palState.index), onclick: () => choose(i), onmousemove: () => i !== palState.index && ((palState.index = i), drawPalette()) },
+        icon(e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
+        h("span.id.mono", null, e.id),
+        h("span.tt", null, e.title),
+        h("span.kind", null, e.type === "item" ? (e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
+      ),
+    );
+  });
+  if (!results.length) rows.push(h("li.pgh", { role: "presentation" }, "No matches. Try an id like DAT-7 or #137."));
+  list.replaceChildren(...rows);
+  input.setAttribute("aria-activedescendant", results.length ? `pal-${palState.index}` : "");
+  document.getElementById(`pal-${palState.index}`)?.scrollIntoView({ block: "nearest" });
+}
+
+function paletteKey(e) {
+  const n = palState.results.length;
+  if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) {
+    e.preventDefault();
+    if (n) palState.index = (palState.index + 1) % n;
+    drawPalette();
+  } else if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) {
+    e.preventDefault();
+    if (n) palState.index = (palState.index - 1 + n) % n;
+    drawPalette();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (n) choose(palState.index);
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    closePalette(true);
+  } else if (e.key === "Tab") {
+    e.preventDefault();
+  }
+}
+
+function choose(i) {
+  const e = palState.results[i];
+  closePalette(false);
+  if (!e) return;
+  const ctx = buildCtx();
+  const target = ctx.itemHref(e.item);
+  pendingFocus = "detail";
+  if (location.hash === target) {
+    prevRoute = null; // force the arrival highlight
+    render();
+  } else location.hash = target;
+}
+
+function closePalette(restore = true) {
+  if (!palState) return;
+  els.pal.hidden = true;
+  els.pal.replaceChildren();
+  const rf = palState.returnFocus;
+  palState = null;
+  if (restore && rf?.isConnected) rf.focus();
+}
+
+// ---------- keyboard ----------
+
+function typing(el) {
+  return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+}
+
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    palState ? closePalette() : openPalette();
+    return;
+  }
+  if (palState) return;
+  if (e.key === "Escape") {
+    if (els.side.classList.contains("open")) {
+      toggleSheet(false);
+      els.mbar.querySelector("[aria-controls='side']")?.focus();
+    }
+    return;
+  }
+  if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "/") {
+    e.preventDefault();
+    openPalette();
+    return;
+  }
+  const route = parseRoute();
+  if (route.view !== "inbox" || !state) return;
+  const ctx = buildCtx();
+  const order = inboxGroups(ctx).flatMap((g) => g.items);
+  const sel = selectedItem(ctx);
+  const idx = sel ? order.findIndex((i) => i.id === sel.id) : -1;
+
+  if (e.key === "j" || e.key === "k") {
+    e.preventDefault();
+    const next = order[Math.max(0, Math.min(order.length - 1, idx + (e.key === "j" ? 1 : -1)))];
+    if (!next) return;
+    navSource = "list";
+    pendingFocus = "list";
+    const target = ctx.href("inbox", next.id, {});
+    if (location.hash === target) render();
+    else location.hash = target;
+  } else if (e.key === "Enter" && sel && (e.target === document.body || e.target.classList?.contains("item") || e.target === els.main)) {
+    e.preventDefault();
+    const id = e.target.classList?.contains("item") ? e.target.dataset.id : sel.id;
+    const target = ctx.href("inbox", id, {});
+    pendingFocus = "detail";
+    navSource = "list";
+    if (location.hash === target) render();
+    else location.hash = target;
+  } else if (e.key === "c") {
+    e.preventDefault();
+    focusConfirm();
+  }
+});
+
+// ---------- boot ----------
+
+$("#skip").addEventListener("click", () => els.main.focus());
+window.addEventListener("hashchange", () => {
+  toggleSheet(false);
+  render();
+});
+store.subscribe((s) => {
+  state = s;
+  render();
+});
+
+applyTheme(readTheme());
+store.load().catch((err) => {
+  els.main.replaceChildren(
+    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message), h("p.sub", null, "Serve the folder over HTTP (for example python3 -m http.server) instead of opening index.html from disk.")),
+  );
+});

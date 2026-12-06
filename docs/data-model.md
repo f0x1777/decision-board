@@ -1,0 +1,99 @@
+# Data model
+
+The board renders one JSON document. Agents write it; the UI never edits it.
+What the human does in the UI (confirm, answer, note, change status, edit the
+sprint) is kept in a separate **overlay** and merged on load. The formal schema
+is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
+[`data/sample.json`](../data/sample.json).
+
+## Top level
+
+| Key | What it holds |
+|---|---|
+| `version` | Always `1` for now. |
+| `project` | Name, operator id, timezone, optional `asOf` to freeze "now" for demos. |
+| `currentSprint` | The sprint agents write to. Other sprints open read-only. |
+| `sprints` | Start date, length (1–8 weeks or `"month"`), key date, week labels, days off. |
+| `lanes` | Workstreams with a colour. |
+| `people` | The human operator and the agents. `kind` is `human` or `agent`. |
+| `milestones` | Dated markers shown in the calendar. |
+| `items` | Everything on the board. See below. |
+| `packages` | The exact-confirmation payloads, one per `confirm` item. |
+| `questions` | Options for `decision` items. |
+| `confirmations` | Confirmations recorded outside the UI (optional). |
+| `decisions` | Other recorded decisions, such as `not_yet` (optional). |
+| `activity` | The log. Plain text, newest first after merge. |
+
+## Items
+
+Every item has a `kind`:
+
+- **`confirm`** — a protected operation. Points to a `package` with what
+  happens, what changes, what can't be undone, how to revert, and the exact
+  `object`.
+- **`decision`** — an agent asks a question. Points to a `question` with
+  options and an optional `recommended` option.
+- **`task`** — work. `needs: "you"` puts it in your inbox; `needs: "agent"`
+  puts it under *Waiting on agent*.
+
+`status` is one of `todo`, `in_progress`, `in_review`, `blocked`, `done`.
+
+`links` lists every issue and pull request tied to the item:
+
+```json
+{ "type": "pr", "number": 137, "title": "Batched backfill script",
+  "state": "queued", "url": "https://git.example.org/quarry/quarry/pull/137",
+  "lane": "data", "updated": "2026-12-09T09:41:00Z" }
+```
+
+`state` is one of `open`, `draft`, `review`, `queued`, `merged`, `closed`.
+
+## Whose turn is it
+
+The inbox tabs come from one pure function, `turn(item, state)` in
+[`src/model.js`](../src/model.js):
+
+| Kind | You | Waiting on agent | Resolved |
+|---|---|---|---|
+| `confirm` | package ready, not confirmed, or confirmation expired | no package yet, or you said *not yet* after it was prepared | confirmation valid, or `status: done` |
+| `decision` | no answer and `needs` is not `agent` | `needs: "agent"` | answered, or `status: done` |
+| `task` | `needs: "you"` | `needs: "agent"` | `status: done` |
+
+## Exact confirmation
+
+*Confirm as is* stores a deep copy of the package's `object` at that moment.
+The confirmation is **valid only while that copy JSON-equals the current
+object** (object keys compared in sorted order, arrays in order). If an agent
+changes any value afterwards, the item returns to your inbox and the card says
+*Confirmation expired — object changed*, with the changed keys highlighted.
+
+The store also refuses a confirmation whose object differs from the current
+one, so a stale tab can't confirm something you never saw.
+
+An agent executing the operation should run the same check: read the latest
+confirmation for the item and compare it with the object it is about to act on.
+
+```js
+import { jsonEqual } from "./src/model.js";
+const ok = confirmation && jsonEqual(confirmation.object, pkg.object);
+```
+
+## The overlay
+
+The default adapter stores the overlay in `localStorage` under
+`decision-board:overlay:<project.id>`:
+
+```json
+{
+  "v": 1,
+  "confirmations": [{ "id": "c-…", "item": "PLT-12", "at": "…", "object": { } }],
+  "decisions":     [{ "id": "d-…", "item": "PLT-12", "at": "…", "decision": "not_yet", "note": "" }],
+  "answers":       [{ "id": "a-…", "question": "q-web-9", "at": "…", "choice": "B", "text": "" }],
+  "notes":         [{ "id": "n-…", "item": "DAT-7", "at": "…", "text": "Run it after 02:00." }],
+  "statuses":      [{ "id": "s-…", "item": "PLT-18", "at": "…", "status": "done" }],
+  "sprints":       [{ "id": "p-…", "at": "…", "sprint": { } }]
+}
+```
+
+Agents read human actions from wherever your adapter keeps them. See
+[adapters.md](adapters.md).
