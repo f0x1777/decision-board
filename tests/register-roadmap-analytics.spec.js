@@ -344,3 +344,16 @@ test("a PR on a lane and an item counts at the item's stage when grouping by age
   await expect(page.locator(".pl-pr")).toHaveCount(1);
   await page.locator("[data-fk='pl-group-lane']").click();
 });
+
+test("a PR on a lane and an item shows once in lane grouping, at the item's stage", async ({ page }) => {
+  const board = bareBoard();
+  board.lanes[0].links = [{ type: "pr", number: 8, title: "Same PR", state: "review", url: "https://git.example.org/o/r/pull/8" }];
+  board.items[0].links = [{ type: "pr", number: 8, title: "Same PR", state: "queued", url: "https://git.example.org/o/r/pull/8" }];
+  await open(page, board, "/#roadmap?tab=pipeline");
+  await expect(page.locator(".pl-pr")).toHaveCount(1);
+  await page.locator(".pl-chips .rm-chip[data-stage='review']").click();
+  await expect(page.locator(".pl-pr")).toHaveCount(0);
+  await page.locator(".pl-chips .rm-chip[data-stage='queue']").click();
+  await page.locator(".pl-chips .rm-chip[data-stage='review']").click();
+  await expect(page.locator(".pl-pr")).toHaveCount(1);
+});

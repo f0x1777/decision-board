@@ -109,21 +109,22 @@ export function pipelineView(ctx) {
     if (!buckets.has(key)) buckets.set(key, { id: key, items: [], links: [] });
     buckets.get(key).items.push(item);
   }
+  // A lane PR that an item also lists shows once, under the item (the funnel counts that copy).
+  const onItems = new Set(itemLinks.map((link, i) => prKey(link, `i${i}`)).filter((key) => !key.startsWith("x")));
+  const lanelessOnly = (links) => links.filter((link, i) => {
+    const key = prKey(link, `l${i}`);
+    return key.startsWith("x") || !onItems.has(key);
+  });
   if (mode === "lane") {
     for (const lane of ctx.state.lanes) {
-      const links = prLinks(lane);
+      const links = lanelessOnly(prLinks(lane));
       if (!links.length) continue;
       if (!buckets.has(lane.id)) buckets.set(lane.id, { id: lane.id, items: [], links: [] });
       buckets.get(lane.id).links = links;
     }
   } else {
-    // Lane-owned PRs stay visible when grouping by agent or not at all: they sit in the unassigned
-    // group, unless an item already lists the same PR.
-    const onItems = new Set(itemLinks.map((link, i) => prKey(link, `i${i}`)).filter((key) => !key.startsWith("x")));
-    const direct = laneLinks.filter((link, i) => {
-      const key = prKey(link, `l${i}`);
-      return key.startsWith("x") || !onItems.has(key);
-    });
+    // Lane-owned PRs stay visible when grouping by agent or not at all: they sit in the unassigned group.
+    const direct = lanelessOnly(laneLinks);
     if (direct.length) {
       if (!buckets.has("")) buckets.set("", { id: "", items: [], links: [] });
       buckets.get("").links = direct;
