@@ -16,7 +16,7 @@ import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
-import { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } from "./prefs.js";
+import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } from "./prefs.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
@@ -24,6 +24,7 @@ import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
 import { hasStack } from "./stack.js";
 import { stackView } from "./views/stack.js";
+import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
@@ -1739,6 +1740,9 @@ bindTour({
   closePalette: () => closePalette(false),
   closeKeys: () => closeKeys(false),
   focusMain: () => els.main.focus(),
+  onFinish: () => {
+    writeRemoteOnboarded(window.claude);
+  },
 });
 applyTheme(readTheme());
 
@@ -1793,8 +1797,22 @@ async function boot() {
   booted = true;
   render();
   syncPings();
-  if (!isOnboarded()) startTour();
+  maybeStartTour();
   startDbSync();
+}
+
+/**
+ * Show the tour only to someone who has not finished or skipped it. The
+ * browser flags answer at once; inside a claude.ai artifact, where they do not
+ * survive a reload, the per-person database flag is checked first.
+ */
+async function maybeStartTour() {
+  if (isOnboarded()) return;
+  if (await readRemoteOnboarded(window.claude)) {
+    setOnboarded();
+    return;
+  }
+  if (!isOnboarded() && !isTourOpen()) startTour();
 }
 
 /** The host channel the entries take besides the export (transport.js), or null. */

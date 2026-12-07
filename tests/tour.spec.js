@@ -126,3 +126,18 @@ test("needs-you count, checklist, cheat sheet, sounds and replay", async ({ page
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await expect(page.locator("#tour")).toHaveCount(0);
 });
+
+test("a skipped tour stays skipped after localStorage is wiped", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator(".tour-card");
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Skip", exact: true }).evaluate((el) => el.click());
+  await expect(card).toHaveCount(0);
+
+  // Hosts like sandboxed frames drop localStorage between visits; the cookie survives.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator("main")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator(".tour-card")).toHaveCount(0);
+});

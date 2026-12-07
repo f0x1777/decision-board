@@ -128,6 +128,11 @@ export function replayTour() {
 
 function finish() {
   setOnboarded();
+  try {
+    hooks?.onFinish?.();
+  } catch {
+    /* the browser flags above still remember it */
+  }
   const back = tour?.returnFocus;
   tour = null;
   document.getElementById("tour")?.remove();
