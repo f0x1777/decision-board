@@ -299,6 +299,17 @@ export function chainSyncs(list) {
       return () => stops.forEach((stop) => typeof stop === "function" && stop());
     },
 
+    onRevocations(fn) {
+      const stops = syncs.map((sync) => {
+        try {
+          return sync.onRevocations?.(fn);
+        } catch {
+          return null;
+        }
+      });
+      return () => stops.forEach((stop) => typeof stop === "function" && stop());
+    },
+
     status() {
       return { lastDelivered, transports: syncs.map((s) => ({ name: s.name || "db", ...(s.status?.() || {}) })) };
     },

@@ -844,6 +844,24 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       return changed;
     },
 
+    /**
+     * Re-apply revocations read back from the host channel (dbsync onRevocations),
+     * so an Undo survives empty storage. Unknown ids are added; nothing is written back.
+     */
+    async mergeRemoteRevocations(list) {
+      if (!board || !Array.isArray(list)) return false;
+      overlay.revocations ||= [];
+      let changed = false;
+      for (const doc of list) {
+        if (!doc || typeof doc.id !== "string" || typeof doc.target !== "string") continue;
+        if (overlay.revocations.some((r) => r.id === doc.id)) continue;
+        overlay.revocations.push({ id: doc.id, target: doc.target, item: doc.item ?? null, label: doc.label ?? "", at: doc.at });
+        changed = true;
+      }
+      if (changed) await commit();
+      return changed;
+    },
+
     /** Attach a db sync (from dbsync.js createDbSync), or null to detach. Past entries are not replayed. */
     setSync(next) {
       sync = next && typeof next.write === "function" ? next : null;

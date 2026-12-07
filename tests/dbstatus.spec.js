@@ -55,3 +55,22 @@ test("with db: a mark-done survives a reload with browser storage wiped, and is 
   expect(payload.statuses.map((s) => [s.item, s.status])).toEqual([["PLT-18", "done"]]);
   expect(errors).toEqual([]);
 });
+
+test("with db: mark done then Undo stays undone after a reload with browser storage wiped", async ({ page, context }) => {
+  const docs = await installDb(context);
+  await page.goto("/#/p/quarry/inbox/PLT-18");
+  await page.waitForSelector(".app");
+  await expect(page.locator("#db-sync-note")).toBeVisible();
+  await page.locator(".slab-f").getByRole("button", { name: "Mark done" }).click();
+  await page.locator(".toast-undo").click();
+  await expect.poll(() => [...docs.keys()].filter((p) => p.startsWith("inbox/quarry/revocations/")).length).toBe(1);
+  await expect(page.locator(".slab-f").getByRole("button", { name: "Mark done" })).toBeVisible();
+
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.reload();
+  await page.waitForSelector(".app");
+  await page.evaluate(() => { location.hash = "#/p/quarry/inbox/PLT-18"; });
+  await expect(page.locator("#db-sync-note")).toBeVisible();
+  await expect(page.locator(".slab-f").getByRole("button", { name: "Mark done" })).toBeVisible();
+  await expect(page.locator(".slab-h .pill.grn")).toHaveCount(0);
+});

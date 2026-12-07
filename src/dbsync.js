@@ -136,6 +136,23 @@ export function createDbSync({ db, uid = null, projectId, now = () => new Date()
     }
   }
 
+  function listKind(kind, fn) {
+    const stop = db.collection(inboxCollection(projectId, kind)).onSnapshot(
+      (snap) => {
+        const list = [];
+        for (const doc of snap.docs || []) {
+          const data = doc.data?.();
+          if (data && typeof data === "object") list.push({ ...data, id: typeof data.id === "string" ? data.id : doc.id });
+        }
+        fn(list);
+      },
+      () => {
+        /* this listener ended; local entries still work */
+      },
+    );
+    return () => typeof stop === "function" && stop();
+  }
+
   return {
     write(kind, entry) {
       if (!entry || typeof entry.id !== "string") return Promise.resolve(false);
@@ -181,20 +198,15 @@ export function createDbSync({ db, uid = null, projectId, now = () => new Date()
      * (id, item, status, at, and ackAt/ackBy when the agent acked it).
      */
     onStatuses(fn) {
-      const stop = db.collection(inboxCollection(projectId, "statuses")).onSnapshot(
-        (snap) => {
-          const list = [];
-          for (const doc of snap.docs || []) {
-            const data = doc.data?.();
-            if (data && typeof data === "object") list.push({ ...data, id: typeof data.id === "string" ? data.id : doc.id });
-          }
-          fn(list);
-        },
-        () => {
-          /* this listener ended; local marks still work */
-        },
-      );
-      return () => typeof stop === "function" && stop();
+      return listKind("statuses", fn);
+    },
+
+    /**
+     * Same for inbox/<projectId>/revocations: an Undo of a mark must come back
+     * with the mark, or a reload with empty storage would restore the mark.
+     */
+    onRevocations(fn) {
+      return listKind("revocations", fn);
     },
 
     status() {

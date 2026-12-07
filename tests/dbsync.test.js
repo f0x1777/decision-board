@@ -261,3 +261,30 @@ test("an expired latest mark does not expose an older one", () => {
   assert.equal(resolved.items[0].status, "todo", "the acked 10:00 mark yields to the published status, not to the 09:00 one");
   assert.ok(resolved.activity.some((a) => a.id === "s-1"), "the older mark stays in the activity history");
 });
+
+test("an undone mark stays undone after a reload with empty storage", async () => {
+  const db = fakeDb();
+  const first = store();
+  await first.load();
+  first.setSync(createDbSync({ db, uid: "u1", projectId: "demo board" }));
+  const done = await first.setStatus("C-1", "done");
+  const markId = first.lastCommitted();
+  await first.revoke(markId, "C-1", "marked done");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(done.items.find((i) => i.id === "C-1").status, "done");
+
+  const fresh = store();
+  await fresh.load();
+  let seen = null;
+  fresh.subscribe((st) => { seen = st; });
+  const sync = createDbSync({ db, projectId: "demo board" });
+  const pending = [];
+  const stops = [
+    sync.onRevocations((list) => pending.push(fresh.mergeRemoteRevocations(list))),
+    sync.onStatuses((list) => pending.push(fresh.mergeRemoteStatuses(list))),
+  ];
+  await Promise.all(pending);
+  stops.forEach((s) => s());
+  assert.equal(seen.items.find((i) => i.id === "C-1").status, "todo");
+  assert.equal(db.log.filter(([, p]) => p.includes("/revocations/")).length, 1, "reading back writes nothing");
+});

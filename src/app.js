@@ -1855,12 +1855,17 @@ function attachTransports() {
     project.stopAcks = null;
     if (typeof project.stopStatuses === "function") project.stopStatuses();
     project.stopStatuses = null;
+    if (typeof project.stopRevocations === "function") project.stopRevocations();
+    project.stopRevocations = null;
     project.transports = list.map((s) => s.name);
     const sync = chainSyncs(list);
     project.store.setSync(sync);
     if (!sync) continue;
     project.acks ||= new Map();
     try {
+      project.stopRevocations = sync.onRevocations?.((list) => {
+        project.store.mergeRemoteRevocations(list).catch(() => {});
+      });
       project.stopStatuses = sync.onStatuses?.((list) => {
         project.store.mergeRemoteStatuses(list).catch(() => {});
       });
