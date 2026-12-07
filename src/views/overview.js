@@ -4,7 +4,9 @@ import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
-import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } from "./common.js";
+import { panelsFor } from "../panels.js";
+import { goalsTable, panelCard } from "./panels.js";
+import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -53,9 +55,22 @@ export function overviewView(ctx) {
         "div.ov",
         null,
         h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
-        progressChecklist(ctx),
+        kpiStrip(ctx, items, mine),
+        h(
+          "div.bento",
+          { dataset: { home: "true" } },
+          heroCard(ctx, mine),
+          progressCard(ctx, items),
+          prCard(ctx, items),
+          calendarCard(ctx, r),
+          feedCard(ctx, items),
+          doingCard(ctx, items),
+          groupCard(ctx, items),
+          goalsCard(ctx),
+          panelsFor(ctx.state, "home").map((p) => panelCard(p)),
+        ),
         agentCard(ctx),
-        h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
+        progressChecklist(ctx),
       ),
     ),
   );
@@ -298,5 +313,92 @@ function feedCard(ctx, items) {
           );
         })
       : h("p.sub", { style: "margin:0" }, "No activity yet."),
+  );
+}
+
+// ---------- home sections ----------
+
+function kpiStrip(ctx, items, mine) {
+  const n = (status) => items.filter((i) => i.status === status).length;
+  const moving = n("in_progress") + n("in_review");
+  const goals = ctx.state.goals || [];
+  const tiles = [
+    ["needs", String(mine.length), "need you", mine.length ? "var(--signal)" : null],
+    ["moving", String(moving), "in progress", null],
+    ["done", `${n("done")}/${items.length}`, "done", null],
+    ["blocked", String(n("blocked")), "blocked", n("blocked") ? "var(--red)" : null],
+  ];
+  if (goals.length) tiles.push(["goals", `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, "goals met", null]);
+  return h(
+    "div.hk-row",
+    { role: "list", "aria-label": "Summary", dataset: { homeKpis: "true" } },
+    tiles.map(([k, value, label, color]) => h("div.hk", { role: "listitem", dataset: { kpi: k } }, h("b", { style: color ? { color } : null }, value), h("span", null, label))),
+  );
+}
+
+const MOVING = new Set(["in_progress", "in_review"]);
+
+function doingCard(ctx, items) {
+  const moving = items.filter((i) => MOVING.has(i.status) && ctx.turn(i) !== "you").sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || a.id.localeCompare(b.id));
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-doing", dataset: { homeSection: "doing" } },
+    h("h3", { id: "h-doing" }, "In progress", h("span.more", null, String(moving.length))),
+    moving.length
+      ? moving.slice(0, 8).map((it) => {
+          const owner = ctx.person(it.agent || it.owner);
+          return h(
+            "div.qrow",
+            { dataset: previewDataset(it) },
+            statusIcon(it.status),
+            h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+            it.rigor ? h("span.chip", { title: it.rigorNote || null }, it.rigor) : h("span.pill", null, STATUS_TEXT[it.status] || it.status),
+          );
+        })
+      : h("p.sub", { style: "margin:0" }, "Nothing is in progress right now."),
+  );
+}
+
+const STATUS_TEXT = { in_progress: "In progress", in_review: "In review" };
+
+function groupCard(ctx, items) {
+  const groups = new Map();
+  for (const it of items) {
+    if (!it.group) continue;
+    if (!groups.has(it.group)) groups.set(it.group, []);
+    groups.get(it.group).push(it);
+  }
+  if (!groups.size) return null;
+  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-groups", dataset: { homeSection: "groups" } },
+    h("h3", { id: "h-groups" }, "Progress by group", h("span.more", null, String(groups.size))),
+    h(
+      "div.lanes",
+      null,
+      [...groups].map(([id, list]) => {
+        const c = (s) => list.filter((i) => i.status === s).length;
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), list.length), background: color } }) : null);
+        return h(
+          "a.lrow",
+          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${list.length} done` },
+          h("span.nm", null, ctx.person(id)?.name || id),
+          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${list.length}`),
+        );
+      }),
+    ),
+  );
+}
+
+function goalsCard(ctx) {
+  const goals = ctx.state.goals || [];
+  if (!goals.length) return null;
+  return h(
+    "section.card.c-w",
+    { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
+    h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
+    goalsTable(goals.slice(0, 6)),
   );
 }

@@ -33,11 +33,12 @@ async function main() {
   const lite = ajv.compile(JSON.parse(await readFile(join(root, "schema", "board-lite.schema.json"), "utf-8")));
   const sample = await load("data/sample.json");
   const lumen = await load("data/lumen.json");
+  const home = await load("data/home-demo.json");
   const example = await load("data/lite-example.json");
   const group = await load("data/quarry-group.json");
   let failed = false;
-  for (const file of [sample, lumen]) if (report(file, full)) failed = true;
-  for (const file of [sample, lumen, example, group]) if (report(file, lite)) failed = true;
+  for (const file of [sample, lumen, home]) if (report(file, full)) failed = true;
+  for (const file of [sample, lumen, home, example, group]) if (report(file, lite)) failed = true;
   if (full(example.data)) {
     failed = true;
     console.error("The lite example should not satisfy the full board schema.");

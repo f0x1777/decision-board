@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("inbox hover preview waits, then shows the title as text", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#inbox");
   const item = page.locator("a.item").first();
   await item.waitFor();
   const title = (await item.locator(".t").innerText()).trim();
@@ -18,7 +18,7 @@ test("inbox hover preview waits, then shows the title as text", async ({ page })
 });
 
 test("keyboard focus shows the preview and Escape hides it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#inbox");
   const item = page.locator("a.item").first();
   await item.waitFor();
   await item.focus();
@@ -29,7 +29,7 @@ test("keyboard focus shows the preview and Escape hides it", async ({ page }) =>
 });
 
 test("scrolling the list hides the preview", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#inbox");
   const item = page.locator("a.item").first();
   await item.waitFor();
   await item.hover();

@@ -29,7 +29,7 @@ async function openBundle(page, { breakStorage = false } = {}) {
   }
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(fileUrl);
+  await page.goto(`${fileUrl}#inbox`);
   await page.waitForSelector(".item", { timeout: 10000 });
   await page.waitForFunction(
     () => !document.querySelector(".main")?.textContent?.includes("Loading the board"),
