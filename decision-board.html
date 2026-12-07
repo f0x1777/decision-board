@@ -5480,13 +5480,20 @@ function resolveState(board, overlay) {
     .map((st, i) => ({ st, i, t: Date.parse(st.at) }))
     .sort((a, b) => (Number.isNaN(a.t) || Number.isNaN(b.t) ? a.i - b.i : a.t - b.t || a.i - b.i))
     .map((x) => x.st);
+  // Pick the latest non-revoked mark per item first; only then ask whether it
+  // yields to the published status, so an expired newer mark never exposes an older one.
+  const latest = new Map();
   for (const st of orderedStatuses) {
     if (revokedIds.has(st.id)) continue;
-    const ackTime = Date.parse(st.ackAt || "");
-    if (!Number.isNaN(ackTime) && !Number.isNaN(publishedAt) && publishedAt >= ackTime) continue;
+    latest.set(st.item, st);
+  }
+  for (const st of orderedStatuses) {
+    if (revokedIds.has(st.id)) continue;
     const it = items.get(st.item);
     if (!it) continue;
-    it.status = st.status;
+    const ackTime = Date.parse(st.ackAt || "");
+    if (!Number.isNaN(ackTime) && !Number.isNaN(publishedAt) && publishedAt >= ackTime) continue;
+    if (latest.get(st.item) === st) it.status = st.status;
     derived.push({ id: st.id, at: st.at, actor: operator, item: st.item, text: `moved to ${STATUSES[st.status] || st.status}`, human: true });
   }
 

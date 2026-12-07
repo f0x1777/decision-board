@@ -250,3 +250,14 @@ test("latest mark wins; an acked mark yields to a board published after the ack"
   assert.equal(resolveState(mk("2026-12-06T11:00:00Z"), { ...emptyOverlay(), statuses: acked }).items[0].status, "todo", "board published at the ack: published status wins");
   assert.equal(resolveState(mk("2026-12-06T12:00:00Z"), { ...emptyOverlay(), statuses: [{ ...marks[1] }] }).items[0].status, "done", "an unacked mark always holds");
 });
+
+test("an expired latest mark does not expose an older one", () => {
+  const mk = (updatedAt) => ({ ...structuredClone(BOARD), project: { ...BOARD.project, updatedAt } });
+  const marks = [
+    { id: "s-1", item: "C-1", at: "2026-12-06T09:00:00Z", status: "done" },
+    { id: "s-2", item: "C-1", at: "2026-12-06T10:00:00Z", status: "todo", ackAt: "2026-12-06T10:30:00Z" },
+  ];
+  const resolved = resolveState(mk("2026-12-06T11:00:00Z"), { ...emptyOverlay(), statuses: marks });
+  assert.equal(resolved.items[0].status, "todo", "the acked 10:00 mark yields to the published status, not to the 09:00 one");
+  assert.ok(resolved.activity.some((a) => a.id === "s-1"), "the older mark stays in the activity history");
+});
