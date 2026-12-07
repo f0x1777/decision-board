@@ -8,6 +8,8 @@
 
 import { isoDay, sanitizeColor } from "./model.js";
 import { cleanStack } from "./stack.js";
+import { HOME_VIEWS } from "./catalog.js";
+import { cleanGoals, cleanItemExtras, cleanPanels } from "./panels.js";
 
 const KINDS = new Set(["task", "decision", "confirm"]);
 const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done"]);
@@ -135,6 +137,12 @@ export function normalizeBoard(raw, now = new Date()) {
       delete project.color;
     } else project.color = color;
   } else if (project.color != null) delete project.color;
+  if (project.home != null && project.home !== "") {
+    if (!HOME_VIEWS.includes(project.home)) {
+      issue(issues, "/project/home", `home must be one of ${HOME_VIEWS.join(", ")}.`);
+      delete project.home;
+    }
+  } else if (project.home != null) delete project.home;
   if (board.version == null) board.version = 1;
 
   if (!Array.isArray(board.sprints) || board.sprints.length === 0) {
@@ -224,10 +232,13 @@ export function normalizeBoard(raw, now = new Date()) {
     }
     checkDecideFields(item, path, issues);
     checkWriterFields(item, path, issues);
+    cleanItemExtras(item, path, issues);
     items.push(item);
   });
   board.items = items;
   cleanStack(board, issues);
+  cleanPanels(board, issues);
+  cleanGoals(board, issues);
   return { board, issues };
 }
 

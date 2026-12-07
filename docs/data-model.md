@@ -51,6 +51,27 @@ These fields are optional. Nothing is shown when they are absent.
 
 The overview draws a tree, coordinator then group then agent, with pending and blocked counts. The inbox can filter by any of those ids. A board with none of the fields has no Agents section.
 
+## Home, panels and goals
+
+Three optional parts turn the board into something to open every day.
+
+**Home.** `project.home` names the view the board opens on when the address names none: `inbox`, `overview`, `analytics`, `stack`, `team`, `roadmap`, `log`, `reference` or `goals`. Absent, the Overview opens when the board has items, panels or goals; an empty board opens on the Inbox. `reference` needs `panels`, `goals` needs `goals`, and `stack` needs a roster or routing; without them the default applies. A `#view` link always wins. The Overview is the home: a summary strip, what needs the operator first, what is in progress, the latest movement, the calendar, progress per lane and per group, a goals table, and every panel with `placement: "home"`.
+
+**`panels[]`** are titled reference sections the agent publishes: a policy, risks, a plan. Each is `{ id, title, kind, placement?, description?, ... }`. `placement` is `home` (also on the Overview) or `reference` (default). Every panel is listed in the Reference view, which appears in the navigation when `panels` is not empty. Set the field that matches `kind`:
+
+| `kind` | Field | Shape |
+|---|---|---|
+| `table` | `columns`, `rows` | `columns`: header labels. `rows`: one list per row, one string or number per column. The first column is the row header. |
+| `list` | `items` | A list of strings. |
+| `text` | `text` | Paragraphs separated by a blank line. A paragraph whose lines all start with `- ` is a bullet list. `**bold**` and `` `code` `` are the only inline marks. |
+| `cards` | `cards` | `{ title, subtitle?, bullets? }` blocks. |
+
+Every value is drawn as text. Markup in a value is shown, never run. Limits: 40 panels, 12 columns, 200 rows, 100 list items, 40 cards. A panel that breaks the shape is dropped and named in the banner.
+
+**`goals[]`** track results against targets: `{ id, label, unit?, baseline, target | (milestone, final), current, updatedAt?, status?, note?, milestoneLabel? }`. Values are numbers or short strings. `updatedAt` is a day or a time. `status` is `on_track`, `at_risk`, `behind` or `achieved`. The Goals view and the Overview show a table; when `baseline`, `current` and the end target (`final`, else `target`, else `milestone`) are numbers, a progress bar runs from baseline to target, with a mark at `milestone`. It also works for a target below the baseline.
+
+**Item fields.** `rigor` is a free short label (up to 40 characters, for example `A`, `B`, `C` or `strict`); `tier` is an alias used when `rigor` is absent; `rigorNote` explains it. The Inbox shows a filter chip row when any item has a rigor, and `#inbox?rigor=B` is the link. `deps` is a list of item ids this item waits on, shown as links in the properties (an unknown id stays text). `doneWhen` is the condition that makes the item done. All three show under the item's properties. The board gives `rigor` no meaning; put the policy in a panel.
+
 ## Agents and models
 
 `roster` and `routing` are optional. When both are absent, the Stack link is hidden and Analytics has no roster breakdown. Opening the Stack view anyway (a direct `#stack` link) shows an empty state that names those two fields.

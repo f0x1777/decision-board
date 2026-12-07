@@ -2,7 +2,10 @@
 
 import { sanitizeColor } from "./model.js";
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs", "reference", "goals"]);
+
+/** View ids a board may name in project.home. "needs" is the multi-board roll-up and "settings" is a utility. */
+export const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "reference", "goals"];
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {
@@ -59,13 +62,20 @@ function queryId(value) {
   return ID.test(text) ? text : null;
 }
 
-export function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent }) {
+/** A free short label (a rigor tier). Any text up to 40 characters; the URL API does the escaping. */
+function queryLabel(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text && text.length <= 40 ? text : null;
+}
+
+export function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent, rigor }) {
   const v = VIEWS.has(view) ? view : "inbox";
   const qs = new URLSearchParams();
   if (sprint) qs.set("sprint", sprint);
   if (lane) qs.set("lane", lane);
   if (tab) qs.set("tab", tab);
   if (queryId(agent)) qs.set("agent", queryId(agent));
+  if (queryLabel(rigor)) qs.set("rigor", queryLabel(rigor));
   const q = qs.toString();
   const item = v === "inbox" && itemId ? `/${encodeURIComponent(itemId)}` : "";
   const tail = `${item}${q ? `?${q}` : ""}`;
@@ -90,6 +100,7 @@ function splitHash(hash) {
     lane: params.get("lane"),
     tab: params.get("tab"),
     agent: params.get("agent"),
+    rigor: params.get("rigor"),
   };
 }
 
@@ -98,10 +109,12 @@ function splitHash(hash) {
  * hash. One project keeps `#inbox`. Several projects use `#/p/<id>/<view>`.
  * A bare `#inbox` opens the main project, or the first one.
  */
-export function parseLocationHash(hash, { multi = false, ids = [], mainId = null } = {}) {
+export function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeOf = null } = {}) {
   const fallback = chooseMain(ids, mainId);
-  const { parts, sprint, lane, tab, agent } = splitHash(hash);
+  const { parts, sprint, lane, tab, agent, rigor } = splitHash(hash);
   const agentId = queryId(agent);
+  const rigorLabel = queryLabel(rigor);
+  let bare = !parts.length; // no view named: the board decides (project.home)
   let projectId = fallback;
   let view = "inbox";
   let itemId = null;
@@ -111,6 +124,7 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
     const requested = parts[1];
     const known = ids.includes(requested);
     projectId = known ? requested : fallback;
+    bare = !parts[2];
     view = VIEWS.has(parts[2]) ? parts[2] : "inbox";
     itemId = view === "inbox" ? parts[3] || null : null;
     shaped = multi && known && VIEWS.has(parts[2] || "inbox");
@@ -127,8 +141,12 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
 
   if (!multi && view === "needs") view = "inbox";
   if (multi && !ids.includes(projectId)) projectId = fallback;
+  if (bare && typeof homeOf === "function") {
+    const home = homeOf(projectId);
+    if (HOME_VIEWS.includes(home)) view = home;
+  }
 
-  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId });
+  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId, rigor: rigorLabel });
   const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
   let redirect = null;
   if (multi) {
@@ -136,5 +154,5 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
   } else if (!shaped) {
     redirect = canonical;
   }
-  return { projectId, view, itemId, sprint, lane, tab, agent: agentId, redirect };
+  return { projectId, view, itemId, sprint, lane, tab, agent: agentId, rigor: rigorLabel, redirect };
 }

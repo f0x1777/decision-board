@@ -44,6 +44,20 @@
           },
           "additionalProperties": false
         },
+        "home": {
+          "enum": [
+            "inbox",
+            "overview",
+            "analytics",
+            "stack",
+            "team",
+            "roadmap",
+            "log",
+            "reference",
+            "goals"
+          ],
+          "description": "The view the board opens on when the address names none. Absent: the Overview when the board has items, panels or goals, else the Inbox. A #view link always wins. reference needs panels, goals needs goals, stack needs a roster or routing; otherwise the default applies."
+        },
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },
@@ -55,6 +69,22 @@
         "enabled": { "type": "boolean", "default": true }
       },
       "additionalProperties": false
+    },
+    "panels": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "Titled reference sections the agent publishes: policies, risks, plans, tables. Shown in the Reference view; placement home also shows one on the Overview. Every value renders as text.",
+      "items": {
+        "$ref": "#/$defs/panel"
+      }
+    },
+    "goals": {
+      "type": "array",
+      "maxItems": 60,
+      "description": "Results against goals: baseline, target, current. Shown in a Goals view and summarised on the Overview. Progress bars draw when baseline, current and the target are numbers.",
+      "items": {
+        "$ref": "#/$defs/goal"
+      }
     },
     "currentSprint": { "type": "string", "description": "Sprint id agents write to. Every other sprint is read-only in the UI." },
     "sprints": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sprint" } },
@@ -253,6 +283,264 @@
         "after": { "description": "Any JSON value. When omitted on a package diff, the exact object is the after side." }
       }
     },
+    "panel": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "kind"
+      ],
+      "description": "A titled reference section. Set the field that matches kind: columns and rows for a table, items for a list, text for text, cards for cards.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "kind": {
+          "enum": [
+            "table",
+            "list",
+            "text",
+            "cards"
+          ]
+        },
+        "placement": {
+          "enum": [
+            "home",
+            "reference"
+          ],
+          "default": "reference",
+          "description": "home also shows the panel on the Overview. Every panel is listed in Reference."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "One line under the title."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "string"
+          },
+          "description": "table: header labels."
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "description": "table: one list per row, one value per column. The first column is the row header."
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string"
+          },
+          "description": "list: one string per bullet."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "text: paragraphs separated by a blank line. A paragraph whose lines all start with \"- \" is a bullet list. **bold** and `code` are the only inline marks. Never HTML."
+        },
+        "cards": {
+          "type": "array",
+          "maxItems": 40,
+          "description": "cards: small titled blocks.",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "subtitle": {
+                "type": "string"
+              },
+              "bullets": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "table"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "columns",
+              "rows"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "list"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "cards"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "cards"
+            ]
+          }
+        }
+      ]
+    },
+    "goal": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "description": "One result tracked against a target. Give target, or milestone and final for an interim and an end target.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Shown after a numeric value, e.g. % or sources. A % sticks to the number."
+        },
+        "baseline": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "target": {
+          "description": "The one target. Ignored for progress when final is set.",
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "milestone": {
+          "description": "Interim target. Drawn as a mark on the progress bar.",
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "final": {
+          "description": "End target. Progress is measured against this one (else target, else milestone).",
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "milestoneLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "current": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "updatedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/day"
+            },
+            {
+              "type": "string",
+              "format": "date-time"
+            }
+          ],
+          "description": "When current was last measured."
+        },
+        "status": {
+          "enum": [
+            "on_track",
+            "at_risk",
+            "behind",
+            "achieved"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
     "item": {
       "type": "object",
       "required": ["id", "kind", "title", "status", "sprint"],
@@ -316,6 +604,34 @@
           "type": "string",
           "maxLength": 8000,
           "description": "Optional Mermaid source. Shown as a code block with a Copy button. The board does not render it."
+        },
+        "rigor": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Free short label for how much review or care this item needs, e.g. A, B, C or strict. Adds a filter to the Inbox and a property on the item. The board assigns no meaning to the value."
+        },
+        "tier": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Alias of rigor. Used only when rigor is absent."
+        },
+        "rigorNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional sentence that explains the rigor label. Shown beside it."
+        },
+        "deps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+$"
+          },
+          "description": "Ids of items this one waits on. Shown as links in the item's properties. An id the board does not have is shown as text."
+        },
+        "doneWhen": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "The condition that makes this item done. Shown in the item's properties."
         }
       }
     },

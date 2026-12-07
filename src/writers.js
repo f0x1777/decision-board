@@ -3,7 +3,7 @@
 import { turn, nowFor } from "./model.js";
 import { isStuck } from "./decide.js";
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "panels", "goals"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));

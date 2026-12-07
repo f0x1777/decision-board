@@ -186,6 +186,10 @@ Add `"github": { "owner": "<owner>", "repo": "<repo>" }` to `project` in the boa
 
 ChatGPT canvas and Codex use the same file. Tell the user the answers may vanish on reload there, so they should export first.
 
+### 5e. Optional: home, reference panels and goals
+
+Set `project.home` (for example `"overview"`) to choose the opening view; without it the Overview opens whenever the board has items, panels or goals. Add `panels` (`table`, `list`, `text`, `cards`; `placement` `home` or `reference`) for reference info, and `goals` (`baseline`, `target`, `current`) for results. Items may carry `rigor`, `deps` and `doneWhen`. Multiple writer files merge `panels` and `goals` by `id`. Shapes are in [docs/data-model.md](docs/data-model.md).
+
 ## 6. Do not
 
 - Do not write another coordinator's file.

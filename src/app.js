@@ -23,10 +23,12 @@ import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
 import { hasStack } from "./stack.js";
+import { homeViewFor } from "./panels.js";
+import { referenceView, goalsView } from "./views/panels.js";
 import { stackView } from "./views/stack.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -60,7 +62,7 @@ const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLi
 // A bare #inbox opens the main project, then the first.
 
 function hashOpts() {
-  return { multi, ids: projects.map((p) => p.id), mainId };
+  return { multi, ids: projects.map((p) => p.id), mainId, homeOf: (id) => homeViewFor(projects.find((p) => p.id === id)?.state) };
 }
 
 function replaceHash(next) {
@@ -90,13 +92,14 @@ function parseRoute() {
     lane: parsed.lane,
     tab: parsed.tab,
     agent: parsed.agent,
+    rigor: parsed.rigor,
     projectId: parsed.projectId,
   };
 }
 
 function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
-  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, tab: view === route.view ? route.tab : null };
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, rigor: view === "inbox" ? route.rigor : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   return formatProjectHash({
     multi,
@@ -107,6 +110,7 @@ function makeHref(route, view, id, params, projectId = route.projectId) {
     lane: merged.lane,
     tab: merged.tab,
     agent: merged.agent,
+    rigor: merged.rigor,
   });
 }
 
@@ -127,6 +131,7 @@ function buildCtx() {
   const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
   let visibleItems = sprintItems;
   if (route.lane) visibleItems = visibleItems.filter((item) => item.lane === route.lane);
+  if (route.rigor) visibleItems = visibleItems.filter((item) => item.rigor === route.rigor);
   if (route.agent) visibleItems = visibleItems.filter((item) => item.agent === route.agent || item.group === route.agent || item.parentAgent === route.agent);
   const acks = projects.find((p) => p.store === store)?.acks || null;
   const ctx = {
@@ -153,7 +158,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
       if (on) requestPingPermission();
@@ -361,7 +366,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -516,6 +521,9 @@ function navEntries() {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
   }
+  const log = base.findIndex((entry) => entry[0] === "log");
+  if ((state?.panels || []).length) base.splice(log, 0, ["reference", "Reference", "reference"]);
+  if ((state?.goals || []).length) base.splice(log, 0, ["goals", "Goals", "goals"]);
   if (!multi) return base;
   return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];
 }
@@ -545,7 +553,7 @@ function renderSide(ctx) {
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
-          { href: ctx.href(v, null, { lane: null, tab: null, agent: null }), aria: { current: cur === v ? "page" : null } },
+          { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
           label,
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
@@ -890,6 +898,8 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
+    ...((state?.panels || []).length ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
+    ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: "Open the goals", hint: "results", hay: "goals results targets baseline progress" }] : []),
     ...(hasStack(state) ? [{ type: "action", action: "stack", icon: "layers", id: "Stack", title: "Open the stack", hint: "models", hay: "stack roster routing models agents effort" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
@@ -1086,11 +1096,12 @@ function choose(i) {
   closePalette(false);
   if (!e) return;
   if (e.type === "project") {
-    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: "inbox" });
+    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: homeViewFor(projects.find((p) => p.id === e.projectId)?.state) });
     return;
   }
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
+    else if (e.action === "reference" || e.action === "goals") location.hash = buildCtx().href(e.action, null, { lane: null, tab: null, agent: null, rigor: null });
     else if (e.action === "stack") location.hash = buildCtx().href("stack", null, { lane: null, tab: null, agent: null });
     else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
@@ -1640,7 +1651,7 @@ function openProj(anchor) {
             "aria-current": project.id === state.project.id ? "true" : null,
             onclick: () => {
               closeProj(false);
-              const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
+              const next = formatProjectHash({ multi: true, projectId: project.id, view: homeViewFor(project.state) });
               if (location.hash === next) render();
               else location.hash = next;
             },

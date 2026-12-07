@@ -164,6 +164,7 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Charts and diagrams.** Bars, a line, a small diagram, or a tradeoff table on an item, an option, or a recorded decision. See [docs/VISUALS.md](docs/VISUALS.md).
 - **Agent tree.** Optional `agent`, `group`, and `parentAgent`. Several JSON files can merge into one project.
 - **Stack.** Optional roster and routing. Model and effort stay `auto` or fixed. A change leaves as a `routingOverride` in the answers export. Without those fields, the page explains them.
+- **Home, Reference and Goals.** Optional `project.home` picks the opening view; the Overview is a real home (needs you first, in progress, latest, calendar, progress by lane and group, goals). `panels` publish tables, lists, text and cards as a Reference view or on the home. `goals` show baseline, target and current with progress bars. Items can carry `rigor` (with a filter), `deps` and `doneWhen`. See [docs/data-model.md](docs/data-model.md).
 - **Roadmap.** Group by lane, by agent, or not at all. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
 - **Project color.** Optional `project.color`, or a stable color from the id. It marks the switcher, the header, and Needs you. A local override stays in this browser.
 - **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub. A linked pull request without an `updated` time counts in the totals and by group; with `updated` it also lands on the day and hour charts.

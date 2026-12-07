@@ -1,0 +1,318 @@
+{
+  "version": 1,
+  "project": {
+    "id": "harbor",
+    "name": "Harbor",
+    "tagline": "Home, panels and goals demo",
+    "operator": "you",
+    "timezone": "UTC",
+    "asOf": "2026-12-09T10:20:00Z",
+    "color": "#0b7a55"
+  },
+  "currentSprint": "s-2026-12",
+  "sprints": [
+    {
+      "id": "s-2026-12",
+      "name": "December sprint",
+      "start": "2026-12-01",
+      "length": 2,
+      "keyDate": {
+        "date": "2026-12-12",
+        "label": "Release"
+      },
+      "autoNext": true,
+      "offDays": [],
+      "weeks": [
+        "Build",
+        "Ship"
+      ]
+    }
+  ],
+  "lanes": [
+    {
+      "id": "core",
+      "name": "Core",
+      "color": "#2231dd"
+    },
+    {
+      "id": "data",
+      "name": "Data",
+      "color": "#0b7a55"
+    }
+  ],
+  "people": [
+    {
+      "id": "you",
+      "name": "You",
+      "kind": "human",
+      "role": "Operator",
+      "initials": "Y",
+      "color": "ink"
+    },
+    {
+      "id": "build-agent",
+      "name": "build-agent",
+      "kind": "agent",
+      "role": "Core",
+      "lane": "core",
+      "initials": "BA",
+      "color": "#2231dd"
+    },
+    {
+      "id": "data-agent",
+      "name": "data-agent",
+      "kind": "agent",
+      "role": "Data",
+      "lane": "data",
+      "initials": "DA",
+      "color": "#0b7a55"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m-rel",
+      "sprint": "s-2026-12",
+      "date": "2026-12-12",
+      "title": "Release candidate",
+      "major": true
+    }
+  ],
+  "items": [
+    {
+      "id": "H-1",
+      "kind": "task",
+      "title": "Rotate the staging credentials",
+      "summary": "Only you can do this in the provider console",
+      "lane": "core",
+      "owner": "you",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "due": "2026-12-10",
+      "status": "todo",
+      "needs": "you",
+      "rigor": "A",
+      "rigorNote": "Strict: touches secrets, second review required",
+      "doneWhen": "The old key is revoked and the smoke run passes with the new one"
+    },
+    {
+      "id": "H-2",
+      "kind": "task",
+      "title": "Build the import pipeline",
+      "summary": "Streams rows into the table",
+      "lane": "data",
+      "owner": "data-agent",
+      "agent": "data-agent",
+      "group": "data-agent",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "start": "2026-12-02",
+      "due": "2026-12-11",
+      "status": "in_progress",
+      "needs": "agent",
+      "rigor": "B",
+      "rigorNote": "One independent review",
+      "deps": [
+        "H-1",
+        "H-3",
+        "MISSING-9"
+      ]
+    },
+    {
+      "id": "H-3",
+      "kind": "task",
+      "title": "Write the migration plan",
+      "summary": "Ordered files with a rollback each",
+      "lane": "core",
+      "owner": "build-agent",
+      "agent": "build-agent",
+      "group": "build-agent",
+      "sprint": "s-2026-12",
+      "week": 1,
+      "due": "2026-12-09",
+      "status": "done",
+      "needs": "agent",
+      "rigor": "A",
+      "doneWhen": "Reviewed by a second model"
+    },
+    {
+      "id": "H-4",
+      "kind": "task",
+      "title": "Polish the empty states",
+      "summary": "Copy only",
+      "lane": "core",
+      "owner": "build-agent",
+      "agent": "build-agent",
+      "group": "build-agent",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "in_review",
+      "needs": "agent",
+      "rigor": "C"
+    },
+    {
+      "id": "H-5",
+      "kind": "task",
+      "title": "Backfill last year",
+      "summary": "Waits on the pipeline",
+      "lane": "data",
+      "owner": "data-agent",
+      "agent": "data-agent",
+      "group": "data-agent",
+      "sprint": "s-2026-12",
+      "week": 2,
+      "due": "2026-12-12",
+      "status": "blocked",
+      "needs": "agent",
+      "deps": [
+        "H-2"
+      ],
+      "rigor": "B"
+    }
+  ],
+  "packages": [],
+  "questions": [],
+  "activity": [
+    {
+      "id": "a-h-1",
+      "at": "2026-12-09T09:00:00Z",
+      "actor": "build-agent",
+      "item": "H-3",
+      "text": "finished the migration plan"
+    },
+    {
+      "id": "a-h-2",
+      "at": "2026-12-09T09:40:00Z",
+      "actor": "data-agent",
+      "item": "H-2",
+      "text": "started the import pipeline"
+    }
+  ],
+  "panels": [
+    {
+      "id": "rigor-policy",
+      "title": "Rigor policy",
+      "kind": "table",
+      "placement": "home",
+      "description": "What each label asks of a change.",
+      "columns": [
+        "Label",
+        "Model",
+        "Use",
+        "Review"
+      ],
+      "rows": [
+        [
+          "A",
+          "Opus",
+          "Money, auth, schema",
+          "Two independent reviews"
+        ],
+        [
+          "B",
+          "Sonnet",
+          "Normal code",
+          "One review"
+        ],
+        [
+          "C",
+          "Haiku",
+          "Copy and docs",
+          "Self review"
+        ]
+      ]
+    },
+    {
+      "id": "risks",
+      "title": "Risks",
+      "kind": "list",
+      "placement": "home",
+      "items": [
+        "The credential rotation blocks the import",
+        "**Backfill** may exceed the `rate-limit`",
+        "<script>window.__pwned = 1</script> stays text"
+      ]
+    },
+    {
+      "id": "plan-48h",
+      "title": "Next 48 hours",
+      "kind": "text",
+      "placement": "home",
+      "text": "Ship the pipeline behind a flag.\n\n- Rotate the credentials today\n- Run the backfill tomorrow\n\nNothing goes live without your confirmation."
+    },
+    {
+      "id": "checks",
+      "title": "Release checks",
+      "kind": "cards",
+      "placement": "reference",
+      "cards": [
+        {
+          "title": "Smoke",
+          "subtitle": "Every deploy",
+          "bullets": [
+            "Sign in",
+            "Open the board"
+          ]
+        },
+        {
+          "title": "Rollback",
+          "subtitle": "On a red smoke",
+          "bullets": [
+            "Redeploy the last good build"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glossary",
+      "title": "Glossary",
+      "kind": "table",
+      "columns": [
+        "Term",
+        "Meaning"
+      ],
+      "rows": [
+        [
+          "Rigor",
+          "How much review a change needs"
+        ],
+        [
+          "<b>Tier</b>",
+          "Plain text, not markup"
+        ]
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "g-coverage",
+      "label": "Sources covered",
+      "unit": "%",
+      "baseline": 40,
+      "milestone": 70,
+      "final": 90,
+      "current": 58,
+      "updatedAt": "2026-12-09",
+      "status": "on_track",
+      "note": "Measured from the daily run"
+    },
+    {
+      "id": "g-latency",
+      "label": "Median page time",
+      "unit": "ms",
+      "baseline": 900,
+      "target": 300,
+      "current": 450,
+      "updatedAt": "2026-12-08T18:00:00Z",
+      "status": "at_risk"
+    },
+    {
+      "id": "g-nps",
+      "label": "Operator trust",
+      "baseline": "low",
+      "target": "high",
+      "current": "medium",
+      "note": "Judged by you, not measured"
+    }
+  ]
+}
