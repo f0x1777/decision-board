@@ -102,3 +102,19 @@ test("a failed or identity-less connection is not cached, so a later write can r
   uid = "u_abc";
   assert.equal(await writeRemoteOnboarded(claude2, () => "t2"), true);
 });
+
+test("the remote lookup is capped by one deadline covering connection and read", async () => {
+  resetOnboardSync();
+  const { claude: inner } = fakeClaude();
+  const slow = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
+  const claude = {
+    use: async (name) => {
+      const target = await inner.use(name);
+      if (name === "db") return slow(target, 1000);
+      return { id: () => slow("u_abc", 1000) };
+    },
+  };
+  const started = Date.now();
+  assert.equal(await readRemoteOnboarded(claude), false);
+  assert.ok(Date.now() - started < 1800, `took ${Date.now() - started}ms`);
+});

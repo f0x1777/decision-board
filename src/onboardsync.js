@@ -42,15 +42,15 @@ function withTimeout(promise, ms) {
 
 /** true when this person already finished or skipped the tour on this artifact. Never throws. */
 export async function readRemoteOnboarded(claude = globalThis.window?.claude) {
-  const conn = await connect(claude);
-  if (!conn?.db || !conn.uid) return false;
-  try {
-    const snap = await withTimeout(conn.db.doc(onboardDocPath(conn.uid)).get(), CONNECT_TIMEOUT_MS);
+  // One deadline covers connection setup and the document read together.
+  const lookup = (async () => {
+    const conn = await connect(claude);
+    if (!conn?.db || !conn.uid) return false;
+    const snap = await conn.db.doc(onboardDocPath(conn.uid)).get();
     const data = typeof snap?.data === "function" ? snap.data() : snap?.data ?? null;
     return data?.onboarded === true;
-  } catch {
-    return false;
-  }
+  })().catch(() => false);
+  return (await withTimeout(lookup, CONNECT_TIMEOUT_MS)) === true;
 }
 
 /** Records the finished or skipped tour for this person. Never throws. */
