@@ -430,7 +430,7 @@ If `routingEditable` is absent or false, do not expect overrides. Models is read
 Publish the rest of the picture so the operator does not have to ask:
 
 - `providers`: one row per provider with `status` (`connected`, `limited`, `disabled`, `not_configured`), a one-line `note` for why (quota exhausted, account suspended, appeal pending), and `until` for a reset day. Name the provider on each roster member (`provider`, by id or name).
-- `usage`: one row per day, roster id and kind with `runs` (whole number), optionally `costUsd` and `tokens`. Append it each loop; the view shows the last 7 days, the sprint, the share and the last use, and flags connected members with no runs in 7 days as idle. Leave `usage` out if you do not track it: absent means nothing is flagged.
+- `usage`: one row per day, roster id and kind with `runs` (whole number), optionally `costUsd` and `tokens`. There is one row per date, roster id and kind: on each loop update that day's existing row with the cumulative totals, and add a row only for a new key (a repeated key is dropped, the first row wins, and the page reports it). The view shows the last 7 days, the sprint, the share and the last use, and flags connected members with no runs in 7 days as idle. Leave `usage` out if you do not track it: absent means nothing is flagged.
 - On each item, set `model` (a roster id) and `reviewer` when known, and `modelWhy` when the choice was not the routing default.
 - `project.locale: "es"` shows the page labels in Spanish. Do not translate board content to match; write it in the operator's language yourself.
 
