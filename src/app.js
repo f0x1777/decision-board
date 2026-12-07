@@ -14,6 +14,8 @@ import { overviewView } from "./views/overview.js";
 import { analyticsView } from "./views/analytics.js";
 import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
+import { registerView } from "./views/register.js";
+import { collectRegister } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
 import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } from "./prefs.js";
@@ -28,7 +30,7 @@ import { referenceView, goalsView } from "./views/panels.js";
 import { stackView } from "./views/stack.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -366,7 +368,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -464,7 +466,7 @@ function projectDot(color) {
 
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : null);
 }
 
 function staleLine() {
@@ -520,6 +522,10 @@ function navEntries() {
   if (hasStack(state)) {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+  }
+  if (collectRegister(state).length) {
+    const at = base.findIndex((entry) => entry[0] === "roadmap");
+    base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }
   const log = base.findIndex((entry) => entry[0] === "log");
   if ((state?.panels || []).length) base.splice(log, 0, ["reference", "Reference", "reference"]);

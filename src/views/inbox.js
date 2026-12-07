@@ -13,6 +13,7 @@ import { renderVisuals } from "../visuals.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 import { rigorValues } from "../panels.js";
+import { itemDecisions } from "./register.js";
 
 const TABS = [
   ["open", "Open"],
@@ -284,6 +285,7 @@ function readPane(ctx, it) {
     ackLine(ctx, it),
     recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
+    itemDecisions(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),

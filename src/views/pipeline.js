@@ -1,0 +1,207 @@
+import { h } from "../h.js";
+import { countPhrase } from "../analytics.js";
+import { filterByStage, funnelOf, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
+import { safeColor, safeUrl } from "../model.js";
+import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
+import { laneDot, sprintBanner, statusPill } from "./common.js";
+import { sprintSeg } from "./overview.js";
+
+/** Timeline | Pipeline switch for the Roadmap. Pipeline is `?tab=pipeline`. */
+export function roadmapModeSeg(ctx, current) {
+  return h(
+    "div.rm-line",
+    null,
+    h("span.lbl", { id: "rm-view-lbl" }, "View"),
+    h(
+      "nav.seg",
+      { "aria-labelledby": "rm-view-lbl" },
+      h("a", { href: ctx.href("roadmap", null, { tab: null }), aria: { current: current === "timeline" ? "true" : null }, dataset: { fk: "rm-view-timeline" } }, "Timeline"),
+      h("a", { href: ctx.href("roadmap", null, { tab: "pipeline" }), aria: { current: current === "pipeline" ? "true" : null }, dataset: { fk: "rm-view-pipeline" } }, "Pipeline"),
+    ),
+  );
+}
+
+/** A stage as a chip: a dot in the stage color and its label. */
+export function stageChip(stages, id) {
+  const info = stageInfo(stages, id);
+  return h("span.stg", { style: { "--c": safeColor(info.color) }, dataset: { stage: id } }, h("i", { "aria-hidden": "true" }), info.label);
+}
+
+function groupKey(mode, item) {
+  if (mode === "agent") return item.agent || "";
+  if (mode === "lane") return item.lane || "";
+  return "";
+}
+
+function groupTitle(ctx, mode, id) {
+  if (!id) return mode === "agent" ? "No agent" : mode === "lane" ? "No lane" : "All items";
+  return mode === "agent" ? ctx.person(id)?.name || id : ctx.lane(id)?.name || id;
+}
+
+function prRow(ctx, stages, link) {
+  const number = Number.isInteger(link.number) ? `#${link.number}` : "PR";
+  const url = safeUrl(link.url);
+  const title = typeof link.title === "string" ? link.title : "";
+  const stage = stageOf(link, stages);
+  return h(
+    "li.pl-pr",
+    { dataset: { stage } },
+    url ? h("a.pl-n", { href: url, target: "_blank", rel: "noopener noreferrer" }, number) : h("span.pl-n", null, number),
+    h("span.pl-t", null, title),
+    stageChip(stages, stage),
+  );
+}
+
+export function pipelineView(ctx) {
+  const stages = resolveStages(ctx.state);
+  const selected = ctx.ui.rmStages || (ctx.ui.rmStages = new Set());
+  const mode = readRoadmapGroup();
+
+  // Every PR in view, for the funnel: lane links plus links on this sprint's items.
+  const laneLinks = mode === "lane" ? ctx.state.lanes.flatMap((lane) => prLinks(lane)) : [];
+  const everything = [...laneLinks, ...ctx.sprintItems.flatMap((item) => prLinks(item))];
+  const funnel = funnelOf(everything, stages);
+
+  const toggle = (id) => {
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    ctx.setPendingFocus(`pl-stage-${id || "none"}`);
+    ctx.redraw();
+  };
+
+  const bar = h(
+    "div.fn",
+    { "aria-hidden": "true" },
+    funnel.rows.map((row) => (row.count ? h("i", { style: { flex: String(row.count), background: safeColor(row.color) }, title: `${row.label}: ${row.count}` }) : null)),
+  );
+  const chips = h(
+    "div.rm-chips.pl-chips",
+    { role: "group", "aria-label": "Filter by stage" },
+    h(
+      "button.rm-chip",
+      { type: "button", "aria-pressed": selected.size === 0 ? "true" : "false", dataset: { fk: "pl-stage-all" }, onclick: () => { selected.clear(); ctx.redraw(); } },
+      "All",
+    ),
+    funnel.rows.map((row) =>
+      h(
+        "button.rm-chip",
+        { type: "button", "aria-pressed": selected.has(row.id) ? "true" : "false", dataset: { fk: `pl-stage-${row.id || "none"}`, stage: row.id }, onclick: () => toggle(row.id) },
+        h("i.stg-dot", { style: { background: safeColor(row.color) }, "aria-hidden": "true" }),
+        row.label,
+        h("span.pl-c", null, String(row.count)),
+      ),
+    ),
+  );
+
+  // Group -> item -> PRs.
+  const buckets = new Map();
+  for (const item of ctx.sprintItems) {
+    const key = mode === "none" ? "" : groupKey(mode, item);
+    if (!buckets.has(key)) buckets.set(key, { id: key, items: [], links: [] });
+    buckets.get(key).items.push(item);
+  }
+  if (mode === "lane") {
+    for (const lane of ctx.state.lanes) {
+      const links = prLinks(lane);
+      if (!links.length) continue;
+      if (!buckets.has(lane.id)) buckets.set(lane.id, { id: lane.id, items: [], links: [] });
+      buckets.get(lane.id).links = links;
+    }
+  }
+  const rank = new Map();
+  (mode === "lane" ? ctx.state.lanes : ctx.state.people || []).forEach((entry, i) => rank.set(entry.id, i));
+  const groups = [...buckets.values()].sort((a, b) => {
+    if (!a.id) return 1;
+    if (!b.id) return -1;
+    return (rank.has(a.id) ? rank.get(a.id) : 1000) - (rank.has(b.id) ? rank.get(b.id) : 1000);
+  });
+
+  const sections = [];
+  for (const group of groups) {
+    const rows = [];
+    const direct = filterByStage(group.links, stages, selected);
+    let quiet = 0;
+    for (const item of group.items.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+      const all = prLinks(item);
+      const prs = filterByStage(all, stages, selected);
+      if (!all.length) {
+        quiet += 1;
+        continue;
+      }
+      if (!prs.length) continue;
+      rows.push(
+        h(
+          "li.pl-it",
+          { dataset: { item: item.id } },
+          h(
+            "div.pl-ih",
+            null,
+            h("a.iid", { href: ctx.itemHref(item) }, item.id),
+            h("a.pl-it-t", { href: ctx.itemHref(item) }, item.title),
+            statusPill(item.status),
+            h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
+          ),
+          h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))),
+        ),
+      );
+    }
+    if (!rows.length && !direct.length && (selected.size || !quiet)) continue;
+    sections.push(
+      h(
+        "section.pl-g",
+        { dataset: { group: group.id } },
+        h("h2.rm-g", null, mode === "lane" && group.id ? laneDot(ctx.lane(group.id)) : null, groupTitle(ctx, mode, group.id)),
+        direct.length ? h("ul.pl-prs.pl-direct", null, direct.map((link) => prRow(ctx, stages, link))) : null,
+        rows.length ? h("ul.pl-its", null, rows) : null,
+        quiet && !selected.size ? h("p.rm-note", null, `${countPhrase(quiet, "item")} without pull requests`) : null,
+      ),
+    );
+  }
+
+  const empty = !everything.length;
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-rm" },
+    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    sprintBanner(ctx),
+    h(
+      "div.rm-tools",
+      null,
+      roadmapModeSeg(ctx, "pipeline"),
+      h(
+        "div.rm-line",
+        null,
+        h("span.lbl", { id: "pl-group-lbl" }, "Group"),
+        h(
+          "div.seg",
+          { role: "group", "aria-labelledby": "pl-group-lbl" },
+          [["lane", "Lane"], ["agent", "Agent"], ["none", "None"]].map(([id, label]) =>
+            h("button", { type: "button", "aria-pressed": mode === id ? "true" : "false", dataset: { fk: `pl-group-${id}` }, onclick: () => { writeRoadmapGroup(id); ctx.redraw(); } }, label),
+          ),
+        ),
+      ),
+    ),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.pl",
+        null,
+        empty
+          ? h(
+              "div.empty",
+              null,
+              h("b", null, "No pull requests linked yet"),
+              "Put `links` with `type: \"pr\"` on items (or lanes). Add `stage` to place each one in the pipeline, or `state` and the default stages apply.",
+              h("pre.an-ex", null, `{ "type": "pr", "number": 131, "title": "Add the importer", "state": "open", "stage": "review" }`),
+            )
+          : h(
+              "div",
+              null,
+              h("div.pl-sum", { id: "pl-funnel" }, bar, chips),
+              sections.length ? sections : h("p.rm-note", null, "Nothing in this filter."),
+            ),
+      ),
+    ),
+  );
+}

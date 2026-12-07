@@ -23,7 +23,9 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 | `confirmations` | Confirmations recorded outside the UI (optional). |
 | `decisions` | Other recorded decisions, such as `not_yet` (optional). |
 | `activity` | The log. Plain text, newest first after merge. Do not put pull requests or commits here. |
-| `repoActivity` | Optional. Pull requests and commits for Analytics. `group` is a lane id. |
+| `repoActivity` | Optional. Pull requests and commits for Analytics. `group` (or `lane`) is a lane id. |
+| `register` | Optional. The decisions register. See [`register`](#register). |
+| `snapshots` | Optional. Daily status counts for the burn-up. See [`snapshots`](#snapshots). |
 
 ## Several writers, one project
 
@@ -131,13 +133,71 @@ Agents publish this array. The page never writes it and never calls GitHub.
   "sha": "b2c3d4e", "title": "fix: resume token after a dropped batch" }
 ```
 
-- `type` is `pr` or `commit`.
-- `group` is a lane id.
+- `type` is `pr`, `commit`, or a lifecycle type: `pr_opened`, `pr_merged`, `pr_closed`, `review` (see below).
+- `group` is a lane id. `lane` is an alias and wins when both are set. Both are optional.
 - `at` is an ISO datetime. Analytics buckets it in `project.timezone` (UTC when the zone is omitted).
 - `url` is optional and http(s) only, passed through `safeUrl`. Titles and shas render as text.
 - `state` on a pull request uses the same enum as `links`.
 
 A board with no `repoActivity` still counts linked pull requests whose `updated` time is set. Commits have no other home. Confirmations, answers, and recorded decisions from the overlay are counted as **Your decisions**. They stay in the overlay. Notes are not counted.
+
+### Lifecycle events and timing
+
+For flow analytics, publish one event per step of a pull request instead of one `pr` event. They fold into one pull request per `number`, counted once at its merge time:
+
+```json
+{ "type": "pr_opened", "number": 151, "at": "2026-12-08T09:00:00Z", "lane": "platform" }
+{ "type": "pr_merged", "number": 151, "at": "2026-12-08T16:30:00Z", "lane": "platform",
+  "queueEnteredAt": "2026-12-08T15:40:00Z", "ciMinutes": 14 }
+```
+
+Event shape: `type` (`pr_opened`, `pr_merged`, `pr_closed`, `review`), `number`, `at`, and optional `lane`, `openedAt`, `mergedAt` (wins over `at` for the merge time), `queueEnteredAt`, `ciMinutes` (number of minutes, at least 0), `stage`, `title`, `url`, `item`. A single `pr_merged` event may carry `openedAt` instead of a separate `pr_opened`. Do not publish both the `pr` and the lifecycle shape for the same pull request.
+
+The same optional fields (`stage`, `openedAt`, `mergedAt`, `queueEnteredAt`, `ciMinutes`) can sit on a pull request in `links`, on an item or on a lane (`lanes[].links`). Where several sources describe one pull request, later wins: lane links, then item links, then events. A merged link with no `mergedAt` uses its `updated` time as the merge time.
+
+Analytics (the Flow sections, for the sprint in view and the lane filter) computes:
+
+| Section | Needs |
+|---|---|
+| Merged per day, with a 7-day average (the average of that day and the six before it, over all history) | a merge time on any pull request |
+| Cycle time, open to merge: median, p90 (nearest rank) | `openedAt` and a merge time on the same pull request |
+| Queue time | `queueEnteredAt` and a merge time |
+| CI time per pull request: median, p90, total | `ciMinutes` on merged pull requests |
+| Throughput by lane: merged per lane and its median cycle time | a merge time and a lane |
+| Stage funnel | pull request `links` or events with a `number` |
+| Burn-up: done against total scope | `snapshots` |
+
+An empty section says which field it needs.
+
+## `snapshots`
+
+One entry per day, written by the agent. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+
+```json
+{ "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }
+```
+
+`counts` maps a status to a count. `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
+
+## Pipeline stages
+
+`project.stages` lists the pull request stages in order. Each is `{ "id", "label", "color" }`; `label` defaults to the id and `color` is a hex or a token (`mute`, `violet`, `amber`, `blue`, `green`, `red`, ...). Without it the stages are `draft`, `review`, `queue`, `integrated`, `released`, `closed`.
+
+A pull request's stage is its own `stage` when that id is in the list, else a stage whose id equals its `state`, else the default mapping when that id exists: `draft` to draft, `open` and `review` to review, `queued` to queue, `merged` to integrated, `closed` to closed. Otherwise it shows as "No stage". The Roadmap's **Pipeline** view (`#roadmap?tab=pipeline`) lists group, then item, then its pull requests with a stage chip, a funnel bar with counts, and stage filters. Pull requests on a lane (`lanes[].links`) show under the lane heading. The Timeline view is unchanged.
+
+## `register`
+
+The decisions register: numbered decisions the agent publishes. It is not `decisions`, which holds per-item choices.
+
+```json
+{ "id": "D12", "at": "2026-12-05T18:20:00Z", "actor": "operator", "kind": "scope",
+  "text": "Ship the importer behind a flag.", "items": ["PLT-12"], "source": "https://example.org/notes/12" }
+```
+
+- `id` (unique), `at`, `text` are required. `actor` is `operator` (or the operator's person id), `agent`, or a name; default `agent`. `kind` is a short free label; default `decision`. `items` are item ids. `source` is a URL (http or https becomes a link) or plain text.
+- The operator's own confirmations, answers and choices on the board are added to the view from the overlay with actor `operator`. They are not written to the board JSON.
+- The **Decisions** view (in the nav when there is anything to show) has search, Who, Kind and Item filters and a range (all, today, 7 days, 30 days, custom). Entries are grouped by day and link to their items. An item's detail lists its own decisions. `#register?tab=<itemId>` filters to one item.
+- Several `src` files merge `register` rows by id.
 
 ## Items
 

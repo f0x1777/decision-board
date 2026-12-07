@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import test, { before } from "node:test";
+import { collectRegister, decisionsForItem, filterRegister, groupByDay, rangeFor, registerFacets, normalizeActor } from "../src/register.js";
+
+before(() => {
+  if (typeof globalThis.location === "undefined") globalThis.location = { href: "http://localhost:8000/" };
+});
+
+function board(extra = {}) {
+  return {
+    project: { id: "p", timezone: "UTC", operator: "you" },
+    items: [],
+    register: [
+      { id: "D1", at: "2026-12-01T09:00:00Z", actor: "operator", kind: "scope", text: "Freeze the scope.", items: ["A-1"] },
+      { id: "D2", at: "2026-12-05T10:00:00Z", actor: "coordinator", kind: "policy", text: "Rollback note on every migration.", items: ["A-1", "B-2"], source: "https://example.org/d2" },
+      { id: "D10", at: "2026-12-05T10:00:00Z", actor: "you", kind: "Cut", text: "Drop the dark landing.", items: ["B-2"] },
+      { id: "D3", at: "2026-12-08T10:00:00Z", text: "Agent default actor." },
+    ],
+    activity: [
+      { id: "h1", at: "2026-12-08T12:00:00Z", actor: "you", item: "A-1", text: "confirmed the exact object as is", human: true },
+      { id: "h2", at: "2026-12-08T13:00:00Z", actor: "you", item: "B-2", text: "decided: option b", human: true },
+      { id: "n1", at: "2026-12-08T14:00:00Z", actor: "you", item: "B-2", text: "added a note", human: true },
+      { id: "a1", at: "2026-12-08T15:00:00Z", actor: "bot", item: "B-2", text: "confirmed something", human: false },
+    ],
+    ...extra,
+  };
+}
+
+test("agent entries and the operator's board decisions form one register, newest first", () => {
+  const all = collectRegister(board());
+  assert.deepEqual(
+    all.map((e) => e.id),
+    ["H-h2", "H-h1", "D3", "D10", "D2", "D1"],
+  );
+  const h2 = all[0];
+  assert.deepEqual({ actor: h2.actor, kind: h2.kind, items: h2.items, origin: h2.origin }, { actor: "operator", kind: "decision", items: ["B-2"], origin: "board" });
+  assert.equal(all[1].kind, "confirmation");
+  assert.equal(all.find((e) => e.id === "D3").actor, "agent");
+  assert.equal(all.find((e) => e.id === "D3").kind, "decision");
+});
+
+test("a tie in time orders by the number in the id, newest first", () => {
+  const ids = collectRegister(board()).map((e) => e.id);
+  assert.ok(ids.indexOf("D10") < ids.indexOf("D2"));
+});
+
+test("the operator id and the word `operator` are one actor; a note or a bot line is not a decision", () => {
+  assert.equal(normalizeActor("you", "you"), "operator");
+  assert.equal(normalizeActor("operator", "you"), "operator");
+  assert.equal(normalizeActor("coordinator", "you"), "coordinator");
+  assert.equal(normalizeActor("", "you"), "agent");
+  const all = collectRegister(board());
+  assert.equal(all.find((e) => e.id === "D10").actor, "operator");
+  assert.equal(all.some((e) => e.id === "H-n1" || e.id === "H-a1"), false);
+});
+
+test("bad rows are skipped: duplicate id, no text, bad date, not an object", () => {
+  const all = collectRegister(
+    board({
+      register: [
+        { id: "D1", at: "2026-12-01T09:00:00Z", text: "first" },
+        { id: "D1", at: "2026-12-02T09:00:00Z", text: "dup" },
+        { id: "D2", at: "nope", text: "bad date" },
+        { id: "D3", at: "2026-12-02T09:00:00Z", text: "  " },
+        null,
+        "x",
+      ],
+      activity: [],
+    }),
+  );
+  assert.deepEqual(all.map((e) => [e.id, e.text]), [["D1", "first"]]);
+});
+
+test("text is cleaned, and only an http(s) source becomes a link", () => {
+  const all = collectRegister(
+    board({
+      register: [
+        { id: "D1", at: "2026-12-01T09:00:00Z", text: "a\u0000b\n\nc", source: "javascript:alert(1)" },
+        { id: "D2", at: "2026-12-01T10:00:00Z", text: "ok", source: "https://example.org/x" },
+      ],
+      activity: [],
+    }),
+  );
+  const d1 = all.find((e) => e.id === "D1");
+  assert.equal(d1.text, "a b c");
+  assert.equal(d1.sourceUrl, null);
+  assert.equal(all.find((e) => e.id === "D2").sourceUrl, "https://example.org/x");
+});
+
+test("days follow the project time zone", () => {
+  const all = collectRegister(board({ project: { id: "p", timezone: "America/Argentina/Buenos_Aires", operator: "you" }, register: [{ id: "D1", at: "2026-12-02T01:30:00Z", text: "late" }], activity: [] }));
+  assert.equal(all[0].day, "2026-12-01");
+});
+
+test("filters: search, who, kind, item, and date range combine", () => {
+  const all = collectRegister(board());
+  const ids = (f) => filterRegister(all, f).map((e) => e.id);
+  assert.deepEqual(ids({ q: "rollback" }), ["D2"]);
+  assert.deepEqual(ids({ q: "d10" }), ["D10"], "search covers the id");
+  assert.deepEqual(ids({ q: "example.org" }), ["D2"], "and the source");
+  assert.deepEqual(ids({ q: "b-2", who: "operator" }), ["H-h2", "D10"]);
+  assert.deepEqual(ids({ who: "coordinator" }), ["D2"]);
+  assert.deepEqual(ids({ kind: "cut" }), ["D10"]);
+  assert.deepEqual(ids({ item: "A-1" }), ["H-h1", "D2", "D1"]);
+  assert.deepEqual(ids({ item: "A-1", kind: "policy" }), ["D2"]);
+  assert.deepEqual(ids({ range: { from: "2026-12-05", to: "2026-12-05" } }), ["D10", "D2"]);
+  assert.deepEqual(ids({ range: { from: "2026-12-06", to: null } }), ["H-h2", "H-h1", "D3"]);
+  assert.deepEqual(ids({ q: "nothing like this" }), []);
+  assert.equal(ids({}).length, all.length);
+});
+
+test("range presets and a custom range", () => {
+  assert.deepEqual(rangeFor("all", "2026-12-09"), { from: null, to: null });
+  assert.deepEqual(rangeFor("today", "2026-12-09"), { from: "2026-12-09", to: "2026-12-09" });
+  assert.deepEqual(rangeFor("7d", "2026-12-09"), { from: "2026-12-03", to: "2026-12-09" });
+  assert.deepEqual(rangeFor("30d", "2026-12-09"), { from: "2026-11-10", to: "2026-12-09" });
+  assert.deepEqual(rangeFor("custom", "2026-12-09", { from: "2026-12-05", to: "2026-12-01" }), { from: "2026-12-01", to: "2026-12-05" });
+  assert.deepEqual(rangeFor("custom", "2026-12-09", { from: "junk", to: "2026-12-01" }), { from: null, to: "2026-12-01" });
+  const all = collectRegister(board());
+  assert.deepEqual(filterRegister(all, { range: rangeFor("7d", "2026-12-09") }).map((e) => e.id), ["H-h2", "H-h1", "D3", "D10", "D2"]);
+  assert.deepEqual(filterRegister(all, { range: rangeFor("today", "2026-12-08") }).map((e) => e.id), ["H-h2", "H-h1", "D3"]);
+});
+
+test("grouping by day, facets, and an item's own decisions", () => {
+  const all = collectRegister(board());
+  assert.deepEqual(groupByDay(all).map((g) => [g.day, g.entries.length]), [["2026-12-08", 3], ["2026-12-05", 2], ["2026-12-01", 1]]);
+  assert.deepEqual(registerFacets(all), { who: ["operator", "agent", "coordinator"], kinds: ["confirmation", "cut", "decision", "policy", "scope"] });
+  assert.deepEqual(decisionsForItem(all, "B-2").map((e) => e.id), ["H-h2", "D10", "D2"]);
+  assert.deepEqual(decisionsForItem(all, "none"), []);
+});
+
+test("an empty or missing register is an empty list", () => {
+  assert.deepEqual(collectRegister({ project: { operator: "you" } }), []);
+  assert.deepEqual(collectRegister({ register: "x", activity: [] }), []);
+});

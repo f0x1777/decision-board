@@ -16,6 +16,7 @@ import { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } from "../mod
 import { laneDot, linkPill, sprintBanner, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
+import { flowSections } from "./flow.js";
 
 const TYPES = [
   ["both", "Both"],
@@ -60,6 +61,7 @@ export function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
         events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
       ),
     ),

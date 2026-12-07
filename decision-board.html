@@ -95,6 +95,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ws{display:flex;align-items:center;gap:8px;padding:6px 6px 10px;font-weight:600}
 .logo{width:22px;height:22px;border-radius:6px;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .ws small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+/* A long tagline must not push the sidebar navigation down: two lines, full text on hover. */
+.ws small.tagline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .find,.side-act{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r-s);background:var(--panel);box-shadow:var(--shadow);color:var(--mute);margin-bottom:6px;width:100%}
 .side-acts{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
 .side-acts .nav{height:auto;min-height:30px;white-space:normal;line-height:1.3;padding-top:6px;padding-bottom:6px;text-align:left}
@@ -665,6 +667,81 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .an-ex{margin:12px 0 0;padding:12px;border-radius:8px;background:var(--wash);color:var(--ink);font:12px/1.45 "Geist Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .card h3 a.an-jump{color:var(--signal);font-weight:500;font-size:12px}
 .card h3 a.an-jump:hover{text-decoration:underline}
+
+/* decisions register */
+.rg-tools{display:flex;flex-direction:column;gap:10px;margin:0 0 18px}
+.rg-q{width:100%;max-width:420px;height:36px;padding:0 12px;border-radius:var(--r-s);background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge2)}
+.rg-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
+.rg-f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}
+.rg-f select,.rg-f input{height:32px;max-width:100%;border-radius:var(--r-s);background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge2);padding:0 8px}
+.rg-dates{display:flex;gap:10px;flex-wrap:wrap}
+.rg-day{margin-top:22px}
+.rg-day h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:13px;font-weight:500}
+.rg-day h3 span{color:var(--mute);font-weight:400;font-size:12px}
+.rg-ol{list-style:none;margin:0;padding:0}
+.rg-e{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--edge)}
+.rg-e:first-child{border-top:0}
+.rg-id{font:500 12px "Geist Mono",monospace;color:var(--mute);padding-top:2px;overflow-wrap:anywhere}
+.rg-t{margin:0;overflow-wrap:anywhere}
+.rg-m{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:4px;color:var(--mute);font-size:12px;min-width:0}
+.rg-who{color:var(--ink);font-weight:500}
+.rg-kind{padding:0 7px;border-radius:9px;background:var(--wash);color:var(--mute)}
+.rg-items{display:inline-flex;flex-wrap:wrap;gap:4px 8px}
+.rg-src{color:var(--signal);font-weight:500;overflow-wrap:anywhere}
+span.rg-src{color:var(--mute);font-weight:400}
+.rg-m time{color:var(--faint);white-space:nowrap}
+.rg-all{display:inline-block;margin-top:8px;color:var(--signal);font-size:12px;font-weight:500}
+.rg-item .rg-e{padding:8px 0}
+
+/* roadmap pipeline and flow analytics */
+.stg{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:500;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--panel))}
+.stg i,.stg-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.stg-dot{display:inline-block}
+.fn{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--wash)}
+.fn i{display:block;min-width:3px}
+.fn-list{list-style:none;margin:10px 0 0;padding:0}
+.fn-list li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--edge)}
+.fn-list li:first-child{border-top:0}
+.fn-list b{font-weight:500}
+.pl{padding:12px 28px 40px}
+.pl-sum{display:flex;flex-direction:column;gap:12px;margin:0 0 8px}
+.pl-chips .rm-chip{min-height:26px}
+.pl-c{color:var(--faint);font:500 11px "Geist Mono",monospace}
+.pl-g{margin-top:6px}
+.pl-its,.pl-prs{list-style:none;margin:0;padding:0}
+.pl-it{padding:8px 0;border-top:1px solid var(--edge)}
+.pl-ih{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.pl-it-t{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.pl-cnt{color:var(--faint);font-size:12px}
+.pl-prs{margin:6px 0 0 14px;padding-left:12px;border-left:1px solid var(--edge2)}
+.pl-direct{margin-left:0;padding-left:0;border-left:0}
+.pl-pr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 0;min-width:0}
+.pl-n{font:500 12px "Geist Mono",monospace;color:var(--signal);flex:none}
+span.pl-n{color:var(--mute)}
+.pl-t{flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
+.fl-bars{position:relative}
+.fl-col{position:relative;cursor:default}
+.fl-avg{position:absolute;left:50%;width:6px;height:6px;margin:0 0 -3px -3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--panel)}
+.fl-key{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.fl-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fl-stat b small{font-size:12px;font-weight:400;color:var(--mute)}
+.fl-need{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.fl-missing{margin-top:0}
+.fl-burn-w{border-radius:8px;background:var(--wash);padding:8px}
+.fl-burn{display:block;width:100%;height:160px}
+.fl-burn .ax{stroke:var(--edge2);stroke-width:1}
+.fl-burn .total{stroke:color-mix(in srgb,var(--ink) 45%,var(--panel));stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.fl-burn .done{stroke:var(--green);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.fl-burn .done-dot{fill:var(--green)}
+.fl-total-key{display:inline-block;width:14px;height:0;border-top:2px dashed color-mix(in srgb,var(--ink) 45%,var(--panel))}
+@media (max-width:900px){
+  .pl{padding-left:16px;padding-right:16px}
+  .rg-q{max-width:none}
+  .rg-f select,.rg-f input,.rg-q{min-height:44px}
+  .fl-stats{grid-template-columns:minmax(0,1fr)}
+  .rg-all{min-height:44px;display:inline-flex;align-items:center}
+  .rm-tools .seg a{display:inline-flex;align-items:center}
+}
 
 @media (max-width:1280px){
   .inbox{grid-template-columns:minmax(260px,320px) minmax(0,1fr)}
@@ -1411,7 +1488,11 @@ body.focus-on{overflow:hidden}
           "state": "merged",
           "url": "https://git.example.org/quarry/quarry/pull/131",
           "lane": "platform",
-          "updated": "2026-12-06T16:12:00Z"
+          "updated": "2026-12-06T16:12:00Z",
+          "stage": "released",
+          "openedAt": "2026-12-04T09:10:00Z",
+          "queueEnteredAt": "2026-12-06T15:20:00Z",
+          "ciMinutes": 14
         },
         {
           "type": "pr",
@@ -1420,7 +1501,11 @@ body.focus-on{overflow:hidden}
           "state": "merged",
           "url": "https://git.example.org/quarry/quarry/pull/133",
           "lane": "platform",
-          "updated": "2026-12-07T11:05:00Z"
+          "updated": "2026-12-07T11:05:00Z",
+          "stage": "released",
+          "openedAt": "2026-12-06T13:00:00Z",
+          "queueEnteredAt": "2026-12-07T10:30:00Z",
+          "ciMinutes": 11
         },
         {
           "type": "pr",
@@ -1486,7 +1571,10 @@ body.focus-on{overflow:hidden}
           "state": "merged",
           "url": "https://git.example.org/quarry/quarry/pull/129",
           "lane": "data",
-          "updated": "2026-12-05T13:30:00Z"
+          "updated": "2026-12-05T13:30:00Z",
+          "openedAt": "2026-12-03T08:00:00Z",
+          "queueEnteredAt": "2026-12-05T11:45:00Z",
+          "ciMinutes": 22
         },
         {
           "type": "pr",
@@ -2664,6 +2752,124 @@ body.focus-on{overflow:hidden}
           ]
         }
       ]
+    }
+  ],
+  "register": [
+    {
+      "id": "D1",
+      "at": "2026-12-01T09:00:00Z",
+      "actor": "operator",
+      "kind": "scope",
+      "text": "Freeze the v1.0 scope: no new importers before the release candidate.",
+      "items": [
+        "PLT-12"
+      ]
+    },
+    {
+      "id": "D2",
+      "at": "2026-12-02T14:30:00Z",
+      "actor": "coordinator",
+      "kind": "policy",
+      "text": "Every migration ships with a rollback note in the pull request.",
+      "items": [
+        "DAT-7",
+        "DAT-9"
+      ]
+    },
+    {
+      "id": "D3",
+      "at": "2026-12-03T10:15:00Z",
+      "actor": "operator",
+      "kind": "cut",
+      "text": "Drop the dark-mode landing variant from v1.0. It moves to the next sprint.",
+      "items": [
+        "WEB-9"
+      ],
+      "source": "https://git.example.org/quarry/quarry/issues/124"
+    },
+    {
+      "id": "D4",
+      "at": "2026-12-07T16:40:00Z",
+      "actor": "agent",
+      "kind": "risk",
+      "text": "Run the backfill in batches of 5,000 rows with a resume token, not in one transaction.",
+      "items": [
+        "DAT-7"
+      ]
+    },
+    {
+      "id": "D5",
+      "at": "2026-12-08T11:05:00Z",
+      "actor": "operator",
+      "kind": "policy",
+      "text": "Required checks: e2e and lint. Rename jobs only after every open pull request runs the new name.",
+      "items": [
+        "PLT-12"
+      ],
+      "source": "Standup, 8 Dec"
+    },
+    {
+      "id": "D6",
+      "at": "2026-12-09T08:20:00Z",
+      "actor": "docs-agent",
+      "kind": "scope",
+      "text": "The upgrade guide covers 0.9 to 1.0 only. Older upgrades link to the archive.",
+      "items": [
+        "DOC-3",
+        "DOC-4"
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "date": "2026-12-01",
+      "counts": {
+        "todo": 15,
+        "in_progress": 3,
+        "in_review": 1,
+        "blocked": 0,
+        "done": 3
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "counts": {
+        "todo": 13,
+        "in_progress": 4,
+        "in_review": 1,
+        "blocked": 1,
+        "done": 3
+      }
+    },
+    {
+      "date": "2026-12-05",
+      "counts": {
+        "todo": 12,
+        "in_progress": 4,
+        "in_review": 2,
+        "blocked": 1,
+        "done": 3
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "counts": {
+        "todo": 10,
+        "in_progress": 4,
+        "in_review": 2,
+        "blocked": 1,
+        "done": 4
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "counts": {
+        "todo": 8,
+        "in_progress": 4,
+        "in_review": 2,
+        "blocked": 1,
+        "done": 6
+      }
     }
   ],
   "repoActivity": [
@@ -4400,10 +4606,10 @@ const { sanitizeColor } = __mods["src/model.js"];
 // Pure routing for one board or several. No DOM, no storage.
 
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs", "reference", "goals"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
 
 /** View ids a board may name in project.home. "needs" is the multi-board roll-up and "settings" is a utility. */
-const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "reference", "goals"];
+const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {
@@ -5455,7 +5661,7 @@ const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "panels", "goals"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "register", "panels", "goals"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -9782,6 +9988,808 @@ function bindHoverPreview(doc = document, resolveItem = () => null) {
 return { bindHoverPreview };
 })();
 
+// src/analytics.js
+__mods["src/analytics.js"] = (() => {
+const { parseDay, safeUrl } = __mods["src/model.js"];
+// Pure counts for the Analytics view. No DOM. The UI only reads.
+
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const PR_STATES = new Set(["open", "draft", "review", "queued", "merged", "closed"]);
+
+const EMPTY_COPY = {
+  title: "No PR or commit activity yet",
+  body: "Agents publish `repoActivity` in the board JSON (type, group, at, url). Artifact hosts cannot reach GitHub themselves. Linked pull requests on items still count when they have an `updated` time.",
+  example: `{
+  "type": "commit",
+  "group": "data",
+  "at": "2026-12-05T18:20:00Z",
+  "url": "https://git.example.org/org/repo/commit/abc1234"
+}`,
+};
+
+const fmtCache = new Map();
+function zonedFormat(tz) {
+  const zone = tz || "UTC";
+  if (!fmtCache.has(zone)) {
+    fmtCache.set(
+      zone,
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        weekday: "short",
+        hourCycle: "h23",
+      }),
+    );
+  }
+  return fmtCache.get(zone);
+}
+
+const WEEK_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+/** Local calendar parts in the project timezone. Null when `at` is not a date. */
+function zonedParts(iso, tz) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = {};
+  for (const p of zonedFormat(tz).formatToParts(date)) {
+    if (p.type !== "literal") parts[p.type] = p.value;
+  }
+  const weekday = WEEK_INDEX[parts.weekday];
+  if (weekday == null || !parts.year || !parts.month || !parts.day) return null;
+  let hour = Number(parts.hour);
+  if (!Number.isInteger(hour)) return null;
+  if (hour === 24) hour = 0;
+  if (hour < 0 || hour > 23) return null;
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour, weekday };
+}
+
+function cleanText(value, max = 180) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+/**
+ * Overlay lines that are the human deciding: confirm, answer, or a recorded
+ * decision. Notes, status edits, and the agent log are not included.
+ */
+function isHumanDecision(entry) {
+  if (!entry?.human || typeof entry.at !== "string") return false;
+  const text = entry.text || "";
+  return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
+}
+
+function inWindow(parts, start, end) {
+  return Boolean(parts) && parts.day >= start && parts.day <= end;
+}
+
+const LIFECYCLE_TYPES = new Set(["pr_opened", "pr_merged", "pr_closed", "review"]);
+
+/**
+ * Lifecycle events (`pr_opened`, `pr_merged`, `pr_closed`, `review`) fold into
+ * one `pr` event per pull request number, so Analytics counts a PR once: merged
+ * (at its merge time), else closed, else in review, else open. `pr` and
+ * `commit` events pass through. An event with no number stays on its own.
+ */
+function foldRepoEvents(list) {
+  const out = [];
+  const byNumber = new Map();
+  for (const raw of list || []) {
+    if (!raw || !LIFECYCLE_TYPES.has(raw.type)) {
+      out.push(raw);
+      continue;
+    }
+    if (!Number.isInteger(raw.number)) {
+      out.push(foldOne([raw]));
+      continue;
+    }
+    if (!byNumber.has(raw.number)) byNumber.set(raw.number, []);
+    byNumber.get(raw.number).push(raw);
+  }
+  for (const group of byNumber.values()) out.push(foldOne(group));
+  return out;
+}
+
+function foldOne(events) {
+  const sorted = events.slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const last = sorted[sorted.length - 1];
+  const merged = sorted.find((e) => e.type === "pr_merged");
+  const closed = sorted.find((e) => e.type === "pr_closed");
+  const reviewed = sorted.some((e) => e.type === "review");
+  const first = (key) => sorted.map((e) => e[key]).filter((v) => v != null && v !== "").pop();
+  const state = merged ? "merged" : closed ? "closed" : reviewed ? "review" : "open";
+  const at = merged ? merged.mergedAt || merged.at : closed ? closed.at : last.at;
+  return {
+    type: "pr",
+    group: first("lane") || first("group") || "",
+    at,
+    state,
+    number: first("number"),
+    title: first("title"),
+    url: first("url"),
+    item: first("item"),
+  };
+}
+
+function fromRepo(raw, tz) {
+  if (!raw || (raw.type !== "pr" && raw.type !== "commit")) return null;
+  const parts = zonedParts(raw.at, tz);
+  if (!parts) return null;
+  const number = Number.isInteger(raw.number) ? raw.number : null;
+  const sha = cleanText(raw.sha, 64);
+  const title =
+    cleanText(raw.title) ||
+    (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? "Pull request" : "Commit"));
+  return {
+    type: raw.type,
+    group: cleanText(raw.group, 40),
+    at: new Date(raw.at).toISOString(),
+    ...parts,
+    url: safeUrl(raw.url),
+    state: raw.type === "pr" && PR_STATES.has(raw.state) ? raw.state : "",
+    number,
+    sha,
+    title,
+    item: cleanText(raw.item, 40),
+    source: "repo",
+  };
+}
+
+/**
+ * Events inside the sprint's calendar dates, bucketed in `tz`.
+ * `repoActivity` wins over a linked pull request with the same number.
+ * Linked pull requests count only when `updated` is set. Commits come only
+ * from `repoActivity`. Human decisions come from overlay activity.
+ */
+function collectActivity(state, { start, end, tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const events = [];
+  const seenPr = new Set();
+
+  for (const raw of foldRepoEvents(state?.repoActivity)) {
+    const ev = fromRepo(raw, zone);
+    if (!ev || !inWindow(ev, start, end)) continue;
+    if (ev.type === "pr" && ev.number != null) seenPr.add(ev.number);
+    events.push(ev);
+  }
+
+  for (const item of state?.items || []) {
+    for (const link of item?.links || []) {
+      if (!link || link.type !== "pr" || typeof link.updated !== "string") continue;
+      if (link.number != null && seenPr.has(link.number)) continue;
+      const parts = zonedParts(link.updated, zone);
+      if (!inWindow(parts, start, end)) continue;
+      if (link.number != null) seenPr.add(link.number);
+      const number = Number.isInteger(link.number) ? link.number : null;
+      events.push({
+        type: "pr",
+        group: cleanText(link.lane || item.lane || "", 40),
+        at: new Date(link.updated).toISOString(),
+        ...parts,
+        url: safeUrl(link.url),
+        state: PR_STATES.has(link.state) ? link.state : "",
+        number,
+        sha: "",
+        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
+        item: item.id || "",
+        source: "link",
+      });
+    }
+  }
+
+  const items = new Map((state?.items || []).map((item) => [item.id, item]));
+  for (const entry of state?.activity || []) {
+    if (!isHumanDecision(entry)) continue;
+    const parts = zonedParts(entry.at, zone);
+    if (!inWindow(parts, start, end)) continue;
+    const item = items.get(entry.item);
+    events.push({
+      type: "you",
+      group: cleanText(item?.lane || "", 40),
+      at: new Date(entry.at).toISOString(),
+      ...parts,
+      url: null,
+      state: "",
+      number: null,
+      sha: "",
+      title: cleanText(entry.text, 200),
+      item: entry.item || "",
+      source: "overlay",
+    });
+  }
+
+  events.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return events;
+}
+
+/** `type` is `both`, `pr`, `commit`, or `you`. `group` is a lane id, or null for all. */
+function filterEvents(events, { type = "both", group = null } = {}) {
+  return events.filter((ev) => {
+    if (group && ev.group !== group) return false;
+    if (type === "both") return true;
+    return ev.type === type;
+  });
+}
+
+function emptyCell() {
+  return { prs: 0, commits: 0, yours: 0, total: 0 };
+}
+
+function addEvent(bucket, ev) {
+  if (ev.type === "pr") bucket.prs += 1;
+  else if (ev.type === "commit") bucket.commits += 1;
+  else bucket.yours += 1;
+  bucket.total += 1;
+}
+
+/**
+ * Linked pull requests on items in `sprintId` that have no usable `updated`
+ * time. They cannot be placed on a day or hour, but they still count in the
+ * sprint totals and the per-group bars. A number already seen in the dated
+ * events (or earlier in this list) is skipped.
+ */
+function collectUndated(state, sprintId, dated = []) {
+  const seen = new Set(dated.filter((ev) => ev.type === "pr" && ev.number != null).map((ev) => ev.number));
+  const out = [];
+  for (const item of state?.items || []) {
+    if (!item || item.sprint !== sprintId) continue;
+    for (const link of item.links || []) {
+      if (!link || link.type !== "pr") continue;
+      if (typeof link.updated === "string" && zonedParts(link.updated, "UTC")) continue;
+      const number = Number.isInteger(link.number) ? link.number : null;
+      if (number != null) {
+        if (seen.has(number)) continue;
+        seen.add(number);
+      }
+      out.push({
+        type: "pr",
+        group: cleanText(link.lane || item.lane || "", 40),
+        state: PR_STATES.has(link.state) ? link.state : "",
+        number,
+        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
+        url: safeUrl(link.url),
+        item: cleanText(item.id, 40),
+        undated: true,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * `undated` (from collectUndated) adds to the KPIs and groups only: it has no
+ * day or hour, so the day bars, hour bars and heatmap ignore it.
+ */
+function summarize(events, undated = []) {
+  const kpis = { open: 0, merged: 0, review: 0, commits: 0, yours: 0 };
+  const groups = new Map();
+  const days = new Map();
+  const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, emptyCell));
+
+  for (const ev of events) {
+    if (ev.type === "pr") {
+      if (ev.state === "open") kpis.open += 1;
+      else if (ev.state === "merged") kpis.merged += 1;
+      else if (ev.state === "review") kpis.review += 1;
+    } else if (ev.type === "commit") kpis.commits += 1;
+    else if (ev.type === "you") kpis.yours += 1;
+
+    const group = groups.get(ev.group) || { id: ev.group, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
+    if (ev.type === "pr") {
+      group.prs += 1;
+      if (ev.state === "open") group.open += 1;
+      else if (ev.state === "merged") group.merged += 1;
+      else if (ev.state === "review") group.review += 1;
+      else group.other += 1;
+    } else if (ev.type === "commit") group.commits += 1;
+    else group.yours += 1;
+    group.total += 1;
+    groups.set(ev.group, group);
+
+    const day = days.get(ev.day) || { day: ev.day, weekday: ev.weekday, ...emptyCell() };
+    addEvent(day, ev);
+    days.set(ev.day, day);
+
+    if (ev.weekday >= 0 && ev.weekday < 7 && ev.hour >= 0 && ev.hour < 24) addEvent(heat[ev.weekday][ev.hour], ev);
+  }
+
+  for (const ev of undated) {
+    if (!ev || ev.type !== "pr") continue;
+    if (ev.state === "open") kpis.open += 1;
+    else if (ev.state === "merged") kpis.merged += 1;
+    else if (ev.state === "review") kpis.review += 1;
+    const group = groups.get(ev.group) || { id: ev.group, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
+    group.prs += 1;
+    if (ev.state === "open") group.open += 1;
+    else if (ev.state === "merged") group.merged += 1;
+    else if (ev.state === "review") group.review += 1;
+    else group.other += 1;
+    group.total += 1;
+    groups.set(ev.group, group);
+  }
+
+  let hottest = null;
+  const ranked = [];
+  for (let weekday = 0; weekday < 7; weekday += 1) {
+    for (let hour = 0; hour < 24; hour += 1) {
+      const cell = heat[weekday][hour];
+      if (!cell.total) continue;
+      const row = { weekday, hour, ...cell };
+      ranked.push(row);
+      const better =
+        !hottest ||
+        cell.total > hottest.total ||
+        (cell.total === hottest.total && (weekday < hottest.weekday || (weekday === hottest.weekday && hour < hottest.hour)));
+      if (better) hottest = row;
+    }
+  }
+  ranked.sort((a, b) => b.total - a.total || a.weekday - b.weekday || a.hour - b.hour);
+
+  const undatedCount = undated.filter((ev) => ev?.type === "pr").length;
+  return { kpis, groups: [...groups.values()], days, heat, hottest, top: ranked.slice(0, 5), undated: undatedCount, caption: hottestCaption(hottest, undatedCount) };
+}
+
+function hottestCaption(hot, undated = 0) {
+  if (!hot?.total) {
+    if (undated > 0) return `${countPhrase(undated, "linked pull request")} without an \`updated\` time`;
+    return "No events in this sprint yet";
+  }
+  const hour = String(hot.hour).padStart(2, "0");
+  const noun = hot.total === 1 ? "event" : "events";
+  return `Hottest hour: ${WEEKDAYS[hot.weekday]} ${hour}:00 · ${hot.total} ${noun}`;
+}
+
+function hoursFor(events, day) {
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, ...emptyCell() }));
+  for (const ev of events) {
+    if (ev.day !== day) continue;
+    addEvent(hours[ev.hour], ev);
+  }
+  return hours;
+}
+
+/** Four steps. 0 is empty. The lightest non-zero step is still distinct. */
+function heatLevel(count, max) {
+  if (!count || count <= 0) return 0;
+  if (!max || max <= 1) return 4;
+  const t = count / max;
+  if (t <= 0.25) return 1;
+  if (t <= 0.5) return 2;
+  if (t <= 0.75) return 3;
+  return 4;
+}
+
+function slotLabel(weekday, hour, cell) {
+  const name = WEEKDAYS_LONG[weekday] || "Day";
+  const hh = String(hour).padStart(2, "0");
+  const commits = cell?.commits || 0;
+  const prs = cell?.prs || 0;
+  const yours = cell?.yours || 0;
+  const bits = [`${commits} commit${commits === 1 ? "" : "s"}`, `${prs} pull request${prs === 1 ? "" : "s"}`];
+  if (yours) bits.push(`${yours} decision${yours === 1 ? "" : "s"}`);
+  return `${name} ${hh}:00, ${bits.join(", ")}`;
+}
+
+/** Mon = 0 … Sun = 6 for a sprint calendar date. */
+function weekdayOf(day) {
+  return (parseDay(day).getUTCDay() + 6) % 7;
+}
+
+function countPhrase(n, singular, plural = `${singular}s`) {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
+})();
+
+// src/register.js
+__mods["src/register.js"] = (() => {
+const { addDays, isoDay, parseDay, safeUrl } = __mods["src/model.js"];
+const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
+// The decisions register: numbered decisions the agent publishes in `register`,
+// plus what the operator decided on the board (confirmations, answers, choices).
+// Pure. No DOM.
+
+
+const RANGES = [
+  ["all", "All"],
+  ["today", "Today"],
+  ["7d", "7 days"],
+  ["30d", "30 days"],
+  ["custom", "Custom"],
+];
+
+function cleanText(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+/** "operator" for the project's operator (by id or the word), "agent" stays, anything else is a name or id. */
+function normalizeActor(actor, operatorId) {
+  const a = cleanText(actor, 60);
+  if (!a) return "agent";
+  if (a === "operator" || (operatorId && a === operatorId)) return "operator";
+  return a;
+}
+
+function kindOf(text) {
+  if (text.startsWith("confirmed ")) return "confirmation";
+  if (text.startsWith("answered ")) return "answer";
+  return "decision";
+}
+
+/** "D12" sorts after "D9". Compares by the number in the id, then the text. */
+function idOrder(a, b) {
+  const na = Number((String(a).match(/\d+/) || [NaN])[0]);
+  const nb = Number((String(b).match(/\d+/) || [NaN])[0]);
+  if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+  return String(a).localeCompare(String(b));
+}
+
+/**
+ * Every register entry, newest first. Agent entries come from `state.register`.
+ * Board entries are the operator's own confirmations, answers, and choices
+ * from the overlay (activity lines marked human). An entry with no valid `at`
+ * is skipped. `items` is cut to ids; an id that is not an item is kept as text.
+ */
+function collectRegister(state, { tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const operator = state?.project?.operator || "";
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(state?.register) ? state.register : []) {
+    if (!raw || typeof raw !== "object") continue;
+    const id = cleanText(raw.id, 40);
+    const parts = typeof raw.at === "string" ? zonedParts(raw.at, zone) : null;
+    const text = cleanText(raw.text, 800);
+    if (!id || !parts || !text || seen.has(id)) continue;
+    seen.add(id);
+    const source = cleanText(raw.source, 200);
+    out.push({
+      id,
+      at: new Date(raw.at).toISOString(),
+      day: parts.day,
+      actor: normalizeActor(raw.actor, operator),
+      kind: cleanText(raw.kind, 30).toLowerCase() || "decision",
+      text,
+      items: (Array.isArray(raw.items) ? raw.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => v.trim()),
+      source,
+      sourceUrl: safeUrl(source),
+      origin: "agent",
+    });
+  }
+  for (const entry of state?.activity || []) {
+    if (!isHumanDecision(entry)) continue;
+    const parts = zonedParts(entry.at, zone);
+    if (!parts) continue;
+    const id = `H-${cleanText(entry.id, 40) || entry.at}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      at: new Date(entry.at).toISOString(),
+      day: parts.day,
+      actor: "operator",
+      kind: kindOf(entry.text),
+      text: cleanText(entry.text, 800),
+      items: entry.item ? [entry.item] : [],
+      source: "",
+      sourceUrl: null,
+      origin: "board",
+    });
+  }
+  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : idOrder(b.id, a.id)));
+  return out;
+}
+
+/** The days `from`..`to` (inclusive, YYYY-MM-DD) for a preset. `today` is a YYYY-MM-DD day. Null means no limit. */
+function rangeFor(preset, today, custom = {}) {
+  if (preset === "today") return { from: today, to: today };
+  if (preset === "7d") return { from: isoDay(addDays(parseDay(today), -6)), to: today };
+  if (preset === "30d") return { from: isoDay(addDays(parseDay(today), -29)), to: today };
+  if (preset === "custom") {
+    const ok = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const from = ok(custom.from) ? custom.from : null;
+    const to = ok(custom.to) ? custom.to : null;
+    if (from && to && from > to) return { from: to, to: from };
+    return { from, to };
+  }
+  return { from: null, to: null };
+}
+
+/**
+ * Filters: `q` (case-insensitive over id, text, kind, who, source, item ids),
+ * `who` ("operator", "agent", or an actor name), `kind`, `item` (an item id),
+ * and `range` ({from, to}, days in the project zone).
+ */
+function filterRegister(entries, { q = "", who = "", kind = "", item = "", range = null } = {}) {
+  const needle = String(q || "").trim().toLowerCase();
+  return entries.filter((e) => {
+    if (who && e.actor !== who) return false;
+    if (kind && e.kind !== kind) return false;
+    if (item && !e.items.includes(item)) return false;
+    if (range?.from && e.day < range.from) return false;
+    if (range?.to && e.day > range.to) return false;
+    if (needle) {
+      const hay = [e.id, e.text, e.kind, e.actor, e.source, ...e.items].join(" ").toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+}
+
+/** [{day, entries}] in the order the entries arrive (newest day first for collectRegister output). */
+function groupByDay(entries) {
+  const groups = [];
+  for (const e of entries) {
+    const last = groups[groups.length - 1];
+    if (last && last.day === e.day) last.entries.push(e);
+    else groups.push({ day: e.day, entries: [e] });
+  }
+  return groups;
+}
+
+/** Values that the Who and Kind filters can pick, from the entries themselves. */
+function registerFacets(entries) {
+  const who = new Set();
+  const kinds = new Set();
+  for (const e of entries) {
+    who.add(e.actor);
+    kinds.add(e.kind);
+  }
+  const rank = (a) => (a === "operator" ? 0 : a === "agent" ? 1 : 2);
+  return {
+    who: [...who].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)),
+    kinds: [...kinds].sort(),
+  };
+}
+
+/** Entries that mention an item, newest first. */
+function decisionsForItem(entries, itemId) {
+  return entries.filter((e) => e.items.includes(itemId));
+}
+
+/** Show the register in the nav only when it has something. */
+function hasRegister(state) {
+  return Array.isArray(state?.register) ? state.register.length > 0 : false;
+}
+
+return { RANGES, normalizeActor, collectRegister, rangeFor, filterRegister, groupByDay, registerFacets, decisionsForItem, hasRegister };
+})();
+
+// src/views/register.js
+__mods["src/views/register.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { countPhrase } = __mods["src/analytics.js"];
+const { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
+const { fmtDay, fmtStamp, isoDay, parseDay } = __mods["src/model.js"];
+const WHO_LABEL = { operator: "You", agent: "Agent" };
+
+function whoLabel(ctx, actor) {
+  if (WHO_LABEL[actor]) return WHO_LABEL[actor];
+  return ctx.person(actor)?.name || actor;
+}
+
+function uiState(ctx) {
+  return ctx.ui.register || (ctx.ui.register = { q: "", who: "", kind: "", range: "all", from: "", to: "" });
+}
+
+/** Item chips for one entry. An id that is not an item stays as plain text. */
+function itemLinks(ctx, entry) {
+  return entry.items.map((id) => {
+    const it = ctx.item(id);
+    return it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}`, title: it.title }, it.id) : h("span.iid", null, id);
+  });
+}
+
+function registerEntry(ctx, e) {
+  return h(
+    "li.rg-e",
+    { dataset: { id: e.id, kind: e.kind, who: e.actor } },
+    h("span.rg-id", null, e.id),
+    h(
+      "div.rg-b",
+      null,
+      h("p.rg-t", null, e.text),
+      h(
+        "div.rg-m",
+        null,
+        h("span.rg-who", null, whoLabel(ctx, e.actor)),
+        h("span.rg-kind", null, e.kind),
+        e.items.length ? h("span.rg-items", null, itemLinks(ctx, e)) : null,
+        e.sourceUrl
+          ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, "Source")
+          : e.source
+            ? h("span.rg-src", null, e.source)
+            : null,
+        h("time", { datetime: e.at }, fmtStamp(e.at, ctx.tz)),
+      ),
+    ),
+  );
+}
+
+function registerView(ctx) {
+  const ui = uiState(ctx);
+  const all = collectRegister(ctx.state, { tz: ctx.tz });
+  const facets = registerFacets(all);
+  const item = ctx.route.tab && ctx.item(ctx.route.tab) ? ctx.route.tab : "";
+  const today = isoDay(ctx.today);
+  const itemIds = [...new Set(all.flatMap((e) => e.items))].filter((id) => ctx.item(id));
+
+  const list = h("div.rg-list", { "aria-live": "polite" });
+  const count = h("span.crumb", { id: "rg-count" });
+  const paint = () => {
+    const range = rangeFor(ui.range, today, { from: ui.from, to: ui.to });
+    const shown = filterRegister(all, { q: ui.q, who: ui.who, kind: ui.kind, item, range });
+    count.textContent = `· ${shown.length === all.length ? countPhrase(all.length, "decision") : `${shown.length} of ${all.length}`}`;
+    list.replaceChildren();
+    if (!all.length) {
+      list.append(
+        h(
+          "div.empty",
+          null,
+          h("b", null, "No decisions recorded yet"),
+          "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
+          h("pre.an-ex", null, `{\n  "id": "D12",\n  "at": "2026-12-05T18:20:00Z",\n  "actor": "operator",\n  "kind": "scope",\n  "text": "Ship the importer behind a flag.",\n  "items": ["PLT-12"]\n}`),
+        ),
+      );
+      return;
+    }
+    if (!shown.length) {
+      list.append(
+        h(
+          "div.empty",
+          null,
+          h("b", null, "Nothing matches these filters"),
+          h(
+            "button.btn",
+            {
+              type: "button",
+              onclick: () => {
+                Object.assign(ui, { q: "", who: "", kind: "", range: "all", from: "", to: "" });
+                if (item) ctx.go(ctx.href("register", null, { tab: null }));
+                else ctx.redraw();
+              },
+            },
+            "Clear filters",
+          ),
+        ),
+      );
+      return;
+    }
+    for (const group of groupByDay(shown)) {
+      list.append(
+        h(
+          "section.rg-day",
+          { dataset: { day: group.day } },
+          h("h3", null, fmtDay(parseDay(group.day)), h("span", null, countPhrase(group.entries.length, "decision"))),
+          h("ol.rg-ol", null, group.entries.map((e) => registerEntry(ctx, e))),
+        ),
+      );
+    }
+  };
+
+  const pick = (key) => (e) => {
+    ui[key] = e.target.value;
+    ctx.setPendingFocus(`rg-${key}`);
+    ctx.redraw();
+  };
+  const select = (key, label, options, value) =>
+    h(
+      "label.rg-f",
+      null,
+      h("span", null, label),
+      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, "All"), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
+    );
+
+  const itemSelect = h(
+    "label.rg-f",
+    null,
+    h("span", null, "Item"),
+    h(
+      "select",
+      { dataset: { fk: "rg-item" }, onchange: (e) => ctx.go(ctx.href("register", null, { tab: e.target.value || null })) },
+      h("option", { value: "" }, "All"),
+      itemIds.map((id) => h("option", { value: id, selected: id === item }, `${id} · ${ctx.item(id).title}`.slice(0, 80))),
+    ),
+  );
+
+  const custom = ui.range === "custom";
+  const controls = h(
+    "div.rg-tools",
+    null,
+    h(
+      "input.rg-q",
+      {
+        type: "search",
+        placeholder: "Search decisions",
+        "aria-label": "Search decisions",
+        value: ui.q,
+        dataset: { fk: "rg-q" },
+        oninput: (e) => {
+          ui.q = e.target.value;
+          paint();
+        },
+      },
+    ),
+    h(
+      "div.rg-row",
+      null,
+      select("who", "Who", facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
+      select("kind", "Kind", facets.kinds.map((k) => [k, k]), ui.kind),
+      itemSelect,
+    ),
+    h(
+      "div.rg-row",
+      null,
+      h(
+        "div.seg",
+        { role: "group", "aria-label": "Date range" },
+        RANGES.map(([id, label]) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "aria-pressed": ui.range === id ? "true" : "false",
+              dataset: { fk: `rg-range-${id}` },
+              onclick: () => {
+                ui.range = id;
+                ctx.setPendingFocus(`rg-range-${id}`);
+                ctx.redraw();
+              },
+            },
+            label,
+          ),
+        ),
+      ),
+      custom
+        ? h(
+            "div.rg-dates",
+            null,
+            h("label.rg-f", null, h("span", null, "From"), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
+            h("label.rg-f", null, h("span", null, "To"), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
+          )
+        : null,
+    ),
+  );
+
+  paint();
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-rg" },
+    h("div.top", null, h("h1", { id: "h-rg" }, "Decisions"), count),
+    h("div.scroll", null, h("div.set.wide", null, controls, list)),
+  );
+}
+
+/** "Decisions" block on an item's detail. Hidden when the item has none. */
+function itemDecisions(ctx, it) {
+  const rows = collectRegister(ctx.state, { tz: ctx.tz }).filter((e) => e.items.includes(it.id));
+  if (!rows.length) return null;
+  const shown = rows.slice(0, 5);
+  return h(
+    "section.linked.rg-item",
+    { "aria-labelledby": "h-rg-item" },
+    h("h3", { id: "h-rg-item" }, "Decisions", h("span", null, countPhrase(rows.length, "decision"))),
+    h("ol.rg-ol", null, shown.map((e) => registerEntry(ctx, e))),
+    h("a.rg-all", { href: ctx.href("register", null, { tab: it.id }) }, rows.length > shown.length ? `All ${rows.length} decisions` : "Open in the register"),
+  );
+}
+
+return { itemLinks, registerEntry, registerView, itemDecisions };
+})();
+
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -9796,6 +10804,7 @@ const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const { rigorValues } = __mods["src/panels.js"];
+const { itemDecisions } = __mods["src/views/register.js"];
 const TABS = [
   ["open", "Open"],
   ["waiting", "Waiting on agent"],
@@ -10066,6 +11075,7 @@ function readPane(ctx, it) {
     ackLine(ctx, it),
     recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
+    itemDecisions(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
@@ -11482,358 +12492,549 @@ function goalsCard(ctx) {
 return { sprintSeg, overviewView };
 })();
 
-// src/analytics.js
-__mods["src/analytics.js"] = (() => {
-const { parseDay, safeUrl } = __mods["src/model.js"];
-// Pure counts for the Analytics view. No DOM. The UI only reads.
+// src/flow.js
+__mods["src/flow.js"] = (() => {
+const { zonedParts } = __mods["src/analytics.js"];
+const { addDays, isoDay, parseDay, safeUrl, sanitizeColor } = __mods["src/model.js"];
+// Pure PR-flow derivations: stages, the stage funnel, cycle/queue/CI times,
+// merged per day, throughput per lane, and the burn-up. No DOM. The UI reads.
 
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/** Used when `project.stages` is absent. Ids are what a link's `stage` names. */
+const DEFAULT_STAGES = [
+  { id: "draft", label: "Draft", color: "mute" },
+  { id: "review", label: "Review", color: "violet" },
+  { id: "queue", label: "Queue", color: "amber" },
+  { id: "integrated", label: "Integrated", color: "blue" },
+  { id: "released", label: "Released", color: "green" },
+  { id: "closed", label: "Closed", color: "red" },
+];
 
-const PR_STATES = new Set(["open", "draft", "review", "queued", "merged", "closed"]);
+/** Link `state` to the default stage id, when a link has no `stage`. */
+const STATE_TO_STAGE = { draft: "draft", open: "review", review: "review", queued: "queue", merged: "integrated", closed: "closed" };
 
-const EMPTY_COPY = {
-  title: "No PR or commit activity yet",
-  body: "Agents publish `repoActivity` in the board JSON (type, group, at, url). Artifact hosts cannot reach GitHub themselves. Linked pull requests on items still count when they have an `updated` time.",
-  example: `{
-  "type": "commit",
-  "group": "data",
-  "at": "2026-12-05T18:20:00Z",
-  "url": "https://git.example.org/org/repo/commit/abc1234"
-}`,
-};
+const UNSTAGED = { id: "", label: "No stage", color: "faint" };
 
-const fmtCache = new Map();
-function zonedFormat(tz) {
-  const zone = tz || "UTC";
-  if (!fmtCache.has(zone)) {
-    fmtCache.set(
-      zone,
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: zone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        weekday: "short",
-        hourCycle: "h23",
-      }),
-    );
-  }
-  return fmtCache.get(zone);
+const ID_RE = /^[A-Za-z0-9._-]{1,40}$/;
+
+function cleanText(value, max = 80) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-const WEEK_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
-
-/** Local calendar parts in the project timezone. Null when `at` is not a date. */
-function zonedParts(iso, tz) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const parts = {};
-  for (const p of zonedFormat(tz).formatToParts(date)) {
-    if (p.type !== "literal") parts[p.type] = p.value;
+/** `project.stages` when it has at least one usable entry, else the defaults. */
+function resolveStages(state) {
+  const raw = state?.project?.stages;
+  if (Array.isArray(raw)) {
+    const seen = new Set();
+    const out = [];
+    for (const s of raw) {
+      const id = typeof s?.id === "string" ? s.id.trim() : "";
+      if (!ID_RE.test(id) || seen.has(id)) continue;
+      seen.add(id);
+      out.push({ id, label: cleanText(s.label) || id, color: sanitizeColor(s.color) || "mute" });
+    }
+    if (out.length) return out;
   }
-  const weekday = WEEK_INDEX[parts.weekday];
-  if (weekday == null || !parts.year || !parts.month || !parts.day) return null;
-  let hour = Number(parts.hour);
-  if (!Number.isInteger(hour)) return null;
-  if (hour === 24) hour = 0;
-  if (hour < 0 || hour > 23) return null;
-  return { day: `${parts.year}-${parts.month}-${parts.day}`, hour, weekday };
-}
-
-function cleanText(value, max = 180) {
-  return String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
+  return DEFAULT_STAGES.map((s) => ({ ...s }));
 }
 
 /**
- * Overlay lines that are the human deciding: confirm, answer, or a recorded
- * decision. Notes, status edits, and the agent log are not included.
+ * Stage id for a link or PR record: its own `stage` when the board declares
+ * it, else a stage whose id equals its `state`, else the default mapping when
+ * that id exists, else "" (no stage).
  */
-function isHumanDecision(entry) {
-  if (!entry?.human || typeof entry.at !== "string") return false;
-  const text = entry.text || "";
-  return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
+function stageOf(entry, stages) {
+  const ids = new Set(stages.map((s) => s.id));
+  const own = typeof entry?.stage === "string" ? entry.stage.trim() : "";
+  if (own && ids.has(own)) return own;
+  const state = typeof entry?.state === "string" ? entry.state : "";
+  if (state && ids.has(state)) return state;
+  const mapped = STATE_TO_STAGE[state];
+  return mapped && ids.has(mapped) ? mapped : "";
 }
 
-function inWindow(parts, start, end) {
-  return Boolean(parts) && parts.day >= start && parts.day <= end;
+function stageInfo(stages, id) {
+  return stages.find((s) => s.id === id) || UNSTAGED;
 }
 
-function fromRepo(raw, tz) {
-  if (!raw || (raw.type !== "pr" && raw.type !== "commit")) return null;
-  const parts = zonedParts(raw.at, tz);
-  if (!parts) return null;
-  const number = Number.isInteger(raw.number) ? raw.number : null;
-  const sha = cleanText(raw.sha, 64);
-  const title =
-    cleanText(raw.title) ||
-    (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? "Pull request" : "Commit"));
+/** One key per pull request: its number, else its URL, else a unique key. */
+function prKey(entry, fallback) {
+  if (Number.isInteger(entry?.number)) return `n${entry.number}`;
+  const url = safeUrl(entry?.url);
+  return url ? `u${url}` : `x${fallback}`;
+}
+
+/** Pull request links of an item or lane, in order. */
+function prLinks(owner) {
+  return (owner?.links || []).filter((link) => link && link.type === "pr");
+}
+
+/**
+ * Funnel counts, one row per stage in order (zero rows kept), plus a "No stage"
+ * row when some PR matches none. A PR listed twice (same number) counts once.
+ */
+function funnelOf(entries, stages) {
+  const counts = new Map(stages.map((s) => [s.id, 0]));
+  let unstaged = 0;
+  const seen = new Set();
+  entries.forEach((entry, i) => {
+    const key = prKey(entry, i);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const id = stageOf(entry, stages);
+    if (id) counts.set(id, counts.get(id) + 1);
+    else unstaged += 1;
+  });
+  const rows = stages.map((s) => ({ ...s, count: counts.get(s.id) }));
+  if (unstaged) rows.push({ ...UNSTAGED, count: unstaged });
+  return { rows, total: seen.size };
+}
+
+/** Keep PRs whose stage is in `selected` (a Set of stage ids, "" for none). Empty set keeps all. */
+function filterByStage(entries, stages, selected) {
+  if (!selected || !selected.size) return entries;
+  return entries.filter((entry) => selected.has(stageOf(entry, stages)));
+}
+
+// ---------- PR records from repoActivity, links, and lane links ----------
+
+const LIFECYCLE = new Set(["pr", "pr_opened", "pr_merged", "pr_closed", "review"]);
+
+function ms(iso) {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? null : t;
+}
+
+function atOf(value) {
+  return typeof value === "string" && ms(value) != null ? new Date(value).toISOString() : null;
+}
+
+function minutes(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function mergeRecord(rec, src) {
+  for (const key of ["openedAt", "mergedAt", "closedAt", "queueEnteredAt"]) if (src[key]) rec[key] = src[key];
+  if (src.ciMinutes != null) rec.ciMinutes = src.ciMinutes;
+  if (src.lane) rec.lane = src.lane;
+  if (src.stage) rec.stage = src.stage;
+  if (src.state) rec.state = src.state;
+  if (src.title) rec.title = src.title;
+  if (src.url) rec.url = src.url;
+  if (src.number != null) rec.number = src.number;
+  if (src.reviews) rec.reviews += src.reviews;
+}
+
+function fromLink(link, lane) {
+  const state = typeof link.state === "string" ? link.state : "";
   return {
-    type: raw.type,
-    group: cleanText(raw.group, 40),
-    at: new Date(raw.at).toISOString(),
-    ...parts,
-    url: safeUrl(raw.url),
-    state: raw.type === "pr" && PR_STATES.has(raw.state) ? raw.state : "",
-    number,
-    sha,
-    title,
-    item: cleanText(raw.item, 40),
-    source: "repo",
+    number: Number.isInteger(link.number) ? link.number : null,
+    title: cleanText(link.title, 200),
+    url: safeUrl(link.url),
+    lane: cleanText(link.lane || lane || "", 40),
+    state,
+    stage: typeof link.stage === "string" ? link.stage.trim() : "",
+    openedAt: atOf(link.openedAt),
+    // A merged link's `updated` stands in for the merge time when nothing better is published.
+    mergedAt: atOf(link.mergedAt) || (state === "merged" ? atOf(link.updated) : null),
+    closedAt: state === "closed" ? atOf(link.updated) : null,
+    queueEnteredAt: atOf(link.queueEnteredAt),
+    ciMinutes: minutes(link.ciMinutes),
+    reviews: 0,
   };
 }
 
-/**
- * Events inside the sprint's calendar dates, bucketed in `tz`.
- * `repoActivity` wins over a linked pull request with the same number.
- * Linked pull requests count only when `updated` is set. Commits come only
- * from `repoActivity`. Human decisions come from overlay activity.
- */
-function collectActivity(state, { start, end, tz } = {}) {
-  const zone = tz || state?.project?.timezone || "UTC";
-  const events = [];
-  const seenPr = new Set();
-
-  for (const raw of state?.repoActivity || []) {
-    const ev = fromRepo(raw, zone);
-    if (!ev || !inWindow(ev, start, end)) continue;
-    if (ev.type === "pr" && ev.number != null) seenPr.add(ev.number);
-    events.push(ev);
+function fromEvent(ev) {
+  const at = atOf(ev.at);
+  const base = {
+    number: Number.isInteger(ev.number) ? ev.number : null,
+    title: cleanText(ev.title, 200),
+    url: safeUrl(ev.url),
+    lane: cleanText(ev.lane || ev.group || "", 40),
+    state: "",
+    stage: typeof ev.stage === "string" ? ev.stage.trim() : "",
+    openedAt: atOf(ev.openedAt),
+    mergedAt: atOf(ev.mergedAt),
+    closedAt: null,
+    queueEnteredAt: atOf(ev.queueEnteredAt),
+    ciMinutes: minutes(ev.ciMinutes),
+    reviews: 0,
+    at,
+  };
+  if (ev.type === "pr_opened") {
+    base.openedAt = base.openedAt || at;
+    base.state = "open";
+  } else if (ev.type === "pr_merged") {
+    base.mergedAt = base.mergedAt || at;
+    base.state = "merged";
+  } else if (ev.type === "pr_closed") {
+    base.closedAt = at;
+    base.state = "closed";
+  } else if (ev.type === "review") {
+    base.reviews = 1;
+    base.state = "review";
+  } else if (ev.type === "pr") {
+    // The older shape: `state` says what the PR was at `at`.
+    const state = typeof ev.state === "string" ? ev.state : "";
+    base.state = state;
+    if (state === "merged") base.mergedAt = base.mergedAt || at;
+    if (state === "closed") base.closedAt = at;
   }
-
-  for (const item of state?.items || []) {
-    for (const link of item?.links || []) {
-      if (!link || link.type !== "pr" || typeof link.updated !== "string") continue;
-      if (link.number != null && seenPr.has(link.number)) continue;
-      const parts = zonedParts(link.updated, zone);
-      if (!inWindow(parts, start, end)) continue;
-      if (link.number != null) seenPr.add(link.number);
-      const number = Number.isInteger(link.number) ? link.number : null;
-      events.push({
-        type: "pr",
-        group: cleanText(link.lane || item.lane || "", 40),
-        at: new Date(link.updated).toISOString(),
-        ...parts,
-        url: safeUrl(link.url),
-        state: PR_STATES.has(link.state) ? link.state : "",
-        number,
-        sha: "",
-        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
-        item: item.id || "",
-        source: "link",
-      });
-    }
-  }
-
-  const items = new Map((state?.items || []).map((item) => [item.id, item]));
-  for (const entry of state?.activity || []) {
-    if (!isHumanDecision(entry)) continue;
-    const parts = zonedParts(entry.at, zone);
-    if (!inWindow(parts, start, end)) continue;
-    const item = items.get(entry.item);
-    events.push({
-      type: "you",
-      group: cleanText(item?.lane || "", 40),
-      at: new Date(entry.at).toISOString(),
-      ...parts,
-      url: null,
-      state: "",
-      number: null,
-      sha: "",
-      title: cleanText(entry.text, 200),
-      item: entry.item || "",
-      source: "overlay",
-    });
-  }
-
-  events.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  return events;
-}
-
-/** `type` is `both`, `pr`, `commit`, or `you`. `group` is a lane id, or null for all. */
-function filterEvents(events, { type = "both", group = null } = {}) {
-  return events.filter((ev) => {
-    if (group && ev.group !== group) return false;
-    if (type === "both") return true;
-    return ev.type === type;
-  });
-}
-
-function emptyCell() {
-  return { prs: 0, commits: 0, yours: 0, total: 0 };
-}
-
-function addEvent(bucket, ev) {
-  if (ev.type === "pr") bucket.prs += 1;
-  else if (ev.type === "commit") bucket.commits += 1;
-  else bucket.yours += 1;
-  bucket.total += 1;
+  return base;
 }
 
 /**
- * Linked pull requests on items in `sprintId` that have no usable `updated`
- * time. They cannot be placed on a day or hour, but they still count in the
- * sprint totals and the per-group bars. A number already seen in the dated
- * events (or earlier in this list) is skipped.
+ * One record per pull request. Sources, weakest first: links on lanes, links on
+ * items, then `repoActivity` events (type pr, pr_opened, pr_merged, pr_closed,
+ * review), sorted by `at`. A later source fills or overrides a field. The final
+ * state is merged when `mergedAt` is set, closed when `closedAt` is set, else
+ * the latest state seen.
  */
-function collectUndated(state, sprintId, dated = []) {
-  const seen = new Set(dated.filter((ev) => ev.type === "pr" && ev.number != null).map((ev) => ev.number));
+function collectPrRecords(state) {
+  const map = new Map();
+  let n = 0;
+  const put = (src) => {
+    const key = prKey(src, n++);
+    if (!map.has(key)) map.set(key, { key, number: null, title: "", url: null, lane: "", state: "", stage: "", openedAt: null, mergedAt: null, closedAt: null, queueEnteredAt: null, ciMinutes: null, reviews: 0 });
+    mergeRecord(map.get(key), src);
+  };
+  for (const lane of state?.lanes || []) for (const link of prLinks(lane)) put(fromLink(link, lane.id));
+  for (const item of state?.items || []) for (const link of prLinks(item)) put(fromLink(link, item.lane));
+  const events = (state?.repoActivity || []).filter((ev) => ev && LIFECYCLE.has(ev.type) && atOf(ev.at)).map(fromEvent);
+  events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  for (const ev of events) put(ev);
   const out = [];
-  for (const item of state?.items || []) {
-    if (!item || item.sprint !== sprintId) continue;
-    for (const link of item.links || []) {
-      if (!link || link.type !== "pr") continue;
-      if (typeof link.updated === "string" && zonedParts(link.updated, "UTC")) continue;
-      const number = Number.isInteger(link.number) ? link.number : null;
-      if (number != null) {
-        if (seen.has(number)) continue;
-        seen.add(number);
-      }
-      out.push({
-        type: "pr",
-        group: cleanText(link.lane || item.lane || "", 40),
-        state: PR_STATES.has(link.state) ? link.state : "",
-        number,
-        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
-        url: safeUrl(link.url),
-        item: cleanText(item.id, 40),
-        undated: true,
-      });
-    }
+  for (const rec of map.values()) {
+    if (rec.mergedAt) rec.state = "merged";
+    else if (rec.closedAt && rec.state !== "merged") rec.state = "closed";
+    else if (!rec.state) rec.state = "open";
+    out.push(rec);
   }
   return out;
 }
 
+// ---------- statistics ----------
+
+/** Median of a list (mean of the two middle values for an even count). Null when empty. */
+function median(values) {
+  if (!values.length) return null;
+  const s = values.slice().sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+/** Nearest-rank percentile, `p` in (0, 1]. Null when empty. */
+function percentile(values, p) {
+  if (!values.length) return null;
+  const s = values.slice().sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))];
+}
+
+function stats(values) {
+  return { n: values.length, median: median(values), p90: percentile(values, 0.9) };
+}
+
+/** "45m", "6.5h", "3.2d". */
+function fmtHours(hours) {
+  if (hours == null || !Number.isFinite(hours)) return "n/a";
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
+  if (hours < 48) return `${Math.round(hours * 10) / 10}h`;
+  return `${Math.round((hours / 24) * 10) / 10}d`;
+}
+
+function fmtMinutes(min) {
+  if (min == null || !Number.isFinite(min)) return "n/a";
+  if (min < 90) return `${Math.round(min * 10) / 10}m`;
+  return `${Math.round((min / 60) * 10) / 10}h`;
+}
+
+const HOUR = 3600000;
+
 /**
- * `undated` (from collectUndated) adds to the KPIs and groups only: it has no
- * day or hour, so the day bars, hour bars and heatmap ignore it.
+ * Everything Analytics shows about flow, for the days `start`..`end`
+ * (YYYY-MM-DD in `tz`). `lane` narrows to one lane id. Every section carries
+ * `missing`: the field names that would fill it, or "" when it has data.
  */
-function summarize(events, undated = []) {
-  const kpis = { open: 0, merged: 0, review: 0, commits: 0, yours: 0 };
-  const groups = new Map();
-  const days = new Map();
-  const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, emptyCell));
+function computeFlow(state, { start, end, tz, lane = null } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const stages = resolveStages(state);
+  let records = collectPrRecords(state);
+  if (lane) records = records.filter((r) => r.lane === lane);
+  const dayOf = (iso) => (iso ? zonedParts(iso, zone)?.day || null : null);
+  const inWindow = (day) => Boolean(day) && day >= start && day <= end;
 
-  for (const ev of events) {
-    if (ev.type === "pr") {
-      if (ev.state === "open") kpis.open += 1;
-      else if (ev.state === "merged") kpis.merged += 1;
-      else if (ev.state === "review") kpis.review += 1;
-    } else if (ev.type === "commit") kpis.commits += 1;
-    else if (ev.type === "you") kpis.yours += 1;
-
-    const group = groups.get(ev.group) || { id: ev.group, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
-    if (ev.type === "pr") {
-      group.prs += 1;
-      if (ev.state === "open") group.open += 1;
-      else if (ev.state === "merged") group.merged += 1;
-      else if (ev.state === "review") group.review += 1;
-      else group.other += 1;
-    } else if (ev.type === "commit") group.commits += 1;
-    else group.yours += 1;
-    group.total += 1;
-    groups.set(ev.group, group);
-
-    const day = days.get(ev.day) || { day: ev.day, weekday: ev.weekday, ...emptyCell() };
-    addEvent(day, ev);
-    days.set(ev.day, day);
-
-    if (ev.weekday >= 0 && ev.weekday < 7 && ev.hour >= 0 && ev.hour < 24) addEvent(heat[ev.weekday][ev.hour], ev);
+  // merged per day, with a trailing 7-day average over all history.
+  const mergedAll = new Map();
+  for (const r of records) {
+    const day = dayOf(r.mergedAt);
+    if (day) mergedAll.set(day, (mergedAll.get(day) || 0) + 1);
   }
+  const days = [];
+  for (let d = parseDay(start); isoDay(d) <= end; d = addDays(d, 1)) days.push(isoDay(d));
+  const perDay = days.map((day) => {
+    let sum = 0;
+    for (let i = 0; i < 7; i += 1) sum += mergedAll.get(isoDay(addDays(parseDay(day), -i))) || 0;
+    return { day, merged: mergedAll.get(day) || 0, avg7: Math.round((sum / 7) * 100) / 100 };
+  });
+  const mergedInWindow = records.filter((r) => inWindow(dayOf(r.mergedAt)));
+  const merged = {
+    days: perDay,
+    total: mergedInWindow.length,
+    missing: mergedAll.size ? "" : "a merge time: `mergedAt` on a pull request, a `pr_merged` event, or `updated` on a merged link",
+  };
 
-  for (const ev of undated) {
-    if (!ev || ev.type !== "pr") continue;
-    if (ev.state === "open") kpis.open += 1;
-    else if (ev.state === "merged") kpis.merged += 1;
-    else if (ev.state === "review") kpis.review += 1;
-    const group = groups.get(ev.group) || { id: ev.group, open: 0, merged: 0, review: 0, other: 0, prs: 0, commits: 0, yours: 0, total: 0 };
-    group.prs += 1;
-    if (ev.state === "open") group.open += 1;
-    else if (ev.state === "merged") group.merged += 1;
-    else if (ev.state === "review") group.review += 1;
-    else group.other += 1;
-    group.total += 1;
-    groups.set(ev.group, group);
+  // cycle, queue, CI. Only merged PRs in the window with both ends present.
+  const cycleHours = [];
+  const queueHours = [];
+  const ci = [];
+  for (const r of mergedInWindow) {
+    const end_ = ms(r.mergedAt);
+    const open = ms(r.openedAt);
+    if (open != null && end_ >= open) cycleHours.push((end_ - open) / HOUR);
+    const q = ms(r.queueEnteredAt);
+    if (q != null && end_ >= q) queueHours.push((end_ - q) / HOUR);
+    if (r.ciMinutes != null) ci.push(r.ciMinutes);
   }
+  const cycle = { ...stats(cycleHours), missing: cycleHours.length ? "" : "`openedAt` and `mergedAt` on the same pull request (or `pr_opened` and `pr_merged` events)" };
+  const queue = { ...stats(queueHours), missing: queueHours.length ? "" : "`queueEnteredAt` and `mergedAt` on the same pull request" };
+  const ciStats = { ...stats(ci), total: ci.reduce((a, b) => a + b, 0), missing: ci.length ? "" : "`ciMinutes` on merged pull requests" };
 
-  let hottest = null;
-  const ranked = [];
-  for (let weekday = 0; weekday < 7; weekday += 1) {
-    for (let hour = 0; hour < 24; hour += 1) {
-      const cell = heat[weekday][hour];
-      if (!cell.total) continue;
-      const row = { weekday, hour, ...cell };
-      ranked.push(row);
-      const better =
-        !hottest ||
-        cell.total > hottest.total ||
-        (cell.total === hottest.total && (weekday < hottest.weekday || (weekday === hottest.weekday && hour < hottest.hour)));
-      if (better) hottest = row;
-    }
+  // throughput per lane: merged in the window, plus the lane's median cycle time.
+  const byLane = new Map();
+  for (const r of mergedInWindow) {
+    const row = byLane.get(r.lane) || { lane: r.lane, merged: 0, cycle: [] };
+    row.merged += 1;
+    const open = ms(r.openedAt);
+    if (open != null && ms(r.mergedAt) >= open) row.cycle.push((ms(r.mergedAt) - open) / HOUR);
+    byLane.set(r.lane, row);
   }
-  ranked.sort((a, b) => b.total - a.total || a.weekday - b.weekday || a.hour - b.hour);
+  const lanes = [...byLane.values()]
+    .map((row) => ({ lane: row.lane, merged: row.merged, cycleMedian: median(row.cycle) }))
+    .sort((a, b) => b.merged - a.merged || a.lane.localeCompare(b.lane));
+  const throughput = { lanes, missing: lanes.length ? "" : "a merge time and a lane (`lane` or `group`) on pull requests" };
 
-  const undatedCount = undated.filter((ev) => ev?.type === "pr").length;
-  return { kpis, groups: [...groups.values()], days, heat, hottest, top: ranked.slice(0, 5), undated: undatedCount, caption: hottestCaption(hottest, undatedCount) };
+  const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
+
+  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end }) };
 }
 
-function hottestCaption(hot, undated = 0) {
-  if (!hot?.total) {
-    if (undated > 0) return `${countPhrase(undated, "linked pull request")} without an \`updated\` time`;
-    return "No events in this sprint yet";
+/**
+ * Burn-up from `snapshots` ([{date, counts: {status: n}, total?}]): total scope
+ * and done per snapshot day, for dates inside `start`..`end`. Newest snapshot
+ * wins when a date repeats.
+ */
+function burnup(state, { start, end } = {}) {
+  const raw = Array.isArray(state?.snapshots) ? state.snapshots : [];
+  const byDate = new Map();
+  for (const snap of raw) {
+    const date = typeof snap?.date === "string" ? snap.date.slice(0, 10) : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (start && date < start) continue;
+    if (end && date > end) continue;
+    const counts = snap.counts && typeof snap.counts === "object" ? snap.counts : null;
+    if (!counts) continue;
+    let sum = 0;
+    for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
+    const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
+    const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
+    byDate.set(date, { date, total, done });
   }
-  const hour = String(hot.hour).padStart(2, "0");
-  const noun = hot.total === 1 ? "event" : "events";
-  return `Hottest hour: ${WEEKDAYS[hot.weekday]} ${hour}:00 · ${hot.total} ${noun}`;
+  const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  let missing = "";
+  if (!raw.length) missing = "`snapshots`: one entry per day with `date` and `counts` by status";
+  else if (!points.length) missing = "`snapshots` dated inside this sprint (each needs `date` and `counts`)";
+  return { points, max: Math.max(1, ...points.map((p) => p.total)), missing };
 }
 
-function hoursFor(events, day) {
-  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, ...emptyCell() }));
-  for (const ev of events) {
-    if (ev.day !== day) continue;
-    addEvent(hours[ev.hour], ev);
+return { DEFAULT_STAGES, STATE_TO_STAGE, UNSTAGED, resolveStages, stageOf, stageInfo, prLinks, funnelOf, filterByStage, collectPrRecords, median, percentile, fmtHours, fmtMinutes, computeFlow, burnup };
+})();
+
+// src/views/flow.js
+__mods["src/views/flow.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { WEEKDAYS, countPhrase, weekdayOf } = __mods["src/analytics.js"];
+const { computeFlow, fmtHours, fmtMinutes } = __mods["src/flow.js"];
+const { fmtDay, parseDay, safeColor } = __mods["src/model.js"];
+const { laneDot } = __mods["src/views/common.js"];
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+  for (const kid of kids) if (kid) el.append(kid);
+  return el;
+}
+
+/** Says which field is missing. Shown instead of a chart or number. */
+function missing(text, id) {
+  return h("p.an-note.fl-missing", { dataset: { missing: id } }, `Nothing to show yet. Needs ${text}.`);
+}
+
+/** Merged per day, with the 7-day average as a dot over each column. */
+function mergedSection(flow) {
+  const { days, total, missing: miss } = flow.merged;
+  const max = Math.max(1, ...days.map((d) => Math.max(d.merged, d.avg7)));
+  const cap = h("p.an-cap", null, miss ? "" : `${countPhrase(total, "pull request")} merged in this sprint. The dot is the average of the last 7 days.`);
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-merged", dataset: { flow: "merged" } },
+    h("h2", { id: "fl-merged" }, "Merged per day"),
+    miss
+      ? missing(miss, "merged")
+      : h(
+          "div",
+          null,
+          cap,
+          h(
+            "div.an-bars.fl-bars",
+            { role: "group", "aria-label": "Pull requests merged per day" },
+            days.map((d) => {
+              const label = `${WEEKDAYS[weekdayOf(d.day)]} ${fmtDay(parseDay(d.day))} · ${countPhrase(d.merged, "merged pull request")} · 7-day average ${d.avg7}`;
+              return h(
+                "span.an-col.fl-col",
+                { role: "img", "aria-label": label, title: label },
+                h("span.an-bar", { style: { height: `${(d.merged / max) * 100}%` }, "aria-hidden": "true" }, d.merged ? h("i.pr", { style: { flex: "1" } }) : null),
+                h("i.fl-avg", { style: { bottom: `${(d.avg7 / max) * 100}%` }, "aria-hidden": "true" }),
+              );
+            }),
+          ),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--signal)" } }), "Merged"), h("span", null, h("i.fl-key", null), "7-day average")),
+          h(
+            "table.sr-only",
+            null,
+            h("caption", null, "Pull requests merged per day"),
+            h("thead", null, h("tr", null, ["Day", "Merged", "7-day average"].map((n) => h("th", { scope: "col" }, n)))),
+            h("tbody", null, days.map((d) => h("tr", null, h("th", { scope: "row" }, d.day), h("td", null, String(d.merged)), h("td", null, String(d.avg7))))),
+          ),
+        ),
+  );
+}
+
+function statTile(id, label, stat, fmt, extra) {
+  return h(
+    "div.kpi.fl-stat",
+    { dataset: { stat: id } },
+    stat.missing
+      ? h("span.fl-need", null, `Needs ${stat.missing}`)
+      : h("b", null, fmt(stat.median), h("small", null, ` median · p90 ${fmt(stat.p90)}`)),
+    h("span", null, stat.missing ? label : `${label} · ${countPhrase(stat.n, "pull request")}${extra ? ` · ${extra}` : ""}`),
+  );
+}
+
+function timesSection(flow) {
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-times", dataset: { flow: "times" } },
+    h("h2", { id: "fl-times" }, "Cycle, queue and CI time"),
+    h(
+      "div.kpis.fl-stats",
+      null,
+      statTile("cycle", "Cycle time, open to merge", flow.cycle, fmtHours),
+      statTile("queue", "Queue time", flow.queue, fmtHours),
+      statTile("ci", "CI time per pull request", flow.ci, fmtMinutes, `${fmtMinutes(flow.ci.total)} total`),
+    ),
+  );
+}
+
+function laneSection(ctx, flow) {
+  const rows = flow.throughput.lanes;
+  const max = Math.max(1, ...rows.map((r) => r.merged));
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-lanes", dataset: { flow: "lanes" } },
+    h("h2", { id: "fl-lanes" }, "Throughput by lane", h("span", null, "merged in this sprint")),
+    rows.length
+      ? h(
+          "div",
+          null,
+          rows.map((r) => {
+            const lane = ctx.lane(r.lane);
+            return h(
+              "div.an-row",
+              null,
+              h("span.nm", null, lane?.color ? laneDot(lane) : null, lane?.name || r.lane || "No lane"),
+              h("span.mix", { "aria-hidden": "true" }, h("i", { style: { width: `${(r.merged / max) * 100}%`, background: "var(--green)" } })),
+              h("span.meta", null, `${r.merged} merged${r.cycleMedian != null ? ` · median cycle ${fmtHours(r.cycleMedian)}` : ""}`),
+            );
+          }),
+        )
+      : missing(flow.throughput.missing, "lanes"),
+  );
+}
+
+function funnelSection(flow) {
+  const { rows, total, missing: miss } = flow.funnel;
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-funnel", dataset: { flow: "funnel" } },
+    h("h2", { id: "fl-funnel" }, "Stage funnel", total ? h("span", null, countPhrase(total, "pull request")) : null),
+    miss
+      ? missing(miss, "funnel")
+      : h(
+          "div",
+          null,
+          h("div.fn", { "aria-hidden": "true" }, rows.map((r) => (r.count ? h("i", { style: { flex: String(r.count), background: safeColor(r.color) } }) : null))),
+          h(
+            "ul.fn-list",
+            null,
+            rows.map((r) => h("li", { dataset: { stage: r.id } }, h("i.stg-dot", { style: { background: safeColor(r.color) }, "aria-hidden": "true" }), h("span", null, r.label), h("b", null, String(r.count)))),
+          ),
+        ),
+  );
+}
+
+/** Done vs total over time, from `snapshots`. Drawn as two lines in SVG. */
+function burnupSection(flow) {
+  const { points, max, missing: miss } = flow.burnup;
+  let chart = null;
+  if (!miss) {
+    const W = 600;
+    const H = 160;
+    const pad = 8;
+    const x = (i) => (points.length === 1 ? W / 2 : pad + (i / (points.length - 1)) * (W - pad * 2));
+    const y = (v) => H - pad - (v / max) * (H - pad * 2);
+    const line = (key) => points.map((p, i) => `${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+    const last = points[points.length - 1];
+    chart = svg(
+      "svg",
+      { class: "fl-burn", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Burn-up. ${last.done} of ${last.total} done on ${last.date}.`, preserveAspectRatio: "none" },
+      svg("line", { class: "ax", x1: pad, y1: H - pad, x2: W - pad, y2: H - pad }),
+      svg("polyline", { class: "total", points: line("total"), fill: "none" }),
+      svg("polyline", { class: "done", points: line("done"), fill: "none" }),
+      ...points.map((p, i) => svg("circle", { class: "done-dot", cx: x(i).toFixed(1), cy: y(p.done).toFixed(1), r: 2.5 })),
+    );
   }
-  return hours;
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-burn", dataset: { flow: "burnup" } },
+    h("h2", { id: "fl-burn" }, "Burn-up", points.length ? h("span", null, `${fmtDay(parseDay(points[0].date))} – ${fmtDay(parseDay(points[points.length - 1].date))}`) : null),
+    miss
+      ? missing(miss, "burnup")
+      : h(
+          "div",
+          null,
+          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))}.`),
+          h("div.fl-burn-w", null, chart),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
+          h(
+            "table.sr-only",
+            null,
+            h("caption", null, "Burn-up by snapshot"),
+            h("thead", null, h("tr", null, ["Date", "Done", "Total"].map((n) => h("th", { scope: "col" }, n)))),
+            h("tbody", null, points.map((p) => h("tr", null, h("th", { scope: "row" }, p.date), h("td", null, String(p.done)), h("td", null, String(p.total))))),
+          ),
+        ),
+  );
 }
 
-/** Four steps. 0 is empty. The lightest non-zero step is still distinct. */
-function heatLevel(count, max) {
-  if (!count || count <= 0) return 0;
-  if (!max || max <= 1) return 4;
-  const t = count / max;
-  if (t <= 0.25) return 1;
-  if (t <= 0.5) return 2;
-  if (t <= 0.75) return 3;
-  return 4;
+/** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
+function flowSections(ctx, { start, end, laneId }) {
+  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
+  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
 }
 
-function slotLabel(weekday, hour, cell) {
-  const name = WEEKDAYS_LONG[weekday] || "Day";
-  const hh = String(hour).padStart(2, "0");
-  const commits = cell?.commits || 0;
-  const prs = cell?.prs || 0;
-  const yours = cell?.yours || 0;
-  const bits = [`${commits} commit${commits === 1 ? "" : "s"}`, `${prs} pull request${prs === 1 ? "" : "s"}`];
-  if (yours) bits.push(`${yours} decision${yours === 1 ? "" : "s"}`);
-  return `${name} ${hh}:00, ${bits.join(", ")}`;
-}
-
-/** Mon = 0 … Sun = 6 for a sprint calendar date. */
-function weekdayOf(day) {
-  return (parseDay(day).getUTCDay() + 6) % 7;
-}
-
-function countPhrase(n, singular, plural = `${singular}s`) {
-  return `${n} ${n === 1 ? singular : plural}`;
-}
-
-return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, collectActivity, filterEvents, collectUndated, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
+return { flowSections };
 })();
 
 // src/views/analytics.js
@@ -11844,6 +13045,7 @@ const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } = __mods["src
 const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
+const { flowSections } = __mods["src/views/flow.js"];
 const TYPES = [
   ["both", "Both"],
   ["pr", "PRs"],
@@ -11887,6 +13089,7 @@ function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
         events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
       ),
     ),
@@ -12442,6 +13645,218 @@ function task(ctx, it, ico, chips) {
 return { teamView };
 })();
 
+// src/views/pipeline.js
+__mods["src/views/pipeline.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { countPhrase } = __mods["src/analytics.js"];
+const { filterByStage, funnelOf, prLinks, resolveStages, stageInfo, stageOf } = __mods["src/flow.js"];
+const { safeColor, safeUrl } = __mods["src/model.js"];
+const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
+const { laneDot, sprintBanner, statusPill } = __mods["src/views/common.js"];
+const { sprintSeg } = __mods["src/views/overview.js"];
+/** Timeline | Pipeline switch for the Roadmap. Pipeline is `?tab=pipeline`. */
+function roadmapModeSeg(ctx, current) {
+  return h(
+    "div.rm-line",
+    null,
+    h("span.lbl", { id: "rm-view-lbl" }, "View"),
+    h(
+      "nav.seg",
+      { "aria-labelledby": "rm-view-lbl" },
+      h("a", { href: ctx.href("roadmap", null, { tab: null }), aria: { current: current === "timeline" ? "true" : null }, dataset: { fk: "rm-view-timeline" } }, "Timeline"),
+      h("a", { href: ctx.href("roadmap", null, { tab: "pipeline" }), aria: { current: current === "pipeline" ? "true" : null }, dataset: { fk: "rm-view-pipeline" } }, "Pipeline"),
+    ),
+  );
+}
+
+/** A stage as a chip: a dot in the stage color and its label. */
+function stageChip(stages, id) {
+  const info = stageInfo(stages, id);
+  return h("span.stg", { style: { "--c": safeColor(info.color) }, dataset: { stage: id } }, h("i", { "aria-hidden": "true" }), info.label);
+}
+
+function groupKey(mode, item) {
+  if (mode === "agent") return item.agent || "";
+  if (mode === "lane") return item.lane || "";
+  return "";
+}
+
+function groupTitle(ctx, mode, id) {
+  if (!id) return mode === "agent" ? "No agent" : mode === "lane" ? "No lane" : "All items";
+  return mode === "agent" ? ctx.person(id)?.name || id : ctx.lane(id)?.name || id;
+}
+
+function prRow(ctx, stages, link) {
+  const number = Number.isInteger(link.number) ? `#${link.number}` : "PR";
+  const url = safeUrl(link.url);
+  const title = typeof link.title === "string" ? link.title : "";
+  const stage = stageOf(link, stages);
+  return h(
+    "li.pl-pr",
+    { dataset: { stage } },
+    url ? h("a.pl-n", { href: url, target: "_blank", rel: "noopener noreferrer" }, number) : h("span.pl-n", null, number),
+    h("span.pl-t", null, title),
+    stageChip(stages, stage),
+  );
+}
+
+function pipelineView(ctx) {
+  const stages = resolveStages(ctx.state);
+  const selected = ctx.ui.rmStages || (ctx.ui.rmStages = new Set());
+  const mode = readRoadmapGroup();
+
+  // Every PR in view, for the funnel: lane links plus links on this sprint's items.
+  const laneLinks = mode === "lane" ? ctx.state.lanes.flatMap((lane) => prLinks(lane)) : [];
+  const everything = [...laneLinks, ...ctx.sprintItems.flatMap((item) => prLinks(item))];
+  const funnel = funnelOf(everything, stages);
+
+  const toggle = (id) => {
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    ctx.setPendingFocus(`pl-stage-${id || "none"}`);
+    ctx.redraw();
+  };
+
+  const bar = h(
+    "div.fn",
+    { "aria-hidden": "true" },
+    funnel.rows.map((row) => (row.count ? h("i", { style: { flex: String(row.count), background: safeColor(row.color) }, title: `${row.label}: ${row.count}` }) : null)),
+  );
+  const chips = h(
+    "div.rm-chips.pl-chips",
+    { role: "group", "aria-label": "Filter by stage" },
+    h(
+      "button.rm-chip",
+      { type: "button", "aria-pressed": selected.size === 0 ? "true" : "false", dataset: { fk: "pl-stage-all" }, onclick: () => { selected.clear(); ctx.redraw(); } },
+      "All",
+    ),
+    funnel.rows.map((row) =>
+      h(
+        "button.rm-chip",
+        { type: "button", "aria-pressed": selected.has(row.id) ? "true" : "false", dataset: { fk: `pl-stage-${row.id || "none"}`, stage: row.id }, onclick: () => toggle(row.id) },
+        h("i.stg-dot", { style: { background: safeColor(row.color) }, "aria-hidden": "true" }),
+        row.label,
+        h("span.pl-c", null, String(row.count)),
+      ),
+    ),
+  );
+
+  // Group -> item -> PRs.
+  const buckets = new Map();
+  for (const item of ctx.sprintItems) {
+    const key = mode === "none" ? "" : groupKey(mode, item);
+    if (!buckets.has(key)) buckets.set(key, { id: key, items: [], links: [] });
+    buckets.get(key).items.push(item);
+  }
+  if (mode === "lane") {
+    for (const lane of ctx.state.lanes) {
+      const links = prLinks(lane);
+      if (!links.length) continue;
+      if (!buckets.has(lane.id)) buckets.set(lane.id, { id: lane.id, items: [], links: [] });
+      buckets.get(lane.id).links = links;
+    }
+  }
+  const rank = new Map();
+  (mode === "lane" ? ctx.state.lanes : ctx.state.people || []).forEach((entry, i) => rank.set(entry.id, i));
+  const groups = [...buckets.values()].sort((a, b) => {
+    if (!a.id) return 1;
+    if (!b.id) return -1;
+    return (rank.has(a.id) ? rank.get(a.id) : 1000) - (rank.has(b.id) ? rank.get(b.id) : 1000);
+  });
+
+  const sections = [];
+  for (const group of groups) {
+    const rows = [];
+    const direct = filterByStage(group.links, stages, selected);
+    let quiet = 0;
+    for (const item of group.items.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+      const all = prLinks(item);
+      const prs = filterByStage(all, stages, selected);
+      if (!all.length) {
+        quiet += 1;
+        continue;
+      }
+      if (!prs.length) continue;
+      rows.push(
+        h(
+          "li.pl-it",
+          { dataset: { item: item.id } },
+          h(
+            "div.pl-ih",
+            null,
+            h("a.iid", { href: ctx.itemHref(item) }, item.id),
+            h("a.pl-it-t", { href: ctx.itemHref(item) }, item.title),
+            statusPill(item.status),
+            h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
+          ),
+          h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))),
+        ),
+      );
+    }
+    if (!rows.length && !direct.length && (selected.size || !quiet)) continue;
+    sections.push(
+      h(
+        "section.pl-g",
+        { dataset: { group: group.id } },
+        h("h2.rm-g", null, mode === "lane" && group.id ? laneDot(ctx.lane(group.id)) : null, groupTitle(ctx, mode, group.id)),
+        direct.length ? h("ul.pl-prs.pl-direct", null, direct.map((link) => prRow(ctx, stages, link))) : null,
+        rows.length ? h("ul.pl-its", null, rows) : null,
+        quiet && !selected.size ? h("p.rm-note", null, `${countPhrase(quiet, "item")} without pull requests`) : null,
+      ),
+    );
+  }
+
+  const empty = !everything.length;
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-rm" },
+    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    sprintBanner(ctx),
+    h(
+      "div.rm-tools",
+      null,
+      roadmapModeSeg(ctx, "pipeline"),
+      h(
+        "div.rm-line",
+        null,
+        h("span.lbl", { id: "pl-group-lbl" }, "Group"),
+        h(
+          "div.seg",
+          { role: "group", "aria-labelledby": "pl-group-lbl" },
+          [["lane", "Lane"], ["agent", "Agent"], ["none", "None"]].map(([id, label]) =>
+            h("button", { type: "button", "aria-pressed": mode === id ? "true" : "false", dataset: { fk: `pl-group-${id}` }, onclick: () => { writeRoadmapGroup(id); ctx.redraw(); } }, label),
+          ),
+        ),
+      ),
+    ),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.pl",
+        null,
+        empty
+          ? h(
+              "div.empty",
+              null,
+              h("b", null, "No pull requests linked yet"),
+              "Put `links` with `type: \"pr\"` on items (or lanes). Add `stage` to place each one in the pipeline, or `state` and the default stages apply.",
+              h("pre.an-ex", null, `{ "type": "pr", "number": 131, "title": "Add the importer", "state": "open", "stage": "review" }`),
+            )
+          : h(
+              "div",
+              null,
+              h("div.pl-sum", { id: "pl-funnel" }, bar, chips),
+              sections.length ? sections : h("p.rm-note", null, "Nothing in this filter."),
+            ),
+      ),
+    ),
+  );
+}
+
+return { roadmapModeSeg, stageChip, pipelineView };
+})();
+
 // src/views/roadmap.js
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -12449,6 +13864,7 @@ const { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, s
 const { laneDot, sprintBanner } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
+const { pipelineView, roadmapModeSeg } = __mods["src/views/pipeline.js"];
 const MODES = [
   ["lane", "Lane"],
   ["agent", "Agent"],
@@ -12514,6 +13930,7 @@ function cardData(item) {
 }
 
 function roadmapView(ctx) {
+  if (ctx.route.tab === "pipeline") return pipelineView(ctx);
   const mode = readRoadmapGroup();
   const r = sprintRange(ctx.sprint);
   const dated = ctx.sprintItems.filter((item) => item.start && item.due);
@@ -12593,6 +14010,7 @@ function roadmapView(ctx) {
       ? h(
           "div.rm-tools",
           null,
+          roadmapModeSeg(ctx, "timeline"),
           h(
             "div.rm-line",
             null,
@@ -12648,7 +14066,7 @@ function roadmapView(ctx) {
               ),
           visible.length ? null : h("p.rm-note", null, "Nothing in this filter."),
         )
-      : null,
+      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline")),
     h(
       "div.scroll",
       null,
@@ -13806,6 +15224,8 @@ const { overviewView } = __mods["src/views/overview.js"];
 const { analyticsView } = __mods["src/views/analytics.js"];
 const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
+const { registerView } = __mods["src/views/register.js"];
+const { collectRegister } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
 const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } = __mods["src/prefs.js"];
@@ -13819,7 +15239,7 @@ const { homeViewFor } = __mods["src/panels.js"];
 const { referenceView, goalsView } = __mods["src/views/panels.js"];
 const { stackView } = __mods["src/views/stack.js"];
 const { readRemoteOnboarded, writeRemoteOnboarded } = __mods["src/onboardsync.js"];
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -14157,7 +15577,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -14255,7 +15675,7 @@ function projectDot(color) {
 
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : null);
 }
 
 function staleLine() {
@@ -14311,6 +15731,10 @@ function navEntries() {
   if (hasStack(state)) {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+  }
+  if (collectRegister(state).length) {
+    const at = base.findIndex((entry) => entry[0] === "roadmap");
+    base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }
   const log = base.findIndex((entry) => entry[0] === "log");
   if ((state?.panels || []).length) base.splice(log, 0, ["reference", "Reference", "reference"]);

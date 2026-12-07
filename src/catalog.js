@@ -2,10 +2,10 @@
 
 import { sanitizeColor } from "./model.js";
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs", "reference", "goals"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
 
 /** View ids a board may name in project.home. "needs" is the multi-board roll-up and "settings" is a utility. */
-export const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "reference", "goals"];
+export const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {

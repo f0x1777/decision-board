@@ -106,8 +106,8 @@
       "milestone": "ms-rc",
       "links": [
         { "type": "issue", "number": 118, "title": "Protect main before the release candidate", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/118", "lane": "platform", "updated": "2026-12-09T08:40:00Z" },
-        { "type": "pr", "number": 131, "title": "Make e2e a required, reusable workflow", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/131", "lane": "platform", "updated": "2026-12-06T16:12:00Z" },
-        { "type": "pr", "number": 133, "title": "Rename the lint job so checks match the ruleset", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/133", "lane": "platform", "updated": "2026-12-07T11:05:00Z" },
+        { "type": "pr", "number": 131, "title": "Make e2e a required, reusable workflow", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/131", "lane": "platform", "updated": "2026-12-06T16:12:00Z", "stage": "released", "openedAt": "2026-12-04T09:10:00Z", "queueEnteredAt": "2026-12-06T15:20:00Z", "ciMinutes": 14 },
+        { "type": "pr", "number": 133, "title": "Rename the lint job so checks match the ruleset", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/133", "lane": "platform", "updated": "2026-12-07T11:05:00Z", "stage": "released", "openedAt": "2026-12-06T13:00:00Z", "queueEnteredAt": "2026-12-07T10:30:00Z", "ciMinutes": 11 },
         { "type": "pr", "number": 134, "title": "Document the protected-branch workflow", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/134", "lane": "docs", "updated": "2026-12-09T09:02:00Z" }
       ]
     },
@@ -142,7 +142,7 @@
       "milestone": "ms-rc",
       "links": [
         { "type": "issue", "number": 121, "title": "Backfill document language for existing rows", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/121", "lane": "data", "updated": "2026-12-09T07:55:00Z" },
-        { "type": "pr", "number": 129, "title": "Migration 0042: add documents.language", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/129", "lane": "data", "updated": "2026-12-05T13:30:00Z" },
+        { "type": "pr", "number": 129, "title": "Migration 0042: add documents.language", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/129", "lane": "data", "updated": "2026-12-05T13:30:00Z", "openedAt": "2026-12-03T08:00:00Z", "queueEnteredAt": "2026-12-05T11:45:00Z", "ciMinutes": 22 },
         { "type": "pr", "number": 137, "title": "Batched backfill script with resume token", "state": "queued", "url": "https://git.example.org/quarry/quarry/pull/137", "lane": "data", "updated": "2026-12-09T09:41:00Z" }
       ],
       "attachments": [
@@ -820,6 +820,21 @@
         }
       ]
     }
+  ],
+  "register": [
+    { "id": "D1", "at": "2026-12-01T09:00:00Z", "actor": "operator", "kind": "scope", "text": "Freeze the v1.0 scope: no new importers before the release candidate.", "items": ["PLT-12"] },
+    { "id": "D2", "at": "2026-12-02T14:30:00Z", "actor": "coordinator", "kind": "policy", "text": "Every migration ships with a rollback note in the pull request.", "items": ["DAT-7", "DAT-9"] },
+    { "id": "D3", "at": "2026-12-03T10:15:00Z", "actor": "operator", "kind": "cut", "text": "Drop the dark-mode landing variant from v1.0. It moves to the next sprint.", "items": ["WEB-9"], "source": "https://git.example.org/quarry/quarry/issues/124" },
+    { "id": "D4", "at": "2026-12-07T16:40:00Z", "actor": "agent", "kind": "risk", "text": "Run the backfill in batches of 5,000 rows with a resume token, not in one transaction.", "items": ["DAT-7"] },
+    { "id": "D5", "at": "2026-12-08T11:05:00Z", "actor": "operator", "kind": "policy", "text": "Required checks: e2e and lint. Rename jobs only after every open pull request runs the new name.", "items": ["PLT-12"], "source": "Standup, 8 Dec" },
+    { "id": "D6", "at": "2026-12-09T08:20:00Z", "actor": "docs-agent", "kind": "scope", "text": "The upgrade guide covers 0.9 to 1.0 only. Older upgrades link to the archive.", "items": ["DOC-3", "DOC-4"] }
+  ],
+  "snapshots": [
+    { "date": "2026-12-01", "counts": { "todo": 15, "in_progress": 3, "in_review": 1, "blocked": 0, "done": 3 } },
+    { "date": "2026-12-03", "counts": { "todo": 13, "in_progress": 4, "in_review": 1, "blocked": 1, "done": 3 } },
+    { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } },
+    { "date": "2026-12-07", "counts": { "todo": 10, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 4 } },
+    { "date": "2026-12-09", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 6 } }
   ],
   "repoActivity": [
     {

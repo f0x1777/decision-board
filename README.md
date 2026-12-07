@@ -165,9 +165,10 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Agent tree.** Optional `agent`, `group`, and `parentAgent`. Several JSON files can merge into one project.
 - **Stack.** Optional roster and routing. Model and effort stay `auto` or fixed. A change leaves as a `routingOverride` in the answers export. Without those fields, the page explains them.
 - **Home, Reference and Goals.** Optional `project.home` picks the opening view; the Overview is a real home (needs you first, in progress, latest, calendar, progress by lane and group, goals). `panels` publish tables, lists, text and cards as a Reference view or on the home. `goals` show baseline, target and current with progress bars. Items can carry `rigor` (with a filter), `deps` and `doneWhen`. See [docs/data-model.md](docs/data-model.md).
-- **Roadmap.** Group by lane, by agent, or not at all. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
+- **Decisions.** Optional `register`: numbered decisions with search, who/kind/item/date filters, grouped by day and linked to items. Your own confirmations and answers are listed too.
+- **Roadmap.** Timeline or Pipeline. The pipeline shows group, item, and pull requests with stage chips (`project.stages`), a funnel, and stage filters. Group by lane, by agent, or not at all. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
 - **Project color.** Optional `project.color`, or a stable color from the id. It marks the switcher, the header, and Needs you. A local override stays in this browser.
-- **Analytics.** Counts from the board and optional `repoActivity`. No calls to GitHub. A linked pull request without an `updated` time counts in the totals and by group; with `updated` it also lands on the day and hour charts.
+- **Analytics.** Counts from the board and optional `repoActivity`, plus merged per day with a 7-day average, cycle, queue and CI time, throughput per lane, the stage funnel, and a burn-up from `snapshots`. Empty sections name the field they need. No calls to GitHub. A linked pull request without an `updated` time counts in the totals and by group; with `updated` it also lands on the day and hour charts.
 - **Projects.** Several boards on one link. One project hides the switcher. `p` opens the list.
 - **Attachments.** Links in the JSON, or files you add in this browser. They leave with the answers export.
 - **Search and a short tour.** `⌘K` finds a view or an item. The tour runs once. Light, dark, and 375px.
