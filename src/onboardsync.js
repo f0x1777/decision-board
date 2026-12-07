@@ -14,7 +14,20 @@ export function onboardDocPath(uid) {
 }
 
 function connect(claude) {
-  if (!connection) connection = connectArtifactDb(claude, { timeoutMs: CONNECT_TIMEOUT_MS }).catch(() => null);
+  if (!connection) {
+    const attempt = connectArtifactDb(claude, { timeoutMs: CONNECT_TIMEOUT_MS })
+      .catch(() => null)
+      .then((conn) => {
+        // A failed or identity-less connection is not remembered, so a later
+        // Skip/Done can retry once the host recovers.
+        if (!conn?.db || !conn.uid) {
+          if (connection === attempt) connection = null;
+          return null;
+        }
+        return conn;
+      });
+    connection = attempt;
+  }
   return connection;
 }
 

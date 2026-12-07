@@ -83,3 +83,22 @@ test("no host or a refusing database never throws and reads as not onboarded", a
   assert.equal(await readRemoteOnboarded(claude), false);
   assert.equal(await writeRemoteOnboarded(claude), false);
 });
+
+test("a failed or identity-less connection is not cached, so a later write can retry", async () => {
+  resetOnboardSync();
+  const { claude: healthy, docs } = fakeClaude();
+  let up = false;
+  const claude = { use: (name) => (up ? healthy.use(name) : Promise.reject(new Error("host not ready"))) };
+  assert.equal(await writeRemoteOnboarded(claude), false);
+  up = true;
+  assert.equal(await writeRemoteOnboarded(claude, () => "t"), true);
+  assert.deepEqual(docs.get(onboardDocPath("u_abc")), { onboarded: true, at: "t" });
+
+  resetOnboardSync();
+  let uid = null;
+  const anon = fakeClaude();
+  const claude2 = { use: async (name) => (name === "user" ? { id: async () => uid } : anon.claude.use(name)) };
+  assert.equal(await writeRemoteOnboarded(claude2), false);
+  uid = "u_abc";
+  assert.equal(await writeRemoteOnboarded(claude2, () => "t2"), true);
+});
