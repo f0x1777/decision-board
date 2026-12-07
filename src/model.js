@@ -355,6 +355,12 @@ export function safeUrl(u, options) {
   }
 }
 
+/** An http(s) URL the author wrote out in full. Empty, missing, or relative text is null, not the board's own URL. */
+export function explicitUrl(u) {
+  const raw = String(u ?? "").trim();
+  return /^https?:\/\//i.test(raw) ? safeUrl(raw) : null;
+}
+
 /** File name from an absolute URL path, or "link". The result is plain text. */
 export function linkAttachmentName(url) {
   try {

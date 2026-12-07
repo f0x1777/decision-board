@@ -4146,6 +4146,12 @@ function safeUrl(u, options) {
   }
 }
 
+/** An http(s) URL the author wrote out in full. Empty, missing, or relative text is null, not the board's own URL. */
+function explicitUrl(u) {
+  const raw = String(u ?? "").trim();
+  return /^https?:\/\//i.test(raw) ? safeUrl(raw) : null;
+}
+
 /** File name from an absolute URL path, or "link". The result is plain text. */
 function linkAttachmentName(url) {
   try {
@@ -4185,7 +4191,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/stack.js
@@ -5714,6 +5720,7 @@ function mergeBoards(parts) {
   const seen = new Map(LISTS.map((key) => [key, new Map()]));
   for (const key of LISTS) board[key] = [];
   const times = [];
+  let snapshots = null;
   for (const part of list) {
     const src = String(part.src || "board");
     const source = part.board;
@@ -5740,8 +5747,12 @@ function mergeBoards(parts) {
         board[key].push(clone(row));
       }
     }
+    // Snapshots from every writer, in source order; burnup keeps the last entry for a repeated date.
+    if (Array.isArray(source.snapshots)) snapshots = (snapshots || []).concat(clone(source.snapshots));
     if (!board.repoActivity && source.repoActivity) board.repoActivity = clone(source.repoActivity);
   }
+  if (snapshots) board.snapshots = snapshots;
+  else delete board.snapshots;
   if (times.length && board.project && typeof board.project === "object") {
     board.project.updatedAt = new Date(Math.min(...times)).toISOString();
   }
@@ -10007,7 +10018,7 @@ return { bindHoverPreview };
 
 // src/analytics.js
 __mods["src/analytics.js"] = (() => {
-const { parseDay, safeUrl } = __mods["src/model.js"];
+const { explicitUrl, parseDay } = __mods["src/model.js"];
 // Pure counts for the Analytics view. No DOM. The UI only reads.
 
 
@@ -10116,7 +10127,11 @@ function foldRepoEvents(list) {
 }
 
 function foldOne(events) {
-  const sorted = events.slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const instant = (e) => {
+    const t = Date.parse(e.at);
+    return Number.isNaN(t) ? 0 : t;
+  };
+  const sorted = events.slice().sort((a, b) => instant(a) - instant(b));
   const last = sorted[sorted.length - 1];
   const merged = sorted.find((e) => e.type === "pr_merged");
   const closed = sorted.find((e) => e.type === "pr_closed");
@@ -10147,10 +10162,10 @@ function fromRepo(raw, tz) {
     (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? "Pull request" : "Commit"));
   return {
     type: raw.type,
-    group: cleanText(raw.group, 40),
+    group: cleanText(raw.lane || raw.group, 40),
     at: new Date(raw.at).toISOString(),
     ...parts,
-    url: safeUrl(raw.url),
+    url: explicitUrl(raw.url),
     state: raw.type === "pr" && PR_STATES.has(raw.state) ? raw.state : "",
     number,
     sha,
@@ -10191,7 +10206,7 @@ function collectActivity(state, { start, end, tz } = {}) {
         group: cleanText(link.lane || item.lane || "", 40),
         at: new Date(link.updated).toISOString(),
         ...parts,
-        url: safeUrl(link.url),
+        url: explicitUrl(link.url),
         state: PR_STATES.has(link.state) ? link.state : "",
         number,
         sha: "",
@@ -10272,7 +10287,7 @@ function collectUndated(state, sprintId, dated = []) {
         state: PR_STATES.has(link.state) ? link.state : "",
         number,
         title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
-        url: safeUrl(link.url),
+        url: explicitUrl(link.url),
         item: cleanText(item.id, 40),
         undated: true,
       });
@@ -10409,7 +10424,7 @@ return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldR
 
 // src/register.js
 __mods["src/register.js"] = (() => {
-const { addDays, isoDay, parseDay, safeUrl } = __mods["src/model.js"];
+const { addDays, explicitUrl, isoDay, parseDay } = __mods["src/model.js"];
 const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
 // The decisions register: numbered decisions the agent publishes in `register`,
 // plus what the operator decided on the board (confirmations, answers, choices).
@@ -10482,7 +10497,7 @@ function collectRegister(state, { tz } = {}) {
       text,
       items: (Array.isArray(raw.items) ? raw.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => v.trim()),
       source,
-      sourceUrl: safeUrl(source),
+      sourceUrl: explicitUrl(source),
       origin: "agent",
     });
   }
@@ -10588,7 +10603,7 @@ return { RANGES, normalizeActor, collectRegister, rangeFor, filterRegister, grou
 // src/views/register.js
 __mods["src/views/register.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { countPhrase } = __mods["src/analytics.js"];
+const { countPhrase, zonedParts } = __mods["src/analytics.js"];
 const { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
 const { fmtDay, fmtStamp, isoDay, parseDay } = __mods["src/model.js"];
 const WHO_LABEL = { operator: "You", agent: "Agent" };
@@ -10641,7 +10656,7 @@ function registerView(ctx) {
   const all = collectRegister(ctx.state, { tz: ctx.tz });
   const facets = registerFacets(all);
   const item = ctx.route.tab && ctx.item(ctx.route.tab) ? ctx.route.tab : "";
-  const today = isoDay(ctx.today);
+  const today = zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today);
   const itemIds = [...new Set(all.flatMap((e) => e.items))].filter((id) => ctx.item(id));
 
   const list = h("div.rg-list", { "aria-live": "polite" });
@@ -12514,7 +12529,7 @@ return { sprintSeg, overviewView };
 // src/flow.js
 __mods["src/flow.js"] = (() => {
 const { zonedParts } = __mods["src/analytics.js"];
-const { addDays, isoDay, parseDay, safeUrl, sanitizeColor } = __mods["src/model.js"];
+const { addDays, explicitUrl, isoDay, parseDay, sanitizeColor } = __mods["src/model.js"];
 // Pure PR-flow derivations: stages, the stage funnel, cycle/queue/CI times,
 // merged per day, throughput per lane, and the burn-up. No DOM. The UI reads.
 
@@ -12579,7 +12594,7 @@ function stageInfo(stages, id) {
 /** One key per pull request: its number, else its URL, else a unique key. */
 function prKey(entry, fallback) {
   if (Number.isInteger(entry?.number)) return `n${entry.number}`;
-  const url = safeUrl(entry?.url);
+  const url = explicitUrl(entry?.url);
   return url ? `u${url}` : `x${fallback}`;
 }
 
@@ -12649,7 +12664,7 @@ function fromLink(link, lane) {
   return {
     number: Number.isInteger(link.number) ? link.number : null,
     title: cleanText(link.title, 200),
-    url: safeUrl(link.url),
+    url: explicitUrl(link.url),
     lane: cleanText(link.lane || lane || "", 40),
     state,
     stage: typeof link.stage === "string" ? link.stage.trim() : "",
@@ -12668,7 +12683,7 @@ function fromEvent(ev) {
   const base = {
     number: Number.isInteger(ev.number) ? ev.number : null,
     title: cleanText(ev.title, 200),
-    url: safeUrl(ev.url),
+    url: explicitUrl(ev.url),
     lane: cleanText(ev.lane || ev.group || "", 40),
     state: "",
     stage: typeof ev.stage === "string" ? ev.stage.trim() : "",
@@ -12859,13 +12874,16 @@ function burnup(state, { start, end } = {}) {
     byDate.set(date, { date, total, done });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
+  const span = points.length > 1 ? parseDay(points[points.length - 1].date) - parseDay(points[0].date) : 0;
+  for (const p of points) p.t = span > 0 ? (parseDay(p.date) - parseDay(points[0].date)) / span : 0.5;
   let missing = "";
   if (!raw.length) missing = "`snapshots`: one entry per day with `date` and `counts` by status";
   else if (!points.length) missing = "`snapshots` dated inside this sprint (each needs `date` and `counts`)";
   return { points, max: Math.max(1, ...points.map((p) => p.total)), missing };
 }
 
-return { DEFAULT_STAGES, STATE_TO_STAGE, UNSTAGED, resolveStages, stageOf, stageInfo, prLinks, funnelOf, filterByStage, collectPrRecords, median, percentile, fmtHours, fmtMinutes, computeFlow, burnup };
+return { DEFAULT_STAGES, STATE_TO_STAGE, UNSTAGED, resolveStages, stageOf, stageInfo, prKey, prLinks, funnelOf, filterByStage, collectPrRecords, median, percentile, fmtHours, fmtMinutes, computeFlow, burnup };
 })();
 
 // src/views/flow.js
@@ -13010,7 +13028,7 @@ function burnupSection(flow) {
     const W = 600;
     const H = 160;
     const pad = 8;
-    const x = (i) => (points.length === 1 ? W / 2 : pad + (i / (points.length - 1)) * (W - pad * 2));
+    const x = (i) => pad + points[i].t * (W - pad * 2);
     const y = (v) => H - pad - (v / max) * (H - pad * 2);
     const line = (key) => points.map((p, i) => `${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
     const last = points[points.length - 1];
@@ -13668,8 +13686,8 @@ return { teamView };
 __mods["src/views/pipeline.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { countPhrase } = __mods["src/analytics.js"];
-const { filterByStage, funnelOf, prLinks, resolveStages, stageInfo, stageOf } = __mods["src/flow.js"];
-const { safeColor, safeUrl } = __mods["src/model.js"];
+const { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } = __mods["src/flow.js"];
+const { explicitUrl, safeColor } = __mods["src/model.js"];
 const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
 const { laneDot, sprintBanner, statusPill } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
@@ -13707,7 +13725,7 @@ function groupTitle(ctx, mode, id) {
 
 function prRow(ctx, stages, link) {
   const number = Number.isInteger(link.number) ? `#${link.number}` : "PR";
-  const url = safeUrl(link.url);
+  const url = explicitUrl(link.url);
   const title = typeof link.title === "string" ? link.title : "";
   const stage = stageOf(link, stages);
   return h(
@@ -13721,13 +13739,22 @@ function prRow(ctx, stages, link) {
 
 function pipelineView(ctx) {
   const stages = resolveStages(ctx.state);
-  const selected = ctx.ui.rmStages || (ctx.ui.rmStages = new Set());
+  // Stage selections belong to one project: a custom stage id means nothing on another board.
+  const byProject = ctx.ui.rmStages || (ctx.ui.rmStages = new Map());
+  const projectKey = ctx.state?.project?.id || "";
+  if (!byProject.has(projectKey)) byProject.set(projectKey, new Set());
+  const selected = byProject.get(projectKey);
   const mode = readRoadmapGroup();
 
   // Every PR in view, for the funnel: lane links plus links on this sprint's items.
-  const laneLinks = mode === "lane" ? ctx.state.lanes.flatMap((lane) => prLinks(lane)) : [];
-  const everything = [...laneLinks, ...ctx.sprintItems.flatMap((item) => prLinks(item))];
+  const laneLinks = ctx.state.lanes.flatMap((lane) => prLinks(lane));
+  const itemLinks = ctx.sprintItems.flatMap((item) => prLinks(item));
+  // Item links first: where a lane and an item list the same PR, the funnel counts the copy the item shows.
+  const everything = [...itemLinks, ...laneLinks];
   const funnel = funnelOf(everything, stages);
+  // A stage that no longer exists on this board cannot be un-selected from a chip; drop it.
+  const known = new Set(funnel.rows.map((row) => row.id));
+  for (const id of [...selected]) if (!known.has(id)) selected.delete(id);
 
   const toggle = (id) => {
     if (selected.has(id)) selected.delete(id);
@@ -13767,12 +13794,25 @@ function pipelineView(ctx) {
     if (!buckets.has(key)) buckets.set(key, { id: key, items: [], links: [] });
     buckets.get(key).items.push(item);
   }
+  // A lane PR that an item also lists shows once, under the item (the funnel counts that copy).
+  const onItems = new Set(itemLinks.map((link, i) => prKey(link, `i${i}`)).filter((key) => !key.startsWith("x")));
+  const lanelessOnly = (links) => links.filter((link, i) => {
+    const key = prKey(link, `l${i}`);
+    return key.startsWith("x") || !onItems.has(key);
+  });
   if (mode === "lane") {
     for (const lane of ctx.state.lanes) {
-      const links = prLinks(lane);
+      const links = lanelessOnly(prLinks(lane));
       if (!links.length) continue;
       if (!buckets.has(lane.id)) buckets.set(lane.id, { id: lane.id, items: [], links: [] });
       buckets.get(lane.id).links = links;
+    }
+  } else {
+    // Lane-owned PRs stay visible when grouping by agent or not at all: they sit in the unassigned group.
+    const direct = lanelessOnly(laneLinks);
+    if (direct.length) {
+      if (!buckets.has("")) buckets.set("", { id: "", items: [], links: [] });
+      buckets.get("").links = direct;
     }
   }
   const rank = new Map();

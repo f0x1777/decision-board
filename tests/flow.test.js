@@ -189,8 +189,8 @@ test("burn-up: dates inside the window, total from counts or `total`, newest ent
   });
   const { points, max, missing } = burnup(state, WINDOW);
   assert.deepEqual(points, [
-    { date: "2026-12-02", total: 10, done: 2 },
-    { date: "2026-12-04", total: 10, done: 6 },
+    { date: "2026-12-02", total: 10, done: 2, t: 0 },
+    { date: "2026-12-04", total: 10, done: 6, t: 1 },
   ]);
   assert.equal(max, 10);
   assert.equal(missing, "");
@@ -206,4 +206,56 @@ test("Analytics counts a lifecycle pull request once, at its merge time", () => 
   assert.equal(merged.find((e) => e.number === 1).at, "2026-12-01T16:00:00.000Z");
   assert.equal(events.find((e) => e.number === 4).state, "review");
   assert.equal(events.find((e) => e.number === 1).group, "a");
+});
+
+// ---------- review findings on #28 ----------
+
+test("the lane alias reaches commit and legacy pr events", () => {
+  const events = collectActivity(
+    board({
+      repoActivity: [
+        { type: "commit", at: "2026-12-02T10:00:00Z", sha: "abc", lane: "a", group: "old" },
+        { type: "pr", at: "2026-12-02T11:00:00Z", number: 9, state: "open", lane: "a" },
+      ],
+    }),
+    WINDOW,
+  );
+  assert.deepEqual(events.map((e) => e.group), ["a", "a"]);
+});
+
+test("lifecycle events sort by instant, not by text", () => {
+  // 02:00+02:00 is 00:00Z, earlier than 01:00Z, though it sorts later as text.
+  const folded = foldRepoEvents([
+    { type: "pr_opened", number: 7, at: "2026-12-02T01:00:00Z", title: "later" },
+    { type: "pr_opened", number: 7, at: "2026-12-02T02:00:00+02:00", title: "earlier" },
+  ]);
+  assert.equal(folded.length, 1);
+  assert.equal(folded[0].at, "2026-12-02T01:00:00Z");
+  assert.equal(folded[0].title, "later");
+});
+
+test("events with no number and no url stay separate PR records", () => {
+  const records = collectPrRecords(
+    board({
+      repoActivity: [
+        { type: "pr_merged", at: "2026-12-02T10:00:00Z", title: "one" },
+        { type: "pr_merged", at: "2026-12-03T10:00:00Z", title: "two" },
+      ],
+    }),
+  );
+  assert.equal(records.length, 2);
+  assert.equal(records[0].url, null);
+});
+
+test("a link with no url keeps url null and a lone funnel entry counts once each", () => {
+  const records = collectPrRecords(board({ lanes: [{ id: "a", links: [{ type: "pr", title: "x", state: "open" }, { type: "pr", title: "y", state: "open" }] }] }));
+  assert.equal(records.length, 2);
+  assert.ok(records.every((r) => r.url === null));
+});
+
+test("burn-up positions follow elapsed days", () => {
+  const snap = (date) => ({ date, counts: { done: 1, todo: 1 } });
+  const { points } = burnup(board({ snapshots: [snap("2026-12-01"), snap("2026-12-02"), snap("2026-12-09")] }), {});
+  assert.deepEqual(points.map((p) => Number(p.t.toFixed(3))), [0, 0.125, 1]);
+  assert.equal(burnup(board({ snapshots: [snap("2026-12-01")] }), {}).points[0].t, 0.5);
 });

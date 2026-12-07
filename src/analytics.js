@@ -1,6 +1,6 @@
 // Pure counts for the Analytics view. No DOM. The UI only reads.
 
-import { parseDay, safeUrl } from "./model.js";
+import { explicitUrl, parseDay } from "./model.js";
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -107,7 +107,11 @@ export function foldRepoEvents(list) {
 }
 
 function foldOne(events) {
-  const sorted = events.slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const instant = (e) => {
+    const t = Date.parse(e.at);
+    return Number.isNaN(t) ? 0 : t;
+  };
+  const sorted = events.slice().sort((a, b) => instant(a) - instant(b));
   const last = sorted[sorted.length - 1];
   const merged = sorted.find((e) => e.type === "pr_merged");
   const closed = sorted.find((e) => e.type === "pr_closed");
@@ -138,10 +142,10 @@ function fromRepo(raw, tz) {
     (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? "Pull request" : "Commit"));
   return {
     type: raw.type,
-    group: cleanText(raw.group, 40),
+    group: cleanText(raw.lane || raw.group, 40),
     at: new Date(raw.at).toISOString(),
     ...parts,
-    url: safeUrl(raw.url),
+    url: explicitUrl(raw.url),
     state: raw.type === "pr" && PR_STATES.has(raw.state) ? raw.state : "",
     number,
     sha,
@@ -182,7 +186,7 @@ export function collectActivity(state, { start, end, tz } = {}) {
         group: cleanText(link.lane || item.lane || "", 40),
         at: new Date(link.updated).toISOString(),
         ...parts,
-        url: safeUrl(link.url),
+        url: explicitUrl(link.url),
         state: PR_STATES.has(link.state) ? link.state : "",
         number,
         sha: "",
@@ -263,7 +267,7 @@ export function collectUndated(state, sprintId, dated = []) {
         state: PR_STATES.has(link.state) ? link.state : "",
         number,
         title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
-        url: safeUrl(link.url),
+        url: explicitUrl(link.url),
         item: cleanText(item.id, 40),
         undated: true,
       });
