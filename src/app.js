@@ -101,7 +101,7 @@ function parseRoute() {
 
 function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
-  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, rigor: view === "inbox" ? route.rigor : null, tab: view === route.view ? route.tab : null };
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, rigor: view === "inbox" && (!projectId || projectId === route.projectId) ? route.rigor : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   return formatProjectHash({
     multi,
@@ -160,7 +160,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
       if (on) requestPingPermission();

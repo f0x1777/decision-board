@@ -4982,7 +4982,13 @@ function goalValue(value) {
 }
 
 function validStamp(value) {
-  return typeof value === "string" && (/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isNaN(Date.parse(value)));
+  if (typeof value !== "string") return false;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (day) {
+    const d = new Date(Date.UTC(+day[1], +day[2] - 1, +day[3]));
+    return d.getUTCFullYear() === +day[1] && d.getUTCMonth() === +day[2] - 1 && d.getUTCDate() === +day[3];
+  }
+  return !Number.isNaN(Date.parse(value));
 }
 
 /** Validates board.goals in place. */
@@ -5147,7 +5153,7 @@ function defaultHome(state) {
   return content ? "overview" : "inbox";
 }
 
-return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, cleanItemExtras, rigorValues, homeViewFor };
+return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, validStamp, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, cleanItemExtras, rigorValues, homeViewFor };
 })();
 
 // src/lite.js
@@ -10933,10 +10939,12 @@ function inboxView(ctx) {
 
 /** Filter by the free rigor label. Only when some item in the sprint has one. */
 function rigorBar(ctx) {
-  const values = rigorValues(ctx.sprintItems);
-  if (!values.length) return null;
   const cur = ctx.route.rigor || null;
-  const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
+  const values = rigorValues(ctx.sprintItems);
+  if (cur && !values.includes(cur)) values.push(cur);
+  if (!values.length) return null;
+  const tab = currentTab(ctx);
+  const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value, tab }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
   return h("nav.rigorbar", { "aria-label": "Filter by rigor" }, h("span.lbl", null, "Rigor"), link("All", null), values.map((v) => link(v, v)));
 }
 
@@ -15321,7 +15329,7 @@ function parseRoute() {
 
 function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
-  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, rigor: view === "inbox" ? route.rigor : null, tab: view === route.view ? route.tab : null };
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, rigor: view === "inbox" && (!projectId || projectId === route.projectId) ? route.rigor : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   return formatProjectHash({
     multi,
@@ -15380,7 +15388,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
       if (on) requestPingPermission();

@@ -179,3 +179,17 @@ test("textBlocks accepts CRLF and whitespace-only blank lines", () => {
   assert.deepEqual(textBlocks("Intro\n  \n- one\n- two"), expected);
   assert.deepEqual(textBlocks("Intro\n\t\n \n- one\n- two"), expected);
 });
+
+test("validStamp rejects impossible calendar days", async () => {
+  const { validStamp } = await import("../src/panels.js");
+  assert.equal(validStamp("2026-12-09"), true);
+  assert.equal(validStamp("2028-02-29"), true);
+  assert.equal(validStamp("2026-13-01"), false);
+  assert.equal(validStamp("2026-02-30"), false);
+  assert.equal(validStamp("2026-12-09T10:00:00Z"), true);
+  const board = { goals: [{ id: "g", label: "G", updatedAt: "2026-13-01" }] };
+  const issues = [];
+  cleanGoals(board, issues);
+  assert.equal(board.goals[0].updatedAt, undefined);
+  assert.ok(issues.some((i) => i.path === "/goals/0/updatedAt"));
+});

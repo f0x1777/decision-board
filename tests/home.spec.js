@@ -186,3 +186,18 @@ for (const scheme of ["light", "dark"]) {
     }
   });
 }
+
+test("rigor filter links keep the tab, the item and the bar", async ({ page }) => {
+  await open(page, { hash: "#inbox/H-2?tab=waiting&rigor=B" });
+  await page.waitForSelector(".rigorbar");
+  // Opening a row that matches the active filter keeps it.
+  await page.locator("a.item", { hasText: "H-5" }).click();
+  await expect(page).toHaveURL(/#inbox\/H-5.*rigor=B/);
+  // A chip on an agent item keeps the Waiting tab.
+  await page.locator(".rigorbar a", { hasText: /^B$/ }).click();
+  await expect(page).toHaveURL(/tab=waiting/);
+  // A filter whose label no item in the sprint has still shows the bar with a way out.
+  await page.goto("/?data=data/variant.json#inbox?tab=waiting&rigor=ZZ");
+  await expect(page.locator(".rigorbar a", { hasText: "All" })).toBeVisible();
+  await expect(page.locator(".rigorbar a[aria-current='true']")).toHaveText("ZZ");
+});

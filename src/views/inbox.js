@@ -132,10 +132,12 @@ export function inboxView(ctx) {
 
 /** Filter by the free rigor label. Only when some item in the sprint has one. */
 function rigorBar(ctx) {
-  const values = rigorValues(ctx.sprintItems);
-  if (!values.length) return null;
   const cur = ctx.route.rigor || null;
-  const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
+  const values = rigorValues(ctx.sprintItems);
+  if (cur && !values.includes(cur)) values.push(cur);
+  if (!values.length) return null;
+  const tab = currentTab(ctx);
+  const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value, tab }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
   return h("nav.rigorbar", { "aria-label": "Filter by rigor" }, h("span.lbl", null, "Rigor"), link("All", null), values.map((v) => link(v, v)));
 }
 

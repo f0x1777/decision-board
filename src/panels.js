@@ -203,8 +203,14 @@ function goalValue(value) {
   return null;
 }
 
-function validStamp(value) {
-  return typeof value === "string" && (/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isNaN(Date.parse(value)));
+export function validStamp(value) {
+  if (typeof value !== "string") return false;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (day) {
+    const d = new Date(Date.UTC(+day[1], +day[2] - 1, +day[3]));
+    return d.getUTCFullYear() === +day[1] && d.getUTCMonth() === +day[2] - 1 && d.getUTCDate() === +day[3];
+  }
+  return !Number.isNaN(Date.parse(value));
 }
 
 /** Validates board.goals in place. */
