@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import {
   EMPTY_COPY,
   WEEKDAYS,
@@ -50,7 +51,7 @@ export function analyticsView(ctx) {
   return h(
     "section.view",
     { "aria-label": "Analytics" },
-    topbar("Analytics", ctx.sprint.name, sprintSeg(ctx, "analytics")),
+    topbar(tn("nav.analytics"), ctx.sprint.name, sprintSeg(ctx, "analytics")),
     sprintBanner(ctx),
     h(
       "div.scroll",

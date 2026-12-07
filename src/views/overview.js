@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
@@ -48,7 +49,7 @@ export function overviewView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ov" },
-    topbar("Overview", ctx.sprint.name, sprintSeg(ctx, "overview")),
+    topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
     sprintBanner(ctx),
     h(
       "div.scroll",

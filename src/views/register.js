@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { countPhrase } from "../analytics.js";
 import { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } from "../register.js";
 import { fmtDay, fmtStamp, isoDay, parseDay } from "../model.js";
@@ -197,7 +198,7 @@ export function registerView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rg" },
-    h("div.top", null, h("h1", { id: "h-rg" }, "Decisions"), count),
+    h("div.top", null, h("h1", { id: "h-rg" }, tn("nav.register")), count),
     h("div.scroll", null, h("div.set.wide", null, controls, list)),
   );
 }

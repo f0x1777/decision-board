@@ -1,4 +1,5 @@
 import { h, icon } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
@@ -111,7 +112,7 @@ export function inboxView(ctx) {
     h(
       "div.top",
       null,
-      h("h1", { id: "h-inbox" }, "Inbox"),
+      h("h1", { id: "h-inbox" }, tn("nav.inbox")),
       h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
       laneChip,
       agentChip,

@@ -7,7 +7,7 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await page.waitForSelector(".app");
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(200);
-  const code = page.locator("[data-task='code']");
+  const code = page.locator("article[data-task='code']");
   await expect(code.getByRole("heading", { name: "Code" })).toBeVisible();
   await expect(code.getByText(/using Sonnet, medium effort/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Opus" })).toBeVisible();
@@ -68,11 +68,11 @@ test("stack fits a phone and stays readable in the dark", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/#stack");
-  await page.waitForSelector("[data-task='code']");
+  await page.waitForSelector("article[data-task='code']");
   const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(docWidth).toBeLessThanOrEqual(375);
-  await page.locator("[data-task='review']").getByRole("button", { name: "Reset to auto" }).click();
-  await expect(page.locator("[data-task='review'] [data-state='pending']")).toBeVisible();
+  await page.locator("article[data-task='review']").getByRole("button", { name: "Reset to auto" }).click();
+  await expect(page.locator("article[data-task='review'] [data-state='pending']")).toBeVisible();
   const after = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(after).toBeLessThanOrEqual(375);
 });

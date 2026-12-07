@@ -100,8 +100,8 @@ function cleanProviders(board, issues) {
     }
     for (const key of ["since", "until"]) {
       if (row[key] == null || row[key] === "") continue;
-      if (typeof row[key] !== "string" || !validStamp(row[key])) {
-        issue(issues, `${path}/${key}`, `${key} must be a real date.`);
+      if (!day(row[key])) {
+        issue(issues, `${path}/${key}`, `${key} must be a real day, YYYY-MM-DD.`);
         delete row[key];
       }
     }
@@ -233,7 +233,7 @@ const DAY_MS = 86400000;
  *  today       "YYYY-MM-DD", the last day of the 7-day window
  *  sprintStart / sprintEnd  optional "YYYY-MM-DD" bounds of the sprint window
  * Without sprint bounds the sprint figures cover all published usage.
- * A member is idle when its provider is connected (or it names no provider),
+ * A member is idle when its provider is explicitly connected (or it names no provider),
  * it is not retired, the board publishes usage at all, and it has no runs in
  * the 7 days up to `today`.
  */
@@ -288,9 +288,10 @@ export function usageSummary(state, { today, sprintStart = null, sprintEnd = nul
   if (have) {
     for (const m of roster) {
       if (m.status === "retired") continue;
+      // Idle asserts "connected": a named provider must say so. No provider named is the exception.
       const p = providerFor(state, m);
-      const status = p ? p.status : null;
-      if (p && status && status !== "connected") continue;
+      const named = typeof m.provider === "string" && m.provider.trim() !== "";
+      if (named && (!p || p.status !== "connected")) continue;
       if (members.get(m.id).runs7 === 0) idle.add(m.id);
     }
   }

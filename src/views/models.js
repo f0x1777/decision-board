@@ -115,7 +115,15 @@ function providerBlock(ctx, g, usage, stats, editable) {
       p?.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
     ),
     p?.note ? h("p.prov-note", null, p.note) : null,
-    usage.have && acc ? h("p.stack-meta", { dataset: { usage: "provider" } }, usageLine(acc)) : null,
+    usage.have && acc
+      ? h(
+          "div.usage",
+          { dataset: { usage: "provider" } },
+          bars(acc.series),
+          h("p.stack-meta", null, usageLine(acc)),
+          h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
+        )
+      : null,
     g.members.length
       ? h("div.stack-cards", null, g.members.map((m) => memberCard(ctx, m, usage, stats.get(m.id), editable)))
       : h("p.stack-meta", null, t("models.noMembers")),
@@ -173,7 +181,7 @@ function whenSection(ctx, routing) {
       h(
         "table.when",
         { dataset: { table: "when" } },
-        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
+        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "setting", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
         h(
           "tbody",
           null,
@@ -185,6 +193,7 @@ function whenSection(ctx, routing) {
               h("td", { "data-label": t("models.when.primary") }, rosterName(ctx.state, row.primary)),
               h("td", { "data-label": t("models.when.fallback") }, row.fallback ? rosterName(ctx.state, row.fallback) : "–"),
               h("td", { "data-label": t("models.when.reviewer") }, row.reviewer ? rosterName(ctx.state, row.reviewer) : "–"),
+              h("td", { "data-label": t("models.when.setting") }, settingText(ctx, row)),
               h("td", { "data-label": t("models.when.rigor") }, rigorText(row)),
             ),
           ),
@@ -192,6 +201,16 @@ function whenSection(ctx, routing) {
       ),
     ),
   );
+}
+
+/** The published (or overridden) model and effort of a routing row, with the "using ..." hint when it is auto. */
+function settingText(ctx, row) {
+  const override = latestOverride(ctx.state.routingOverrides, { taskClass: row.taskClass });
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const text = `${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${effortLabel(effort)}`;
+  const hint = resolvedHint(ctx.state, row, model, effort);
+  return hint ? `${text} (${hint})` : text;
 }
 
 function rigorText(row) {

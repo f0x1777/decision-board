@@ -45,6 +45,10 @@ test("models view groups members by provider with status, note and usage", async
   // A disabled provider is not "idle": it cannot run.
   await expect(xai.locator("[data-idle='true']")).toHaveCount(0);
 
+  // The provider summary has the aggregate series and last use too.
+  const total = anthropic.locator("[data-usage='provider']");
+  await expect(total.locator(".bars .bar")).toHaveCount(7);
+  await expect(total).toContainText("Last used Dec 9");
   // Per member: 7-day runs, sprint runs, share, per-day bars, last used.
   const sonnet = page.locator("article[data-agent='sonnet']");
   await expect(sonnet).toContainText("20 runs in 7 days");
@@ -66,13 +70,16 @@ test("when each model is used reads as a table", async ({ page }) => {
   await open(page, { hash: "#models", mutate: english });
   const table = page.locator("table.when");
   await expect(page.getByRole("heading", { name: "When each model is used" })).toBeVisible();
-  await expect(table.getByRole("columnheader")).toHaveText(["Task", "Primary", "Fallback", "Reviewer", "Rigor"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Task", "Primary", "Fallback", "Reviewer", "Model and effort", "Rigor"]);
   const code = table.locator("tr[data-task='code']");
   await expect(code.getByRole("rowheader")).toHaveText("Code");
   await expect(code.getByRole("cell").nth(0)).toHaveText("Sonnet");
   await expect(code.getByRole("cell").nth(1)).toHaveText("Opus");
   await expect(code.getByRole("cell").nth(2)).toHaveText("GPT");
-  await expect(code.getByRole("cell").nth(3)).toContainText("standard · second model · tests");
+  await expect(code.getByRole("cell").nth(3)).toHaveText("Sonnet · Medium");
+  await expect(code.getByRole("cell").nth(4)).toContainText("standard · second model · tests");
+  // An auto choice shows what the coordinator resolved it to.
+  await expect(table.locator("tr[data-task='research'] td").nth(3)).toHaveText("Auto · Auto (using Grok, low effort)");
   await expect(table.locator("tr[data-task='audit']")).toContainText("Secrets and money get a human");
 });
 
@@ -105,14 +112,26 @@ test("project.locale es translates navigation, titles and the models view", asyn
   await expect(page.getByRole("link", { name: "Bandeja" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Modelos" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cuándo se usa cada modelo" })).toBeVisible();
-  await expect(page.locator("table.when").getByRole("columnheader")).toHaveText(["Tarea", "Principal", "Alternativo", "Revisor", "Rigor"]);
+  await expect(page.locator("table.when").getByRole("columnheader")).toHaveText(["Tarea", "Principal", "Alternativo", "Revisor", "Modelo y esfuerzo", "Rigor"]);
   await expect(page.locator("[data-provider='openai'] .prov-head .pill")).toHaveText("Limitado");
   await expect(page.locator("[data-provider='anthropic'] [data-usage='provider']")).toContainText("23 ejecuciones en 7 días");
   await expect(page.locator("[data-idle='true']")).toHaveText("Sin uso");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await page.getByRole("link", { name: "Resumen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Resumen" })).toBeVisible();
   await expect(page.locator("[data-home-section='models']")).toContainText("1 de 3 proveedores conectados");
   await page.goto("/?data=data/variant.json#inbox/H-1");
   await expect(page.locator("aside.props [data-prop='model']")).toContainText("Revisor · GPT");
+  for (const [view, title] of [["analytics", "Analítica"], ["roadmap", "Hoja de ruta"], ["log", "Registro"], ["inbox", "Bandeja"]]) {
+    await page.goto(`/?data=data/variant.json#${view}`);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  }
+});
+
+test("a provider date written as a timestamp does not break the view", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { english(b); b.providers[1].since = "2026-12-07T00:00:00Z"; } });
+  await expect(page.locator("[data-provider='openai']")).toBeVisible();
+  await expect(page.locator("[data-provider='openai']")).not.toContainText("since");
 });
 
 test("#stack still works and lands on #models", async ({ page }) => {

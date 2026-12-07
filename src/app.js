@@ -311,7 +311,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
-  setLocale(state.project?.locale);
+  document.documentElement.lang = setLocale(state.project?.locale);
   paintAccent();
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;

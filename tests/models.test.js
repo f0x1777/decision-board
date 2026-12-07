@@ -138,8 +138,35 @@ test("usageSummary: idle means connected (or no provider), not retired, no runs 
   assert.ok(!u.idle.has("gpt")); // limited, not connected: not flagged
   assert.ok(!u.idle.has("grok")); // disabled
   assert.ok(u.idle.has("local")); // no provider named, no runs
+  assert.ok(!u.idle.has("grok")); // named provider is disabled
   assert.ok(!u.idle.has("old")); // retired
   assert.equal(u.members.get("local").lastUsed, null);
+});
+
+test("idle needs an explicit connected provider, except when none is named", () => {
+  const b = {
+    roster: [
+      { id: "a", name: "A", kind: "model", provider: "Nowhere" }, // matches no provider
+      { id: "b", name: "B", kind: "model", provider: "nostatus" }, // provider without a status
+      { id: "c", name: "C", kind: "model", provider: "up" },
+      { id: "d", name: "D", kind: "tool" },
+    ],
+    providers: [{ id: "nostatus" }, { id: "up", status: "connected" }],
+    usage: [{ date: "2026-12-09", member: "d", runs: 1 }],
+  };
+  cleanModels(b, []);
+  const u = usageSummary(b, { today: "2026-12-09" });
+  assert.deepEqual([...u.idle].sort(), ["c"]);
+  assert.equal(modelsSummary(b, { today: "2026-12-09" }).idle, 1);
+});
+
+test("provider since and until must be days, not timestamps", () => {
+  const b = { providers: [{ id: "p", since: "2026-12-07T00:00:00Z", until: "2026-12-12" }] };
+  const issues = [];
+  cleanModels(b, issues);
+  assert.equal(b.providers[0].since, undefined);
+  assert.equal(b.providers[0].until, "2026-12-12");
+  assert.deepEqual(issues.map((i) => i.path), ["/providers/0/since"]);
 });
 
 test("usageSummary: a board that publishes no usage flags nothing idle", () => {

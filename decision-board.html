@@ -4255,6 +4255,7 @@ const EN = {
   "models.when.primary": "Primary",
   "models.when.fallback": "Fallback",
   "models.when.reviewer": "Reviewer",
+  "models.when.setting": "Model and effort",
   "models.when.rigor": "Rigor",
   "models.adjust": "Adjust routing",
   "models.roster": "Roster",
@@ -4341,6 +4342,7 @@ const ES = {
   "models.when.primary": "Principal",
   "models.when.fallback": "Alternativo",
   "models.when.reviewer": "Revisor",
+  "models.when.setting": "Modelo y esfuerzo",
   "models.when.rigor": "Rigor",
   "models.adjust": "Ajustar el enrutamiento",
   "models.roster": "Plantel",
@@ -5513,8 +5515,8 @@ function cleanProviders(board, issues) {
     }
     for (const key of ["since", "until"]) {
       if (row[key] == null || row[key] === "") continue;
-      if (typeof row[key] !== "string" || !validStamp(row[key])) {
-        issue(issues, `${path}/${key}`, `${key} must be a real date.`);
+      if (!day(row[key])) {
+        issue(issues, `${path}/${key}`, `${key} must be a real day, YYYY-MM-DD.`);
         delete row[key];
       }
     }
@@ -5646,7 +5648,7 @@ const DAY_MS = 86400000;
  *  today       "YYYY-MM-DD", the last day of the 7-day window
  *  sprintStart / sprintEnd  optional "YYYY-MM-DD" bounds of the sprint window
  * Without sprint bounds the sprint figures cover all published usage.
- * A member is idle when its provider is connected (or it names no provider),
+ * A member is idle when its provider is explicitly connected (or it names no provider),
  * it is not retired, the board publishes usage at all, and it has no runs in
  * the 7 days up to `today`.
  */
@@ -5701,9 +5703,10 @@ function usageSummary(state, { today, sprintStart = null, sprintEnd = null } = {
   if (have) {
     for (const m of roster) {
       if (m.status === "retired") continue;
+      // Idle asserts "connected": a named provider must say so. No provider named is the exception.
       const p = providerFor(state, m);
-      const status = p ? p.status : null;
-      if (p && status && status !== "connected") continue;
+      const named = typeof m.provider === "string" && m.provider.trim() !== "";
+      if (named && (!p || p.status !== "connected")) continue;
       if (members.get(m.id).runs7 === 0) idle.add(m.id);
     }
   }
@@ -11157,6 +11160,7 @@ return { RANGES, normalizeActor, collectRegister, rangeFor, filterRegister, grou
 // src/views/register.js
 __mods["src/views/register.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { countPhrase } = __mods["src/analytics.js"];
 const { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
 const { fmtDay, fmtStamp, isoDay, parseDay } = __mods["src/model.js"];
@@ -11354,7 +11358,7 @@ function registerView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rg" },
-    h("div.top", null, h("h1", { id: "h-rg" }, "Decisions"), count),
+    h("div.top", null, h("h1", { id: "h-rg" }, tn("nav.register")), count),
     h("div.scroll", null, h("div.set.wide", null, controls, list)),
   );
 }
@@ -11379,6 +11383,7 @@ return { itemLinks, registerEntry, registerView, itemDecisions };
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
+const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
@@ -11390,7 +11395,6 @@ const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const { modelLabel } = __mods["src/providers.js"];
-const { t: tx } = __mods["src/i18n.js"];
 const { rigorValues } = __mods["src/panels.js"];
 const { itemDecisions } = __mods["src/views/register.js"];
 const TABS = [
@@ -11487,7 +11491,7 @@ function inboxView(ctx) {
     h(
       "div.top",
       null,
-      h("h1", { id: "h-inbox" }, "Inbox"),
+      h("h1", { id: "h-inbox" }, tn("nav.inbox")),
       h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
       laneChip,
       agentChip,
@@ -12537,6 +12541,7 @@ return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
 // src/views/panels.js
 __mods["src/views/panels.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { fmtDay, parseDay } = __mods["src/model.js"];
 const { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
 const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
@@ -12606,7 +12611,7 @@ function referenceView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ref" },
-    h("div.top", null, h("h1", { id: "h-ref" }, "Reference"), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
+    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
     h(
       "div.scroll",
       null,
@@ -12671,7 +12676,7 @@ function goalsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-goals" },
-    h("div.top", null, h("h1", { id: "h-goals" }, "Goals"), h("span.crumb", null, `· ${goals.length} tracked`)),
+    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
     h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
   );
 }
@@ -12786,7 +12791,15 @@ function providerBlock(ctx, g, usage, stats, editable) {
       p?.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
     ),
     p?.note ? h("p.prov-note", null, p.note) : null,
-    usage.have && acc ? h("p.stack-meta", { dataset: { usage: "provider" } }, usageLine(acc)) : null,
+    usage.have && acc
+      ? h(
+          "div.usage",
+          { dataset: { usage: "provider" } },
+          bars(acc.series),
+          h("p.stack-meta", null, usageLine(acc)),
+          h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
+        )
+      : null,
     g.members.length
       ? h("div.stack-cards", null, g.members.map((m) => memberCard(ctx, m, usage, stats.get(m.id), editable)))
       : h("p.stack-meta", null, t("models.noMembers")),
@@ -12844,7 +12857,7 @@ function whenSection(ctx, routing) {
       h(
         "table.when",
         { dataset: { table: "when" } },
-        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
+        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "setting", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
         h(
           "tbody",
           null,
@@ -12856,6 +12869,7 @@ function whenSection(ctx, routing) {
               h("td", { "data-label": t("models.when.primary") }, rosterName(ctx.state, row.primary)),
               h("td", { "data-label": t("models.when.fallback") }, row.fallback ? rosterName(ctx.state, row.fallback) : "–"),
               h("td", { "data-label": t("models.when.reviewer") }, row.reviewer ? rosterName(ctx.state, row.reviewer) : "–"),
+              h("td", { "data-label": t("models.when.setting") }, settingText(ctx, row)),
               h("td", { "data-label": t("models.when.rigor") }, rigorText(row)),
             ),
           ),
@@ -12863,6 +12877,16 @@ function whenSection(ctx, routing) {
       ),
     ),
   );
+}
+
+/** The published (or overridden) model and effort of a routing row, with the "using ..." hint when it is auto. */
+function settingText(ctx, row) {
+  const override = latestOverride(ctx.state.routingOverrides, { taskClass: row.taskClass });
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const text = `${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${effortLabel(effort)}`;
+  const hint = resolvedHint(ctx.state, row, model, effort);
+  return hint ? `${text} (${hint})` : text;
 }
 
 function rigorText(row) {
@@ -12992,6 +13016,7 @@ return { usageWindow, modelsView, stackView };
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn, t: tr } = __mods["src/i18n.js"];
 const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
@@ -13001,7 +13026,6 @@ const { panelsFor } = __mods["src/panels.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
-const { t: tr } = __mods["src/i18n.js"];
 const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -13040,7 +13064,7 @@ function overviewView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ov" },
-    topbar("Overview", ctx.sprint.name, sprintSeg(ctx, "overview")),
+    topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -13972,6 +13996,7 @@ return { flowSections };
 // src/views/analytics.js
 __mods["src/views/analytics.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
 const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
 const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
@@ -14010,7 +14035,7 @@ function analyticsView(ctx) {
   return h(
     "section.view",
     { "aria-label": "Analytics" },
-    topbar("Analytics", ctx.sprint.name, sprintSeg(ctx, "analytics")),
+    topbar(tn("nav.analytics"), ctx.sprint.name, sprintSeg(ctx, "analytics")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -14492,6 +14517,7 @@ return { analyticsView };
 // src/views/team.js
 __mods["src/views/team.js"] = (() => {
 const { h, ring } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { dueIn, fmtDay, parseDay, previewDataset } = __mods["src/model.js"];
 const { face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
@@ -14504,7 +14530,7 @@ function teamView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-team" },
-    h("div.top", null, h("h1", { id: "h-team" }, "Who's doing what"), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
+    h("div.top", null, h("h1", { id: "h-team" }, tn("nav.team")), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -14580,6 +14606,7 @@ return { teamView };
 // src/views/pipeline.js
 __mods["src/views/pipeline.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { countPhrase } = __mods["src/analytics.js"];
 const { filterByStage, funnelOf, prLinks, resolveStages, stageInfo, stageOf } = __mods["src/flow.js"];
 const { safeColor, safeUrl } = __mods["src/model.js"];
@@ -14742,7 +14769,7 @@ function pipelineView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
     sprintBanner(ctx),
     h(
       "div.rm-tools",
@@ -14792,6 +14819,7 @@ return { roadmapModeSeg, stageChip, pipelineView };
 // src/views/roadmap.js
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, safeColor, sprintRange } = __mods["src/model.js"];
 const { laneDot, sprintBanner } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
@@ -14936,7 +14964,7 @@ function roadmapView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
     sprintBanner(ctx),
     dated.length
       ? h(
@@ -15023,6 +15051,7 @@ return { roadmapView };
 // src/views/log.js
 __mods["src/views/log.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { fmtStamp } = __mods["src/model.js"];
 const { avatar, topbar } = __mods["src/views/common.js"];
 function logView(ctx) {
@@ -15038,7 +15067,7 @@ function logView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-log" },
-    h("div.top", null, h("h1", { id: "h-log" }, "Log"), h("span.crumb", null, "· every decision, newest first"), h("span.sp"), seg),
+    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), h("span.crumb", null, "· every decision, newest first"), h("span.sp"), seg),
     h(
       "div.scroll",
       null,
@@ -15474,6 +15503,7 @@ return { TOUR_STEPS, nextIndex, isTourOpen, bindTour, startTour, replayTour, tou
 // src/views/settings.js
 __mods["src/views/settings.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } = __mods["src/model.js"];
 const { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
 const { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } = __mods["src/mermaid.js"];
@@ -15552,7 +15582,7 @@ function settingsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-set" },
-    h("div.top", null, h("h1", null, "Sprint settings")),
+    h("div.top", null, h("h1", null, tn("nav.settings"))),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -15808,6 +15838,7 @@ return { discoverBoards };
 // src/views/needs.js
 __mods["src/views/needs.js"] = (() => {
 const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { nowFor, safeColor, turn } = __mods["src/model.js"];
 const { ageMs, blockImpact, isStuck } = __mods["src/decide.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -15856,7 +15887,7 @@ function needsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-needs" },
-    h("div.top", null, h("h1", { id: "h-needs" }, "Needs you"), h("span.crumb", null, `· ${lead}`)),
+    h("div.top", null, h("h1", { id: "h-needs" }, tn("nav.needs")), h("span.crumb", null, `· ${lead}`)),
     h(
       "div.scroll.needs",
       null,
@@ -16273,7 +16304,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
-  setLocale(state.project?.locale);
+  document.documentElement.lang = setLocale(state.project?.locale);
   paintAccent();
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;

@@ -417,7 +417,9 @@
         "level": "standard",
         "review": "second-model",
         "tests": true
-      }
+      },
+      "model": "sonnet",
+      "effort": "medium"
     },
     {
       "taskClass": "audit",
@@ -432,7 +434,13 @@
     {
       "taskClass": "research",
       "primary": "grok",
-      "fallback": "sonnet"
+      "fallback": "sonnet",
+      "model": "auto",
+      "effort": "auto",
+      "resolved": {
+        "model": "grok",
+        "effort": "low"
+      }
     }
   ],
   "usage": [
