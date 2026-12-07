@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { countPhrase } from "../analytics.js";
+import { countPhrase, zonedParts } from "../analytics.js";
 import { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } from "../register.js";
 import { fmtDay, fmtStamp, isoDay, parseDay } from "../model.js";
 
@@ -54,7 +54,7 @@ export function registerView(ctx) {
   const all = collectRegister(ctx.state, { tz: ctx.tz });
   const facets = registerFacets(all);
   const item = ctx.route.tab && ctx.item(ctx.route.tab) ? ctx.route.tab : "";
-  const today = isoDay(ctx.today);
+  const today = zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today);
   const itemIds = [...new Set(all.flatMap((e) => e.items))].filter((id) => ctx.item(id));
 
   const list = h("div.rg-list", { "aria-live": "polite" });

@@ -569,3 +569,15 @@ describe("title cap", () => {
     assert.equal(fromLede.previewWarn, undefined);
   });
 });
+
+describe("explicitUrl", () => {
+  it("keeps only written-out http(s) URLs", async () => {
+    const { explicitUrl } = await import("../src/model.js");
+    assert.equal(explicitUrl("https://example.com/a"), "https://example.com/a");
+    assert.equal(explicitUrl(undefined), null);
+    assert.equal(explicitUrl(""), null);
+    assert.equal(explicitUrl("Standup, 8 Dec"), null);
+    assert.equal(explicitUrl("/relative"), null);
+    assert.equal(explicitUrl("javascript:alert(1)"), null);
+  });
+});

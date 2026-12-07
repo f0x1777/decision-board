@@ -1,8 +1,8 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { countPhrase } from "../analytics.js";
-import { filterByStage, funnelOf, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
-import { safeColor, safeUrl } from "../model.js";
+import { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
+import { explicitUrl, safeColor } from "../model.js";
 import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
 import { laneDot, sprintBanner, statusPill } from "./common.js";
 import { sprintSeg } from "./overview.js";
@@ -41,7 +41,7 @@ function groupTitle(ctx, mode, id) {
 
 function prRow(ctx, stages, link) {
   const number = Number.isInteger(link.number) ? `#${link.number}` : "PR";
-  const url = safeUrl(link.url);
+  const url = explicitUrl(link.url);
   const title = typeof link.title === "string" ? link.title : "";
   const stage = stageOf(link, stages);
   return h(
@@ -55,13 +55,22 @@ function prRow(ctx, stages, link) {
 
 export function pipelineView(ctx) {
   const stages = resolveStages(ctx.state);
-  const selected = ctx.ui.rmStages || (ctx.ui.rmStages = new Set());
+  // Stage selections belong to one project: a custom stage id means nothing on another board.
+  const byProject = ctx.ui.rmStages || (ctx.ui.rmStages = new Map());
+  const projectKey = ctx.state?.project?.id || "";
+  if (!byProject.has(projectKey)) byProject.set(projectKey, new Set());
+  const selected = byProject.get(projectKey);
   const mode = readRoadmapGroup();
 
   // Every PR in view, for the funnel: lane links plus links on this sprint's items.
-  const laneLinks = mode === "lane" ? ctx.state.lanes.flatMap((lane) => prLinks(lane)) : [];
-  const everything = [...laneLinks, ...ctx.sprintItems.flatMap((item) => prLinks(item))];
+  const laneLinks = ctx.state.lanes.flatMap((lane) => prLinks(lane));
+  const itemLinks = ctx.sprintItems.flatMap((item) => prLinks(item));
+  // Item links first: where a lane and an item list the same PR, the funnel counts the copy the item shows.
+  const everything = [...itemLinks, ...laneLinks];
   const funnel = funnelOf(everything, stages);
+  // A stage that no longer exists on this board cannot be un-selected from a chip; drop it.
+  const known = new Set(funnel.rows.map((row) => row.id));
+  for (const id of [...selected]) if (!known.has(id)) selected.delete(id);
 
   const toggle = (id) => {
     if (selected.has(id)) selected.delete(id);
@@ -101,12 +110,25 @@ export function pipelineView(ctx) {
     if (!buckets.has(key)) buckets.set(key, { id: key, items: [], links: [] });
     buckets.get(key).items.push(item);
   }
+  // A lane PR that an item also lists shows once, under the item (the funnel counts that copy).
+  const onItems = new Set(itemLinks.map((link, i) => prKey(link, `i${i}`)).filter((key) => !key.startsWith("x")));
+  const lanelessOnly = (links) => links.filter((link, i) => {
+    const key = prKey(link, `l${i}`);
+    return key.startsWith("x") || !onItems.has(key);
+  });
   if (mode === "lane") {
     for (const lane of ctx.state.lanes) {
-      const links = prLinks(lane);
+      const links = lanelessOnly(prLinks(lane));
       if (!links.length) continue;
       if (!buckets.has(lane.id)) buckets.set(lane.id, { id: lane.id, items: [], links: [] });
       buckets.get(lane.id).links = links;
+    }
+  } else {
+    // Lane-owned PRs stay visible when grouping by agent or not at all: they sit in the unassigned group.
+    const direct = lanelessOnly(laneLinks);
+    if (direct.length) {
+      if (!buckets.has("")) buckets.set("", { id: "", items: [], links: [] });
+      buckets.get("").links = direct;
     }
   }
   const rank = new Map();

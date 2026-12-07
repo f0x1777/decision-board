@@ -133,3 +133,21 @@ test("an empty or missing register is an empty list", () => {
   assert.deepEqual(collectRegister({ project: { operator: "you" } }), []);
   assert.deepEqual(collectRegister({ register: "x", activity: [] }), []);
 });
+
+test("a source that is not an http(s) URL stays plain text", () => {
+  const all = collectRegister(
+    board({
+      register: [
+        { id: "S1", at: "2026-12-01T09:00:00Z", text: "a", source: "Standup, 8 Dec" },
+        { id: "S2", at: "2026-12-01T09:01:00Z", text: "b" },
+        { id: "S3", at: "2026-12-01T09:02:00Z", text: "c", source: "https://example.org/x" },
+      ],
+      activity: [],
+    }),
+  );
+  const by = Object.fromEntries(all.map((e) => [e.id, e]));
+  assert.equal(by.S1.sourceUrl, null);
+  assert.equal(by.S1.source, "Standup, 8 Dec");
+  assert.equal(by.S2.sourceUrl, null);
+  assert.equal(by.S3.sourceUrl, "https://example.org/x");
+});

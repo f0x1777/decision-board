@@ -2,7 +2,7 @@
 // plus what the operator decided on the board (confirmations, answers, choices).
 // Pure. No DOM.
 
-import { addDays, isoDay, parseDay, safeUrl } from "./model.js";
+import { addDays, explicitUrl, isoDay, parseDay } from "./model.js";
 import { isHumanDecision, zonedParts } from "./analytics.js";
 
 export const RANGES = [
@@ -71,7 +71,7 @@ export function collectRegister(state, { tz } = {}) {
       text,
       items: (Array.isArray(raw.items) ? raw.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => v.trim()),
       source,
-      sourceUrl: safeUrl(source),
+      sourceUrl: explicitUrl(source),
       origin: "agent",
     });
   }
