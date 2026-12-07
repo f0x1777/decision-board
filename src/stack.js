@@ -356,7 +356,7 @@ export function resolvedHint(state, row, model, effort) {
     bits.push(rosterName(state, resolved.model));
   }
   if (effort === "auto" && typeof resolved.effort === "string" && resolved.effort && resolved.effort !== "auto") {
-    bits.push(`${resolved.effort} effort`);
+    bits.push(t("models.resolvedEffort", { effort: effortLabel(resolved.effort).toLowerCase() }));
   }
   return bits.length ? t("models.using", { what: bits.join(", ") }) : "";
 }

@@ -124,6 +124,7 @@ test("project.locale es translates navigation, titles and the models view", asyn
   await expect(page.locator("[data-provider='openai'] .prov-head .pill")).toHaveText("Limitado");
   await expect(page.locator("[data-provider='anthropic'] [data-usage='provider']")).toContainText("23 ejecuciones en 7 días");
   await expect(page.locator("[data-idle='true']")).toHaveText("Sin uso");
+  await expect(page.locator("table.when tr[data-task='research'] td").nth(3)).toHaveText("Auto · Auto (usando Grok, esfuerzo bajo)");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.getByRole("navigation", { name: "Vistas" })).toBeVisible();
   await page.getByRole("link", { name: "Resumen" }).click();

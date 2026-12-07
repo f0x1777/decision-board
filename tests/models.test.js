@@ -301,6 +301,9 @@ test("schema: the models demo is valid and bad providers or usage rows are not",
   assert.equal(bad((b) => (b.usage[0].runs = 1.5)), false);
   assert.equal(bad((b) => delete b.usage[0].member), false);
   assert.equal(bad((b) => (b.project.locale = "español")), false);
+  assert.equal(bad((b) => (b.usage[0].date = "2026-02-30")), false);
+  assert.equal(bad((b) => (b.providers[0].since = "2026-13-01")), false);
+  assert.equal(bad((b) => (b.providers[0].until = "2026-02-30")), false);
   assert.equal(bad((b) => (b.project.home = "models")), true);
   assert.equal(bad((b) => (b.items[0].modelWhy = "x".repeat(401))), false);
 });

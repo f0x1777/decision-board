@@ -250,8 +250,8 @@
         "name": { "type": "string", "maxLength": 80, "description": "Group heading. Default: the id." },
         "status": { "enum": ["connected", "limited", "disabled", "not_configured"], "description": "connected: usable. limited: usable with a cap (quota, rate limit). disabled: cannot be used (suspended, switched off). not_configured: no account or key yet." },
         "note": { "type": "string", "maxLength": 300, "description": "Why, in one line. For example: quota exhausted until Dec 12, account suspended, appeal pending." },
-        "since": { "$ref": "#/$defs/day", "description": "When the status began (YYYY-MM-DD)." },
-        "until": { "$ref": "#/$defs/day", "description": "When it is expected to change, for example a quota reset (YYYY-MM-DD)." },
+        "since": { "$ref": "#/$defs/day", "format": "date", "description": "When the status began (YYYY-MM-DD)." },
+        "until": { "$ref": "#/$defs/day", "format": "date", "description": "When it is expected to change, for example a quota reset (YYYY-MM-DD)." },
         "docsUrl": { "type": "string", "pattern": "^https://", "maxLength": 300, "description": "https only." }
       }
     },
@@ -259,7 +259,7 @@
       "type": "object",
       "required": ["date", "member", "runs"],
       "properties": {
-        "date": { "$ref": "#/$defs/day", "description": "A real calendar day, YYYY-MM-DD." },
+        "date": { "$ref": "#/$defs/day", "format": "date", "description": "A real calendar day, YYYY-MM-DD." },
         "member": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "A roster id." },
         "runs": { "type": "integer", "minimum": 0 },
         "kind": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "work, review, or another short id. One row per date, member and kind." },

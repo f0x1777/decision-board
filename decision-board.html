@@ -4277,6 +4277,7 @@ const EN = {
   "models.effort": "Effort",
   "models.auto": "Auto",
   "models.using": "using {what}",
+  "models.resolvedEffort": "{effort} effort",
   "models.pending": "Pending · sent to coordinator",
   "models.applied": "Applied",
   "models.kind.model": "Model",
@@ -4367,6 +4368,7 @@ const ES = {
   "models.effort": "Esfuerzo",
   "models.auto": "Auto",
   "models.using": "usando {what}",
+  "models.resolvedEffort": "esfuerzo {effort}",
   "models.pending": "Pendiente · enviado al coordinador",
   "models.applied": "Aplicado",
   "models.kind.model": "Modelo",
@@ -4808,7 +4810,7 @@ function resolvedHint(state, row, model, effort) {
     bits.push(rosterName(state, resolved.model));
   }
   if (effort === "auto" && typeof resolved.effort === "string" && resolved.effort && resolved.effort !== "auto") {
-    bits.push(`${resolved.effort} effort`);
+    bits.push(t("models.resolvedEffort", { effort: effortLabel(resolved.effort).toLowerCase() }));
   }
   return bits.length ? t("models.using", { what: bits.join(", ") }) : "";
 }
