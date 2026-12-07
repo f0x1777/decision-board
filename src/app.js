@@ -14,6 +14,8 @@ import { overviewView } from "./views/overview.js";
 import { analyticsView } from "./views/analytics.js";
 import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
+import { registerView } from "./views/register.js";
+import { collectRegister } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
 import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } from "./prefs.js";
@@ -26,7 +28,7 @@ import { hasStack } from "./stack.js";
 import { stackView } from "./views/stack.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -361,7 +363,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -515,6 +517,10 @@ function navEntries() {
   if (hasStack(state)) {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+  }
+  if (collectRegister(state).length) {
+    const at = base.findIndex((entry) => entry[0] === "roadmap");
+    base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }
   if (!multi) return base;
   return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];

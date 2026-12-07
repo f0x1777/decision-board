@@ -44,6 +44,21 @@
           },
           "additionalProperties": false
         },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Pull request pipeline stages, in order, for the Roadmap pipeline and the Analytics stage funnel. A link's or event's stage is its own `stage` when it names one of these ids, else a stage with the same id as its `state`, else the default mapping (draft: draft, open and review: review, queued: queue, merged: integrated, closed: closed) when that id exists. Absent: draft, review, queue, integrated, released, closed.",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,40}$" },
+              "label": { "type": "string", "maxLength": 40, "description": "Shown on the chip. Default: the id." },
+              "color": { "type": "string", "description": "A hex color or a named token (ink, faint, mute, signal, panel, green, red, amber, violet, blue). Anything else falls back to a neutral color." }
+            },
+            "additionalProperties": false
+          }
+        },
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },
@@ -66,7 +81,8 @@
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
-          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "links": { "type": "array", "items": { "$ref": "#/$defs/link" }, "description": "Optional. Links that belong to the lane rather than one item, such as a pull request that spans the lane. The Roadmap pipeline lists them under the lane heading." }
         }
       }
     },
@@ -158,6 +174,16 @@
       "description": "Pull requests and commits for Analytics. This is not the activity log. group is a lane id. The UI only reads this array.",
       "items": { "$ref": "#/$defs/repoActivity" }
     },
+    "register": {
+      "type": "array",
+      "description": "The decisions register. Numbered decisions the agent publishes. The Decisions view lists them with search and filters, and each item's detail shows its own. The operator's confirmations, answers, and choices on the board are added to the view from the overlay; they are not written here. (This is not `decisions`, which holds per-item choices recorded elsewhere.)",
+      "items": { "$ref": "#/$defs/registerEntry" }
+    },
+    "snapshots": {
+      "type": "array",
+      "description": "Optional daily status counts for the Analytics burn-up. One entry per day. The UI only reads this array.",
+      "items": { "$ref": "#/$defs/snapshot" }
+    },
     "roster": {
       "type": "array",
       "description": "Optional models, agents, and tools. Absent means Stack and the roster breakdown stay hidden.",
@@ -195,17 +221,50 @@
     },
     "repoActivity": {
       "type": "object",
-      "required": ["type", "group", "at"],
+      "required": ["type", "at"],
+      "description": "A commit or a pull request event. `pr` carries the PR's `state` at `at`. The lifecycle types fold into one pull request per `number`: `pr_opened` (at = opened), `pr_merged` (at = merged), `pr_closed`, and `review` (a review happened). Do not publish both shapes for the same pull request.",
       "properties": {
-        "type": { "enum": ["pr", "commit"] },
-        "group": { "type": "string", "minLength": 1, "description": "Lane id." },
+        "type": { "enum": ["pr", "commit", "pr_opened", "pr_merged", "pr_closed", "review"] },
+        "group": { "type": "string", "description": "Lane id. Use `lane` or `group`; `lane` wins when both are set. Without either the event has no lane." },
+        "lane": { "type": "string", "description": "Lane id. Alias of `group`." },
         "at": { "type": "string", "format": "date-time", "description": "ISO datetime. Bucketed in project.timezone, or UTC." },
         "url": { "type": "string", "format": "uri", "description": "http(s) only. The UI passes it through safeUrl." },
-        "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"], "description": "Pull request state. Same enum as links." },
+        "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"], "description": "Pull request state on a `pr` event. Same enum as links." },
+        "stage": { "type": "string", "description": "A stage id from project.stages. Absent: derived from state." },
         "number": { "type": "integer" },
         "sha": { "type": "string", "description": "Commit id. Rendered as text." },
         "title": { "type": "string", "description": "Rendered as text, never as HTML." },
-        "item": { "type": "string", "description": "Item id, when the event belongs to one." }
+        "item": { "type": "string", "description": "Item id, when the event belongs to one." },
+        "openedAt": { "type": "string", "format": "date-time", "description": "When the pull request was opened. With `mergedAt` it gives the cycle time." },
+        "mergedAt": { "type": "string", "format": "date-time", "description": "When it merged. Overrides `at` as the merge time on a `pr_merged` event." },
+        "queueEnteredAt": { "type": "string", "format": "date-time", "description": "When it entered the merge queue. With `mergedAt` it gives the queue time." },
+        "ciMinutes": { "type": "number", "minimum": 0, "description": "Minutes of CI for the pull request." }
+      }
+    },
+    "registerEntry": {
+      "type": "object",
+      "required": ["id", "at", "text"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Stable id such as D12. Unique in the register." },
+        "at": { "type": "string", "format": "date-time" },
+        "actor": { "type": "string", "description": "`operator` (or the operator's person id), `agent`, or a person or agent name. Default: agent." },
+        "kind": { "type": "string", "maxLength": 30, "description": "A short free label such as scope, policy, cut, risk. Default: decision." },
+        "text": { "type": "string", "maxLength": 800, "description": "Plain text. Rendered as text, never as HTML." },
+        "items": { "type": "array", "items": { "type": "string" }, "description": "Item ids this decision is about. An id that is not an item shows as plain text." },
+        "source": { "type": "string", "maxLength": 200, "description": "Where it was decided. An http(s) URL becomes a link; anything else shows as text." }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["date", "counts"],
+      "properties": {
+        "date": { "$ref": "#/$defs/day" },
+        "counts": {
+          "type": "object",
+          "description": "Items per status on that day, e.g. {\"todo\": 4, \"in_progress\": 3, \"done\": 9}. Done is `counts.done`.",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "total": { "type": "integer", "minimum": 0, "description": "Scope that day. Absent: the sum of counts." }
       }
     },
     "attachment": {
@@ -228,7 +287,12 @@
         "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"], "description": "Written by the agent. The page does not fetch it." },
         "url": { "type": "string", "format": "uri", "description": "Only http(s) URLs become links, via safeUrl. github.com and linear.app URLs are labeled from the URL text." },
         "lane": { "type": "string" },
-        "updated": { "type": "string", "format": "date-time" }
+        "updated": { "type": "string", "format": "date-time" },
+        "stage": { "type": "string", "description": "Pipeline stage id from project.stages, on a pull request. Absent: derived from `state`." },
+        "openedAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it was opened." },
+        "mergedAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it merged. Absent on a merged link: `updated` stands in." },
+        "queueEnteredAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it entered the merge queue." },
+        "ciMinutes": { "type": "number", "minimum": 0, "description": "Pull requests: minutes of CI." }
       },
       "anyOf": [
         { "required": ["number", "title", "state"] },
