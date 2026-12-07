@@ -1875,6 +1875,7 @@ function attachTransports() {
     try {
       project.stopAcks = sync.onAcks((map) => {
         project.acks = map;
+        project.store.mergeStatusAcks(map).catch(() => {});
         if (project.id === live?.projectId) render();
       });
     } catch {

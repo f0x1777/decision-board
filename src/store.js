@@ -862,6 +862,24 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       return changed;
     },
 
+    /**
+     * Record agent acknowledgements (from onAcks: Map<entryId, {ackAt}>) on the
+     * status marks already in the overlay, whichever channel delivered them.
+     */
+    async mergeStatusAcks(acks) {
+      if (!board || !(acks instanceof Map)) return false;
+      let changed = false;
+      for (const st of overlay.statuses) {
+        const ack = acks.get(st.id);
+        if (ack && typeof ack.ackAt === "string" && !Number.isNaN(Date.parse(ack.ackAt)) && st.ackAt !== ack.ackAt) {
+          st.ackAt = ack.ackAt;
+          changed = true;
+        }
+      }
+      if (changed) await commit();
+      return changed;
+    },
+
     /** Attach a db sync (from dbsync.js createDbSync), or null to detach. Past entries are not replayed. */
     setSync(next) {
       sync = next && typeof next.write === "function" ? next : null;

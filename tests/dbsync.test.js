@@ -288,3 +288,14 @@ test("an undone mark stays undone after a reload with empty storage", async () =
   assert.equal(seen.items.find((i) => i.id === "C-1").status, "todo");
   assert.equal(db.log.filter(([, p]) => p.includes("/revocations/")).length, 1, "reading back writes nothing");
 });
+
+test("an agent ack delivered through onAcks reaches the status mark", async () => {
+  const s = store();
+  await s.load();
+  await s.setStatus("C-1", "done");
+  const id = s.lastCommitted();
+  const acks = new Map([[id, { ackAt: "2026-12-06T13:00:00Z", ackBy: "agent", kind: "statuses" }], ["other", { ackAt: "2026-12-06T13:00:00Z", kind: "notes" }]]);
+  assert.equal(await s.mergeStatusAcks(acks), true);
+  assert.equal(s.exportAnswers().statuses[0].ackAt, "2026-12-06T13:00:00Z");
+  assert.equal(await s.mergeStatusAcks(acks), false, "idempotent");
+});
