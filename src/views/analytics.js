@@ -13,8 +13,8 @@ import {
   summarize,
   weekdayOf,
 } from "../analytics.js";
-import { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } from "../model.js";
-import { laneDot, linkPill, sprintBanner, topbar } from "./common.js";
+import { addDays, fmtDay, isoDay, parseDay, sprintRange } from "../model.js";
+import { laneDot, linkPill, relTimeEl, sprintBanner, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
 import { flowSections } from "./flow.js";
@@ -515,7 +515,7 @@ function eventRow(ctx, ev) {
     h("span.g", null, lane?.name || ev.group || "—"),
     h("span.tt", null, ev.title),
     ev.state ? linkPill(ev.state) : null,
-    h("time", { datetime: ev.at }, fmtStamp(ev.at, ctx.tz)),
+    relTimeEl(ev.at, ctx),
     ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${ev.title}` }, "Open") : null,
   );
 }

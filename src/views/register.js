@@ -2,7 +2,8 @@ import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { countPhrase, zonedParts } from "../analytics.js";
 import { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } from "../register.js";
-import { fmtDay, fmtStamp, isoDay, parseDay } from "../model.js";
+import { fmtDay, isoDay, parseDay } from "../model.js";
+import { relTimeEl } from "./common.js";
 
 const WHO_LABEL = { operator: "You", agent: "Agent" };
 
@@ -43,7 +44,7 @@ export function registerEntry(ctx, e) {
           : e.source
             ? h("span.rg-src", null, e.source)
             : null,
-        h("time", { datetime: e.at }, fmtStamp(e.at, ctx.tz)),
+        relTimeEl(e.at, ctx),
       ),
     ),
   );

@@ -10,7 +10,7 @@ import { goalsTable, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { t as tr } from "../i18n.js";
-import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
+import { agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -43,7 +43,7 @@ export function overviewView(ctx) {
     const n = mine.length;
     const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
     heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
-    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).join(" · ");
+    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).flatMap((part, i) => (i ? [" · ", part] : [part]));
   }
 
   return h(
@@ -72,7 +72,7 @@ export function overviewView(ctx) {
           groupCard(ctx, items),
           modelsCard(ctx),
           goalsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => panelCard(p)),
+          panelsFor(ctx.state, "home").map((p) => panelCard(p, { ctx })),
         ),
         agentCard(ctx),
         progressChecklist(ctx),
@@ -133,11 +133,7 @@ function latestAgentCheck(ctx) {
   const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
   if (!last) return null;
   const p = ctx.person(last.actor);
-  return `${p.name} active ${agoText(last.at, ctx)}`;
-}
-function agoText(iso, ctx) {
-  const t = agoTime(iso, ctx).textContent;
-  return t === "now" ? "just now" : /\d[mhd]$/.test(t) ? `${t} ago` : `on ${t}`;
+  return [`${p.name} active `, relTimeEl(last.at, ctx)];
 }
 
 function heroCard(ctx, mine) {
@@ -404,7 +400,7 @@ function goalsCard(ctx) {
     "section.card.c-w",
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
     h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
-    goalsTable(goals.slice(0, 6)),
+    goalsTable(goals.slice(0, 6), ctx),
   );
 }
 

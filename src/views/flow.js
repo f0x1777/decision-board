@@ -2,7 +2,7 @@ import { h } from "../h.js";
 import { WEEKDAYS, countPhrase, weekdayOf } from "../analytics.js";
 import { computeFlow, fmtHours, fmtMinutes } from "../flow.js";
 import { fmtDay, parseDay, safeColor } from "../model.js";
-import { laneDot } from "./common.js";
+import { laneDot, relTimeEl } from "./common.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -132,7 +132,7 @@ function funnelSection(flow) {
 }
 
 /** Done vs total over time, from `snapshots`. Drawn as two lines in SVG. */
-function burnupSection(flow) {
+function burnupSection(ctx, flow) {
   const { points, max, missing: miss } = flow.burnup;
   let chart = null;
   if (!miss) {
@@ -161,7 +161,7 @@ function burnupSection(flow) {
       : h(
           "div",
           null,
-          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))}.`),
+          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))} · snapshot `, relTimeEl((points[points.length - 1].at || points[points.length - 1].date), ctx), "."),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
@@ -179,5 +179,5 @@ function burnupSection(flow) {
 /** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
 export function flowSections(ctx, { start, end, laneId }) {
   const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
-  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
+  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
 }

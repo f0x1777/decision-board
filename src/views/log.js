@@ -1,7 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { fmtStamp } from "../model.js";
-import { avatar, topbar } from "./common.js";
+import { avatar, relTimeEl, topbar } from "./common.js";
 
 export function logView(ctx) {
   const mineOnly = ctx.route.tab === "yours";
@@ -35,7 +34,7 @@ export function logView(ctx) {
                   null,
                   avatar(p),
                   h("p.wrap", null, it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}` }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
-                  h("time", { datetime: a.at }, fmtStamp(a.at, ctx.tz)),
+                  relTimeEl(a.at, ctx),
                 );
               }),
             )

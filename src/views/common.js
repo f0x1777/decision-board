@@ -1,5 +1,7 @@
 import { h, icon } from "../h.js";
-import { LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } from "../model.js";
+import { getLocale } from "../i18n.js";
+import { LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } from "../model.js";
+import { absTime, relTime } from "../reltime.js";
 
 export function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -67,9 +69,19 @@ export function sprintBanner(ctx) {
   );
 }
 
-export function agoTime(iso, ctx) {
-  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
+/**
+ * A `<time>` that reads relative to the board's clock ("5 min ago", "hace 3 h",
+ * "in 1 day") with the absolute date and time as its tooltip. `data-rel` marks it
+ * for the 60-second refresh in app.js. Null when the value is not a date.
+ */
+export function relTimeEl(iso, ctx) {
+  const locale = getLocale();
+  const text = relTime(iso, ctx.now, locale);
+  if (!text) return null;
+  return h("time", { datetime: iso, title: absTime(iso, ctx.tz, locale), dataset: { rel: iso } }, text);
 }
+
+export const agoTime = relTimeEl;
 
 /**
  * Turn a button into its own confirm. The first press rewrites the label;

@@ -481,6 +481,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .col .none{padding:12px 14px;color:var(--mute)}
 .empty-line{margin:0;padding:2px 8px 10px;color:var(--mute);font-size:12px}
+.ws small.updated{display:block;margin-top:1px;color:var(--faint);font-weight:400}
+.ev .ev-t,.item .lc time,.wchip time,.pupd time{color:var(--faint);font-size:12px;white-space:nowrap}
+.pupd{margin:2px 0 0;font-size:12px}
 .ws small.stale{display:block;margin-top:1px;color:var(--faint);font-weight:400}
 .stale-hint{display:none;margin:0;padding:6px 16px 7px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--edge)}
 
@@ -771,7 +774,7 @@ span.pl-n{color:var(--mute)}
   .hrow .sub{display:none}
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
-  .ws small.stale{display:none}
+  .ws small.stale,.ws small.updated{display:none}
   .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip,.grp-toggle{min-height:44px}
   .swatch{width:44px;height:44px}
   .proj-tint{width:44px;height:44px}

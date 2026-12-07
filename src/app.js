@@ -25,7 +25,8 @@ import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
 import { hasModels } from "./providers.js";
-import { setLocale, t } from "./i18n.js";
+import { getLocale, setLocale, t } from "./i18n.js";
+import { absTime, refreshRelTimes, relTime } from "./reltime.js";
 import { homeViewFor } from "./panels.js";
 import { referenceView, goalsView } from "./views/panels.js";
 import { modelsView } from "./views/models.js";
@@ -468,7 +469,17 @@ function projectDot(color) {
 
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : updatedLine());
+}
+
+/** "Updated 5 min ago" from project.updatedAt, shown while the board is fresh (the stale hint takes over after staleAfterHours). */
+function updatedLine() {
+  const iso = state?.project?.updatedAt;
+  const locale = getLocale();
+  const now = nowFor(state);
+  const text = iso ? relTime(iso, now, locale) : "";
+  if (!text) return null;
+  return h("small.updated", null, locale === "es" ? "Actualizado " : "Updated ", h("time", { datetime: iso, title: absTime(iso, state.project.timezone || "UTC", locale), dataset: { rel: iso } }, text));
 }
 
 function staleLine() {
@@ -1814,6 +1825,9 @@ async function boot() {
   multi = projects.length > 1;
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
+  setInterval(() => {
+    if (state) refreshRelTimes(document, nowFor(state), getLocale());
+  }, 60000);
   render();
   syncPings();
   maybeStartTour();

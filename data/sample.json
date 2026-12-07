@@ -88,6 +88,7 @@
   "items": [
     {
       "id": "PLT-12",
+      "updatedAt": "2026-12-09T08:20:00Z",
       "kind": "confirm",
       "title": "Enable branch protection on main",
       "summary": "Required checks, no force-push, no bypass",
@@ -728,6 +729,7 @@
       "id": "q-web-9",
       "item": "WEB-9",
       "askedBy": "web-agent",
+      "askedAt": "2026-12-08T17:30:00Z",
       "prompt": "Which results layout ships in v1.0?",
       "options": [
         { "id": "A", "label": "Keep the compact list", "detail": "No work. Large workspaces stay hard to scan." },
@@ -834,7 +836,7 @@
     { "date": "2026-12-03", "counts": { "todo": 13, "in_progress": 4, "in_review": 1, "blocked": 1, "done": 3 } },
     { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } },
     { "date": "2026-12-07", "counts": { "todo": 10, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 4 } },
-    { "date": "2026-12-09", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 6 } }
+    { "date": "2026-12-09", "at": "2026-12-09T06:00:00Z", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 6 } }
   ],
   "repoActivity": [
     {
@@ -1202,7 +1204,7 @@
   ],
   "activity": [
     { "id": "a-01", "at": "2026-12-09T10:02:00Z", "actor": "docs-agent", "item": "DOC-3", "text": "opened #144 for the migrations section of the upgrade guide" },
-    { "id": "a-02", "at": "2026-12-09T09:58:00Z", "actor": "web-agent", "item": "WEB-12", "text": "requested your review on #143, landing copy for v1.0" },
+    { "id": "a-02", "at": "2026-12-09T09:58:00Z", "actor": "web-agent", "item": "WEB-12", "text": "requested your review on #143, landing copy for v1.0", "repliedAt": "2026-12-09T10:10:00Z" },
     { "id": "a-03", "at": "2026-12-09T09:50:00Z", "actor": "web-agent", "item": "WEB-7", "text": "#136 entered the merge queue at position 2" },
     { "id": "a-04", "at": "2026-12-09T09:41:00Z", "actor": "data-agent", "item": "DAT-7", "text": "#137 queued behind #136; backfill script ready" },
     { "id": "a-05", "at": "2026-12-09T09:30:00Z", "actor": "coordinator", "item": "PLT-15", "text": "added worker as a consumer of the staging password; package changed" },
