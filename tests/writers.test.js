@@ -141,3 +141,14 @@ test("merging the quarry sources keeps roster and routing", () => {
   assert.ok(merged.board.routing.some((row) => row.taskClass === "code"));
   assert.equal(merged.board.project.color, "#2231dd");
 });
+
+test("snapshots from every board file are kept, in source order", () => {
+  const snap = (date) => ({ date, counts: { done: 1 } });
+  const { board } = mergeBoards([
+    { src: "a", board: { project: { id: "p" }, snapshots: [snap("2026-12-01")] } },
+    { src: "b", board: { project: { id: "p" }, snapshots: [snap("2026-12-02"), snap("2026-12-01")] } },
+    { src: "c", board: { project: { id: "p" } } },
+  ]);
+  assert.deepEqual(board.snapshots.map((s) => s.date), ["2026-12-01", "2026-12-02", "2026-12-01"]);
+  assert.equal(mergeBoards([{ src: "a", board: { project: { id: "p" } } }]).board.snapshots, undefined);
+});

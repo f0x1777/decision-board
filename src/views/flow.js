@@ -139,7 +139,7 @@ function burnupSection(flow) {
     const W = 600;
     const H = 160;
     const pad = 8;
-    const x = (i) => (points.length === 1 ? W / 2 : pad + (i / (points.length - 1)) * (W - pad * 2));
+    const x = (i) => pad + points[i].t * (W - pad * 2);
     const y = (v) => H - pad - (v / max) * (H - pad * 2);
     const line = (key) => points.map((p, i) => `${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
     const last = points[points.length - 1];

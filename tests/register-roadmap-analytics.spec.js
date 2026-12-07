@@ -260,3 +260,74 @@ for (const [label, opts] of [["400px", { width: 400, height: 800 }], ["400px dar
     expect(errors).toEqual([]);
   });
 }
+
+// ---------- review findings on #28 ----------
+
+test("lane-owned pull requests stay visible when grouping by agent or none", async ({ page }) => {
+  const board = bareBoard();
+  board.lanes[0].links = [{ type: "pr", number: 50, title: "Lane-wide cleanup", state: "review", url: "https://git.example.org/o/r/pull/50" }];
+  const errors = await open(page, board, "/#roadmap?tab=pipeline");
+  await expect(page.locator(".pl-pr")).toHaveCount(1);
+  for (const mode of ["agent", "none"]) {
+    await page.locator(`[data-fk='pl-group-${mode}']`).click();
+    await expect(page.locator(".crumb").first()).toContainText("1 pull request");
+    await expect(page.locator(".pl-pr")).toHaveCount(1);
+    await expect(page.locator(".pl-pr .pl-n")).toHaveText("#50");
+  }
+  await page.locator("[data-fk='pl-group-lane']").click();
+  expect(errors).toEqual([]);
+});
+
+test("a PR link without a url renders its number as text, not a link to the board", async ({ page }) => {
+  const board = bareBoard();
+  board.items[0].links = [{ type: "pr", number: 7, title: "No url", state: "open" }];
+  await open(page, board, "/#roadmap?tab=pipeline");
+  const n = page.locator(".pl-pr .pl-n");
+  await expect(n).toHaveText("#7");
+  expect(await n.evaluate((el) => el.tagName)).toBe("SPAN");
+});
+
+test("a stage selected on one project does not hide the PRs of another", async ({ page }) => {
+  const a = bareBoard();
+  a.project.stages = [{ id: "qa", label: "QA", color: "amber" }, { id: "review", label: "Review", color: "violet" }];
+  a.items[0].links = [{ type: "pr", number: 1, title: "A", state: "open", stage: "qa", url: "https://git.example.org/o/r/pull/1" }];
+  const b = bareBoard();
+  b.project.id = "other";
+  b.project.name = "Other";
+  b.items[0].links = [{ type: "pr", number: 2, title: "B", state: "open", url: "https://git.example.org/o/r/pull/2" }];
+  await page.route("**/boards.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ boards: [{ id: "flow", name: "Flow", src: "data/flow.json" }, { id: "other", name: "Other", src: "data/other.json" }] }) }));
+  await page.route("**/data/flow.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(a) }));
+  await page.route("**/data/other.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(b) }));
+  await page.goto("/#/p/flow/roadmap?tab=pipeline");
+  await page.waitForSelector(".pl-chips");
+  await page.locator(".pl-chips .rm-chip[data-stage='qa']").click();
+  await expect(page.locator(".pl-pr")).toHaveCount(1);
+  await page.goto("/#/p/other/roadmap?tab=pipeline");
+  await expect(page.locator(".pl-pr")).toHaveCount(1);
+  await expect(page.locator(".pl-pr .pl-n")).toHaveText("#2");
+  await expect(page.locator(".pl-chips .rm-chip[aria-pressed='true']")).toHaveText(/^All/);
+});
+
+test("Today in the register follows the board timezone", async ({ page }) => {
+  const board = flowBoard();
+  board.project.timezone = "Asia/Tokyo";
+  board.project.asOf = "2026-12-09T23:30:00Z"; // Dec 10, 08:30 in Tokyo
+  board.register = [{ id: "T1", at: "2026-12-09T22:00:00Z", actor: "bot", kind: "policy", text: "Made this morning in Tokyo." }];
+  await open(page, board, "/#register");
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(page.locator(".rg-e[data-id='T1']")).toHaveCount(1);
+});
+
+test("the burn-up spaces snapshots by date", async ({ page }) => {
+  const board = flowBoard();
+  board.snapshots = [
+    { date: "2026-12-01", counts: { todo: 6, done: 1 } },
+    { date: "2026-12-02", counts: { todo: 5, done: 2 } },
+    { date: "2026-12-09", counts: { todo: 2, done: 5 } },
+  ];
+  await open(page, board, "/#analytics");
+  const xs = await page.locator("circle.done-dot").evaluateAll((els) => els.map((el) => Number(el.getAttribute("cx"))));
+  expect(xs.length).toBe(3);
+  // Dec 2 is 1/8 of the way from Dec 1 to Dec 9, not 1/2.
+  expect((xs[1] - xs[0]) / (xs[2] - xs[0])).toBeCloseTo(0.125, 2);
+});

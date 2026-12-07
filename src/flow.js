@@ -2,7 +2,7 @@
 // merged per day, throughput per lane, and the burn-up. No DOM. The UI reads.
 
 import { zonedParts } from "./analytics.js";
-import { addDays, isoDay, parseDay, safeUrl, sanitizeColor } from "./model.js";
+import { addDays, explicitUrl, isoDay, parseDay, sanitizeColor } from "./model.js";
 
 /** Used when `project.stages` is absent. Ids are what a link's `stage` names. */
 export const DEFAULT_STAGES = [
@@ -62,9 +62,9 @@ export function stageInfo(stages, id) {
 }
 
 /** One key per pull request: its number, else its URL, else a unique key. */
-function prKey(entry, fallback) {
+export function prKey(entry, fallback) {
   if (Number.isInteger(entry?.number)) return `n${entry.number}`;
-  const url = safeUrl(entry?.url);
+  const url = explicitUrl(entry?.url);
   return url ? `u${url}` : `x${fallback}`;
 }
 
@@ -134,7 +134,7 @@ function fromLink(link, lane) {
   return {
     number: Number.isInteger(link.number) ? link.number : null,
     title: cleanText(link.title, 200),
-    url: safeUrl(link.url),
+    url: explicitUrl(link.url),
     lane: cleanText(link.lane || lane || "", 40),
     state,
     stage: typeof link.stage === "string" ? link.stage.trim() : "",
@@ -153,7 +153,7 @@ function fromEvent(ev) {
   const base = {
     number: Number.isInteger(ev.number) ? ev.number : null,
     title: cleanText(ev.title, 200),
-    url: safeUrl(ev.url),
+    url: explicitUrl(ev.url),
     lane: cleanText(ev.lane || ev.group || "", 40),
     state: "",
     stage: typeof ev.stage === "string" ? ev.stage.trim() : "",
@@ -344,6 +344,9 @@ export function burnup(state, { start, end } = {}) {
     byDate.set(date, { date, total, done });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
+  const span = points.length > 1 ? parseDay(points[points.length - 1].date) - parseDay(points[0].date) : 0;
+  for (const p of points) p.t = span > 0 ? (parseDay(p.date) - parseDay(points[0].date)) / span : 0.5;
   let missing = "";
   if (!raw.length) missing = "`snapshots`: one entry per day with `date` and `counts` by status";
   else if (!points.length) missing = "`snapshots` dated inside this sprint (each needs `date` and `counts`)";
