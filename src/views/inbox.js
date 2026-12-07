@@ -3,7 +3,7 @@ import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
-  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn,
+  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
@@ -591,7 +591,9 @@ function taskCard(ctx, it) {
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
-  
+  // Agent side steps are not the person's checklist; the Progress pane still lists every step.
+  const mine = stepsByWho(it).yours;
+
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
@@ -626,9 +628,11 @@ function taskCard(ctx, it) {
       h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
-    it.steps?.length
-      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
-      : null,
+    mine.length
+      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, mine.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
+      : it.summary
+        ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
+        : null,
     h(
       "div.slab-f",
       null,

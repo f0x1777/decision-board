@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   canonical,
+  stepsByWho,
   jsonEqual,
   changedKeys,
   confirmation,
@@ -579,5 +580,18 @@ describe("explicitUrl", () => {
     assert.equal(explicitUrl("Standup, 8 Dec"), null);
     assert.equal(explicitUrl("/relative"), null);
     assert.equal(explicitUrl("javascript:alert(1)"), null);
+  });
+});
+
+describe("stepsByWho", () => {
+  it("keeps steps without who as the person's and splits agent steps out", () => {
+    const item = { steps: [{ label: "a", state: "now" }, { label: "b", state: "todo", who: "you" }, { label: "c", state: "todo", who: "agent" }] };
+    const { yours, agent } = stepsByWho(item);
+    assert.deepEqual(yours.map((s) => s.label), ["a", "b"]);
+    assert.deepEqual(agent.map((s) => s.label), ["c"]);
+  });
+  it("handles no steps and an unknown who", () => {
+    assert.deepEqual(stepsByWho({}), { yours: [], agent: [] });
+    assert.equal(stepsByWho({ steps: [{ label: "x", state: "todo", who: "other" }] }).yours.length, 1);
   });
 });
