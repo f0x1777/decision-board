@@ -66,6 +66,14 @@ test("models view groups members by provider with status, note and usage", async
   await expect(group.locator("article[data-agent='scribe']")).toContainText("Never used");
 });
 
+test("a provider that never ran still shows its series and Never used", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { english(b); b.usage = b.usage.filter((r) => r.member !== "grok"); } });
+  const xai = page.locator("[data-provider='xai'] [data-usage='provider']");
+  await expect(xai.locator(".bars .bar")).toHaveCount(7);
+  await expect(xai).toContainText("0 runs in 7 days");
+  await expect(xai).toContainText("Never used");
+});
+
 test("when each model is used reads as a table", async ({ page }) => {
   await open(page, { hash: "#models", mutate: english });
   const table = page.locator("table.when");
@@ -117,6 +125,7 @@ test("project.locale es translates navigation, titles and the models view", asyn
   await expect(page.locator("[data-provider='anthropic'] [data-usage='provider']")).toContainText("23 ejecuciones en 7 días");
   await expect(page.locator("[data-idle='true']")).toHaveText("Sin uso");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("navigation", { name: "Vistas" })).toBeVisible();
   await page.getByRole("link", { name: "Resumen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Resumen" })).toBeVisible();
   await expect(page.locator("[data-home-section='models']")).toContainText("1 de 3 proveedores conectados");

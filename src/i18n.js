@@ -4,6 +4,9 @@
 export const LOCALES = ["en", "es"];
 
 const EN = {
+  "ui.views": "Views",
+  "ui.lanes": "Lanes",
+  "ui.sprint": "Sprint",
   "nav.inbox": "Inbox",
   "nav.overview": "Overview",
   "nav.analytics": "Analytics",
@@ -91,6 +94,9 @@ const EN = {
 };
 
 const ES = {
+  "ui.views": "Vistas",
+  "ui.lanes": "Carriles",
+  "ui.sprint": "Sprint",
   "nav.inbox": "Bandeja",
   "nav.overview": "Resumen",
   "nav.analytics": "Analítica",

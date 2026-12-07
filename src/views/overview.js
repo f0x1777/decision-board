@@ -16,7 +16,7 @@ export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
     "nav.seg",
-    { "aria-label": "Sprint" },
+    { "aria-label": tr("ui.sprint") },
     sprints.map((s) =>
       h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
     ),

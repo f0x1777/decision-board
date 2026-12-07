@@ -48,7 +48,7 @@ test("cleanModels keeps valid providers, usage and item fields", () => {
 test("cleanModels drops what it cannot show and says why", () => {
   const b = board();
   b.providers.push({ id: "bad id" }, { id: "openai" }, { id: "x", status: "great", docsUrl: "http://insecure.example", until: "2026-13-40", note: "  " }, "nope");
-  b.usage.push({ date: "2026-02-30", member: "opus", runs: 1 }, { date: "2026-12-09", member: "ghost", runs: 1 }, { date: "2026-12-09", member: "opus", runs: 1.5 }, { date: "2026-12-09", member: "opus", runs: -1 }, { date: "2026-12-09", member: "opus", runs: 1, costUsd: -2, tokens: 1.2 });
+  b.usage.push({ date: "2026-02-30", member: "opus", runs: 1 }, { date: "2026-12-09", member: "ghost", runs: 1 }, { date: "2026-12-09", member: "opus", runs: 1.5 }, { date: "2026-12-09", member: "opus", runs: -1 }, { date: "2026-12-02", member: "opus", runs: 1, costUsd: -2, tokens: 1.2 });
   const issues = [];
   cleanModels(b, issues);
   const paths = issues.map((i) => i.path);
@@ -63,6 +63,33 @@ test("cleanModels drops what it cannot show and says why", () => {
   assert.equal(b.usage.length, 6); // the last row keeps its runs, loses cost and tokens
   assert.equal(b.usage[5].costUsd, undefined);
   assert.equal(b.usage[5].tokens, undefined);
+});
+
+test("duplicate usage rows (same date, member, kind) are dropped and reported", () => {
+  const b = board();
+  b.usage.push({ date: "2026-12-09", member: "opus", runs: 99, costUsd: 99 }, { date: "2026-12-09", member: "opus", runs: 7, kind: "review" });
+  const issues = [];
+  cleanModels(b, issues);
+  assert.equal(b.usage.length, 6); // the 99-run duplicate is gone, the "review" row is a different key
+  assert.equal(issues.length, 1);
+  assert.match(issues[0].message, /Duplicate usage row/);
+  const u = usageSummary(b, WINDOW);
+  assert.equal(u.members.get("opus").runs7, 12); // 2 + 3 + 7, not 99
+  assert.equal(u.members.get("opus").costUsd, 1.5);
+});
+
+test("a provider that never ran still has zeros and no last use", () => {
+  const b = board();
+  b.usage = b.usage.filter((r) => r.member !== "gpt");
+  cleanModels(b, []);
+  const u = usageSummary(b, WINDOW);
+  const openai = u.providers.get("openai");
+  assert.ok(openai);
+  assert.equal(openai.runs7, 0);
+  assert.equal(openai.lastUsed, null);
+  assert.equal(openai.series.length, 7);
+  assert.ok(u.providers.get("")); // "local" names no provider
+  assert.ok(u.providers.get("xai"));
 });
 
 test("javascript: and other non-https docs links are rejected", () => {

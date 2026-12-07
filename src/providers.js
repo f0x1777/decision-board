@@ -127,6 +127,7 @@ function cleanUsage(board, issues) {
   }
   const roster = new Set((Array.isArray(board.roster) ? board.roster : []).map((m) => m && m.id));
   const kept = [];
+  const seenKeys = new Set();
   board.usage.slice(0, LIMITS.usage).forEach((row, i) => {
     const path = `/usage/${i}`;
     if (!row || typeof row !== "object" || Array.isArray(row)) {
@@ -157,6 +158,13 @@ function cleanUsage(board, issues) {
         delete row.kind;
       }
     }
+    // One row per date, member and kind (the same key mergeBoards uses). The first wins.
+    const key = `${row.date}|${row.member}|${row.kind || ""}`;
+    if (seenKeys.has(key)) {
+      issue(issues, path, `Duplicate usage row for ${row.date}, ${row.member}${row.kind ? `, ${row.kind}` : ""}; the first one is kept.`);
+      return;
+    }
+    seenKeys.add(key);
     if (row.costUsd != null && !(typeof row.costUsd === "number" && Number.isFinite(row.costUsd) && row.costUsd >= 0)) {
       issue(issues, `${path}/costUsd`, "costUsd must be a number, zero or more.");
       delete row.costUsd;
@@ -268,6 +276,9 @@ export function usageSummary(state, { today, sprintStart = null, sprintEnd = nul
     return p ? p.id : typeof m.provider === "string" && m.provider.trim() ? `~${m.provider.trim()}` : "";
   };
   const byId = new Map(roster.map((m) => [m.id, m]));
+  // Every provider group exists even when it never ran, so it shows zeros and "never used".
+  for (const p of Array.isArray(state?.providers) ? state.providers : []) providers.set(p.id, blank());
+  for (const m of roster) if (!providers.has(keyOf(m))) providers.set(keyOf(m), blank());
   let totalSprint = 0;
   let total7 = 0;
   for (const row of rows) {

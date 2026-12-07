@@ -4227,6 +4227,9 @@ __mods["src/i18n.js"] = (() => {
 const LOCALES = ["en", "es"];
 
 const EN = {
+  "ui.views": "Views",
+  "ui.lanes": "Lanes",
+  "ui.sprint": "Sprint",
   "nav.inbox": "Inbox",
   "nav.overview": "Overview",
   "nav.analytics": "Analytics",
@@ -4314,6 +4317,9 @@ const EN = {
 };
 
 const ES = {
+  "ui.views": "Vistas",
+  "ui.lanes": "Carriles",
+  "ui.sprint": "Sprint",
   "nav.inbox": "Bandeja",
   "nav.overview": "Resumen",
   "nav.analytics": "Analítica",
@@ -5542,6 +5548,7 @@ function cleanUsage(board, issues) {
   }
   const roster = new Set((Array.isArray(board.roster) ? board.roster : []).map((m) => m && m.id));
   const kept = [];
+  const seenKeys = new Set();
   board.usage.slice(0, LIMITS.usage).forEach((row, i) => {
     const path = `/usage/${i}`;
     if (!row || typeof row !== "object" || Array.isArray(row)) {
@@ -5572,6 +5579,13 @@ function cleanUsage(board, issues) {
         delete row.kind;
       }
     }
+    // One row per date, member and kind (the same key mergeBoards uses). The first wins.
+    const key = `${row.date}|${row.member}|${row.kind || ""}`;
+    if (seenKeys.has(key)) {
+      issue(issues, path, `Duplicate usage row for ${row.date}, ${row.member}${row.kind ? `, ${row.kind}` : ""}; the first one is kept.`);
+      return;
+    }
+    seenKeys.add(key);
     if (row.costUsd != null && !(typeof row.costUsd === "number" && Number.isFinite(row.costUsd) && row.costUsd >= 0)) {
       issue(issues, `${path}/costUsd`, "costUsd must be a number, zero or more.");
       delete row.costUsd;
@@ -5683,6 +5697,9 @@ function usageSummary(state, { today, sprintStart = null, sprintEnd = null } = {
     return p ? p.id : typeof m.provider === "string" && m.provider.trim() ? `~${m.provider.trim()}` : "";
   };
   const byId = new Map(roster.map((m) => [m.id, m]));
+  // Every provider group exists even when it never ran, so it shows zeros and "never used".
+  for (const p of Array.isArray(state?.providers) ? state.providers : []) providers.set(p.id, blank());
+  for (const m of roster) if (!providers.has(keyOf(m))) providers.set(keyOf(m), blank());
   let totalSprint = 0;
   let total7 = 0;
   for (const row of rows) {
@@ -13031,7 +13048,7 @@ function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
     "nav.seg",
-    { "aria-label": "Sprint" },
+    { "aria-label": tr("ui.sprint") },
     sprints.map((s) =>
       h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
     ),
@@ -16550,7 +16567,7 @@ function renderSide(ctx) {
     answerActions(),
     h(
       "nav",
-      { "aria-label": "Views", "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
+      { "aria-label": t("ui.views"), "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
@@ -16563,7 +16580,7 @@ function renderSide(ctx) {
         ),
       ),
     ),
-    h("div.sec", { id: "lanes-h" }, "Lanes"),
+    h("div.sec", { id: "lanes-h" }, t("ui.lanes")),
     state.lanes.length
       ? h(
           "nav",

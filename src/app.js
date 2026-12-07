@@ -557,7 +557,7 @@ function renderSide(ctx) {
     answerActions(),
     h(
       "nav",
-      { "aria-label": "Views", "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
+      { "aria-label": t("ui.views"), "data-tour": "views", style: "display:flex;flex-direction:column;gap:2px" },
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
@@ -570,7 +570,7 @@ function renderSide(ctx) {
         ),
       ),
     ),
-    h("div.sec", { id: "lanes-h" }, "Lanes"),
+    h("div.sec", { id: "lanes-h" }, t("ui.lanes")),
     state.lanes.length
       ? h(
           "nav",
