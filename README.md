@@ -142,7 +142,7 @@ Agents own the board JSON. The UI never writes it. Your clicks live in a separat
 
 2. **You decide in the inbox.** Confirm the object, pick an option, or say not yet. Add a note if needed.
 
-3. **You send answers back.** **Send answers to agent** copies a compact JSON export (confirmations with the deep-copied object, answers, decisions, notes, attachments, revocations). If the clipboard is blocked, the same JSON appears in the page.
+3. **You send answers back.** **Send answers to agent** copies a compact JSON export (confirmations with the deep-copied object, answers, decisions, notes, attachments, status marks, revocations). If the clipboard is blocked, the same JSON appears in the page.
 
 4. **The agent re-checks, then acts.** A confirmation is valid only while it still matches. If the object changed, the agent re-asks.
 

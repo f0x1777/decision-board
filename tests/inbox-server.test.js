@@ -166,3 +166,13 @@ test("parseArgs reads the documented flags", () => {
   assert.throws(() => parseArgs(["--port", "x"]));
   assert.throws(() => parseArgs(["--nope"]));
 });
+
+test("the server accepts status marks like every other kind the page syncs", async () => {
+  await withServer(async ({ port, dir }) => {
+    const entry = { id: "s-1", item: "PLT-18", status: "done", at: "2026-12-06T11:00:00Z" };
+    assert.equal((await call(port, "POST", "/inbox/demo/statuses", { body: entry })).status, 201);
+    assert.equal(JSON.parse(readFileSync(join(dir, "demo", "statuses", "s-1.json"), "utf8")).kind, "statuses");
+    assert.equal((await call(port, "GET", "/inbox/demo/statuses")).json.length, 1);
+    assert.equal((await call(port, "GET", "/inbox/demo")).json.statuses.length, 1);
+  });
+});

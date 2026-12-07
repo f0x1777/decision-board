@@ -195,7 +195,7 @@ test("falls through to localStorage when artifact storage is absent", async () =
   const saved = JSON.parse(local.data[overlayKey("quarry")]);
   assert.equal(saved.statuses[0].status, "done");
   assert.equal(local.data[`${overlayKey("quarry")}:probe`], undefined);
-  assert.equal("statuses" in store.exportAnswers(AT), false);
+  assert.equal(store.exportAnswers(AT).statuses[0].status, "done");
 });
 
 test("falls through to memory when localStorage writes throw, and a new store does not see it", async () => {
@@ -237,7 +237,7 @@ test("a failed artifact write falls through to localStorage and keeps the overla
   assert.equal("sprints" in exp, false);
 });
 
-test("buildExport deep-copies confirmation objects and omits statuses and sprints", () => {
+test("buildExport deep-copies confirmation objects and includes statuses, omits sprints", () => {
   const overlay = {
     ...emptyOverlay(),
     confirmations: [{ id: "c1", item: "DAT-7", at: AT, object: { n: 1, nested: { a: true } } }],
@@ -249,7 +249,7 @@ test("buildExport deep-copies confirmation objects and omits statuses and sprint
     revocations: [{ id: "r1", target: "c1", item: "DAT-7", label: "confirmed", at: AT }],
   };
   const exp = buildExport(overlay, { projectId: "quarry", exportedAt: AT });
-  assert.deepEqual(Object.keys(exp), ["project", "exportedAt", "confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]);
+  assert.deepEqual(Object.keys(exp), ["project", "exportedAt", "confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]);
   assert.deepEqual(exp.project, { id: "quarry" });
   assert.equal(exp.exportedAt, AT);
   assert.equal(jsonEqual(exp.confirmations[0].object, overlay.confirmations[0].object), true);
@@ -260,7 +260,8 @@ test("buildExport deep-copies confirmation objects and omits statuses and sprint
   assert.equal(overlay.confirmations[0].object.nested.a, true);
   assert.equal(overlay.notes[0].text, "After 02:00.");
   assert.equal(JSON.parse(formatExport(exp)).answers[0].choice, "B");
-  assert.equal("statuses" in exp, false);
+  assert.equal(exp.statuses[0].status, "done");
+  assert.notEqual(exp.statuses[0], overlay.statuses[0]);
   assert.equal("sprints" in exp, false);
 });
 
@@ -276,6 +277,7 @@ test("an empty overlay exports empty lists", () => {
     attachments: [],
     revocations: [],
     routingOverrides: [],
+    statuses: [],
   });
 });
 
