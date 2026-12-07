@@ -1,6 +1,7 @@
 import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
 import { connectTransport } from "./transport.js";
+import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
 import { forgetToken, githubConfig, saveToken } from "./github.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
@@ -602,12 +603,27 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
-    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note", "data-transport": transport?.name || "" }, `Answers also reach the agent through ${transport?.note || "this host"}.`) : null,
+    ...syncNotes(),
     githubInboxControl(),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
   );
+}
+
+function syncNotes() {
+  const project = projects.find((p) => p.store === store);
+  const names = project?.transports || [];
+  const port = project?.localPort;
+  const out = [];
+  const hostChannel = transport && names.includes(transport.name);
+  if (hostChannel) out.push(h("p.sync-note", { id: "db-sync-note", "data-transport": transport.name }, `Answers also reach the agent through ${transport.note || "this host"}.`));
+  if (names.includes("local")) {
+    out.push(h("p.sync-note", { id: "local-sync-note" }, hostChannel ? `If that fails, they go to the local inbox on 127.0.0.1:${port}.` : `Answers also go to the local inbox on 127.0.0.1:${port}.`));
+  } else if (project?.localNeedsToken) {
+    out.push(h("button.nav", { type: "button", id: "local-inbox-connect", onclick: () => connectLocalInbox(project) }, icon("link"), "Connect local inbox"));
+  }
+  return out;
 }
 
 function browserStorage() {
@@ -623,7 +639,8 @@ function githubInboxControl() {
   const cfg = githubConfig(state.project);
   if (!cfg) return null;
   if (transport && transport.name !== "github") return null;
-  if (transport?.name === "github" && store?.syncing?.()) {
+  const project = projects.find((p) => p.store === store);
+  if (transport?.name === "github" && project?.transports?.includes("github")) {
     return h(
       "button.nav",
       {
@@ -1782,24 +1799,67 @@ async function boot() {
 
 /** The host channel the entries take besides the export (transport.js), or null. */
 let transport = null;
+const localProbes = new Map();
 
-/** Mirror answers through the host's channel (artifact db, ChatGPT, GitHub) and show the agent's acks. Never blocks first paint. */
+/**
+ * Answer channels, in order: the host channel from transport.js (artifact db,
+ * ChatGPT, GitHub), then the local inbox (scripts/inbox-server.mjs on
+ * 127.0.0.1), then the export. The local inbox also takes an entry when the
+ * host channel's write fails. Never blocks first paint; a failed probe is silent.
+ */
 async function startDbSync() {
-  const conn = await connectTransport({ win: window, storage: browserStorage(), projects: projects.map((p) => ({ ...(p.state?.project || {}), id: p.id })) });
-  if (!conn) return;
-  transport = conn;
+  transport = await connectTransport({ win: window, storage: browserStorage(), projects: projects.map((p) => ({ ...(p.state?.project || {}), id: p.id })) });
+  const bridge = window.claude || window.openai;
   for (const project of projects) {
-    let sync = null;
-    try {
-      sync = conn.forProject({ ...(project.state?.project || {}), id: project.id });
-    } catch {
-      sync = null;
+    const cfg = localInboxConfig(project.state);
+    project.localPort = cfg.port;
+    if (!shouldProbe(cfg, { loc: location, bridge, hasToken: Boolean(readLocalToken(cfg.port)) })) {
+      project.localUp = false;
+      continue;
     }
-    if (!sync) continue;
+    if (!localProbes.has(cfg.port)) localProbes.set(cfg.port, probeLocalInbox({ port: cfg.port }));
+    project.localUp = await localProbes.get(cfg.port);
+  }
+  attachTransports();
+}
+
+function attachTransports() {
+  for (const project of projects) {
+    const list = [];
+    if (transport) {
+      try {
+        const primary = transport.forProject({ ...(project.state?.project || {}), id: project.id });
+        if (primary) list.push(Object.assign(primary, { name: transport.name }));
+      } catch {
+        /* the local inbox and the export still work */
+      }
+    }
+    const token = project.localUp ? readLocalToken(project.localPort) : null;
+    project.localNeedsToken = Boolean(project.localUp && !token);
+    if (token) {
+      list.push(
+        createLocalInboxSync({
+          port: project.localPort,
+          token,
+          projectId: project.id,
+          onUnauthorized: () => {
+            writeLocalToken(project.localPort, null);
+            project.localNeedsToken = true;
+            project.transports = (project.transports || []).filter((name) => name !== "local");
+            render();
+          },
+        }),
+      );
+    }
+    if (typeof project.stopAcks === "function") project.stopAcks();
+    project.stopAcks = null;
+    project.transports = list.map((s) => s.name);
+    const sync = chainSyncs(list);
     project.store.setSync(sync);
-    project.acks = new Map();
+    if (!sync) continue;
+    project.acks ||= new Map();
     try {
-      sync.onAcks((map) => {
+      project.stopAcks = sync.onAcks((map) => {
         project.acks = map;
         if (project.id === live?.projectId) render();
       });
@@ -1808,6 +1868,19 @@ async function startDbSync() {
     }
   }
   render();
+}
+
+/** Ask once for the token the inbox server printed; it stays in this browser's localStorage. */
+function connectLocalInbox(project) {
+  let value = null;
+  try {
+    value = window.prompt(`Paste the token that "node scripts/inbox-server.mjs" printed for port ${project.localPort}:`);
+  } catch {
+    value = null;
+  }
+  if (!value || !value.trim()) return;
+  writeLocalToken(project.localPort, value.trim());
+  attachTransports();
 }
 
 const seenBlocking = new Map();

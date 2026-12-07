@@ -222,10 +222,24 @@ and one fenced `json` block with the same document. Read with
 `gh api repos/<owner>/<repo>/issues/<n>/comments`, keep only comments by
 the operator's login, and ack with a comment line
 `decision-board-ack <entryId>`. Same steps 1–5 as above. Setup:
-[INSTALL-FOR-AGENTS.md § 5c](INSTALL-FOR-AGENTS.md#5c-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
+[INSTALL-FOR-AGENTS.md § 5d](INSTALL-FOR-AGENTS.md#5d-optional-answers-reach-you-through-a-github-issue-github-pages-or-any-static-host).
 
-Without `db`, `window.openai`, or a GitHub inbox (another host, a local file, or the
-capability not granted), the export is the only channel.
+### From the local inbox (`scripts/inbox-server.mjs`)
+
+When the board declares `"localInbox": { "port": 4777 }` and the user pasted the
+server's token, the same entries land as files at
+`<dir>/<projectId>/<kind>/<entryId>.json`. The page also uses it when the host channel
+(artifact database, ChatGPT, GitHub) is missing or a write fails.
+
+1. Read the files, or `GET http://127.0.0.1:<port>/inbox/<projectId>` with
+   `Authorization: Bearer <token>`. Skip entries with `ackAt`.
+2. Same order and rules as above: revocations first, oldest `at` first, the
+   exact-confirmation rule for confirmations.
+3. Ack with `PATCH /inbox/<projectId>/<kind>/<entryId>` and `{ "ackBy": "<id>" }`.
+
+Where it cannot work (Safari from https, Claude Artifacts, ChatGPT): see the
+README section "Local inbox".
+Without a host channel or the local inbox, the export is the only channel.
 
 ---
 

@@ -47,6 +47,15 @@
         "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },
+    "localInbox": {
+      "type": "object",
+      "description": "Local inbox (scripts/inbox-server.mjs on 127.0.0.1). A page on file:// or localhost probes it unless enabled is false. A page on any other host probes it only when this key is present, because Chrome and Firefox ask the viewer for local network access the first time. A Claude Artifact never probes it (its CSP blocks the request).",
+      "properties": {
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 4777 },
+        "enabled": { "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
     "currentSprint": { "type": "string", "description": "Sprint id agents write to. Every other sprint is read-only in the UI." },
     "sprints": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sprint" } },
     "lanes": {

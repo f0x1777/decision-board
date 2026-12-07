@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 // A fake api.github.com behind page.route: no real request ever leaves the test.
 const TOKEN = `github_pat_${"A".repeat(22)}_${"b".repeat(59)}`;
 
-async function fakeGithub(page, { acks = [] } = {}) {
+async function fakeGithub(page, { acks = [], failWrites = false } = {}) {
   const state = { comments: [], requests: [] };
   await page.route("https://api.github.com/**", async (route) => {
     const req = route.request();
@@ -13,6 +13,7 @@ async function fakeGithub(page, { acks = [] } = {}) {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (url.pathname === "/repos/octo-org/board") return route.fulfill({ status: 200, headers: cors, json: { full_name: "octo-org/board" } });
     if (url.pathname === "/repos/octo-org/board/issues/5/comments" && req.method() === "POST") {
+      if (failWrites) return route.fulfill({ status: 500, headers: cors, json: { message: "Unavailable" } });
       const c = { id: state.comments.length + 1, body: req.postDataJSON().body, user: { login: "viewer" }, created_at: "2026-12-06T12:00:00Z", updated_at: "2026-12-06T12:00:00Z" };
       state.comments.push(c);
       return route.fulfill({ status: 201, headers: cors, json: c });
@@ -31,6 +32,35 @@ async function fakeGithub(page, { acks = [] } = {}) {
   });
   return state;
 }
+
+test("GitHub inbox can connect with local fallback active and failed writes go to local", async ({ page }) => {
+  const gh = await fakeGithub(page, { failWrites: true });
+  const posts = [];
+  await page.route("http://127.0.0.1:4777/**", async (route) => {
+    const req = route.request();
+    const cors = { "Access-Control-Allow-Origin": req.headers().origin || "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (new URL(req.url()).pathname === "/health") return route.fulfill({ status: 200, headers: cors, json: { ok: true, service: "decision-board-inbox", version: 1 } });
+    if (req.method() === "POST") {
+      posts.push(req.postDataJSON());
+      return route.fulfill({ status: 201, headers: cors, json: { ok: true } });
+    }
+    return route.fulfill({ status: 200, headers: cors, json: {} });
+  });
+  await page.addInitScript(() => localStorage.setItem("decision-board:local-inbox-token:4777", "tok-1234567890abcdef"));
+  await page.goto("/#/p/quarry/inbox/WEB-9");
+  await expect(page.locator("#local-sync-note")).toBeVisible();
+  const connect = page.locator("#github-inbox-connect");
+  await expect(connect).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept(TOKEN));
+  await connect.click();
+  await expect(page.locator("#github-inbox-forget")).toBeVisible();
+  await expect(page.locator("#local-sync-note")).toContainText("If that fails");
+  await page.locator(".read").getByRole("button", { name: /Accept recommendation/ }).first().click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect(gh.requests.filter((r) => r.method === "POST")).toHaveLength(1);
+  expect(posts[0].projectId).toBe("quarry");
+});
 
 test("GitHub inbox: with a stored token, a decision becomes one issue comment; an ack line shows as text", async ({ page }) => {
   const errors = [];

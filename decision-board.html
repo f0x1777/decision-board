@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Mermaid 12.4.1 is the only outside script, and only when Sprint settings allows it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.github.com http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Decision board</title>
 <meta name="description" content="One static inbox where AI agents file questions, decisions, and exact confirmations, and a human decides.">
 <meta property="og:title" content="Decision Board">
@@ -6691,6 +6691,10 @@ const { githubAdapter } = __mods["src/github.js"];
 //   chatgpt      window.openai present (ChatGPT app component)
 //   github       board project.github {owner, repo} and a token in this browser
 //   export-only  nothing else: the export button is the only channel
+//
+// The local inbox (localinbox.js, scripts/inbox-server.mjs) is not in this
+// list: it is a fallback that app.js chains after whichever adapter connected,
+// so an entry the host channel fails to write still reaches the agent.
 
 
 const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "export-only"];
@@ -6756,6 +6760,307 @@ async function connectTransport(env = {}, adapters = ADAPTERS) {
 }
 
 return { TRANSPORT_ORDER, artifactDbAdapter, ADAPTERS, detectTransport, connectTransport };
+})();
+
+// src/localinbox.js
+__mods["src/localinbox.js"] = (() => {
+const { SYNC_KINDS, ackOf, entryDocument, pathSegment } = __mods["src/dbsync.js"];
+// Localhost transport: deliver each answer to scripts/inbox-server.mjs.
+//
+// Used two ways:
+// - The board runs locally (file:// or http://localhost): the local inbox is
+//   the primary channel.
+// - Any host: when the host channel from transport.js (artifact db, ChatGPT,
+//   GitHub) is missing or its write fails, the entry goes to the local inbox.
+//   app.js chains them with chainSyncs([hostSync, localSync]).
+// If the inbox is not running, the probe fails silently and the answers
+// export ("Send answers to agent") stays the channel, as before.
+//
+// Where it cannot work: a claude.ai Artifact's CSP blocks fetch to other
+// hosts, so the probe fails there (see README "Local inbox").
+
+
+const DEFAULT_LOCAL_PORT = 4777;
+const PROBE_TIMEOUT_MS = 800;
+const REQUEST_TIMEOUT_MS = 4000;
+const POLL_MS = 5000;
+const TOKEN_KEY_PREFIX = "decision-board:local-inbox-token:";
+
+/**
+ * `localInbox` from the board JSON: `{ port, enabled, declared }`. Bad values
+ * fall back to the default port. `declared` is true when the board names the
+ * key at all: a page on a remote host probes only then (see shouldProbe).
+ */
+function localInboxConfig(board) {
+  const declared = Boolean(board && typeof board.localInbox === "object" && board.localInbox);
+  const raw = declared ? board.localInbox : {};
+  const port = Number(raw.port);
+  return {
+    enabled: raw.enabled !== false,
+    declared,
+    port: Number.isInteger(port) && port >= 1 && port <= 65535 ? port : DEFAULT_LOCAL_PORT,
+  };
+}
+
+/**
+ * Whether to probe 127.0.0.1 at all. Opt-in: the board declares `localInbox`
+ * (the agent that starts the server adds it), or this browser already holds a
+ * token for the port. Reasons:
+ * - Chromium logs "net::ERR_CONNECTION_REFUSED" in the console for every
+ *   failed fetch, and no script can hide it, so an unconditional probe
+ *   would add an error for every viewer who never ran the server.
+ * - On a remote page, Chrome 142+ and Firefox show a Local Network Access
+ *   permission prompt on the first loopback request.
+ * A remote page inside a host bridge (`window.claude` in a Claude Artifact,
+ * `window.openai` in ChatGPT) never probes: the artifact CSP blocks the
+ * fetch, and nothing documents loopback access for ChatGPT's sandbox.
+ */
+function shouldProbe(cfg, { loc = globalThis.location, bridge = globalThis.window?.claude || globalThis.window?.openai, hasToken = false } = {}) {
+  if (!cfg || !cfg.enabled) return false;
+  if (!isLocalPage(loc) && bridge) return false;
+  return Boolean(cfg.declared || hasToken);
+}
+
+function localInboxUrl(port) {
+  return `http://127.0.0.1:${port}`;
+}
+
+/** True when the page itself runs on this machine. */
+function isLocalPage(loc = globalThis.location) {
+  if (!loc) return false;
+  if (loc.protocol === "file:") return true;
+  const host = String(loc.hostname || "").toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1";
+}
+
+async function timedFetch(fetchImpl, url, init, timeoutMs) {
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      ctrl?.abort();
+      reject(Object.assign(new Error("timeout"), { code: "timeout" }));
+    }, timeoutMs);
+  });
+  try {
+    // targetAddressSpace: Local Network Access (Chrome 142+) lets an https page
+    // reach http://127.0.0.1 once the user allows it. Unknown keys are ignored elsewhere.
+    return await Promise.race([fetchImpl(url, { targetAddressSpace: "loopback", ...init, signal: ctrl?.signal }), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** GET /health with a short timeout. Resolves true only for our server. Never throws. */
+async function probeLocalInbox({ port = DEFAULT_LOCAL_PORT, fetch: fetchImpl = globalThis.fetch, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
+  if (typeof fetchImpl !== "function") return false;
+  try {
+    const res = await timedFetch(fetchImpl, `${localInboxUrl(port)}/health`, { method: "GET", cache: "no-store", credentials: "omit" }, timeoutMs);
+    if (!res || !res.ok) return false;
+    const body = await res.json();
+    return Boolean(body && body.ok === true && body.service === "decision-board-inbox");
+  } catch {
+    return false;
+  }
+}
+
+/** Token storage: one key per port, in localStorage. Never throws. */
+function defaultStorage() {
+  return globalThis.localStorage; // the getter itself throws when storage is blocked
+}
+
+function readLocalToken(port, storage) {
+  try {
+    const value = (storage === undefined ? defaultStorage() : storage)?.getItem(TOKEN_KEY_PREFIX + port);
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalToken(port, token, storage) {
+  try {
+    const target = storage === undefined ? defaultStorage() : storage;
+    if (token) target?.setItem(TOKEN_KEY_PREFIX + port, String(token).trim());
+    else target?.removeItem(TOKEN_KEY_PREFIX + port);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Writer for one project against the local inbox, with the same surface as
+ * dbsync.js createDbSync: write, markRemoved, onAcks, status.
+ * `onUnauthorized()` runs once when the server rejects the token.
+ */
+function createLocalInboxSync({
+  port = DEFAULT_LOCAL_PORT,
+  token,
+  projectId,
+  uid = null,
+  fetch: fetchImpl = globalThis.fetch,
+  now = () => new Date().toISOString(),
+  pollMs = POLL_MS,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+  onUnauthorized = () => {},
+}) {
+  const base = `${localInboxUrl(port)}/inbox/${encodeURIComponent(pathSegment(projectId || "default"))}`;
+  let lastError = null;
+  let unauthorized = false;
+
+  async function call(method, path, body) {
+    if (unauthorized) return null;
+    try {
+      const res = await timedFetch(
+        fetchImpl,
+        base + path,
+        {
+          method,
+          cache: "no-store",
+          credentials: "omit",
+          headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+          body: body ? JSON.stringify(body) : undefined,
+        },
+        timeoutMs,
+      );
+      if (res.status === 401) {
+        unauthorized = true;
+        lastError = "unauthorized";
+        try {
+          onUnauthorized();
+        } catch {
+          /* the export still works */
+        }
+        return null;
+      }
+      if (!res.ok) {
+        lastError = `http_${res.status}`;
+        return null;
+      }
+      lastError = null;
+      return res;
+    } catch (err) {
+      lastError = err?.code || "unavailable";
+      return null;
+    }
+  }
+
+  return {
+    name: "local",
+
+    async write(kind, entry) {
+      if (!entry || typeof entry.id !== "string" || !SYNC_KINDS.includes(kind)) return false;
+      const body = entryDocument(kind, entry, { projectId, by: uid, writtenAt: now() });
+      body.id = pathSegment(entry.id);
+      return Boolean(await call("POST", `/${kind}`, body));
+    },
+
+    async markRemoved(kind, entryId) {
+      if (!SYNC_KINDS.includes(kind)) return false;
+      return Boolean(await call("PATCH", `/${kind}/${encodeURIComponent(pathSegment(entryId))}`, { removedAt: now() }));
+    },
+
+    /** Poll GET /inbox/<projectId>; calls fn(Map<entryId, {ackAt, ackBy, kind}>) when the set changes. */
+    onAcks(fn, { setInterval: every = globalThis.setInterval, clearInterval: stopEvery = globalThis.clearInterval } = {}) {
+      let last = "";
+      let stopped = false;
+      const tick = async () => {
+        if (stopped) return;
+        const res = await call("GET", "");
+        if (!res) return;
+        let all;
+        try {
+          all = await res.json();
+        } catch {
+          return;
+        }
+        const map = new Map();
+        for (const kind of SYNC_KINDS) {
+          for (const doc of Array.isArray(all?.[kind]) ? all[kind] : []) {
+            const ack = ackOf(doc);
+            if (ack && typeof doc.id === "string") map.set(doc.id, { ...ack, kind });
+          }
+        }
+        const key = JSON.stringify([...map.entries()]);
+        if (key !== last) {
+          last = key;
+          fn(new Map(map));
+        }
+      };
+      tick();
+      const handle = every(tick, pollMs);
+      return () => {
+        stopped = true;
+        stopEvery(handle);
+      };
+    },
+
+    status() {
+      return { readOnly: unauthorized, lastError };
+    },
+  };
+}
+
+/**
+ * Transports in order. `write` tries each until one succeeds and resolves
+ * true; false means every transport failed and the export is the channel.
+ * Acks from every transport are merged.
+ */
+function chainSyncs(list) {
+  const syncs = (list || []).filter((s) => s && typeof s.write === "function");
+  if (!syncs.length) return null;
+  if (syncs.length === 1) return syncs[0];
+  let lastDelivered = null;
+  return {
+    name: syncs.map((s) => s.name || "db").join("+"),
+
+    async write(kind, entry) {
+      for (const sync of syncs) {
+        let ok = false;
+        try {
+          ok = await sync.write(kind, entry);
+        } catch {
+          ok = false;
+        }
+        if (ok) {
+          lastDelivered = sync.name || "db";
+          return true;
+        }
+      }
+      lastDelivered = null;
+      return false;
+    },
+
+    async markRemoved(kind, entryId) {
+      const results = await Promise.all(syncs.map((s) => Promise.resolve(s.markRemoved?.(kind, entryId)).catch(() => false)));
+      return results.some(Boolean);
+    },
+
+    onAcks(fn) {
+      const maps = syncs.map(() => new Map());
+      const stops = syncs.map((sync, i) => {
+        try {
+          return sync.onAcks?.((map) => {
+            maps[i] = map;
+            const merged = new Map();
+            for (const m of maps) for (const [id, ack] of m) merged.set(id, ack);
+            fn(merged);
+          });
+        } catch {
+          return null;
+        }
+      });
+      return () => stops.forEach((stop) => typeof stop === "function" && stop());
+    },
+
+    status() {
+      return { lastDelivered, transports: syncs.map((s) => ({ name: s.name || "db", ...(s.status?.() || {}) })) };
+    },
+  };
+}
+
+return { DEFAULT_LOCAL_PORT, PROBE_TIMEOUT_MS, REQUEST_TIMEOUT_MS, POLL_MS, TOKEN_KEY_PREFIX, localInboxConfig, shouldProbe, localInboxUrl, isLocalPage, probeLocalInbox, readLocalToken, writeLocalToken, createLocalInboxSync, chainSyncs };
 })();
 
 // src/prefs.js
@@ -12523,6 +12828,7 @@ __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
 const { connectTransport } = __mods["src/transport.js"];
+const { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } = __mods["src/localinbox.js"];
 const { forgetToken, githubConfig, saveToken } = __mods["src/github.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
@@ -13123,12 +13429,27 @@ function answerActions() {
     "div.side-acts",
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
-    store?.syncing?.() ? h("p.sync-note", { id: "db-sync-note", "data-transport": transport?.name || "" }, `Answers also reach the agent through ${transport?.note || "this host"}.`) : null,
+    ...syncNotes(),
     githubInboxControl(),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
       : null,
   );
+}
+
+function syncNotes() {
+  const project = projects.find((p) => p.store === store);
+  const names = project?.transports || [];
+  const port = project?.localPort;
+  const out = [];
+  const hostChannel = transport && names.includes(transport.name);
+  if (hostChannel) out.push(h("p.sync-note", { id: "db-sync-note", "data-transport": transport.name }, `Answers also reach the agent through ${transport.note || "this host"}.`));
+  if (names.includes("local")) {
+    out.push(h("p.sync-note", { id: "local-sync-note" }, hostChannel ? `If that fails, they go to the local inbox on 127.0.0.1:${port}.` : `Answers also go to the local inbox on 127.0.0.1:${port}.`));
+  } else if (project?.localNeedsToken) {
+    out.push(h("button.nav", { type: "button", id: "local-inbox-connect", onclick: () => connectLocalInbox(project) }, icon("link"), "Connect local inbox"));
+  }
+  return out;
 }
 
 function browserStorage() {
@@ -13144,7 +13465,8 @@ function githubInboxControl() {
   const cfg = githubConfig(state.project);
   if (!cfg) return null;
   if (transport && transport.name !== "github") return null;
-  if (transport?.name === "github" && store?.syncing?.()) {
+  const project = projects.find((p) => p.store === store);
+  if (transport?.name === "github" && project?.transports?.includes("github")) {
     return h(
       "button.nav",
       {
@@ -14303,24 +14625,67 @@ async function boot() {
 
 /** The host channel the entries take besides the export (transport.js), or null. */
 let transport = null;
+const localProbes = new Map();
 
-/** Mirror answers through the host's channel (artifact db, ChatGPT, GitHub) and show the agent's acks. Never blocks first paint. */
+/**
+ * Answer channels, in order: the host channel from transport.js (artifact db,
+ * ChatGPT, GitHub), then the local inbox (scripts/inbox-server.mjs on
+ * 127.0.0.1), then the export. The local inbox also takes an entry when the
+ * host channel's write fails. Never blocks first paint; a failed probe is silent.
+ */
 async function startDbSync() {
-  const conn = await connectTransport({ win: window, storage: browserStorage(), projects: projects.map((p) => ({ ...(p.state?.project || {}), id: p.id })) });
-  if (!conn) return;
-  transport = conn;
+  transport = await connectTransport({ win: window, storage: browserStorage(), projects: projects.map((p) => ({ ...(p.state?.project || {}), id: p.id })) });
+  const bridge = window.claude || window.openai;
   for (const project of projects) {
-    let sync = null;
-    try {
-      sync = conn.forProject({ ...(project.state?.project || {}), id: project.id });
-    } catch {
-      sync = null;
+    const cfg = localInboxConfig(project.state);
+    project.localPort = cfg.port;
+    if (!shouldProbe(cfg, { loc: location, bridge, hasToken: Boolean(readLocalToken(cfg.port)) })) {
+      project.localUp = false;
+      continue;
     }
-    if (!sync) continue;
+    if (!localProbes.has(cfg.port)) localProbes.set(cfg.port, probeLocalInbox({ port: cfg.port }));
+    project.localUp = await localProbes.get(cfg.port);
+  }
+  attachTransports();
+}
+
+function attachTransports() {
+  for (const project of projects) {
+    const list = [];
+    if (transport) {
+      try {
+        const primary = transport.forProject({ ...(project.state?.project || {}), id: project.id });
+        if (primary) list.push(Object.assign(primary, { name: transport.name }));
+      } catch {
+        /* the local inbox and the export still work */
+      }
+    }
+    const token = project.localUp ? readLocalToken(project.localPort) : null;
+    project.localNeedsToken = Boolean(project.localUp && !token);
+    if (token) {
+      list.push(
+        createLocalInboxSync({
+          port: project.localPort,
+          token,
+          projectId: project.id,
+          onUnauthorized: () => {
+            writeLocalToken(project.localPort, null);
+            project.localNeedsToken = true;
+            project.transports = (project.transports || []).filter((name) => name !== "local");
+            render();
+          },
+        }),
+      );
+    }
+    if (typeof project.stopAcks === "function") project.stopAcks();
+    project.stopAcks = null;
+    project.transports = list.map((s) => s.name);
+    const sync = chainSyncs(list);
     project.store.setSync(sync);
-    project.acks = new Map();
+    if (!sync) continue;
+    project.acks ||= new Map();
     try {
-      sync.onAcks((map) => {
+      project.stopAcks = sync.onAcks((map) => {
         project.acks = map;
         if (project.id === live?.projectId) render();
       });
@@ -14329,6 +14694,19 @@ async function startDbSync() {
     }
   }
   render();
+}
+
+/** Ask once for the token the inbox server printed; it stays in this browser's localStorage. */
+function connectLocalInbox(project) {
+  let value = null;
+  try {
+    value = window.prompt(`Paste the token that "node scripts/inbox-server.mjs" printed for port ${project.localPort}:`);
+  } catch {
+    value = null;
+  }
+  if (!value || !value.trim()) return;
+  writeLocalToken(project.localPort, value.trim());
+  attachTransports();
 }
 
 const seenBlocking = new Map();

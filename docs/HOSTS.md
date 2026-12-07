@@ -450,7 +450,7 @@ How it works:
 
 The token is only ever sent to `https://api.github.com`, in the
 `Authorization` header, with `credentials: "omit"` and no referrer. The
-content security policy allows `connect-src 'self' https://api.github.com`
+content security policy allows `connect-src 'self' https://api.github.com http://127.0.0.1:*`
 and nothing else. Anyone with the browser profile can read the token, so
 use a short expiry and the single-repo, Issues-only scope. **On a public
 repository anyone can comment**: the agent must only act on entry comments
