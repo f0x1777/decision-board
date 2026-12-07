@@ -3,6 +3,7 @@ import { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, 
 import { laneDot, sprintBanner } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
+import { pipelineView, roadmapModeSeg } from "./pipeline.js";
 
 const MODES = [
   ["lane", "Lane"],
@@ -69,6 +70,7 @@ function cardData(item) {
 }
 
 export function roadmapView(ctx) {
+  if (ctx.route.tab === "pipeline") return pipelineView(ctx);
   const mode = readRoadmapGroup();
   const r = sprintRange(ctx.sprint);
   const dated = ctx.sprintItems.filter((item) => item.start && item.due);
@@ -148,6 +150,7 @@ export function roadmapView(ctx) {
       ? h(
           "div.rm-tools",
           null,
+          roadmapModeSeg(ctx, "timeline"),
           h(
             "div.rm-line",
             null,
@@ -203,7 +206,7 @@ export function roadmapView(ctx) {
               ),
           visible.length ? null : h("p.rm-note", null, "Nothing in this filter."),
         )
-      : null,
+      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline")),
     h(
       "div.scroll",
       null,

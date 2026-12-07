@@ -1,0 +1,262 @@
+import { expect, test } from "@playwright/test";
+import { bareBoard, flowBoard } from "./fixtures/flow-board.js";
+
+async function open(page, board, hash, { width = 1280, height = 900, dark = false } = {}) {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  await page.route("**/boards.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ boards: [{ id: "flow", name: "Flow", src: "data/flow.json" }] }) }));
+  await page.route("**/data/flow.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
+  if (dark) await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width, height });
+  await page.goto(hash);
+  await page.waitForSelector(".app");
+  await page.waitForFunction(() => !document.querySelector(".main")?.textContent?.includes("Loading the board"));
+  return errors;
+}
+
+async function noSideways(page) {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide).toBeLessThanOrEqual(1);
+}
+
+// ---------- decisions register ----------
+
+test("the register lists decisions by day, newest first, and the nav shows it", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#register");
+  await expect(page.locator("nav a[href$='register']")).toBeVisible();
+  await expect(page.locator("#h-rg")).toHaveText("Decisions");
+  await expect(page.locator("#rg-count")).toHaveText("· 5 decisions");
+  const days = await page.locator(".rg-day").evaluateAll((els) => els.map((el) => el.dataset.day));
+  expect(days).toEqual(["2026-12-09", "2026-12-08", "2026-12-05", "2026-12-01"]);
+  await expect(page.locator(".rg-day[data-day='2026-12-08'] .rg-e")).toHaveCount(2);
+  // entries link to their items; an id that is not an item stays text.
+  const d4 = page.locator(".rg-e[data-id='D4']");
+  await expect(d4.locator("a.iid", { hasText: "B-1" })).toHaveAttribute("href", /#inbox\/B-1|#\/p\/flow\/inbox\/B-1/);
+  await expect(d4.locator("span.iid", { hasText: "ZZ-9" })).toBeVisible();
+  await expect(page.locator(".rg-e[data-id='D2'] a.rg-src")).toHaveAttribute("href", "https://example.org/policy");
+  expect(errors).toEqual([]);
+});
+
+test("register filters: search, who, kind, range, and item combine", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#register");
+  const ids = () => page.locator(".rg-e").evaluateAll((els) => els.map((el) => el.dataset.id));
+
+  await page.getByRole("searchbox", { name: "Search decisions" }).fill("rollback");
+  await expect(page.locator("#rg-count")).toHaveText("· 1 of 5");
+  expect(await ids()).toEqual(["D2"]);
+  await page.getByRole("searchbox", { name: "Search decisions" }).fill("");
+  expect(await ids()).toEqual(["D5", "D4", "D3", "D2", "D1"]);
+
+  await page.getByLabel("Who").selectOption("operator");
+  expect(await ids()).toEqual(["D3", "D1"]);
+  await page.getByLabel("Kind").selectOption("cut");
+  expect(await ids()).toEqual(["D3"]);
+  await page.getByLabel("Who").selectOption("");
+  await page.getByLabel("Kind").selectOption("");
+
+  // asOf is Dec 9: 7 days is Dec 3..9, today is Dec 9.
+  await page.getByRole("button", { name: "7 days" }).click();
+  expect(await ids()).toEqual(["D5", "D4", "D3", "D2"]);
+  await page.getByRole("button", { name: "Today" }).click();
+  expect(await ids()).toEqual(["D5"]);
+  await page.getByRole("button", { name: "Custom" }).click();
+  await page.locator("[data-fk='rg-from']").fill("2026-12-05");
+  await page.locator("[data-fk='rg-to']").fill("2026-12-08");
+  expect(await ids()).toEqual(["D4", "D3", "D2"]);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+
+  await page.getByLabel("Item").selectOption("A-1");
+  await page.waitForURL(/tab=A-1/);
+  expect(await ids()).toEqual(["D2", "D1"]);
+  await page.getByLabel("Who").selectOption("bot");
+  expect(await ids()).toEqual(["D2"]);
+  await page.getByLabel("Who").selectOption("agent");
+  await expect(page.getByText("Nothing matches these filters")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator("#rg-count")).toHaveText("· 5 decisions");
+  expect(errors).toEqual([]);
+});
+
+test("an item's detail shows its decisions and links to the register", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#inbox/B-1");
+  const block = page.locator(".rg-item");
+  await expect(block.locator("h3")).toContainText("Decisions");
+  await expect(block.locator(".rg-e")).toHaveCount(3);
+  await expect(page.locator(".rg-item").getByText("Drop the dark variant")).toBeVisible();
+  await block.getByRole("link", { name: /decisions|register/i }).click();
+  await page.waitForURL(/register.*tab=B-1/);
+  await expect(page.locator("#rg-count")).toHaveText("· 3 of 5");
+  expect(errors).toEqual([]);
+});
+
+test("an item with no decisions shows no block, and a board without a register hides the nav entry", async ({ page }) => {
+  const errors = await open(page, bareBoard(), "/#inbox/A-2");
+  await expect(page.locator(".rg-item")).toHaveCount(0);
+  await expect(page.locator("nav a[href$='register']")).toHaveCount(0);
+  await page.goto("/#register");
+  await expect(page.getByText("No decisions recorded yet")).toBeVisible();
+  await expect(page.locator(".empty pre")).toContainText('"id": "D12"');
+  expect(errors).toEqual([]);
+});
+
+// ---------- roadmap pipeline ----------
+
+test("the roadmap pipeline shows group, item and pull requests with stage chips, and a funnel", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#roadmap");
+  await page.getByRole("link", { name: "Pipeline" }).click();
+  await page.waitForURL(/tab=pipeline/);
+
+  const chip = (stage) => page.locator(`.pl-chips .rm-chip[data-stage='${stage}']`);
+  // 6 PRs: lane PR 50 (queue), 1 released, 2 review, 3 draft, 4 merged -> integrated, 5 queue.
+  await expect(page.locator(".crumb")).toContainText("6 pull requests");
+  await expect(chip("draft").locator(".pl-c")).toHaveText("1");
+  await expect(chip("review").locator(".pl-c")).toHaveText("1");
+  await expect(chip("queue").locator(".pl-c")).toHaveText("2");
+  await expect(chip("integrated").locator(".pl-c")).toHaveText("1");
+  await expect(chip("released").locator(".pl-c")).toHaveText("1");
+  await expect(page.locator("#pl-funnel .fn i")).toHaveCount(5);
+
+  const alpha = page.locator(".pl-g[data-group='a']");
+  await expect(alpha.locator("h2")).toContainText("Alpha");
+  await expect(alpha.locator(".pl-direct .pl-pr")).toHaveCount(1);
+  const a1 = alpha.locator(".pl-it[data-item='A-1']");
+  await expect(a1.locator(".pl-pr")).toHaveCount(3);
+  await expect(a1.locator(".pl-pr[data-stage='released'] .stg")).toHaveText("Released");
+  await expect(a1.locator(".pl-pr[data-stage='review'] .stg")).toHaveText("In review");
+  await expect(alpha.getByText("1 item without pull requests")).toBeVisible();
+
+  // Filter by stage: queue holds the lane PR and B-1's PR 5.
+  await chip("queue").click();
+  await expect(page.locator(".pl-pr")).toHaveCount(2);
+  await expect(page.locator(".pl-it")).toHaveCount(1);
+  await expect(page.locator(".pl-it[data-item='B-1'] .pl-pr")).toHaveCount(1);
+  await chip("released").click();
+  await expect(page.locator(".pl-pr")).toHaveCount(3);
+  await page.getByRole("button", { name: /^All/ }).click();
+  await expect(page.locator(".pl-pr")).toHaveCount(6);
+
+  // The timeline stays one click away.
+  await page.getByRole("link", { name: "Timeline" }).click();
+  await expect(page.locator(".pl")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the pipeline uses the default stages when the board names none, and says what is missing", async ({ page }) => {
+  const board = flowBoard();
+  delete board.project.stages;
+  const errors = await open(page, board, "/#roadmap?tab=pipeline");
+  await expect(page.locator(".pl-chips .rm-chip[data-stage='integrated']")).toContainText("Integrated");
+  await expect(page.locator(".pl-chips .rm-chip[data-stage='closed']")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the pipeline says what to add when no pull request is linked", async ({ page }) => {
+  const errors = await open(page, bareBoard(), "/#roadmap?tab=pipeline");
+  await expect(page.getByText("No pull requests linked yet")).toBeVisible();
+  await expect(page.locator(".empty pre")).toContainText('"stage": "review"');
+  expect(errors).toEqual([]);
+});
+
+// ---------- flow analytics ----------
+
+test("analytics draws merged per day, cycle and queue time, lanes, the funnel and the burn-up", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#analytics");
+  const merged = page.locator("[data-flow='merged']");
+  await expect(merged.locator(".fl-col")).toHaveCount(31);
+  await expect(merged.locator(".fl-avg")).toHaveCount(31);
+  await expect(merged.locator(".an-cap")).toContainText("3 pull requests merged");
+  await expect(merged.locator("table.sr-only tbody tr")).toHaveCount(31);
+  await expect(merged.locator(".fl-col").nth(4)).toHaveAttribute("aria-label", /Dec 5 · 1 merged pull request · 7-day average 0.43/);
+
+  // cycle 6h, 24h, 72h -> median 1d, p90 3d. queue 1h. ci 10 and 20 -> median 15m, 30m total.
+  const times = page.locator("[data-flow='times']");
+  await expect(times.locator("[data-stat='cycle']")).toContainText("24h");
+  await expect(times.locator("[data-stat='cycle']")).toContainText("p90 3d");
+  await expect(times.locator("[data-stat='queue']")).toContainText("1h");
+  await expect(times.locator("[data-stat='ci']")).toContainText("15m");
+  await expect(times.locator("[data-stat='ci']")).toContainText("30m total");
+
+  const lanes = page.locator("[data-flow='lanes'] .an-row");
+  await expect(lanes).toHaveCount(2);
+  await expect(lanes.first()).toContainText("Beta");
+  await expect(lanes.first()).toContainText("2 merged");
+  await expect(lanes.first()).toContainText("median cycle");
+
+  const funnel = page.locator("[data-flow='funnel']");
+  await expect(funnel.locator("li[data-stage='integrated'] b")).toHaveText("2");
+  await expect(funnel.locator("li[data-stage='released'] b")).toHaveText("1");
+
+  const burn = page.locator("[data-flow='burnup']");
+  await expect(burn.locator("svg.fl-burn polyline")).toHaveCount(2);
+  await expect(burn.locator(".an-cap")).toContainText("4 of 8 done on Dec 9");
+  await expect(burn.locator("table.sr-only tbody tr")).toHaveCount(3);
+  await expect(page.locator(".fl-missing")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the lane filter narrows the flow sections, and commit and decision tabs hide them", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#analytics?lane=a");
+  await expect(page.locator("[data-flow='merged'] .an-cap")).toContainText("1 pull request merged");
+  await expect(page.locator("[data-flow='lanes'] .an-row")).toHaveCount(1);
+  await page.goto("/#analytics?tab=commit");
+  await expect(page.locator("[data-flow-root]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("analytics empty states say which field is missing", async ({ page }) => {
+  const errors = await open(page, bareBoard(), "/#analytics");
+  const need = (id) => page.locator(`.fl-missing[data-missing='${id}']`);
+  await expect(need("merged")).toContainText("mergedAt");
+  await expect(need("lanes")).toContainText("lane");
+  await expect(need("funnel")).toContainText("links");
+  await expect(need("burnup")).toContainText("snapshots");
+  await expect(page.locator("[data-stat='cycle'] .fl-need")).toContainText("openedAt");
+  await expect(page.locator("[data-stat='queue'] .fl-need")).toContainText("queueEnteredAt");
+  await expect(page.locator("[data-stat='ci'] .fl-need")).toContainText("ciMinutes");
+  expect(errors).toEqual([]);
+});
+
+test("the bundled sample shows flow data from its links and snapshots", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#analytics");
+  await page.waitForSelector(".app");
+  await expect(page.locator("[data-flow='merged'] .fl-col").first()).toBeVisible();
+  await expect(page.locator("[data-flow='burnup'] svg.fl-burn")).toBeVisible();
+  await expect(page.locator("[data-stat='cycle']")).toContainText("median");
+  await page.goto("/#register");
+  await expect(page.locator(".rg-e").first()).toBeVisible();
+  await page.goto("/#roadmap?tab=pipeline");
+  await expect(page.locator(".pl-pr").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// ---------- 400px and dark mode ----------
+
+for (const [label, opts] of [["400px", { width: 400, height: 800 }], ["400px dark", { width: 400, height: 800, dark: true }], ["desktop dark", { width: 1280, height: 900, dark: true }]]) {
+  test(`register, pipeline and analytics fit and render at ${label}`, async ({ page }) => {
+    const errors = await open(page, flowBoard(), "/#register", opts);
+    await expect(page.locator(".rg-e").first()).toBeVisible();
+    await noSideways(page);
+    await page.goto("/#roadmap?tab=pipeline");
+    await expect(page.locator(".pl-pr").first()).toBeVisible();
+    await expect(page.locator(".stg").first()).toBeVisible();
+    await noSideways(page);
+    if (opts.dark) {
+      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      const [r, g, b] = bg.match(/\d+/g).map(Number);
+      expect((r + g + b) / 3).toBeLessThan(90);
+      const chip = await page.locator(".stg").first().evaluate((el) => getComputedStyle(el).color);
+      expect(chip).not.toBe("rgb(0, 0, 0)");
+    }
+    await page.goto("/#analytics");
+    await expect(page.locator("[data-flow='burnup'] svg.fl-burn")).toBeVisible();
+    await expect(page.locator("[data-flow='merged'] .fl-col").first()).toBeVisible();
+    await noSideways(page);
+    expect(errors).toEqual([]);
+  });
+}

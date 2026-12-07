@@ -79,6 +79,54 @@ function inWindow(parts, start, end) {
   return Boolean(parts) && parts.day >= start && parts.day <= end;
 }
 
+const LIFECYCLE_TYPES = new Set(["pr_opened", "pr_merged", "pr_closed", "review"]);
+
+/**
+ * Lifecycle events (`pr_opened`, `pr_merged`, `pr_closed`, `review`) fold into
+ * one `pr` event per pull request number, so Analytics counts a PR once: merged
+ * (at its merge time), else closed, else in review, else open. `pr` and
+ * `commit` events pass through. An event with no number stays on its own.
+ */
+export function foldRepoEvents(list) {
+  const out = [];
+  const byNumber = new Map();
+  for (const raw of list || []) {
+    if (!raw || !LIFECYCLE_TYPES.has(raw.type)) {
+      out.push(raw);
+      continue;
+    }
+    if (!Number.isInteger(raw.number)) {
+      out.push(foldOne([raw]));
+      continue;
+    }
+    if (!byNumber.has(raw.number)) byNumber.set(raw.number, []);
+    byNumber.get(raw.number).push(raw);
+  }
+  for (const group of byNumber.values()) out.push(foldOne(group));
+  return out;
+}
+
+function foldOne(events) {
+  const sorted = events.slice().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const last = sorted[sorted.length - 1];
+  const merged = sorted.find((e) => e.type === "pr_merged");
+  const closed = sorted.find((e) => e.type === "pr_closed");
+  const reviewed = sorted.some((e) => e.type === "review");
+  const first = (key) => sorted.map((e) => e[key]).filter((v) => v != null && v !== "").pop();
+  const state = merged ? "merged" : closed ? "closed" : reviewed ? "review" : "open";
+  const at = merged ? merged.mergedAt || merged.at : closed ? closed.at : last.at;
+  return {
+    type: "pr",
+    group: first("lane") || first("group") || "",
+    at,
+    state,
+    number: first("number"),
+    title: first("title"),
+    url: first("url"),
+    item: first("item"),
+  };
+}
+
 function fromRepo(raw, tz) {
   if (!raw || (raw.type !== "pr" && raw.type !== "commit")) return null;
   const parts = zonedParts(raw.at, tz);
@@ -114,7 +162,7 @@ export function collectActivity(state, { start, end, tz } = {}) {
   const events = [];
   const seenPr = new Set();
 
-  for (const raw of state?.repoActivity || []) {
+  for (const raw of foldRepoEvents(state?.repoActivity)) {
     const ev = fromRepo(raw, zone);
     if (!ev || !inWindow(ev, start, end)) continue;
     if (ev.type === "pr" && ev.number != null) seenPr.add(ev.number);

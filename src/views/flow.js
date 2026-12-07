@@ -1,0 +1,183 @@
+import { h } from "../h.js";
+import { WEEKDAYS, countPhrase, weekdayOf } from "../analytics.js";
+import { computeFlow, fmtHours, fmtMinutes } from "../flow.js";
+import { fmtDay, parseDay, safeColor } from "../model.js";
+import { laneDot } from "./common.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+  for (const kid of kids) if (kid) el.append(kid);
+  return el;
+}
+
+/** Says which field is missing. Shown instead of a chart or number. */
+function missing(text, id) {
+  return h("p.an-note.fl-missing", { dataset: { missing: id } }, `Nothing to show yet. Needs ${text}.`);
+}
+
+/** Merged per day, with the 7-day average as a dot over each column. */
+function mergedSection(flow) {
+  const { days, total, missing: miss } = flow.merged;
+  const max = Math.max(1, ...days.map((d) => Math.max(d.merged, d.avg7)));
+  const cap = h("p.an-cap", null, miss ? "" : `${countPhrase(total, "pull request")} merged in this sprint. The dot is the average of the last 7 days.`);
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-merged", dataset: { flow: "merged" } },
+    h("h2", { id: "fl-merged" }, "Merged per day"),
+    miss
+      ? missing(miss, "merged")
+      : h(
+          "div",
+          null,
+          cap,
+          h(
+            "div.an-bars.fl-bars",
+            { role: "group", "aria-label": "Pull requests merged per day" },
+            days.map((d) => {
+              const label = `${WEEKDAYS[weekdayOf(d.day)]} ${fmtDay(parseDay(d.day))} · ${countPhrase(d.merged, "merged pull request")} · 7-day average ${d.avg7}`;
+              return h(
+                "span.an-col.fl-col",
+                { role: "img", "aria-label": label, title: label },
+                h("span.an-bar", { style: { height: `${(d.merged / max) * 100}%` }, "aria-hidden": "true" }, d.merged ? h("i.pr", { style: { flex: "1" } }) : null),
+                h("i.fl-avg", { style: { bottom: `${(d.avg7 / max) * 100}%` }, "aria-hidden": "true" }),
+              );
+            }),
+          ),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--signal)" } }), "Merged"), h("span", null, h("i.fl-key", null), "7-day average")),
+          h(
+            "table.sr-only",
+            null,
+            h("caption", null, "Pull requests merged per day"),
+            h("thead", null, h("tr", null, ["Day", "Merged", "7-day average"].map((n) => h("th", { scope: "col" }, n)))),
+            h("tbody", null, days.map((d) => h("tr", null, h("th", { scope: "row" }, d.day), h("td", null, String(d.merged)), h("td", null, String(d.avg7))))),
+          ),
+        ),
+  );
+}
+
+function statTile(id, label, stat, fmt, extra) {
+  return h(
+    "div.kpi.fl-stat",
+    { dataset: { stat: id } },
+    stat.missing
+      ? h("span.fl-need", null, `Needs ${stat.missing}`)
+      : h("b", null, fmt(stat.median), h("small", null, ` median · p90 ${fmt(stat.p90)}`)),
+    h("span", null, stat.missing ? label : `${label} · ${countPhrase(stat.n, "pull request")}${extra ? ` · ${extra}` : ""}`),
+  );
+}
+
+function timesSection(flow) {
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-times", dataset: { flow: "times" } },
+    h("h2", { id: "fl-times" }, "Cycle, queue and CI time"),
+    h(
+      "div.kpis.fl-stats",
+      null,
+      statTile("cycle", "Cycle time, open to merge", flow.cycle, fmtHours),
+      statTile("queue", "Queue time", flow.queue, fmtHours),
+      statTile("ci", "CI time per pull request", flow.ci, fmtMinutes, `${fmtMinutes(flow.ci.total)} total`),
+    ),
+  );
+}
+
+function laneSection(ctx, flow) {
+  const rows = flow.throughput.lanes;
+  const max = Math.max(1, ...rows.map((r) => r.merged));
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-lanes", dataset: { flow: "lanes" } },
+    h("h2", { id: "fl-lanes" }, "Throughput by lane", h("span", null, "merged in this sprint")),
+    rows.length
+      ? h(
+          "div",
+          null,
+          rows.map((r) => {
+            const lane = ctx.lane(r.lane);
+            return h(
+              "div.an-row",
+              null,
+              h("span.nm", null, lane?.color ? laneDot(lane) : null, lane?.name || r.lane || "No lane"),
+              h("span.mix", { "aria-hidden": "true" }, h("i", { style: { width: `${(r.merged / max) * 100}%`, background: "var(--green)" } })),
+              h("span.meta", null, `${r.merged} merged${r.cycleMedian != null ? ` · median cycle ${fmtHours(r.cycleMedian)}` : ""}`),
+            );
+          }),
+        )
+      : missing(flow.throughput.missing, "lanes"),
+  );
+}
+
+function funnelSection(flow) {
+  const { rows, total, missing: miss } = flow.funnel;
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-funnel", dataset: { flow: "funnel" } },
+    h("h2", { id: "fl-funnel" }, "Stage funnel", total ? h("span", null, countPhrase(total, "pull request")) : null),
+    miss
+      ? missing(miss, "funnel")
+      : h(
+          "div",
+          null,
+          h("div.fn", { "aria-hidden": "true" }, rows.map((r) => (r.count ? h("i", { style: { flex: String(r.count), background: safeColor(r.color) } }) : null))),
+          h(
+            "ul.fn-list",
+            null,
+            rows.map((r) => h("li", { dataset: { stage: r.id } }, h("i.stg-dot", { style: { background: safeColor(r.color) }, "aria-hidden": "true" }), h("span", null, r.label), h("b", null, String(r.count)))),
+          ),
+        ),
+  );
+}
+
+/** Done vs total over time, from `snapshots`. Drawn as two lines in SVG. */
+function burnupSection(flow) {
+  const { points, max, missing: miss } = flow.burnup;
+  let chart = null;
+  if (!miss) {
+    const W = 600;
+    const H = 160;
+    const pad = 8;
+    const x = (i) => (points.length === 1 ? W / 2 : pad + (i / (points.length - 1)) * (W - pad * 2));
+    const y = (v) => H - pad - (v / max) * (H - pad * 2);
+    const line = (key) => points.map((p, i) => `${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+    const last = points[points.length - 1];
+    chart = svg(
+      "svg",
+      { class: "fl-burn", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Burn-up. ${last.done} of ${last.total} done on ${last.date}.`, preserveAspectRatio: "none" },
+      svg("line", { class: "ax", x1: pad, y1: H - pad, x2: W - pad, y2: H - pad }),
+      svg("polyline", { class: "total", points: line("total"), fill: "none" }),
+      svg("polyline", { class: "done", points: line("done"), fill: "none" }),
+      ...points.map((p, i) => svg("circle", { class: "done-dot", cx: x(i).toFixed(1), cy: y(p.done).toFixed(1), r: 2.5 })),
+    );
+  }
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "fl-burn", dataset: { flow: "burnup" } },
+    h("h2", { id: "fl-burn" }, "Burn-up", points.length ? h("span", null, `${fmtDay(parseDay(points[0].date))} – ${fmtDay(parseDay(points[points.length - 1].date))}`) : null),
+    miss
+      ? missing(miss, "burnup")
+      : h(
+          "div",
+          null,
+          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))}.`),
+          h("div.fl-burn-w", null, chart),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
+          h(
+            "table.sr-only",
+            null,
+            h("caption", null, "Burn-up by snapshot"),
+            h("thead", null, h("tr", null, ["Date", "Done", "Total"].map((n) => h("th", { scope: "col" }, n)))),
+            h("tbody", null, points.map((p) => h("tr", null, h("th", { scope: "row" }, p.date), h("td", null, String(p.done)), h("td", null, String(p.total))))),
+          ),
+        ),
+  );
+}
+
+/** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
+export function flowSections(ctx, { start, end, laneId }) {
+  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
+  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
+}

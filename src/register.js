@@ -1,0 +1,172 @@
+// The decisions register: numbered decisions the agent publishes in `register`,
+// plus what the operator decided on the board (confirmations, answers, choices).
+// Pure. No DOM.
+
+import { addDays, isoDay, parseDay, safeUrl } from "./model.js";
+import { isHumanDecision, zonedParts } from "./analytics.js";
+
+export const RANGES = [
+  ["all", "All"],
+  ["today", "Today"],
+  ["7d", "7 days"],
+  ["30d", "30 days"],
+  ["custom", "Custom"],
+];
+
+function cleanText(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+/** "operator" for the project's operator (by id or the word), "agent" stays, anything else is a name or id. */
+export function normalizeActor(actor, operatorId) {
+  const a = cleanText(actor, 60);
+  if (!a) return "agent";
+  if (a === "operator" || (operatorId && a === operatorId)) return "operator";
+  return a;
+}
+
+function kindOf(text) {
+  if (text.startsWith("confirmed ")) return "confirmation";
+  if (text.startsWith("answered ")) return "answer";
+  return "decision";
+}
+
+/** "D12" sorts after "D9". Compares by the number in the id, then the text. */
+function idOrder(a, b) {
+  const na = Number((String(a).match(/\d+/) || [NaN])[0]);
+  const nb = Number((String(b).match(/\d+/) || [NaN])[0]);
+  if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+  return String(a).localeCompare(String(b));
+}
+
+/**
+ * Every register entry, newest first. Agent entries come from `state.register`.
+ * Board entries are the operator's own confirmations, answers, and choices
+ * from the overlay (activity lines marked human). An entry with no valid `at`
+ * is skipped. `items` is cut to ids; an id that is not an item is kept as text.
+ */
+export function collectRegister(state, { tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const operator = state?.project?.operator || "";
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(state?.register) ? state.register : []) {
+    if (!raw || typeof raw !== "object") continue;
+    const id = cleanText(raw.id, 40);
+    const parts = typeof raw.at === "string" ? zonedParts(raw.at, zone) : null;
+    const text = cleanText(raw.text, 800);
+    if (!id || !parts || !text || seen.has(id)) continue;
+    seen.add(id);
+    const source = cleanText(raw.source, 200);
+    out.push({
+      id,
+      at: new Date(raw.at).toISOString(),
+      day: parts.day,
+      actor: normalizeActor(raw.actor, operator),
+      kind: cleanText(raw.kind, 30).toLowerCase() || "decision",
+      text,
+      items: (Array.isArray(raw.items) ? raw.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => v.trim()),
+      source,
+      sourceUrl: safeUrl(source),
+      origin: "agent",
+    });
+  }
+  for (const entry of state?.activity || []) {
+    if (!isHumanDecision(entry)) continue;
+    const parts = zonedParts(entry.at, zone);
+    if (!parts) continue;
+    const id = `H-${cleanText(entry.id, 40) || entry.at}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      at: new Date(entry.at).toISOString(),
+      day: parts.day,
+      actor: "operator",
+      kind: kindOf(entry.text),
+      text: cleanText(entry.text, 800),
+      items: entry.item ? [entry.item] : [],
+      source: "",
+      sourceUrl: null,
+      origin: "board",
+    });
+  }
+  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : idOrder(b.id, a.id)));
+  return out;
+}
+
+/** The days `from`..`to` (inclusive, YYYY-MM-DD) for a preset. `today` is a YYYY-MM-DD day. Null means no limit. */
+export function rangeFor(preset, today, custom = {}) {
+  if (preset === "today") return { from: today, to: today };
+  if (preset === "7d") return { from: isoDay(addDays(parseDay(today), -6)), to: today };
+  if (preset === "30d") return { from: isoDay(addDays(parseDay(today), -29)), to: today };
+  if (preset === "custom") {
+    const ok = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const from = ok(custom.from) ? custom.from : null;
+    const to = ok(custom.to) ? custom.to : null;
+    if (from && to && from > to) return { from: to, to: from };
+    return { from, to };
+  }
+  return { from: null, to: null };
+}
+
+/**
+ * Filters: `q` (case-insensitive over id, text, kind, who, source, item ids),
+ * `who` ("operator", "agent", or an actor name), `kind`, `item` (an item id),
+ * and `range` ({from, to}, days in the project zone).
+ */
+export function filterRegister(entries, { q = "", who = "", kind = "", item = "", range = null } = {}) {
+  const needle = String(q || "").trim().toLowerCase();
+  return entries.filter((e) => {
+    if (who && e.actor !== who) return false;
+    if (kind && e.kind !== kind) return false;
+    if (item && !e.items.includes(item)) return false;
+    if (range?.from && e.day < range.from) return false;
+    if (range?.to && e.day > range.to) return false;
+    if (needle) {
+      const hay = [e.id, e.text, e.kind, e.actor, e.source, ...e.items].join(" ").toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+}
+
+/** [{day, entries}] in the order the entries arrive (newest day first for collectRegister output). */
+export function groupByDay(entries) {
+  const groups = [];
+  for (const e of entries) {
+    const last = groups[groups.length - 1];
+    if (last && last.day === e.day) last.entries.push(e);
+    else groups.push({ day: e.day, entries: [e] });
+  }
+  return groups;
+}
+
+/** Values that the Who and Kind filters can pick, from the entries themselves. */
+export function registerFacets(entries) {
+  const who = new Set();
+  const kinds = new Set();
+  for (const e of entries) {
+    who.add(e.actor);
+    kinds.add(e.kind);
+  }
+  const rank = (a) => (a === "operator" ? 0 : a === "agent" ? 1 : 2);
+  return {
+    who: [...who].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)),
+    kinds: [...kinds].sort(),
+  };
+}
+
+/** Entries that mention an item, newest first. */
+export function decisionsForItem(entries, itemId) {
+  return entries.filter((e) => e.items.includes(itemId));
+}
+
+/** Show the register in the nav only when it has something. */
+export function hasRegister(state) {
+  return Array.isArray(state?.register) ? state.register.length > 0 : false;
+}

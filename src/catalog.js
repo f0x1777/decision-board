@@ -2,7 +2,7 @@
 
 import { sanitizeColor } from "./model.js";
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "log", "settings", "needs"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs"]);
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {
