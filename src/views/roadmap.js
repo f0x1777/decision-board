@@ -1,4 +1,5 @@
 import { h, icon } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, safeColor, sprintRange } from "../model.js";
 import { laneDot, sprintBanner } from "./common.js";
 import { sprintSeg } from "./overview.js";
@@ -144,7 +145,7 @@ export function roadmapView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
     sprintBanner(ctx),
     dated.length
       ? h(

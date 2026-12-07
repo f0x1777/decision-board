@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { ring } from "../h.js";
 import { dueIn, fmtDay, parseDay, previewDataset } from "../model.js";
 import { face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
@@ -13,7 +14,7 @@ export function teamView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-team" },
-    h("div.top", null, h("h1", { id: "h-team" }, "Who's doing what"), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
+    h("div.top", null, h("h1", { id: "h-team" }, tn("nav.team")), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
     sprintBanner(ctx),
     h(
       "div.scroll",

@@ -7,7 +7,7 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await page.waitForSelector(".app");
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(200);
-  const code = page.locator("[data-task='code']");
+  const code = page.locator("article[data-task='code']");
   await expect(code.getByRole("heading", { name: "Code" })).toBeVisible();
   await expect(code.getByText(/using Sonnet, medium effort/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Opus" })).toBeVisible();
@@ -40,9 +40,9 @@ test("search opens the stack and a board without a roster explains the fields", 
   await page.waitForSelector(".app");
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search items, issues and pull requests" }).fill("stack");
-  await page.getByRole("option", { name: /Open the stack/ }).click();
-  await expect(page).toHaveURL(/#(?:\/p\/[^/?#]+\/)?stack$/);
-  await page.goto("/?data=data/lite-example.json#stack");
+  await page.getByRole("option", { name: /Open the models view/ }).click();
+  await expect(page).toHaveURL(/#(?:\/p\/[^/?#]+\/)?models$/);
+  await page.goto("/?data=data/lite-example.json#models");
   await page.waitForSelector(".app");
   await page.waitForFunction(() => !document.querySelector(".main")?.textContent?.includes("Loading the board"));
   await expect(page.getByText("No roster on this board")).toBeVisible();
@@ -50,7 +50,7 @@ test("search opens the stack and a board without a roster explains the fields", 
   await expect(page.locator(".stack-view")).toContainText("routing");
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(80);
-  await expect(page.getByRole("link", { name: "Stack", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Models", exact: true })).toHaveCount(0);
 });
 
 test("lumen stack shows its roster", async ({ page }) => {
@@ -58,8 +58,8 @@ test("lumen stack shows its roster", async ({ page }) => {
   await page.goto("/#/p/lumen/stack");
   await page.waitForSelector(".stack-view");
   await expect(page.getByRole("heading", { name: "Sonnet" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Code" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Research" })).toBeVisible();
+  await expect(page.locator("table.when").getByRole("rowheader", { name: "Code" })).toBeVisible();
+  await expect(page.locator("table.when").getByRole("rowheader", { name: "Research" })).toBeVisible();
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(200);
 });
@@ -68,11 +68,11 @@ test("stack fits a phone and stays readable in the dark", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/#stack");
-  await page.waitForSelector("[data-task='code']");
+  await page.waitForSelector("article[data-task='code']");
   const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(docWidth).toBeLessThanOrEqual(375);
-  await page.locator("[data-task='review']").getByRole("button", { name: "Reset to auto" }).click();
-  await expect(page.locator("[data-task='review'] [data-state='pending']")).toBeVisible();
+  await page.locator("article[data-task='review']").getByRole("button", { name: "Reset to auto" }).click();
+  await expect(page.locator("article[data-task='review'] [data-state='pending']")).toBeVisible();
   const after = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(after).toBeLessThanOrEqual(375);
 });

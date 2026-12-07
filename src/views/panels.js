@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { fmtDay, parseDay } from "../model.js";
 import { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
 
@@ -69,7 +70,7 @@ export function referenceView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ref" },
-    h("div.top", null, h("h1", { id: "h-ref" }, "Reference"), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
+    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
     h(
       "div.scroll",
       null,
@@ -134,7 +135,7 @@ export function goalsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-goals" },
-    h("div.top", null, h("h1", { id: "h-goals" }, "Goals"), h("span.crumb", null, `· ${goals.length} tracked`)),
+    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
     h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
   );
 }

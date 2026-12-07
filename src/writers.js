@@ -3,7 +3,7 @@
 import { turn, nowFor } from "./model.js";
 import { isStuck } from "./decide.js";
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "register", "panels", "goals"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "providers", "usage", "register", "panels", "goals"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -15,6 +15,7 @@ function rowId(row) {
 
 function rowKey(key, row) {
   if (key === "routing" && row && typeof row.taskClass === "string") return row.taskClass.trim();
+  if (key === "usage" && row && typeof row.date === "string" && typeof row.member === "string") return `${row.date}|${row.member}|${row.kind || ""}`;
   return rowId(row);
 }
 

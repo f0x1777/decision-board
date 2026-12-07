@@ -1012,3 +1012,34 @@ body.focus-on{overflow:hidden}
 .prop .depl a:hover{text-decoration:underline}
 .prop.top-a{align-items:start}
 @media (max-width:900px){.rigorbar{padding:8px 16px}.rigorbar a{min-height:32px}}
+
+/* models: providers, usage, when each model is used */
+.prov-list{display:flex;flex-direction:column;gap:18px;min-width:0}
+.prov{display:flex;flex-direction:column;gap:8px;min-width:0}
+.prov-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.prov-head h3{margin:0;font-size:14px;font-weight:600}
+.prov-note,.prov .stack-meta{margin:0}
+.prov-note{font-size:13px;color:var(--ink)}
+.prov-docs{font-size:12px;color:var(--mute);text-decoration:underline}
+.usage{display:flex;flex-direction:column;gap:4px;min-width:0}
+.usage .pill{align-self:flex-start}
+.bars{display:flex;align-items:flex-end;gap:3px;height:28px;max-width:140px}
+.bars .bar{flex:1;min-width:0;background:var(--ink);opacity:.55;border-radius:2px 2px 0 0}
+.bars .bar[data-runs="0"]{opacity:.18}
+.when-wrap{max-width:100%;overflow-x:auto}
+.when{width:100%;border-collapse:collapse;font-size:13px}
+.when th,.when td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge);vertical-align:top;min-width:0}
+.when thead th{font-size:11px;font-weight:500;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.when tbody th{font-weight:600}
+.mdl-sum{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.mdl-sum p{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mdl-flags{display:inline-flex;flex-wrap:wrap;gap:6px}
+.chip.mdl{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){
+  .when thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .when,.when tbody,.when tr,.when th,.when td{display:block}
+  .when tr{padding:8px 0;border-bottom:1px solid var(--edge)}
+  .when th,.when td{border:0;padding:2px 0}
+  .when td::before{content:attr(data-label) " · ";color:var(--mute)}
+  .when td:empty{display:none}
+}

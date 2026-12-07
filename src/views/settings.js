@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
 import { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } from "../prefs.js";
 import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../mermaid.js";
@@ -78,7 +79,7 @@ export function settingsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-set" },
-    h("div.top", null, h("h1", null, "Sprint settings")),
+    h("div.top", null, h("h1", null, tn("nav.settings"))),
     sprintBanner(ctx),
     h(
       "div.scroll",

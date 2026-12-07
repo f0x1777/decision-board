@@ -1,6 +1,8 @@
 // Roster and routing. The page only reads the board. An operator change is an
 // overlay action, exported with the answers, until the coordinator writes it back.
 
+import { t } from "./i18n.js";
+
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const KINDS = new Set(["model", "agent", "tool"]);
 const LEVELS = new Set(["light", "standard", "strict"]);
@@ -333,7 +335,7 @@ export function classLabel(taskClass) {
 }
 
 export function effortLabel(effort) {
-  return EFFORT_LABEL[effort] || effort || "";
+  return EFFORT_LABEL[effort] ? t(`effort.${effort}`) : effort || "";
 }
 
 export function rigorLabels(rigor) {
@@ -354,9 +356,9 @@ export function resolvedHint(state, row, model, effort) {
     bits.push(rosterName(state, resolved.model));
   }
   if (effort === "auto" && typeof resolved.effort === "string" && resolved.effort && resolved.effort !== "auto") {
-    bits.push(`${resolved.effort} effort`);
+    bits.push(t("models.resolvedEffort", { effort: effortLabel(resolved.effort).toLowerCase() }));
   }
-  return bits.length ? `using ${bits.join(", ")}` : "";
+  return bits.length ? t("models.using", { what: bits.join(", ") }) : "";
 }
 
 export function memberStats(state) {

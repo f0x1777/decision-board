@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { nowFor, safeColor, turn } from "../model.js";
 import { ageMs, blockImpact, isStuck } from "../decide.js";
 import { blockingMark } from "./signals.js";
@@ -48,7 +49,7 @@ export function needsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-needs" },
-    h("div.top", null, h("h1", { id: "h-needs" }, "Needs you"), h("span.crumb", null, `· ${lead}`)),
+    h("div.top", null, h("h1", { id: "h-needs" }, tn("nav.needs")), h("span.crumb", null, `· ${lead}`)),
     h(
       "div.scroll.needs",
       null,

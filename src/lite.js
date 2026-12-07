@@ -8,6 +8,7 @@
 
 import { isoDay, sanitizeColor } from "./model.js";
 import { cleanStack } from "./stack.js";
+import { cleanModels } from "./providers.js";
 import { HOME_VIEWS } from "./catalog.js";
 import { cleanGoals, cleanItemExtras, cleanPanels } from "./panels.js";
 
@@ -237,6 +238,7 @@ export function normalizeBoard(raw, now = new Date()) {
   });
   board.items = items;
   cleanStack(board, issues);
+  cleanModels(board, issues);
   cleanPanels(board, issues);
   cleanGoals(board, issues);
   return { board, issues };

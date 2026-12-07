@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { fmtStamp } from "../model.js";
 import { avatar, topbar } from "./common.js";
 
@@ -15,7 +16,7 @@ export function logView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-log" },
-    h("div.top", null, h("h1", { id: "h-log" }, "Log"), h("span.crumb", null, "· every decision, newest first"), h("span.sp"), seg),
+    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), h("span.crumb", null, "· every decision, newest first"), h("span.sp"), seg),
     h(
       "div.scroll",
       null,

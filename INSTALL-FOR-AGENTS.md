@@ -64,7 +64,7 @@ On every loop:
 2. For each answer, confirmation, decision, and note, read `agent` when it is present and hand that action to that agent.
 3. Apply it in your own file only: close the item, record the result, or file the follow-up.
 4. A confirmation is valid only while its stored `object` still equals the package `object`. If it does not, do not run the operation. File the change and ask again.
-5. If the export contains `routingOverrides`, the top coordinator applies the latest entry for each task class or roster member: write that `model` and `effort` onto the matching `routing` row or `roster` member, and log it. `auto` means leave the choice open and set `resolved` to what you actually used.
+5. Keep `providers` (status and note) and `usage` (runs per day per roster id) current if you track them; Models shows them. If the export contains `routingOverrides`, the top coordinator applies the latest entry for each task class or roster member: write that `model` and `effort` onto the matching `routing` row or `roster` member, and log it. `auto` means leave the choice open and set `resolved` to what you actually used.
 6. Publish your file and bump `updatedAt`. If nothing changed, say so and stop.
 
 The page does not call the network to deliver the export. The user pastes it, or opens the prefilled GitHub issue when `project.repo` is an `https://github.com/...` repository.

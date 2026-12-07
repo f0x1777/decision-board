@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { countPhrase } from "../analytics.js";
 import { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
 import { explicitUrl, safeColor } from "../model.js";
@@ -184,7 +185,7 @@ export function pipelineView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, "Roadmap"), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
     sprintBanner(ctx),
     h(
       "div.rm-tools",

@@ -133,7 +133,9 @@ test("home view: project.home wins, otherwise the Overview when there is content
   assert.equal(homeViewFor({ project: { home: "reference" }, panels: [{ id: "p" }], items: [] }), "reference");
   assert.equal(homeViewFor({ project: { home: "goals" }, items: [{ id: "a" }] }), "overview");
   assert.equal(homeViewFor({ project: { home: "stack" }, items: [{ id: "a" }] }), "overview");
-  assert.equal(homeViewFor({ project: { home: "stack" }, roster: [{ id: "m" }], items: [] }), "stack");
+  assert.equal(homeViewFor({ project: { home: "stack" }, roster: [{ id: "m" }], items: [] }), "models");
+  assert.equal(homeViewFor({ project: { home: "models" }, providers: [{ id: "p" }], items: [] }), "models");
+  assert.equal(homeViewFor({ project: { home: "models" }, items: [{ id: "a" }] }), "overview");
   assert.ok(!HOME_VIEWS.includes("needs") && !HOME_VIEWS.includes("settings"));
 });
 

@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { t as tn } from "../i18n.js";
 import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
@@ -6,13 +7,16 @@ import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { panelsFor } from "../panels.js";
 import { goalsTable, panelCard } from "./panels.js";
+import { hasModels, modelsSummary } from "../providers.js";
+import { usageWindow } from "./models.js";
+import { t as tr } from "../i18n.js";
 import { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
     "nav.seg",
-    { "aria-label": "Sprint" },
+    { "aria-label": tr("ui.sprint") },
     sprints.map((s) =>
       h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
     ),
@@ -45,7 +49,7 @@ export function overviewView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ov" },
-    topbar("Overview", ctx.sprint.name, sprintSeg(ctx, "overview")),
+    topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -66,6 +70,7 @@ export function overviewView(ctx) {
           feedCard(ctx, items),
           doingCard(ctx, items),
           groupCard(ctx, items),
+          modelsCard(ctx),
           goalsCard(ctx),
           panelsFor(ctx.state, "home").map((p) => panelCard(p)),
         ),
@@ -400,5 +405,27 @@ function goalsCard(ctx) {
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
     h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
     goalsTable(goals.slice(0, 6)),
+  );
+}
+
+function modelsCard(ctx) {
+  if (!hasModels(ctx.state)) return null;
+  const sum = modelsSummary(ctx.state, usageWindow(ctx));
+  const lines = [];
+  if (sum.providers) {
+    lines.push(tr("overview.models.providers", { connected: sum.counts.connected, total: sum.providers }));
+    const flags = [];
+    if (sum.counts.limited) flags.push(["limited", tr("overview.models.limited", { n: sum.counts.limited })]);
+    if (sum.counts.disabled) flags.push(["disabled", tr("overview.models.disabled", { n: sum.counts.disabled })]);
+    if (sum.counts.not_configured) flags.push(["not_configured", tr("overview.models.notConfigured", { n: sum.counts.not_configured })]);
+    if (flags.length) lines.push(h("span.mdl-flags", null, flags.map(([k, text]) => h(`span.pill.${k === "limited" ? "amb" : k === "disabled" ? "red" : "mut"}`, { dataset: { status: k } }, text))));
+  }
+  lines.push(sum.have ? tr("overview.models.runs", { n: sum.runs7 }) : tr("overview.models.noUsage"));
+  if (sum.have && sum.idle) lines.push(h("span.pill.amb", { dataset: { idle: "count" } }, tr("overview.models.idle", { n: sum.idle })));
+  return h(
+    "section.card.c-w",
+    { "aria-labelledby": "h-home-models", dataset: { homeSection: "models" } },
+    h("h3", { id: "h-home-models" }, tr("overview.models"), h("a.more", { href: ctx.href("models", null, { lane: null, tab: null }) }, tr("overview.models.open"))),
+    h("div.mdl-sum", null, lines.map((line) => h("p", null, line))),
   );
 }
