@@ -1040,6 +1040,37 @@ body.focus-on{overflow:hidden}
 .prop.top-a{align-items:start}
 @media (max-width:900px){.rigorbar{padding:8px 16px}.rigorbar a{min-height:32px}}
 
+/* models: providers, usage, when each model is used */
+.prov-list{display:flex;flex-direction:column;gap:18px;min-width:0}
+.prov{display:flex;flex-direction:column;gap:8px;min-width:0}
+.prov-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.prov-head h3{margin:0;font-size:14px;font-weight:600}
+.prov-note,.prov .stack-meta{margin:0}
+.prov-note{font-size:13px;color:var(--ink)}
+.prov-docs{font-size:12px;color:var(--mute);text-decoration:underline}
+.usage{display:flex;flex-direction:column;gap:4px;min-width:0}
+.usage .pill{align-self:flex-start}
+.bars{display:flex;align-items:flex-end;gap:3px;height:28px;max-width:140px}
+.bars .bar{flex:1;min-width:0;background:var(--ink);opacity:.55;border-radius:2px 2px 0 0}
+.bars .bar[data-runs="0"]{opacity:.18}
+.when-wrap{max-width:100%;overflow-x:auto}
+.when{width:100%;border-collapse:collapse;font-size:13px}
+.when th,.when td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge);vertical-align:top;min-width:0}
+.when thead th{font-size:11px;font-weight:500;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.when tbody th{font-weight:600}
+.mdl-sum{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.mdl-sum p{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mdl-flags{display:inline-flex;flex-wrap:wrap;gap:6px}
+.chip.mdl{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){
+  .when thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .when,.when tbody,.when tr,.when th,.when td{display:block}
+  .when tr{padding:8px 0;border-bottom:1px solid var(--edge)}
+  .when th,.when td{border:0;padding:2px 0}
+  .when td::before{content:attr(data-label) " · ";color:var(--mute)}
+  .when td:empty{display:none}
+}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -4188,10 +4219,227 @@ function formatByteCount(n) {
 return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
+// src/i18n.js
+__mods["src/i18n.js"] = (() => {
+// UI labels. `project.locale` picks a language ("en" default, "es" supported).
+// Board content is never translated. A missing key falls back to English, then to the key.
+
+const LOCALES = ["en", "es"];
+
+const EN = {
+  "nav.inbox": "Inbox",
+  "nav.overview": "Overview",
+  "nav.analytics": "Analytics",
+  "nav.models": "Models",
+  "nav.team": "Who's doing what",
+  "nav.roadmap": "Roadmap",
+  "nav.register": "Decisions",
+  "nav.log": "Log",
+  "nav.settings": "Sprint settings",
+  "nav.needs": "Needs you",
+  "nav.reference": "Reference",
+  "nav.goals": "Goals",
+  "effort.auto": "Auto",
+  "effort.low": "Low",
+  "effort.medium": "Medium",
+  "effort.high": "High",
+  "effort.max": "Max",
+  "models.title": "Models",
+  "models.lead.editable": "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file.",
+  "models.lead.readonly": "The coordinator publishes this roster. This page cannot change it.",
+  "models.providers": "Providers",
+  "models.noProvider": "No provider named",
+  "models.noMembers": "No models listed for this provider.",
+  "models.when": "When each model is used",
+  "models.when.class": "Task",
+  "models.when.primary": "Primary",
+  "models.when.fallback": "Fallback",
+  "models.when.reviewer": "Reviewer",
+  "models.when.rigor": "Rigor",
+  "models.adjust": "Adjust routing",
+  "models.roster": "Roster",
+  "models.primary": "Primary",
+  "models.fallback": "Fallback",
+  "models.reviewer": "Reviewer",
+  "models.cost": "Cost",
+  "models.status": "Status",
+  "models.model": "Model",
+  "models.effort": "Effort",
+  "models.auto": "Auto",
+  "models.using": "using {what}",
+  "models.pending": "Pending · sent to coordinator",
+  "models.applied": "Applied",
+  "models.kind.model": "Model",
+  "models.kind.agent": "Agent",
+  "models.kind.tool": "Tool",
+  "models.items": "{n} items",
+  "models.item": "1 item",
+  "models.prs": "{n} PRs",
+  "models.pr": "1 PR",
+  "models.reset": "Reset to auto",
+  "provider.status.connected": "Connected",
+  "provider.status.limited": "Limited",
+  "provider.status.disabled": "Disabled",
+  "provider.status.not_configured": "Not configured",
+  "provider.since": "since {date}",
+  "provider.until": "until {date}",
+  "provider.docs": "Docs",
+  "usage.runs7": "{n} runs in 7 days",
+  "usage.run7": "1 run in 7 days",
+  "usage.runsSprint": "{n} in the sprint",
+  "usage.share": "{n}% of sprint runs",
+  "usage.last": "Last used {date}",
+  "usage.never": "Never used",
+  "usage.idle": "Idle",
+  "usage.idleWhy": "Connected, but no runs in the last 7 days",
+  "usage.none": "No usage published",
+  "usage.perDay": "Runs per day, last 7 days",
+  "usage.cost": "${n}",
+  "usage.tokens": "{n} tokens",
+  "models.empty.title": "No roster on this board",
+  "models.empty.body": "A coordinator can publish roster (models, agents, and tools), routing (which member handles each task class), providers (connection status) and usage (runs per day). Until those fields are in the board JSON, Models has nothing to show.",
+  "overview.models": "Models",
+  "overview.models.open": "Open Models",
+  "overview.models.providers": "{connected} of {total} providers connected",
+  "overview.models.limited": "{n} limited",
+  "overview.models.disabled": "{n} disabled",
+  "overview.models.notConfigured": "{n} not configured",
+  "overview.models.runs": "{n} runs in 7 days",
+  "overview.models.idle": "{n} idle",
+  "overview.models.noUsage": "No usage published yet",
+  "item.model": "Model",
+  "item.reviewer": "Reviewer",
+  "item.modelWhy": "Why this model",
+};
+
+const ES = {
+  "nav.inbox": "Bandeja",
+  "nav.overview": "Resumen",
+  "nav.analytics": "Analítica",
+  "nav.models": "Modelos",
+  "nav.team": "Quién hace qué",
+  "nav.roadmap": "Hoja de ruta",
+  "nav.register": "Decisiones",
+  "nav.log": "Registro",
+  "nav.settings": "Ajustes del sprint",
+  "nav.needs": "Te necesitan",
+  "nav.reference": "Referencia",
+  "nav.goals": "Metas",
+  "effort.auto": "Auto",
+  "effort.low": "Bajo",
+  "effort.medium": "Medio",
+  "effort.high": "Alto",
+  "effort.max": "Máximo",
+  "models.title": "Modelos",
+  "models.lead.editable": "Un cambio queda acá hasta que envíes las respuestas. El coordinador lo escribe en el tablero. Esta página no edita el archivo.",
+  "models.lead.readonly": "El coordinador publica esta lista. Esta página no puede cambiarla.",
+  "models.providers": "Proveedores",
+  "models.noProvider": "Sin proveedor indicado",
+  "models.noMembers": "No hay modelos listados para este proveedor.",
+  "models.when": "Cuándo se usa cada modelo",
+  "models.when.class": "Tarea",
+  "models.when.primary": "Principal",
+  "models.when.fallback": "Alternativo",
+  "models.when.reviewer": "Revisor",
+  "models.when.rigor": "Rigor",
+  "models.adjust": "Ajustar el enrutamiento",
+  "models.roster": "Plantel",
+  "models.primary": "Principal",
+  "models.fallback": "Alternativo",
+  "models.reviewer": "Revisor",
+  "models.cost": "Costo",
+  "models.status": "Estado",
+  "models.model": "Modelo",
+  "models.effort": "Esfuerzo",
+  "models.auto": "Auto",
+  "models.using": "usando {what}",
+  "models.pending": "Pendiente · enviado al coordinador",
+  "models.applied": "Aplicado",
+  "models.kind.model": "Modelo",
+  "models.kind.agent": "Agente",
+  "models.kind.tool": "Herramienta",
+  "models.items": "{n} ítems",
+  "models.item": "1 ítem",
+  "models.prs": "{n} PRs",
+  "models.pr": "1 PR",
+  "models.reset": "Volver a auto",
+  "provider.status.connected": "Conectado",
+  "provider.status.limited": "Limitado",
+  "provider.status.disabled": "Deshabilitado",
+  "provider.status.not_configured": "Sin configurar",
+  "provider.since": "desde {date}",
+  "provider.until": "hasta {date}",
+  "provider.docs": "Documentación",
+  "usage.runs7": "{n} ejecuciones en 7 días",
+  "usage.run7": "1 ejecución en 7 días",
+  "usage.runsSprint": "{n} en el sprint",
+  "usage.share": "{n}% de las ejecuciones del sprint",
+  "usage.last": "Último uso {date}",
+  "usage.never": "Nunca se usó",
+  "usage.idle": "Sin uso",
+  "usage.idleWhy": "Conectado, pero sin ejecuciones en los últimos 7 días",
+  "usage.none": "Sin uso publicado",
+  "usage.perDay": "Ejecuciones por día, últimos 7 días",
+  "usage.cost": "US${n}",
+  "usage.tokens": "{n} tokens",
+  "models.empty.title": "Este tablero no tiene plantel",
+  "models.empty.body": "Un coordinador puede publicar roster (modelos, agentes y herramientas), routing (quién atiende cada tipo de tarea), providers (estado de conexión) y usage (ejecuciones por día). Mientras esos campos no estén en el JSON del tablero, Modelos no tiene nada que mostrar.",
+  "overview.models": "Modelos",
+  "overview.models.open": "Abrir Modelos",
+  "overview.models.providers": "{connected} de {total} proveedores conectados",
+  "overview.models.limited": "{n} limitados",
+  "overview.models.disabled": "{n} deshabilitados",
+  "overview.models.notConfigured": "{n} sin configurar",
+  "overview.models.runs": "{n} ejecuciones en 7 días",
+  "overview.models.idle": "{n} sin uso",
+  "overview.models.noUsage": "Todavía no hay uso publicado",
+  "item.model": "Modelo",
+  "item.reviewer": "Revisor",
+  "item.modelWhy": "Por qué este modelo",
+};
+
+const DICT = { en: EN, es: ES };
+
+/** "es-AR", "ES" and " es " are Spanish. Anything unknown is English. */
+function normalizeLocale(value) {
+  if (typeof value !== "string") return "en";
+  const base = value.trim().toLowerCase().split(/[-_]/)[0];
+  return LOCALES.includes(base) ? base : "en";
+}
+
+/** Translate one key. Missing in the locale: English. Missing there too: the key. */
+function translate(locale, key, vars) {
+  const table = DICT[normalizeLocale(locale)] || EN;
+  const text = table[key] ?? EN[key] ?? key;
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (whole, name) => (vars[name] == null ? whole : String(vars[name])));
+}
+
+let current = "en";
+
+/** The board being drawn sets this once per render. */
+function setLocale(value) {
+  current = normalizeLocale(value);
+  return current;
+}
+
+function getLocale() {
+  return current;
+}
+
+function t(key, vars) {
+  return translate(current, key, vars);
+}
+
+return { LOCALES, normalizeLocale, translate, setLocale, getLocale, t };
+})();
+
 // src/stack.js
 __mods["src/stack.js"] = (() => {
+const { t } = __mods["src/i18n.js"];
 // Roster and routing. The page only reads the board. An operator change is an
 // overlay action, exported with the answers, until the coordinator writes it back.
+
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const KINDS = new Set(["model", "agent", "tool"]);
@@ -4525,7 +4773,7 @@ function classLabel(taskClass) {
 }
 
 function effortLabel(effort) {
-  return EFFORT_LABEL[effort] || effort || "";
+  return EFFORT_LABEL[effort] ? t(`effort.${effort}`) : effort || "";
 }
 
 function rigorLabels(rigor) {
@@ -4548,7 +4796,7 @@ function resolvedHint(state, row, model, effort) {
   if (effort === "auto" && typeof resolved.effort === "string" && resolved.effort && resolved.effort !== "auto") {
     bits.push(`${resolved.effort} effort`);
   }
-  return bits.length ? `using ${bits.join(", ")}` : "";
+  return bits.length ? t("models.using", { what: bits.join(", ") }) : "";
 }
 
 function memberStats(state) {
@@ -4606,10 +4854,10 @@ const { sanitizeColor } = __mods["src/model.js"];
 // Pure routing for one board or several. No DOM, no storage.
 
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "models", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
 
 /** View ids a board may name in project.home. "needs" is the multi-board roll-up and "settings" is a utility. */
-const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
+const HOME_VIEWS = ["inbox", "overview", "analytics", "models", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {
@@ -4760,6 +5008,11 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeO
     if (HOME_VIEWS.includes(home)) view = home;
   }
 
+  if (view === "stack") {
+    // #stack is the old name of #models: it keeps working and lands on the new address.
+    view = "models";
+    shaped = false;
+  }
   const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId, rigor: rigorLabel });
   const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
   let redirect = null;
@@ -5142,8 +5395,8 @@ function homeViewFor(state) {
   if (HOME_VIEWS.includes(named)) {
     if (named === "reference" && !(state.panels || []).length) return defaultHome(state);
     if (named === "goals" && !(state.goals || []).length) return defaultHome(state);
-    if (named === "stack" && !((state.roster || []).length || (state.routing || []).length)) return defaultHome(state);
-    return named;
+    if ((named === "stack" || named === "models") && !((state.roster || []).length || (state.routing || []).length || (state.providers || []).length)) return defaultHome(state);
+    return named === "stack" ? "models" : named;
   }
   return defaultHome(state);
 }
@@ -5156,10 +5409,324 @@ function defaultHome(state) {
 return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, validStamp, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, cleanItemExtras, rigorValues, homeViewFor };
 })();
 
+// src/providers.js
+__mods["src/providers.js"] = (() => {
+const { validStamp } = __mods["src/panels.js"];
+const { normalizeLocale } = __mods["src/i18n.js"];
+// Providers, real usage, and per-item model fields. Read-only: the page only
+// shows what the coordinator publishes. Absent stays absent.
+
+
+const ID_RE = /^[A-Za-z0-9._-]+$/;
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const PROVIDER_STATUSES = ["connected", "limited", "disabled", "not_configured"];
+const STATUS_SET = new Set(PROVIDER_STATUSES);
+const LIMITS = { providers: 50, usage: 5000 };
+const IDLE_DAYS = 7;
+
+function issue(issues, path, message) {
+  issues.push({ path, message });
+}
+
+function line(value, max) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function token(value) {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  return ID_RE.test(text) ? text : "";
+}
+
+/** A real calendar day, "YYYY-MM-DD". Returns the day or "". */
+function day(value) {
+  return typeof value === "string" && DAY_RE.test(value) && validStamp(value) ? value : "";
+}
+
+function httpsUrl(value) {
+  if (typeof value !== "string") return "";
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && value.trim().length <= 300 ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Validates board.providers, board.usage, project.locale and the item model fields in place. */
+function cleanModels(board, issues) {
+  if (!board || typeof board !== "object") return;
+  const project = board.project;
+  if (project && typeof project === "object" && project.locale != null) {
+    if (typeof project.locale !== "string" || !/^[A-Za-z]{2}([-_][A-Za-z0-9]{2,8})?$/.test(project.locale.trim())) {
+      issue(issues, "/project/locale", 'locale must be a language code such as "en" or "es".');
+      delete project.locale;
+    } else if (normalizeLocale(project.locale) === "en" && !/^en([-_]|$)/i.test(project.locale.trim())) {
+      issue(issues, "/project/locale", `Locale "${project.locale}" is not supported; the page uses English.`);
+    }
+  }
+  cleanProviders(board, issues);
+  cleanUsage(board, issues);
+  if (Array.isArray(board.items)) board.items.forEach((item, i) => item && typeof item === "object" && cleanItemModel(item, `/items/${i}`, issues));
+}
+
+function cleanProviders(board, issues) {
+  if (board.providers == null) return;
+  if (!Array.isArray(board.providers)) {
+    issue(issues, "/providers", "providers must be a list.");
+    delete board.providers;
+    return;
+  }
+  const seen = new Set();
+  const kept = [];
+  board.providers.slice(0, LIMITS.providers).forEach((row, i) => {
+    const path = `/providers/${i}`;
+    if (!row || typeof row !== "object" || Array.isArray(row)) {
+      issue(issues, path, "A provider must be an object.");
+      return;
+    }
+    const id = token(row.id);
+    if (!id) {
+      issue(issues, `${path}/id`, "A provider id is required (letters, digits, dot, dash, underscore).");
+      return;
+    }
+    if (seen.has(id)) {
+      issue(issues, path, `Duplicate provider id "${id}".`);
+      return;
+    }
+    seen.add(id);
+    row.id = id;
+    row.name = line(row.name, 80) || id;
+    if (row.status != null && row.status !== "" && !STATUS_SET.has(row.status)) {
+      issue(issues, `${path}/status`, "status must be connected, limited, disabled, or not_configured.");
+      delete row.status;
+    }
+    if (row.note != null) {
+      const note = line(row.note, 300);
+      if (note) row.note = note;
+      else delete row.note;
+    }
+    for (const key of ["since", "until"]) {
+      if (row[key] == null || row[key] === "") continue;
+      if (typeof row[key] !== "string" || !validStamp(row[key])) {
+        issue(issues, `${path}/${key}`, `${key} must be a real date.`);
+        delete row[key];
+      }
+    }
+    if (row.docsUrl != null && row.docsUrl !== "") {
+      const url = httpsUrl(row.docsUrl);
+      if (!url) {
+        issue(issues, `${path}/docsUrl`, "docsUrl must be an https URL.");
+        delete row.docsUrl;
+      } else row.docsUrl = url;
+    }
+    kept.push(row);
+  });
+  if (board.providers.length > LIMITS.providers) issue(issues, "/providers", `Only the first ${LIMITS.providers} providers are shown.`);
+  board.providers = kept;
+}
+
+function cleanUsage(board, issues) {
+  if (board.usage == null) return;
+  if (!Array.isArray(board.usage)) {
+    issue(issues, "/usage", "usage must be a list.");
+    delete board.usage;
+    return;
+  }
+  const roster = new Set((Array.isArray(board.roster) ? board.roster : []).map((m) => m && m.id));
+  const kept = [];
+  board.usage.slice(0, LIMITS.usage).forEach((row, i) => {
+    const path = `/usage/${i}`;
+    if (!row || typeof row !== "object" || Array.isArray(row)) {
+      issue(issues, path, "A usage row must be an object.");
+      return;
+    }
+    const date = day(row.date);
+    if (!date) {
+      issue(issues, `${path}/date`, "date must be a real day, YYYY-MM-DD.");
+      return;
+    }
+    const member = token(row.member);
+    if (!member || !roster.has(member)) {
+      issue(issues, `${path}/member`, "member must be a roster id.");
+      return;
+    }
+    if (!Number.isInteger(row.runs) || row.runs < 0) {
+      issue(issues, `${path}/runs`, "runs must be a whole number, zero or more.");
+      return;
+    }
+    row.date = date;
+    row.member = member;
+    if (row.kind != null) {
+      const kind = token(row.kind);
+      if (kind) row.kind = kind;
+      else {
+        issue(issues, `${path}/kind`, "kind must be a short id such as work or review.");
+        delete row.kind;
+      }
+    }
+    if (row.costUsd != null && !(typeof row.costUsd === "number" && Number.isFinite(row.costUsd) && row.costUsd >= 0)) {
+      issue(issues, `${path}/costUsd`, "costUsd must be a number, zero or more.");
+      delete row.costUsd;
+    }
+    if (row.tokens != null && !(Number.isInteger(row.tokens) && row.tokens >= 0)) {
+      issue(issues, `${path}/tokens`, "tokens must be a whole number, zero or more.");
+      delete row.tokens;
+    }
+    kept.push(row);
+  });
+  if (board.usage.length > LIMITS.usage) issue(issues, "/usage", `Only the first ${LIMITS.usage} usage rows are read.`);
+  board.usage = kept;
+}
+
+function cleanItemModel(item, path, issues) {
+  for (const key of ["model", "reviewer"]) {
+    if (item[key] == null || item[key] === "") continue;
+    const text = line(item[key], 80);
+    if (!text) {
+      issue(issues, `${path}/${key}`, `${key} must be text.`);
+      delete item[key];
+    } else item[key] = text;
+  }
+  if (item.modelWhy != null) {
+    const why = line(item.modelWhy, 400);
+    if (why) item.modelWhy = why;
+    else delete item.modelWhy;
+  }
+}
+
+// ---------- reading ----------
+
+function hasProviders(state) {
+  return Array.isArray(state?.providers) && state.providers.length > 0;
+}
+
+/** Roster, routing or providers: Models has something to show. */
+function hasModels(state) {
+  return hasProviders(state) || (Array.isArray(state?.roster) && state.roster.length > 0) || (Array.isArray(state?.routing) && state.routing.length > 0);
+}
+
+/** The provider row a member names, by id first, then by name (case-insensitive). Null when none. */
+function providerFor(state, member) {
+  const ref = typeof member?.provider === "string" ? member.provider.trim() : "";
+  if (!ref) return null;
+  const list = Array.isArray(state?.providers) ? state.providers : [];
+  const lower = ref.toLowerCase();
+  return list.find((p) => p.id === ref) || list.find((p) => String(p.name || "").toLowerCase() === lower) || null;
+}
+
+/**
+ * Display text of an item's model or reviewer: a roster member's name when the
+ * text is a roster id, else the text as written.
+ */
+function modelLabel(state, value) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  const hit = (state?.roster || []).find((m) => m && m.id === value.trim());
+  return hit?.name || value.trim();
+}
+
+function parse(dayText) {
+  const m = DAY_RE.exec(dayText);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
+}
+
+function iso(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+const DAY_MS = 86400000;
+
+/**
+ * Usage per roster member and per provider. Pure.
+ *  today       "YYYY-MM-DD", the last day of the 7-day window
+ *  sprintStart / sprintEnd  optional "YYYY-MM-DD" bounds of the sprint window
+ * Without sprint bounds the sprint figures cover all published usage.
+ * A member is idle when its provider is connected (or it names no provider),
+ * it is not retired, the board publishes usage at all, and it has no runs in
+ * the 7 days up to `today`.
+ */
+function usageSummary(state, { today, sprintStart = null, sprintEnd = null } = {}) {
+  const roster = Array.isArray(state?.roster) ? state.roster : [];
+  const rows = Array.isArray(state?.usage) ? state.usage : [];
+  const end = parse(today);
+  const have = rows.length > 0 && Number.isFinite(end);
+  const dates = have ? Array.from({ length: IDLE_DAYS }, (_, i) => iso(end - (IDLE_DAYS - 1 - i) * DAY_MS)) : [];
+  const from = sprintStart ? parse(sprintStart) : -Infinity;
+  const to = sprintEnd ? parse(sprintEnd) : Infinity;
+
+  const blank = () => ({ runs7: 0, runsSprint: 0, costUsd: 0, tokens: 0, lastUsed: null, series: dates.map((date) => ({ date, runs: 0 })), share: 0 });
+  const add = (acc, row, at) => {
+    const slot = acc.series.findIndex((s) => s.date === row.date);
+    if (slot >= 0) {
+      acc.series[slot].runs += row.runs;
+      acc.runs7 += row.runs;
+    }
+    if (at >= from && at <= to) {
+      acc.runsSprint += row.runs;
+      acc.costUsd += row.costUsd || 0;
+      acc.tokens += row.tokens || 0;
+    }
+    if (row.runs > 0 && (!acc.lastUsed || row.date > acc.lastUsed)) acc.lastUsed = row.date;
+  };
+
+  const members = new Map(roster.map((m) => [m.id, blank()]));
+  const providers = new Map();
+  const keyOf = (m) => {
+    const p = providerFor(state, m);
+    return p ? p.id : typeof m.provider === "string" && m.provider.trim() ? `~${m.provider.trim()}` : "";
+  };
+  const byId = new Map(roster.map((m) => [m.id, m]));
+  let totalSprint = 0;
+  let total7 = 0;
+  for (const row of rows) {
+    const m = byId.get(row.member);
+    if (!m) continue;
+    const at = parse(row.date);
+    if (!Number.isFinite(at)) continue;
+    add(members.get(m.id), row, at);
+    const key = keyOf(m);
+    if (!providers.has(key)) providers.set(key, blank());
+    add(providers.get(key), row, at);
+    if (at >= from && at <= to) totalSprint += row.runs;
+    if (dates.includes(row.date)) total7 += row.runs;
+  }
+  for (const acc of [...members.values(), ...providers.values()]) acc.share = totalSprint > 0 ? acc.runsSprint / totalSprint : 0;
+
+  const idle = new Set();
+  if (have) {
+    for (const m of roster) {
+      if (m.status === "retired") continue;
+      const p = providerFor(state, m);
+      const status = p ? p.status : null;
+      if (p && status && status !== "connected") continue;
+      if (members.get(m.id).runs7 === 0) idle.add(m.id);
+    }
+  }
+  return { have, dates, members, providers, total7, totalSprint, idle, keyOf };
+}
+
+/** Counts for the Overview card. */
+function modelsSummary(state, window) {
+  const list = Array.isArray(state?.providers) ? state.providers : [];
+  const counts = { connected: 0, limited: 0, disabled: 0, not_configured: 0 };
+  for (const p of list) if (p.status in counts) counts[p.status] += 1;
+  const usage = usageSummary(state, window);
+  return { providers: list.length, counts, have: usage.have, runs7: usage.total7, idle: usage.idle.size };
+}
+
+return { PROVIDER_STATUSES, IDLE_DAYS, cleanModels, hasProviders, hasModels, providerFor, modelLabel, usageSummary, modelsSummary };
+})();
+
 // src/lite.js
 __mods["src/lite.js"] = (() => {
 const { isoDay, sanitizeColor } = __mods["src/model.js"];
 const { cleanStack } = __mods["src/stack.js"];
+const { cleanModels } = __mods["src/providers.js"];
 const { HOME_VIEWS } = __mods["src/catalog.js"];
 const { cleanGoals, cleanItemExtras, cleanPanels } = __mods["src/panels.js"];
 // Lite boards and freshness.
@@ -5397,6 +5964,7 @@ function normalizeBoard(raw, now = new Date()) {
   });
   board.items = items;
   cleanStack(board, issues);
+  cleanModels(board, issues);
   cleanPanels(board, issues);
   cleanGoals(board, issues);
   return { board, issues };
@@ -5678,7 +6246,7 @@ const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "register", "panels", "goals"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "providers", "usage", "register", "panels", "goals"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -5690,6 +6258,7 @@ function rowId(row) {
 
 function rowKey(key, row) {
   if (key === "routing" && row && typeof row.taskClass === "string") return row.taskClass.trim();
+  if (key === "usage" && row && typeof row.date === "string" && typeof row.member === "string") return `${row.date}|${row.member}|${row.kind || ""}`;
   return rowId(row);
 }
 
@@ -10820,6 +11389,8 @@ const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
+const { modelLabel } = __mods["src/providers.js"];
+const { t: tx } = __mods["src/i18n.js"];
 const { rigorValues } = __mods["src/panels.js"];
 const { itemDecisions } = __mods["src/views/register.js"];
 const TABS = [
@@ -11051,10 +11622,11 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || blocking || cs?.state === "expired"
+    lc || files || blocking || it.model || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
+          it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
           lc ? h("span", null, lc) : null,
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
@@ -11511,7 +12083,12 @@ function propsPane(ctx, it) {
       it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
       it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
-      it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
+      it.model
+        ? h("div.prop", { dataset: { prop: "model" } }, h("span", null, tx("item.model")), h("span.v", null, h("span.chip", null, modelLabel(ctx.state, it.model)), it.reviewer ? h("span.sub", null, `${tx("item.reviewer")} · ${modelLabel(ctx.state, it.reviewer)}`) : null))
+        : it.reviewer
+          ? h("div.prop", { dataset: { prop: "reviewer" } }, h("span", null, tx("item.reviewer")), h("span.v", null, h("span.chip", null, modelLabel(ctx.state, it.reviewer))))
+          : null,
+      it.modelWhy ? h("div.prop.top-a", { dataset: { prop: "model-why" } }, h("span", null, tx("item.modelWhy")), h("span.v", null, it.modelWhy)) : null,
       byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
@@ -12102,6 +12679,316 @@ function goalsView(ctx) {
 return { inline, panelCard, referenceView, goalsTable, goalsView };
 })();
 
+// src/views/models.js
+__mods["src/views/models.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { topbar } = __mods["src/views/common.js"];
+const { fmtDay, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { t } = __mods["src/i18n.js"];
+const { hasProviders, providerFor, usageSummary } = __mods["src/providers.js"];
+const { EFFORTS, classLabel, effortLabel, latestOverride, memberStats, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } = __mods["src/stack.js"];
+const STATUS_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut" };
+
+/** The 7-day and sprint windows the usage figures are drawn from. */
+function usageWindow(ctx) {
+  const r = ctx.sprint ? sprintRange(ctx.sprint) : null;
+  return { today: isoDay(ctx.today), sprintStart: r ? isoDay(r.start) : null, sprintEnd: r ? isoDay(r.end) : null };
+}
+
+function day(value) {
+  return fmtDay(parseDay(value));
+}
+
+function modelsView(ctx) {
+  const roster = Array.isArray(ctx.state.roster) ? ctx.state.roster : [];
+  const routing = Array.isArray(ctx.state.routing) ? ctx.state.routing : [];
+  const editable = ctx.state.project?.routingEditable === true;
+  const usage = usageSummary(ctx.state, usageWindow(ctx));
+  const any = roster.length || routing.length || hasProviders(ctx.state);
+  return h(
+    "section.view",
+    { "aria-label": t("models.title") },
+    topbar(t("models.title")),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.ov.stack-view.models-view",
+        null,
+        any ? h("p.stack-lead", null, editable ? t("models.lead.editable") : t("models.lead.readonly")) : null,
+        roster.length || hasProviders(ctx.state) ? providersSection(ctx, roster, editable, usage) : null,
+        routing.length ? whenSection(ctx, routing) : null,
+        routing.length && editable ? routingSection(ctx, routing, editable) : null,
+        !any
+          ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body"))
+          : null,
+      ),
+    ),
+  );
+}
+
+/** Kept so older callers keep working. */
+const stackView = modelsView;
+
+// ---------- providers, members, usage ----------
+
+function providerGroups(state, roster) {
+  const groups = [];
+  const index = new Map();
+  const put = (key, provider, name) => {
+    if (!index.has(key)) {
+      index.set(key, { key, provider, name, members: [] });
+      groups.push(index.get(key));
+    }
+    return index.get(key);
+  };
+  for (const p of state.providers || []) put(p.id, p, p.name);
+  for (const m of roster) {
+    const p = providerFor(state, m);
+    if (p) put(p.id, p, p.name).members.push(m);
+    else if (typeof m.provider === "string" && m.provider.trim()) put(`~${m.provider.trim()}`, null, m.provider.trim()).members.push(m);
+    else put("", null, t("models.noProvider")).members.push(m);
+  }
+  const last = groups.findIndex((g) => g.key === "");
+  if (last >= 0) groups.push(groups.splice(last, 1)[0]);
+  return groups;
+}
+
+function providersSection(ctx, roster, editable, usage) {
+  const stats = new Map(memberStats(ctx.state).map((row) => [row.id, row]));
+  return h(
+    "section",
+    { "aria-label": t("models.providers") },
+    h("h2", null, t("models.providers")),
+    h(
+      "div.prov-list",
+      null,
+      providerGroups(ctx.state, roster).map((g) => providerBlock(ctx, g, usage, stats, editable)),
+    ),
+  );
+}
+
+function providerBlock(ctx, g, usage, stats, editable) {
+  const p = g.provider;
+  const acc = usage.providers.get(g.key);
+  const bits = [];
+  if (p?.since) bits.push(t("provider.since", { date: day(p.since) }));
+  if (p?.until) bits.push(t("provider.until", { date: day(p.until) }));
+  return h(
+    "div.prov",
+    { dataset: { provider: g.key || "none", status: p?.status || "" } },
+    h(
+      "div.prov-head",
+      null,
+      h("h3", null, g.name),
+      p?.status ? h(`span.pill.${STATUS_PILL[p.status] || "mut"}`, { dataset: { status: p.status } }, t(`provider.status.${p.status}`)) : null,
+      bits.length ? h("span.stack-meta", null, bits.join(" · ")) : null,
+      p?.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
+    ),
+    p?.note ? h("p.prov-note", null, p.note) : null,
+    usage.have && acc ? h("p.stack-meta", { dataset: { usage: "provider" } }, usageLine(acc)) : null,
+    g.members.length
+      ? h("div.stack-cards", null, g.members.map((m) => memberCard(ctx, m, usage, stats.get(m.id), editable)))
+      : h("p.stack-meta", null, t("models.noMembers")),
+  );
+}
+
+function usageLine(acc) {
+  const runs = acc.runs7 === 1 ? t("usage.run7") : t("usage.runs7", { n: acc.runs7 });
+  const parts = [runs, t("usage.runsSprint", { n: acc.runsSprint })];
+  if (acc.share > 0) parts.push(t("usage.share", { n: Math.round(acc.share * 100) }));
+  return parts.join(" · ");
+}
+
+function bars(series) {
+  const max = Math.max(1, ...series.map((s) => s.runs));
+  return h(
+    "div.bars",
+    { role: "img", "aria-label": `${t("usage.perDay")}: ${series.map((s) => s.runs).join(", ")}` },
+    series.map((s) => h("span.bar", { title: `${day(s.date)} · ${s.runs}`, style: { height: `${s.runs ? Math.max(12, Math.round((s.runs / max) * 100)) : 4}%` }, dataset: { runs: String(s.runs) } })),
+  );
+}
+
+function memberCard(ctx, member, usage, stat, editable) {
+  const acc = usage.members.get(member.id);
+  const idle = usage.idle.has(member.id);
+  const facts = memberFacts(ctx, member, stat);
+  if (usage.have && acc) {
+    facts.push(
+      h(
+        "div.usage",
+        { dataset: { usage: "member" } },
+        bars(acc.series),
+        h("p.stack-meta", null, usageLine(acc)),
+        h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
+        acc.costUsd > 0 || acc.tokens > 0
+          ? h("p.stack-meta", null, [acc.costUsd > 0 ? t("usage.cost", { n: acc.costUsd.toFixed(2) }) : "", acc.tokens > 0 ? t("usage.tokens", { n: acc.tokens.toLocaleString("en-US") }) : ""].filter(Boolean).join(" · "))
+          : null,
+        idle ? h("span.pill.amb", { title: t("usage.idleWhy"), dataset: { idle: "true" } }, t("usage.idle")) : null,
+      ),
+    );
+  }
+  return rowCard(ctx, member, { agentId: member.id }, editable, member.name, facts);
+}
+
+// ---------- when each model is used ----------
+
+function whenSection(ctx, routing) {
+  return h(
+    "section",
+    { "aria-label": t("models.when") },
+    h("h2", null, t("models.when")),
+    h(
+      "div.when-wrap",
+      null,
+      h(
+        "table.when",
+        { dataset: { table: "when" } },
+        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
+        h(
+          "tbody",
+          null,
+          routing.map((row) =>
+            h(
+              "tr",
+              { dataset: { task: row.taskClass } },
+              h("th", { scope: "row" }, classLabel(row.taskClass)),
+              h("td", { "data-label": t("models.when.primary") }, rosterName(ctx.state, row.primary)),
+              h("td", { "data-label": t("models.when.fallback") }, row.fallback ? rosterName(ctx.state, row.fallback) : "–"),
+              h("td", { "data-label": t("models.when.reviewer") }, row.reviewer ? rosterName(ctx.state, row.reviewer) : "–"),
+              h("td", { "data-label": t("models.when.rigor") }, rigorText(row)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function rigorText(row) {
+  const parts = rigorLabels(row.rigor);
+  if (row.rigor?.notes) parts.push(row.rigor.notes);
+  return parts.length ? parts.join(" · ") : "–";
+}
+
+function routingSection(ctx, routing, editable) {
+  return h(
+    "section",
+    { "aria-label": t("models.adjust") },
+    h("h2", null, t("models.adjust")),
+    h(
+      "div.stack-rows",
+      null,
+      routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, editable, classLabel(row.taskClass), routeFacts(ctx, row))),
+    ),
+  );
+}
+
+function routeFacts(ctx, row) {
+  const facts = [fact(t("models.primary"), rosterName(ctx.state, row.primary))];
+  if (row.fallback) facts.push(fact(t("models.fallback"), rosterName(ctx.state, row.fallback)));
+  if (row.reviewer) facts.push(fact(t("models.reviewer"), rosterName(ctx.state, row.reviewer)));
+  return facts;
+}
+
+function memberFacts(ctx, member, stat) {
+  const facts = [];
+  const kind = ["model", "agent", "tool"].includes(member.kind) ? t(`models.kind.${member.kind}`) : "";
+  const who = [kind, member.provider].filter(Boolean).join(" · ");
+  if (who) facts.push(h("p.stack-meta", null, who));
+  if (member.role) facts.push(h("p", null, member.role));
+  if (Array.isArray(member.usedFor) && member.usedFor.length) facts.push(h("p.stack-meta", null, member.usedFor.join(" · ")));
+  if (member.fallback) facts.push(fact(t("models.fallback"), rosterName(ctx.state, member.fallback)));
+  if (member.costTier) facts.push(fact(t("models.cost"), member.costTier));
+  if (member.status && member.status !== "active") facts.push(fact(t("models.status"), member.status));
+  if (stat && (stat.items || stat.prs)) facts.push(h("p.stack-meta", null, `${stat.items === 1 ? t("models.item") : t("models.items", { n: stat.items })} · ${stat.prs === 1 ? t("models.pr") : t("models.prs", { n: stat.prs })}`));
+  if (member.rigor?.notes) facts.push(h("p.stack-meta", null, member.rigor.notes));
+  return facts;
+}
+
+function fact(label, value) {
+  return h("p.stack-meta", null, `${label} · ${value}`);
+}
+
+function rowCard(ctx, row, target, editable, title, facts) {
+  const override = latestOverride(ctx.state.routingOverrides, target);
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const hint = resolvedHint(ctx.state, row, model, effort);
+  const status = overrideStatus(row, override);
+  const chips = rigorLabels(row.rigor);
+  const mark = target.taskClass ? { task: target.taskClass } : { agent: target.agentId };
+  return h(
+    "article.card",
+    { dataset: mark },
+    h("h3", null, title),
+    ...facts,
+    chips.length ? h("p.chips", null, chips.map((chip) => h("span.chip", null, chip))) : null,
+    editable ? controls(ctx, target, row, model, effort) : readOut(ctx, model, effort),
+    hint ? h("p.stack-hint", null, hint) : null,
+    status ? h("p.stack-state", { dataset: { state: status } }, t(`models.${status}`)) : null,
+  );
+}
+
+function readOut(ctx, model, effort) {
+  return h("p.stack-meta", null, `${t("models.model")} · ${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${t("models.effort")} · ${effortLabel(effort)}`);
+}
+
+function controls(ctx, target, row, model, effort) {
+  const ids = (ctx.state.roster || []).map((member) => member.id);
+  if (model !== "auto" && !ids.includes(model)) ids.push(model);
+  const selectId = `model-${target.taskClass || target.agentId}`;
+  return h(
+    "div.stack-knobs",
+    null,
+    h("label", { for: selectId }, t("models.model")),
+    h(
+      "select",
+      {
+        id: selectId,
+        onchange: (e) => {
+          const next = e.target.value;
+          if (next === model) return;
+          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), "Asked the coordinator to update routing");
+        },
+      },
+      h("option", { value: "auto", selected: model === "auto" }, t("models.auto")),
+      ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
+    ),
+    h(
+      "div.seg",
+      { role: "group", "aria-label": `Effort for ${target.taskClass || target.agentId}` },
+      EFFORTS.map((next) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": effort === next ? "true" : "false",
+            onclick: () => {
+              if (next === effort) return;
+              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), "Asked the coordinator to update routing");
+            },
+          },
+          effortLabel(next),
+        ),
+      ),
+    ),
+    model !== "auto" || effort !== "auto"
+      ? h(
+          "button.btn",
+          {
+            type: "button",
+            onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), "Asked the coordinator to use auto"),
+          },
+          t("models.reset"),
+        )
+      : null,
+  );
+}
+
+return { usageWindow, modelsView, stackView };
+})();
+
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
@@ -12112,6 +12999,9 @@ const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
 const { panelsFor } = __mods["src/panels.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
+const { hasModels, modelsSummary } = __mods["src/providers.js"];
+const { usageWindow } = __mods["src/views/models.js"];
+const { t: tr } = __mods["src/i18n.js"];
 const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -12171,6 +13061,7 @@ function overviewView(ctx) {
           feedCard(ctx, items),
           doingCard(ctx, items),
           groupCard(ctx, items),
+          modelsCard(ctx),
           goalsCard(ctx),
           panelsFor(ctx.state, "home").map((p) => panelCard(p)),
         ),
@@ -12505,6 +13396,28 @@ function goalsCard(ctx) {
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
     h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
     goalsTable(goals.slice(0, 6)),
+  );
+}
+
+function modelsCard(ctx) {
+  if (!hasModels(ctx.state)) return null;
+  const sum = modelsSummary(ctx.state, usageWindow(ctx));
+  const lines = [];
+  if (sum.providers) {
+    lines.push(tr("overview.models.providers", { connected: sum.counts.connected, total: sum.providers }));
+    const flags = [];
+    if (sum.counts.limited) flags.push(["limited", tr("overview.models.limited", { n: sum.counts.limited })]);
+    if (sum.counts.disabled) flags.push(["disabled", tr("overview.models.disabled", { n: sum.counts.disabled })]);
+    if (sum.counts.not_configured) flags.push(["not_configured", tr("overview.models.notConfigured", { n: sum.counts.not_configured })]);
+    if (flags.length) lines.push(h("span.mdl-flags", null, flags.map(([k, text]) => h(`span.pill.${k === "limited" ? "amb" : k === "disabled" ? "red" : "mut"}`, { dataset: { status: k } }, text))));
+  }
+  lines.push(sum.have ? tr("overview.models.runs", { n: sum.runs7 }) : tr("overview.models.noUsage"));
+  if (sum.have && sum.idle) lines.push(h("span.pill.amb", { dataset: { idle: "count" } }, tr("overview.models.idle", { n: sum.idle })));
+  return h(
+    "section.card.c-w",
+    { "aria-labelledby": "h-home-models", dataset: { homeSection: "models" } },
+    h("h3", { id: "h-home-models" }, tr("overview.models"), h("a.more", { href: ctx.href("models", null, { lane: null, tab: null }) }, tr("overview.models.open"))),
+    h("div.mdl-sum", null, lines.map((line) => h("p", null, line))),
   );
 }
 
@@ -14974,185 +15887,6 @@ function needsView(ctx) {
 return { needsRows, needsView };
 })();
 
-// src/views/stack.js
-__mods["src/views/stack.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const { topbar } = __mods["src/views/common.js"];
-const { EFFORTS, classLabel, effortLabel, latestOverride, memberStats, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } = __mods["src/stack.js"];
-const STATUS = { pending: "Pending · sent to coordinator", applied: "Applied" };
-
-function stackView(ctx) {
-  const roster = Array.isArray(ctx.state.roster) ? ctx.state.roster : [];
-  const routing = Array.isArray(ctx.state.routing) ? ctx.state.routing : [];
-  const editable = ctx.state.project?.routingEditable === true;
-  return h(
-    "section.view",
-    { "aria-label": "Stack" },
-    topbar("Stack"),
-    h(
-      "div.scroll",
-      null,
-      h(
-        "div.ov.stack-view",
-        null,
-        routing.length || roster.length
-          ? h("p.stack-lead", null, editable ? "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file." : "The coordinator publishes this roster. This page cannot change it.")
-          : null,
-        routing.length ? routingSection(ctx, routing, editable) : null,
-        roster.length ? rosterSection(ctx, roster, editable) : null,
-        !routing.length && !roster.length
-          ? h(
-              "div.empty",
-              null,
-              h("b", null, "No roster on this board"),
-              "A coordinator can publish ",
-              h("code", null, "roster"),
-              " (models, agents, and tools) and ",
-              h("code", null, "routing"),
-              " (which member handles each task class). Until those fields are in the board JSON, Stack has nothing to show.",
-            )
-          : null,
-      ),
-    ),
-  );
-}
-
-function routingSection(ctx, routing, editable) {
-  return h(
-    "section",
-    { "aria-label": "Routing" },
-    h("h2", null, "Routing"),
-    h(
-      "div.stack-rows",
-      null,
-      routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, editable, classLabel(row.taskClass), routeFacts(ctx, row))),
-    ),
-  );
-}
-
-function rosterSection(ctx, roster, editable) {
-  const stats = new Map(memberStats(ctx.state).map((row) => [row.id, row]));
-  return h(
-    "section",
-    { "aria-label": "Roster" },
-    h("h2", null, "Roster"),
-    h(
-      "div.stack-cards",
-      null,
-      roster.map((member) => rowCard(ctx, member, { agentId: member.id }, editable, member.name, memberFacts(ctx, member, stats.get(member.id)))),
-    ),
-  );
-}
-
-function routeFacts(ctx, row) {
-  const facts = [fact("Primary", rosterName(ctx.state, row.primary))];
-  if (row.fallback) facts.push(fact("Fallback", rosterName(ctx.state, row.fallback)));
-  if (row.reviewer) facts.push(fact("Reviewer", rosterName(ctx.state, row.reviewer)));
-  return facts;
-}
-
-function memberFacts(ctx, member, stat) {
-  const facts = [];
-  const kind = member.kind === "model" ? "Model" : member.kind === "agent" ? "Agent" : member.kind === "tool" ? "Tool" : "";
-  const who = [kind, member.provider].filter(Boolean).join(" · ");
-  if (who) facts.push(h("p.stack-meta", null, who));
-  if (member.role) facts.push(h("p", null, member.role));
-  if (Array.isArray(member.usedFor) && member.usedFor.length) facts.push(h("p.stack-meta", null, member.usedFor.join(" · ")));
-  if (member.fallback) facts.push(fact("Fallback", rosterName(ctx.state, member.fallback)));
-  if (member.costTier) facts.push(fact("Cost", member.costTier));
-  if (member.status && member.status !== "active") facts.push(fact("Status", member.status));
-  if (stat && (stat.items || stat.prs)) facts.push(h("p.stack-meta", null, `${phrase(stat.items, "item", "items")} · ${phrase(stat.prs, "PR", "PRs")}`));
-  if (member.rigor?.notes) facts.push(h("p.stack-meta", null, member.rigor.notes));
-  return facts;
-}
-
-function fact(label, value) {
-  return h("p.stack-meta", null, `${label} · ${value}`);
-}
-
-function phrase(n, one, many) {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
-function rowCard(ctx, row, target, editable, title, facts) {
-  const override = latestOverride(ctx.state.routingOverrides, target);
-  const model = override ? override.model || "auto" : shown(row, "model");
-  const effort = override ? override.effort || "auto" : shown(row, "effort");
-  const hint = resolvedHint(ctx.state, row, model, effort);
-  const status = overrideStatus(row, override);
-  const chips = rigorLabels(row.rigor);
-  const mark = target.taskClass ? { task: target.taskClass } : { agent: target.agentId };
-  return h(
-    "article.card",
-    { dataset: mark },
-    h("h3", null, title),
-    ...facts,
-    chips.length ? h("p.chips", null, chips.map((chip) => h("span.chip", null, chip))) : null,
-    editable ? controls(ctx, target, row, model, effort) : readOut(ctx, model, effort),
-    hint ? h("p.stack-hint", null, hint) : null,
-    status ? h("p.stack-state", { dataset: { state: status } }, STATUS[status]) : null,
-  );
-}
-
-function readOut(ctx, model, effort) {
-  return h("p.stack-meta", null, `Model · ${model === "auto" ? "Auto" : rosterName(ctx.state, model)} · Effort · ${effortLabel(effort)}`);
-}
-
-function controls(ctx, target, row, model, effort) {
-  const ids = (ctx.state.roster || []).map((member) => member.id);
-  if (model !== "auto" && !ids.includes(model)) ids.push(model);
-  const selectId = `model-${target.taskClass || target.agentId}`;
-  return h(
-    "div.stack-knobs",
-    null,
-    h("label", { for: selectId }, "Model"),
-    h(
-      "select",
-      {
-        id: selectId,
-        onchange: (e) => {
-          const next = e.target.value;
-          if (next === model) return;
-          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), "Asked the coordinator to update routing");
-        },
-      },
-      h("option", { value: "auto", selected: model === "auto" }, "Auto"),
-      ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
-    ),
-    h(
-      "div.seg",
-      { role: "group", "aria-label": `Effort for ${target.taskClass || target.agentId}` },
-      EFFORTS.map((next) =>
-        h(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": effort === next ? "true" : "false",
-            onclick: () => {
-              if (next === effort) return;
-              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), "Asked the coordinator to update routing");
-            },
-          },
-          effortLabel(next),
-        ),
-      ),
-    ),
-    model !== "auto" || effort !== "auto"
-      ? h(
-          "button.btn",
-          {
-            type: "button",
-            onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), "Asked the coordinator to use auto"),
-          },
-          "Reset to auto",
-        )
-      : null,
-  );
-}
-
-return { stackView };
-})();
-
 // src/onboardsync.js
 __mods["src/onboardsync.js"] = (() => {
 const { connectArtifactDb, pathSegment } = __mods["src/dbsync.js"];
@@ -15253,12 +15987,13 @@ const { discoverBoards } = __mods["src/boards.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
-const { hasStack } = __mods["src/stack.js"];
+const { hasModels } = __mods["src/providers.js"];
+const { setLocale, t } = __mods["src/i18n.js"];
 const { homeViewFor } = __mods["src/panels.js"];
 const { referenceView, goalsView } = __mods["src/views/panels.js"];
-const { stackView } = __mods["src/views/stack.js"];
+const { modelsView } = __mods["src/views/models.js"];
 const { readRemoteOnboarded, writeRemoteOnboarded } = __mods["src/onboardsync.js"];
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, models: modelsView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -15538,6 +16273,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
+  setLocale(state.project?.locale);
   paintAccent();
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
@@ -15595,8 +16331,8 @@ function needsYouCount() {
 }
 
 function titleFor(ctx) {
-  if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
+  if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || t("nav.inbox");
+  return ctx.route.view in VIEWS ? t(`nav.${ctx.route.view}`) : undefined;
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -15747,9 +16483,9 @@ function workspaceBlock(name, detail, where) {
 
 function navEntries() {
   const base = NAV.slice();
-  if (hasStack(state)) {
+  if (hasModels(state)) {
     const at = base.findIndex((entry) => entry[0] === "analytics");
-    base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+    base.splice(at + 1, 0, ["models", "Models", "layers"]);
   }
   if (collectRegister(state).length) {
     const at = base.findIndex((entry) => entry[0] === "roadmap");
@@ -15789,7 +16525,7 @@ function renderSide(ctx) {
           "a.nav",
           { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
-          label,
+          t(`nav.${v}`),
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
           v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
           v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
@@ -16134,7 +16870,7 @@ function paletteEntries() {
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
     ...((state?.panels || []).length ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
     ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: "Open the goals", hint: "results", hay: "goals results targets baseline progress" }] : []),
-    ...(hasStack(state) ? [{ type: "action", action: "stack", icon: "layers", id: "Stack", title: "Open the stack", hint: "models", hay: "stack roster routing models agents effort" }] : []),
+    ...(hasModels(state) ? [{ type: "action", action: "models", icon: "layers", id: t("nav.models"), title: "Open the models view", hint: "providers", hay: "models stack providers usage roster routing agents effort modelos proveedores" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
       action: "agent",
@@ -16336,7 +17072,7 @@ function choose(i) {
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
     else if (e.action === "reference" || e.action === "goals") location.hash = buildCtx().href(e.action, null, { lane: null, tab: null, agent: null, rigor: null });
-    else if (e.action === "stack") location.hash = buildCtx().href("stack", null, { lane: null, tab: null, agent: null });
+    else if (e.action === "models") location.hash = buildCtx().href("models", null, { lane: null, tab: null, agent: null });
     else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });

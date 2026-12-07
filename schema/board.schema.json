@@ -49,6 +49,7 @@
             "inbox",
             "overview",
             "analytics",
+            "models",
             "stack",
             "team",
             "roadmap",
@@ -57,7 +58,7 @@
             "reference",
             "goals"
           ],
-          "description": "The view the board opens on when the address names none. Absent: the Overview when the board has items, panels or goals, else the Inbox. A #view link always wins. reference needs panels, goals needs goals, stack needs a roster or routing; otherwise the default applies."
+          "description": "The view the board opens on when the address names none. Absent: the Overview when the board has items, panels or goals, else the Inbox. A #view link always wins. models is the new name of stack (stack still works). reference needs panels, goals needs goals, stack needs a roster or routing; otherwise the default applies."
         },
         "stages": {
           "type": "array",
@@ -74,7 +75,8 @@
             "additionalProperties": false
           }
         },
-        "routingEditable": { "type": "boolean", "description": "When true, Stack lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
+        "locale": { "type": "string", "pattern": "^[A-Za-z]{2}([-_][A-Za-z0-9]{2,8})?$", "description": "UI language: \"en\" (default) or \"es\"; a regional form such as es-AR reads as es. Translates navigation, view titles and the Models view; board content is never translated. An unsupported language falls back to English." },
+        "routingEditable": { "type": "boolean", "description": "When true, Models lets the operator change model and effort. The change is an overlay action, not a write to this file. Absent or false is read-only." }
       }
     },
     "localInbox": {
@@ -217,17 +219,54 @@
     },
     "roster": {
       "type": "array",
-      "description": "Optional models, agents, and tools. Absent means Stack and the roster breakdown stay hidden.",
+      "description": "Optional models, agents, and tools. Absent means Models and the roster breakdown stay hidden.",
       "items": { "$ref": "#/$defs/rosterMember" }
     },
     "routing": {
       "type": "array",
-      "description": "Optional task class to primary, fallback, and reviewer. Absent means the routing matrix stays hidden.",
+      "description": "Optional task class to primary, fallback, and reviewer. Absent means the \"When each model is used\" table stays hidden.",
       "items": { "$ref": "#/$defs/routingRow" }
+    },
+    "providers": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Optional AI providers and whether they are connected. A roster member names its provider by id or by name (`provider`). The Models view groups members by provider with a status badge and the note.",
+      "items": { "$ref": "#/$defs/provider" }
+    },
+    "usage": {
+      "type": "array",
+      "maxItems": 5000,
+      "description": "Optional real usage: runs per day per roster member. Models shows runs in the last 7 days and in the sprint, a per-day series, share of sprint runs and last used, and flags connected members with no runs in 7 days as idle. Absent means no usage is shown and nothing is flagged idle.",
+      "items": { "$ref": "#/$defs/usageRow" }
     }
   },
   "$defs": {
     "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "provider": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+        "name": { "type": "string", "maxLength": 80, "description": "Group heading. Default: the id." },
+        "status": { "enum": ["connected", "limited", "disabled", "not_configured"], "description": "connected: usable. limited: usable with a cap (quota, rate limit). disabled: cannot be used (suspended, switched off). not_configured: no account or key yet." },
+        "note": { "type": "string", "maxLength": 300, "description": "Why, in one line. For example: quota exhausted until Dec 12, account suspended, appeal pending." },
+        "since": { "$ref": "#/$defs/day", "description": "When the status began (YYYY-MM-DD)." },
+        "until": { "$ref": "#/$defs/day", "description": "When it is expected to change, for example a quota reset (YYYY-MM-DD)." },
+        "docsUrl": { "type": "string", "pattern": "^https://", "maxLength": 300, "description": "https only." }
+      }
+    },
+    "usageRow": {
+      "type": "object",
+      "required": ["date", "member", "runs"],
+      "properties": {
+        "date": { "$ref": "#/$defs/day", "description": "A real calendar day, YYYY-MM-DD." },
+        "member": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "A roster id." },
+        "runs": { "type": "integer", "minimum": 0 },
+        "kind": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "work, review, or another short id. One row per date, member and kind." },
+        "costUsd": { "type": "number", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 }
+      }
+    },
     "sprint": {
       "type": "object",
       "required": ["id", "name", "start", "length"],
@@ -620,7 +659,9 @@
         "agent": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Who filed this item. The answers export copies it so the coordinator can route the reply. Omitted means the page shows nothing." },
         "group": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Group coordinator this item belongs to. Optional." },
         "parentAgent": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The coordinator above agent. Optional." },
-        "model": { "type": "string" },
+        "model": { "type": "string", "maxLength": 80, "description": "The model that did or will do this item: a roster id (shown by its name) or free text. Shown as a chip in the inbox list and in the properties." },
+        "reviewer": { "type": "string", "maxLength": 80, "description": "The model or person reviewing it: a roster id or free text. Shown in the properties." },
+        "modelWhy": { "type": "string", "maxLength": 400, "description": "Why this model was chosen for this item. Shown in the properties and as the hover text of the list chip." },
         "by": {
           "description": "Roster id, or a list of them, for who did or proposed this item. Omitted means the page shows nothing.",
           "oneOf": [
@@ -773,7 +814,7 @@
         "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "name": { "type": "string" },
         "kind": { "enum": ["model", "agent", "tool"] },
-        "provider": { "type": "string" },
+        "provider": { "type": "string", "description": "A provider id or name from `providers`. Free text is accepted; without a matching provider the member is grouped under that text and shows no status." },
         "role": { "type": "string" },
         "usedFor": { "type": "array", "items": { "type": "string" } },
         "rigor": { "$ref": "#/$defs/rigor" },

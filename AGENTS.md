@@ -415,7 +415,7 @@ The playbook says which kind of model does which job. The board's `roster` and `
 - Record who did the work on the item as `by`: one roster id, or a list when more than one member did it.
 - A change to the roster itself (add a member, retire one, change a role) is a `decision` item. Do not sneak it into a routing override.
 
-When `project.routingEditable` is true, the operator can change `model` and `effort` in Stack. That click is not a write to the board file. It is a `routingOverride` in the answers export:
+When `project.routingEditable` is true, the operator can change `model` and `effort` in Models. That click is not a write to the board file. It is a `routingOverride` in the answers export:
 
 ```json
 { "taskClass": "code", "model": "opus", "effort": "high", "at": "2026-12-06T16:00:00.000Z" }
@@ -423,6 +423,15 @@ When `project.routingEditable` is true, the operator can change `model` and `eff
 
 A roster member uses `agentId` instead of `taskClass`. `model: "auto"` and `effort: "auto"` means reset that choice to auto.
 
-On each loop, read `routingOverrides`. The latest entry for a task class or roster member wins. Write that `model` and `effort` onto the matching `routing` row or `roster` member, add an activity line that names the change, and publish. Until the board shows the same pair, Stack says pending. When it matches, Stack says applied. A missing `model` or `effort` on the board counts as `auto`.
+On each loop, read `routingOverrides`. The latest entry for a task class or roster member wins. Write that `model` and `effort` onto the matching `routing` row or `roster` member, add an activity line that names the change, and publish. Until the board shows the same pair, Models says pending. When it matches, Models says applied. A missing `model` or `effort` on the board counts as `auto`.
 
-If `routingEditable` is absent or false, do not expect overrides. Stack is read-only. A board with no `roster` and no `routing` has no Stack section.
+If `routingEditable` is absent or false, do not expect overrides. Models is read-only. A board with no `roster`, `routing` or `providers` has no Models view.
+
+Publish the rest of the picture so the operator does not have to ask:
+
+- `providers`: one row per provider with `status` (`connected`, `limited`, `disabled`, `not_configured`), a one-line `note` for why (quota exhausted, account suspended, appeal pending), and `until` for a reset day. Name the provider on each roster member (`provider`, by id or name).
+- `usage`: one row per day, roster id and kind with `runs` (whole number), optionally `costUsd` and `tokens`. Append it each loop; the view shows the last 7 days, the sprint, the share and the last use, and flags connected members with no runs in 7 days as idle. Leave `usage` out if you do not track it: absent means nothing is flagged.
+- On each item, set `model` (a roster id) and `reviewer` when known, and `modelWhy` when the choice was not the routing default.
+- `project.locale: "es"` shows the page labels in Spanish. Do not translate board content to match; write it in the operator's language yourself.
+
+The view is `#models`; `#stack` is an alias.

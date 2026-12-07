@@ -12,6 +12,8 @@ import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
+import { modelLabel } from "../providers.js";
+import { t as tx } from "../i18n.js";
 import { rigorValues } from "../panels.js";
 import { itemDecisions } from "./register.js";
 
@@ -244,10 +246,11 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || blocking || cs?.state === "expired"
+    lc || files || blocking || it.model || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
+          it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
           lc ? h("span", null, lc) : null,
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
@@ -704,7 +707,12 @@ export function propsPane(ctx, it) {
       it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
       it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
-      it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
+      it.model
+        ? h("div.prop", { dataset: { prop: "model" } }, h("span", null, tx("item.model")), h("span.v", null, h("span.chip", null, modelLabel(ctx.state, it.model)), it.reviewer ? h("span.sub", null, `${tx("item.reviewer")} · ${modelLabel(ctx.state, it.reviewer)}`) : null))
+        : it.reviewer
+          ? h("div.prop", { dataset: { prop: "reviewer" } }, h("span", null, tx("item.reviewer")), h("span.v", null, h("span.chip", null, modelLabel(ctx.state, it.reviewer))))
+          : null,
+      it.modelWhy ? h("div.prop.top-a", { dataset: { prop: "model-why" } }, h("span", null, tx("item.modelWhy")), h("span.v", null, it.modelWhy)) : null,
       byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,

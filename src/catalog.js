@@ -2,10 +2,10 @@
 
 import { sanitizeColor } from "./model.js";
 
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
+const VIEWS = new Set(["inbox", "overview", "analytics", "models", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
 
 /** View ids a board may name in project.home. "needs" is the multi-board roll-up and "settings" is a utility. */
-export const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
+export const HOME_VIEWS = ["inbox", "overview", "analytics", "models", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
 const ID = /^[A-Za-z0-9._-]+$/;
 
 function sourceOf(src) {
@@ -156,6 +156,11 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
     if (HOME_VIEWS.includes(home)) view = home;
   }
 
+  if (view === "stack") {
+    // #stack is the old name of #models: it keeps working and lands on the new address.
+    view = "models";
+    shaped = false;
+  }
   const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId, rigor: rigorLabel });
   const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
   let redirect = null;

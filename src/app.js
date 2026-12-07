@@ -24,13 +24,14 @@ import { discoverBoards } from "./boards.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
-import { hasStack } from "./stack.js";
+import { hasModels } from "./providers.js";
+import { setLocale, t } from "./i18n.js";
 import { homeViewFor } from "./panels.js";
 import { referenceView, goalsView } from "./views/panels.js";
-import { stackView } from "./views/stack.js";
+import { modelsView } from "./views/models.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, models: modelsView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -310,6 +311,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
+  setLocale(state.project?.locale);
   paintAccent();
   const ctx = buildCtx();
   const sameRoute = prevRoute && prevRoute.projectId === ctx.route.projectId && prevRoute.view === ctx.route.view && prevRoute.id === ctx.route.id && prevRoute.tab === ctx.route.tab && prevRoute.sprint === ctx.route.sprint;
@@ -367,8 +369,8 @@ function needsYouCount() {
 }
 
 function titleFor(ctx) {
-  if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
+  if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || t("nav.inbox");
+  return ctx.route.view in VIEWS ? t(`nav.${ctx.route.view}`) : undefined;
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -519,9 +521,9 @@ function workspaceBlock(name, detail, where) {
 
 function navEntries() {
   const base = NAV.slice();
-  if (hasStack(state)) {
+  if (hasModels(state)) {
     const at = base.findIndex((entry) => entry[0] === "analytics");
-    base.splice(at + 1, 0, ["stack", "Stack", "layers"]);
+    base.splice(at + 1, 0, ["models", "Models", "layers"]);
   }
   if (collectRegister(state).length) {
     const at = base.findIndex((entry) => entry[0] === "roadmap");
@@ -561,7 +563,7 @@ function renderSide(ctx) {
           "a.nav",
           { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
-          label,
+          t(`nav.${v}`),
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
           v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
           v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
@@ -906,7 +908,7 @@ function paletteEntries() {
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
     ...((state?.panels || []).length ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
     ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: "Open the goals", hint: "results", hay: "goals results targets baseline progress" }] : []),
-    ...(hasStack(state) ? [{ type: "action", action: "stack", icon: "layers", id: "Stack", title: "Open the stack", hint: "models", hay: "stack roster routing models agents effort" }] : []),
+    ...(hasModels(state) ? [{ type: "action", action: "models", icon: "layers", id: t("nav.models"), title: "Open the models view", hint: "providers", hay: "models stack providers usage roster routing agents effort modelos proveedores" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
       action: "agent",
@@ -1108,7 +1110,7 @@ function choose(i) {
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
     else if (e.action === "reference" || e.action === "goals") location.hash = buildCtx().href(e.action, null, { lane: null, tab: null, agent: null, rigor: null });
-    else if (e.action === "stack") location.hash = buildCtx().href("stack", null, { lane: null, tab: null, agent: null });
+    else if (e.action === "models") location.hash = buildCtx().href("models", null, { lane: null, tab: null, agent: null });
     else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
     else if (e.action === "needs") location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "needs" });

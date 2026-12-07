@@ -364,8 +364,8 @@ export function homeViewFor(state) {
   if (HOME_VIEWS.includes(named)) {
     if (named === "reference" && !(state.panels || []).length) return defaultHome(state);
     if (named === "goals" && !(state.goals || []).length) return defaultHome(state);
-    if (named === "stack" && !((state.roster || []).length || (state.routing || []).length)) return defaultHome(state);
-    return named;
+    if ((named === "stack" || named === "models") && !((state.roster || []).length || (state.routing || []).length || (state.providers || []).length)) return defaultHome(state);
+    return named === "stack" ? "models" : named;
   }
   return defaultHome(state);
 }

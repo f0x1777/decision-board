@@ -57,7 +57,7 @@ The overview draws a tree, coordinator then group then agent, with pending and b
 
 Three optional parts turn the board into something to open every day.
 
-**Home.** `project.home` names the view the board opens on when the address names none: `inbox`, `overview`, `analytics`, `stack`, `team`, `roadmap`, `log`, `reference` or `goals`. Absent, the Overview opens when the board has items, panels or goals; an empty board opens on the Inbox. `reference` needs `panels`, `goals` needs `goals`, and `stack` needs a roster or routing; without them the default applies. A `#view` link always wins. The Overview is the home: a summary strip, what needs the operator first, what is in progress, the latest movement, the calendar, progress per lane and per group, a goals table, and every panel with `placement: "home"`.
+**Home.** `project.home` names the view the board opens on when the address names none: `inbox`, `overview`, `analytics`, `models` (alias `stack`), `team`, `roadmap`, `log`, `reference` or `goals`. Absent, the Overview opens when the board has items, panels or goals; an empty board opens on the Inbox. `reference` needs `panels`, `goals` needs `goals`, and `models` needs a roster, routing or providers; without them the default applies. A `#view` link always wins. The Overview is the home: a summary strip, what needs the operator first, what is in progress, the latest movement, the calendar, progress per lane and per group, a goals table, and every panel with `placement: "home"`.
 
 **`panels[]`** are titled reference sections the agent publishes: a policy, risks, a plan. Each is `{ id, title, kind, placement?, description?, ... }`. `placement` is `home` (also on the Overview) or `reference` (default). Every panel is listed in the Reference view, which appears in the navigation when `panels` is not empty. Set the field that matches `kind`:
 
@@ -76,7 +76,7 @@ Every value is drawn as text. Markup in a value is shown, never run. Limits: 40 
 
 ## Agents and models
 
-`roster` and `routing` are optional. When both are absent, the Stack link is hidden and Analytics has no roster breakdown. Opening the Stack view anyway (a direct `#stack` link) shows an empty state that names those two fields.
+`roster`, `routing` and `providers` are optional. When all are absent, the Models link is hidden and Analytics has no roster breakdown. Opening the Models view anyway (a direct `#models` link) shows an empty state that names the fields. The view was called Stack before; `#stack` still works and redirects to `#models`.
 
 `roster` is a list of `{ id, name, kind, provider?, role?, usedFor?, rigor?, fallback?, costTier?, status?, model?, effort?, resolved? }`. `kind` is `model`, `agent`, or `tool`. `usedFor` is a list of task classes such as `audit`, `code`, `review`, `research`, `design`, and `ops`. `rigor.level` is `light`, `standard`, or `strict`. `rigor.review` is `none`, `self`, `second-model`, or `human`. `costTier` is `low`, `mid`, or `high`. `status` is `active`, `trial`, or `retired`.
 
@@ -87,6 +87,18 @@ Every value is drawn as text. Markup in a value is shown, never run. Limits: 40 
 `project.routingEditable: true` lets the operator change `model` and `effort` in Stack. The page stores that as a `routingOverride` in the overlay and includes it in the answers export. It does not write the board file. The shape is `{ id, at, taskClass?, agentId?, model, effort }`. One of `taskClass` or `agentId` is set. The latest entry for that target is the one that counts. Stack says **Pending · sent to coordinator** until the board's `model` and `effort` equal that pair (a missing value counts as `auto`), then **Applied**. Absent or false `routingEditable` shows the same roster read-only.
 
 An item may set `by` to a roster id or a list of them. That is who did or proposed the item. The roster card and Analytics count items and linked pull requests from it. Nothing is shown when `by` is absent.
+
+**Providers and usage.** These answer three questions in the Models view: which providers are connected, which models are really used, and when and why each is used.
+
+`providers` is a list of `{ id, name?, status?, note?, since?, until?, docsUrl? }`. `status` is `connected`, `limited`, `disabled` or `not_configured`. `note` is one line of why (for example "quota exhausted until Dec 12" or "account suspended, appeal pending"). `since` and `until` are days (`YYYY-MM-DD`); use `until` for a quota reset. `docsUrl` must be https. A roster member names its provider in `provider`, by id or by name (case-insensitive). The view groups members by provider with a status badge and the note. A member whose `provider` matches nothing is grouped under that text with no status; a member with no `provider` goes to "No provider named".
+
+`usage` is a list of `{ date, member, runs, kind?, costUsd?, tokens? }`: one row per day, roster id (`member`) and `kind` (`work`, `review` or your own id). `runs` is a whole number. For each member and provider the view shows runs in the last 7 days (ending on the board's today), runs in the sprint being viewed, a per-day bar series, the share of the sprint's runs, and the last day with runs. Cost and tokens add up over the sprint. A member is flagged **Idle** when its provider is `connected` (or it names none), it is not `retired`, and it has no runs in the last 7 days. If the board has no `usage` at all, nothing is flagged: absent data is not zero use. Rows with a bad date, an unknown member or a non-integer `runs` are dropped and listed in the validation banner. At most 5000 rows are read.
+
+**When each model is used.** `routing` renders as a table: task class, primary, fallback, reviewer and rigor. Without `routing` the table is hidden. When `project.routingEditable` is true, the editable cards stay under "Adjust routing".
+
+**Per item.** An item may set `model` (a roster id, shown by its roster name, or free text), `reviewer` (same) and `modelWhy` (up to 400 characters). The Inbox list shows `model` as a chip (hover shows `modelWhy`), and the properties show the model, the reviewer and why.
+
+**Language.** `project.locale` is `en` (default) or `es`; `es-AR` and similar read as `es`. It translates the navigation, view titles, the Models view, the Overview Models card and the item model labels. Board content (item titles, notes, panel text) is never translated. An unsupported language falls back to English and is reported in the validation banner.
 
 Example names for a roster are Opus, Sonnet, Grok, Codex, Auditor agent, and Builder agent. Do not copy private names into the sample.
 

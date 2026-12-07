@@ -40,9 +40,9 @@ test("search opens the stack and a board without a roster explains the fields", 
   await page.waitForSelector(".app");
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search items, issues and pull requests" }).fill("stack");
-  await page.getByRole("option", { name: /Open the stack/ }).click();
-  await expect(page).toHaveURL(/#(?:\/p\/[^/?#]+\/)?stack$/);
-  await page.goto("/?data=data/lite-example.json#stack");
+  await page.getByRole("option", { name: /Open the models view/ }).click();
+  await expect(page).toHaveURL(/#(?:\/p\/[^/?#]+\/)?models$/);
+  await page.goto("/?data=data/lite-example.json#models");
   await page.waitForSelector(".app");
   await page.waitForFunction(() => !document.querySelector(".main")?.textContent?.includes("Loading the board"));
   await expect(page.getByText("No roster on this board")).toBeVisible();
@@ -50,7 +50,7 @@ test("search opens the stack and a board without a roster explains the fields", 
   await expect(page.locator(".stack-view")).toContainText("routing");
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(80);
-  await expect(page.getByRole("link", { name: "Stack", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Models", exact: true })).toHaveCount(0);
 });
 
 test("lumen stack shows its roster", async ({ page }) => {
@@ -58,8 +58,8 @@ test("lumen stack shows its roster", async ({ page }) => {
   await page.goto("/#/p/lumen/stack");
   await page.waitForSelector(".stack-view");
   await expect(page.getByRole("heading", { name: "Sonnet" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Code" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Research" })).toBeVisible();
+  await expect(page.locator("table.when").getByRole("rowheader", { name: "Code" })).toBeVisible();
+  await expect(page.locator("table.when").getByRole("rowheader", { name: "Research" })).toBeVisible();
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(200);
 });
