@@ -12866,7 +12866,8 @@ function pipelineView(ctx) {
   // Every PR in view, for the funnel: lane links plus links on this sprint's items.
   const laneLinks = ctx.state.lanes.flatMap((lane) => prLinks(lane));
   const itemLinks = ctx.sprintItems.flatMap((item) => prLinks(item));
-  const everything = [...laneLinks, ...itemLinks];
+  // Item links first: where a lane and an item list the same PR, the funnel counts the copy the item shows.
+  const everything = [...itemLinks, ...laneLinks];
   const funnel = funnelOf(everything, stages);
   // A stage that no longer exists on this board cannot be un-selected from a chip; drop it.
   const known = new Set(funnel.rows.map((row) => row.id));

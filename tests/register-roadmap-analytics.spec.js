@@ -331,3 +331,16 @@ test("the burn-up spaces snapshots by date", async ({ page }) => {
   // Dec 2 is 1/8 of the way from Dec 1 to Dec 9, not 1/2.
   expect((xs[1] - xs[0]) / (xs[2] - xs[0])).toBeCloseTo(0.125, 2);
 });
+
+test("a PR on a lane and an item counts at the item's stage when grouping by agent", async ({ page }) => {
+  const board = bareBoard();
+  board.lanes[0].links = [{ type: "pr", number: 8, title: "Same PR", state: "review", url: "https://git.example.org/o/r/pull/8" }];
+  board.items[0].links = [{ type: "pr", number: 8, title: "Same PR", state: "queued", url: "https://git.example.org/o/r/pull/8" }];
+  await open(page, board, "/#roadmap?tab=pipeline");
+  await page.locator("[data-fk='pl-group-agent']").click();
+  await expect(page.locator(".pl-chips .rm-chip[data-stage='queue'] .pl-c")).toHaveText("1");
+  await expect(page.locator(".pl-chips .rm-chip[data-stage='review'] .pl-c")).toHaveText("0");
+  await page.locator(".pl-chips .rm-chip[data-stage='queue']").click();
+  await expect(page.locator(".pl-pr")).toHaveCount(1);
+  await page.locator("[data-fk='pl-group-lane']").click();
+});
