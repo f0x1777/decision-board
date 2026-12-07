@@ -1,0 +1,53 @@
+// Remembers a finished or skipped tour per person in the artifact database
+// (claude.ai artifacts), where localStorage and cookies do not survive a
+// reload. Elsewhere (`claude.use` missing) every call resolves quickly to
+// "unknown" and the browser flags in prefs.js decide.
+
+import { connectArtifactDb, pathSegment } from "./dbsync.js";
+
+const CONNECT_TIMEOUT_MS = 1500;
+let connection = null;
+
+/** Per-person preference document: data/users/<uid>/decision-board. */
+export function onboardDocPath(uid) {
+  return `data/users/${pathSegment(uid)}/decision-board`;
+}
+
+function connect(claude) {
+  if (!connection) connection = connectArtifactDb(claude, { timeoutMs: CONNECT_TIMEOUT_MS }).catch(() => null);
+  return connection;
+}
+
+/** Test hook: forget the memoised connection. */
+export function resetOnboardSync() {
+  connection = null;
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+/** true when this person already finished or skipped the tour on this artifact. Never throws. */
+export async function readRemoteOnboarded(claude = globalThis.window?.claude) {
+  const conn = await connect(claude);
+  if (!conn?.db || !conn.uid) return false;
+  try {
+    const snap = await withTimeout(conn.db.doc(onboardDocPath(conn.uid)).get(), CONNECT_TIMEOUT_MS);
+    const data = typeof snap?.data === "function" ? snap.data() : snap?.data ?? null;
+    return data?.onboarded === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Records the finished or skipped tour for this person. Never throws. */
+export async function writeRemoteOnboarded(claude = globalThis.window?.claude, now = () => new Date().toISOString()) {
+  const conn = await connect(claude);
+  if (!conn?.db || !conn.uid) return false;
+  try {
+    await conn.db.doc(onboardDocPath(conn.uid)).set({ onboarded: true, at: now() });
+    return true;
+  } catch {
+    return false;
+  }
+}
