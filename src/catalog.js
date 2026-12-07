@@ -86,13 +86,23 @@ export function formatProjectHash({ multi, projectId, view, itemId, sprint, lane
 function splitHash(hash) {
   let raw = String(hash || "");
   if (raw.startsWith("#")) raw = raw.slice(1);
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    /* keep the raw hash */
+  let qAt = raw.indexOf("?");
+  if (qAt < 0) {
+    // A fully encoded hash (%3F for "?") is decoded once, then split.
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      /* keep the raw hash */
+    }
+    qAt = raw.indexOf("?");
   }
-  const qAt = raw.indexOf("?");
-  const path = qAt >= 0 ? raw.slice(0, qAt) : raw;
+  let path = qAt >= 0 ? raw.slice(0, qAt) : raw;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    /* keep the raw path */
+  }
+  // URLSearchParams decodes the query once; decoding it here too would turn %2B into a space.
   const params = new URLSearchParams(qAt >= 0 ? raw.slice(qAt + 1) : "");
   return {
     parts: path.split("/").filter(Boolean),

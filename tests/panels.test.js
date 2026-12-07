@@ -172,3 +172,10 @@ test("reference and goals are routable views and the rigor filter survives the h
   assert.equal(formatProjectHash({ multi: false, projectId: "a", view: "inbox", rigor: "x".repeat(41) }), "#inbox");
   assert.equal(formatProjectHash({ multi: true, projectId: "a", view: "goals" }), "#/p/a/goals");
 });
+
+test("textBlocks accepts CRLF and whitespace-only blank lines", () => {
+  const expected = [{ type: "p", text: "Intro" }, { type: "ul", items: ["one", "two"] }];
+  assert.deepEqual(textBlocks("Intro\r\n\r\n- one\r\n- two"), expected);
+  assert.deepEqual(textBlocks("Intro\n  \n- one\n- two"), expected);
+  assert.deepEqual(textBlocks("Intro\n\t\n \n- one\n- two"), expected);
+});

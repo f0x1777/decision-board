@@ -186,7 +186,8 @@ export function inlineParts(text) {
 /** Blank-line separated blocks: a paragraph, or a bullet list when every line starts with "- " or "* ". */
 export function textBlocks(text) {
   return String(text ?? "")
-    .split(/\n{2,}/)
+    .replace(/\r\n?/g, "\n")
+    .split(/\n[ \t]*\n(?:[ \t]*\n)*/)
     .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
     .filter((lines) => lines.length)
     .map((lines) => (lines.every((l) => /^[-*]\s+/.test(l)) ? { type: "ul", items: lines.map((l) => l.replace(/^[-*]\s+/, "")) } : { type: "p", text: lines.join(" ") }));

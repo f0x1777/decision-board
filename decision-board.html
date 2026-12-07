@@ -4690,13 +4690,23 @@ function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, 
 function splitHash(hash) {
   let raw = String(hash || "");
   if (raw.startsWith("#")) raw = raw.slice(1);
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    /* keep the raw hash */
+  let qAt = raw.indexOf("?");
+  if (qAt < 0) {
+    // A fully encoded hash (%3F for "?") is decoded once, then split.
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      /* keep the raw hash */
+    }
+    qAt = raw.indexOf("?");
   }
-  const qAt = raw.indexOf("?");
-  const path = qAt >= 0 ? raw.slice(0, qAt) : raw;
+  let path = qAt >= 0 ? raw.slice(0, qAt) : raw;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    /* keep the raw path */
+  }
+  // URLSearchParams decodes the query once; decoding it here too would turn %2B into a space.
   const params = new URLSearchParams(qAt >= 0 ? raw.slice(qAt + 1) : "");
   return {
     parts: path.split("/").filter(Boolean),
@@ -4954,7 +4964,8 @@ function inlineParts(text) {
 /** Blank-line separated blocks: a paragraph, or a bullet list when every line starts with "- " or "* ". */
 function textBlocks(text) {
   return String(text ?? "")
-    .split(/\n{2,}/)
+    .replace(/\r\n?/g, "\n")
+    .split(/\n[ \t]*\n(?:[ \t]*\n)*/)
     .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
     .filter((lines) => lines.length)
     .map((lines) => (lines.every((l) => /^[-*]\s+/.test(l)) ? { type: "ul", items: lines.map((l) => l.replace(/^[-*]\s+/, "")) } : { type: "p", text: lines.join(" ") }));
