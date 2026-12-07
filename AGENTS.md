@@ -61,6 +61,17 @@ Do not wait on the operator between steps. If something needs them, file it
 | Something only the human can do: sign, pay, record, call. | `task` with `needs: "you"` | "Create the release signing key." |
 | Work agents are doing. | `task` with `needs: "agent"` | "Batch the backfill in 5k rows." |
 
+### Reference info, goals and rigor
+
+Do not file an item to show information. Publish it:
+
+- `panels[]` for anything the operator should be able to look up: a model or rigor policy (`table`), risks (`list`), the plan for the next 48 hours (`text`), release checks (`cards`). `placement: "home"` also shows it on the Overview; the default `reference` lists it under Reference. Values are plain text; `**bold**` and `` `code` `` are the only marks.
+- `goals[]` for results against targets: `baseline`, `target` (or `milestone` and `final`), `current`, `updatedAt`. Update `current` and `updatedAt` each time you measure.
+- `project.home` to choose the opening view (default: Overview when the board has content).
+- On items: `rigor` (a short label such as `A`, `B`, `C`; `rigorNote` explains it), `deps` (ids this item waits on) and `doneWhen` (the condition for done).
+
+Shapes: [docs/data-model.md](docs/data-model.md) and `schema/board.schema.json`.
+
 If you can decide it yourself within your mandate, **decide, record the
 decision in the activity log, and move on.** Every question you file costs the
 operator attention. Only file what is truly theirs.

@@ -9,7 +9,8 @@ async function ready(page) {
 test("the switcher lists both projects and the needs-you counts", async ({ page }) => {
   await page.goto("/");
   await ready(page);
-  await expect(page).toHaveURL(/#\/p\/quarry\/inbox/);
+  // A bare address opens the board's home: the Overview when the board has items.
+  await expect(page).toHaveURL(/#\/p\/quarry\/overview/);
   const open = page.locator("[data-proj-switch='side']");
   await open.click();
   const pop = page.locator("#proj-pop");
@@ -19,8 +20,8 @@ test("the switcher lists both projects and the needs-you counts", async ({ page 
   const lumen = pop.locator("button.proj-row", { hasText: "Lumen" });
   await expect(lumen).toContainText("2");
   await lumen.click();
-  await expect(page).toHaveURL(/#\/p\/lumen\/inbox/);
-  await expect(page.locator(".item", { hasText: "LUM-2" })).toBeVisible();
+  await expect(page).toHaveURL(/#\/p\/lumen\/overview/);
+  await expect(page.locator("[data-home] .qrow", { hasText: "LUM-2" })).toBeVisible();
   await expect(page.locator("[data-proj-switch]")).toHaveCount(2);
 });
 
@@ -61,7 +62,7 @@ test("p and command palette switch projects", async ({ page }) => {
   await page.keyboard.press("Control+k");
   await page.locator(".pal input").fill("lumen");
   await page.locator("#pal-list [role='option']", { hasText: "Lumen" }).first().click();
-  await expect(page).toHaveURL(/#\/p\/lumen\/inbox/);
+  await expect(page).toHaveURL(/#\/p\/lumen\/overview/);
 });
 
 test("an old item link redirects to the main project", async ({ page }) => {

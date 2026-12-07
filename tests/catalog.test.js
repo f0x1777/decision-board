@@ -139,3 +139,10 @@ test("needs you merges open items and tags the project", () => {
     ],
   );
 });
+
+test("rigor filters keep encoded characters (A+B, A&B) and decode once", () => {
+  const opts = { multi: false, ids: [] };
+  assert.equal(parseLocationHash("#inbox?rigor=A%2BB", opts).rigor, "A+B");
+  assert.equal(parseLocationHash("#inbox?rigor=A%26B", opts).rigor, "A&B");
+  assert.equal(parseLocationHash("#inbox?rigor=A%2520B", opts).rigor, "A%20B");
+});

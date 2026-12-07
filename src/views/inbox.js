@@ -12,6 +12,7 @@ import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
 import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
+import { rigorValues } from "../panels.js";
 import { itemDecisions } from "./register.js";
 
 const TABS = [
@@ -117,6 +118,7 @@ export function inboxView(ctx) {
       seg,
     ),
     sprintBanner(ctx),
+    rigorBar(ctx),
     h(
       `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
       null,
@@ -126,6 +128,17 @@ export function inboxView(ctx) {
     ),
   );
   return view;
+}
+
+/** Filter by the free rigor label. Only when some item in the sprint has one. */
+function rigorBar(ctx) {
+  const cur = ctx.route.rigor || null;
+  const values = rigorValues(ctx.sprintItems);
+  if (cur && !values.includes(cur)) values.push(cur);
+  if (!values.length) return null;
+  const tab = currentTab(ctx);
+  const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value, tab }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
+  return h("nav.rigorbar", { "aria-label": "Filter by rigor" }, h("span.lbl", null, "Rigor"), link("All", null), values.map((v) => link(v, v)));
 }
 
 /** Opening an item inside a collapsed section expands it. A later redraw of the same item does not. */
@@ -650,6 +663,13 @@ function confirmSteps(it, ctx) {
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
 
+/** A dependency is a link to its item. An id the board does not have stays plain text. */
+function depLink(ctx, id) {
+  const dep = ctx.item(id);
+  if (!dep) return h("span", null, id);
+  return h("a", { href: ctx.itemHref(dep), dataset: { dep: id }, title: dep.title }, `${id} · ${dep.title}`, dep.status === "done" ? " (done)" : "");
+}
+
 export function propsPane(ctx, it) {
   const owner = ctx.person(it.owner);
   const t = ctx.turn(it);
@@ -686,6 +706,9 @@ export function propsPane(ctx, it) {
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
       byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
+      it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
+      it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
+      it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
         : null,

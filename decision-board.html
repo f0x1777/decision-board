@@ -996,6 +996,50 @@ body.focus-on{overflow:hidden}
 .sync-note{margin:2px 10px 4px;color:var(--mute);font-size:11px;line-height:1.35}
 .ack-line{margin:10px 0 0;color:var(--green);font-size:12px;font-weight:500}
 
+/* home: summary strip, panels, goals, rigor filter */
+.c-h{grid-column:span 6}
+.c-w{grid-column:span 12}
+@media (max-width:900px){.c-h,.c-w{grid-column:span 12}}
+.hk-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px}
+.hk{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:12px 16px;min-width:0}
+.hk b{display:block;font:500 24px/1.1 "Geist Mono",monospace;letter-spacing:-.02em}
+.hk span{color:var(--mute);font-size:12px}
+.tbl-wrap{overflow-x:auto;max-width:100%;border-radius:var(--r-s)}
+.tbl-wrap:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.tbl thead th{border-top:0;color:var(--mute);font-weight:500;font-size:12px;white-space:nowrap}
+.tbl tbody th{font-weight:500}
+.tbl.goals{min-width:640px}
+.tbl.goals .gl{font-weight:500}
+.tbl.goals .gnote{margin-top:2px;font-weight:400}
+.tbl.goals .cur{font-weight:600}
+.tbl.goals td:nth-child(5){min-width:140px}
+.tbl.goals .pill{margin-top:4px}
+.gbar{position:relative;height:18px;border-radius:9px;background:var(--wash2);overflow:hidden;min-width:120px}
+.gbar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--signal) 55%,var(--panel));border-radius:9px}
+.gbar .gmark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.gbar .gpct{position:relative;display:block;padding:0 8px;font:500 11px/18px "Geist Mono",monospace;color:var(--ink)}
+.plist{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px}
+.ptext p{margin:0 0 10px;line-height:1.5}
+.ptext p:last-child{margin-bottom:0}
+.ptext .plist{margin:0 0 10px}
+.pdesc{margin:-6px 0 12px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pcard{border-radius:var(--r-s);background:var(--wash);padding:12px;min-width:0}
+.pcard h4{margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.pcard .sub{margin:2px 0 8px;overflow-wrap:anywhere}
+.panel code,.ptext code{font:500 12px "Geist Mono",monospace;background:var(--wash);padding:1px 4px;border-radius:4px}
+.rigorbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--edge)}
+.rigorbar .lbl{color:var(--mute);font-size:12px;margin-right:2px}
+.rigorbar a{height:24px;padding:0 10px;border-radius:12px;background:var(--wash);color:var(--mute);font-size:12px;font-weight:500;display:inline-flex;align-items:center}
+.rigorbar a[aria-current="true"]{background:var(--ink);color:var(--panel)}
+.prop .depl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prop .depl a{color:var(--signal);overflow-wrap:anywhere}
+.prop .depl a:hover{text-decoration:underline}
+.prop.top-a{align-items:start}
+@media (max-width:900px){.rigorbar{padding:8px 16px}.rigorbar a{min-height:32px}}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -3678,6 +3722,8 @@ const ICONS = {
   analytics: [["path", { d: "M4 19V5" }], ["path", { d: "M4 19h16" }], ["path", { d: "M8 16v-4" }], ["path", { d: "M12 16V8" }], ["path", { d: "M16 16v-2" }]],
   team: [["circle", { cx: 9, cy: 8, r: 3 }], ["path", { d: "M3.5 19a5.5 5.5 0 0 1 11 0" }], ["circle", { cx: 17, cy: 9, r: 2.4 }], ["path", { d: "M15.5 14.2A4.5 4.5 0 0 1 21 18.5" }]],
   roadmap: [["path", { d: "M4 6h9M4 12h14M4 18h6" }], ["circle", { cx: 16, cy: 6, r: 1.6 }], ["circle", { cx: 13, cy: 18, r: 1.6 }]],
+  reference: [["path", { d: "M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2Z" }], ["path", { d: "M6 18a2 2 0 0 1 2-2h10" }], ["path", { d: "M10 8h5" }]],
+  goals: [["circle", { cx: 12, cy: 12, r: 8 }], ["circle", { cx: 12, cy: 12, r: 4 }], ["circle", { cx: 12, cy: 12, r: 1, fill: "currentColor" }]],
   log: [["circle", { cx: 12, cy: 12, r: 8 }], ["path", { d: "M12 8v4l2.5 2" }]],
   settings: [["circle", { cx: 12, cy: 12, r: 3 }], ["path", { d: "M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z" }]],
   confirm: [["path", { d: "M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z" }], ["path", { d: "m9 12 2 2 4-4" }]],
@@ -4554,10 +4600,568 @@ function routingChange(board, input) {
 return { EFFORTS, cleanStack, hasStack, byList, rosterName, shown, latestOverride, overrideStatus, classLabel, effortLabel, rigorLabels, resolvedHint, memberStats, rosterBreakdown, routingChange };
 })();
 
+// src/catalog.js
+__mods["src/catalog.js"] = (() => {
+const { sanitizeColor } = __mods["src/model.js"];
+// Pure routing for one board or several. No DOM, no storage.
+
+
+const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs", "reference", "goals"]);
+
+/** View ids a board may name in project.home. "needs" is the multi-board roll-up and "settings" is a utility. */
+const HOME_VIEWS = ["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "reference", "goals"];
+const ID = /^[A-Za-z0-9._-]+$/;
+
+function sourceOf(src) {
+  if (typeof src === "string" && src.trim()) return src.trim();
+  if (!Array.isArray(src) || !src.length) return null;
+  const list = [];
+  for (const entry of src) {
+    if (typeof entry !== "string" || !entry.trim()) return null;
+    list.push(entry.trim());
+  }
+  return list;
+}
+
+function parseManifest(value) {
+  if (!value || typeof value !== "object" || !Array.isArray(value.boards)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const row of value.boards) {
+    if (!row || typeof row !== "object") continue;
+    const id = typeof row.id === "string" ? row.id.trim() : "";
+    const src = sourceOf(row.src);
+    const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
+    if (!ID.test(id) || !src || seen.has(id)) continue;
+    seen.add(id);
+    const color = sanitizeColor(row.color);
+    const entry = { id, name, src };
+    if (color) entry.color = color;
+    out.push(entry);
+  }
+  return out;
+}
+
+function chooseMain(ids, lastId) {
+  if (typeof lastId === "string" && ids.includes(lastId)) return lastId;
+  return ids[0] || null;
+}
+
+/** Same-origin board URL. Rejects other origins and odd protocols. */
+function sameOriginBoardUrl(src, baseHref) {
+  if (!src || /\s/.test(src)) return null;
+  try {
+    const url = new URL(src, baseHref);
+    const base = new URL(baseHref);
+    if (url.origin !== base.origin) return null;
+    if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "file:") return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function queryId(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return ID.test(text) ? text : null;
+}
+
+/** A free short label (a rigor tier). Any text up to 40 characters; the URL API does the escaping. */
+function queryLabel(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text && text.length <= 40 ? text : null;
+}
+
+function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent, rigor }) {
+  const v = VIEWS.has(view) ? view : "inbox";
+  const qs = new URLSearchParams();
+  if (sprint) qs.set("sprint", sprint);
+  if (lane) qs.set("lane", lane);
+  if (tab) qs.set("tab", tab);
+  if (queryId(agent)) qs.set("agent", queryId(agent));
+  if (queryLabel(rigor)) qs.set("rigor", queryLabel(rigor));
+  const q = qs.toString();
+  const item = v === "inbox" && itemId ? `/${encodeURIComponent(itemId)}` : "";
+  const tail = `${item}${q ? `?${q}` : ""}`;
+  if (!multi) return `#${v}${tail}`;
+  return `#/p/${encodeURIComponent(projectId)}/${v}${tail}`;
+}
+
+function splitHash(hash) {
+  let raw = String(hash || "");
+  if (raw.startsWith("#")) raw = raw.slice(1);
+  let qAt = raw.indexOf("?");
+  if (qAt < 0) {
+    // A fully encoded hash (%3F for "?") is decoded once, then split.
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      /* keep the raw hash */
+    }
+    qAt = raw.indexOf("?");
+  }
+  let path = qAt >= 0 ? raw.slice(0, qAt) : raw;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    /* keep the raw path */
+  }
+  // URLSearchParams decodes the query once; decoding it here too would turn %2B into a space.
+  const params = new URLSearchParams(qAt >= 0 ? raw.slice(qAt + 1) : "");
+  return {
+    parts: path.split("/").filter(Boolean),
+    sprint: params.get("sprint"),
+    lane: params.get("lane"),
+    tab: params.get("tab"),
+    agent: params.get("agent"),
+    rigor: params.get("rigor"),
+  };
+}
+
+/**
+ * Read a hash. When `redirect` is set, the address bar should become that
+ * hash. One project keeps `#inbox`. Several projects use `#/p/<id>/<view>`.
+ * A bare `#inbox` opens the main project, or the first one.
+ */
+function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeOf = null } = {}) {
+  const fallback = chooseMain(ids, mainId);
+  const { parts, sprint, lane, tab, agent, rigor } = splitHash(hash);
+  const agentId = queryId(agent);
+  const rigorLabel = queryLabel(rigor);
+  let bare = !parts.length; // no view named: the board decides (project.home)
+  let projectId = fallback;
+  let view = "inbox";
+  let itemId = null;
+  let shaped = !multi && parts[0] !== "p" && parts[0] !== "needs";
+
+  if (parts[0] === "p" && parts[1]) {
+    const requested = parts[1];
+    const known = ids.includes(requested);
+    projectId = known ? requested : fallback;
+    bare = !parts[2];
+    view = VIEWS.has(parts[2]) ? parts[2] : "inbox";
+    itemId = view === "inbox" ? parts[3] || null : null;
+    shaped = multi && known && VIEWS.has(parts[2] || "inbox");
+  } else if (parts[0] === "needs") {
+    view = multi ? "needs" : "inbox";
+    shaped = false;
+  } else if (parts[0] && VIEWS.has(parts[0])) {
+    view = parts[0];
+    itemId = view === "inbox" ? parts[1] || null : null;
+    shaped = !multi;
+  } else if (parts.length) {
+    shaped = false;
+  }
+
+  if (!multi && view === "needs") view = "inbox";
+  if (multi && !ids.includes(projectId)) projectId = fallback;
+  if (bare && typeof homeOf === "function") {
+    const home = homeOf(projectId);
+    if (HOME_VIEWS.includes(home)) view = home;
+  }
+
+  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId, rigor: rigorLabel });
+  const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
+  let redirect = null;
+  if (multi) {
+    if (!shaped || canonical !== current) redirect = canonical;
+  } else if (!shaped) {
+    redirect = canonical;
+  }
+  return { projectId, view, itemId, sprint, lane, tab, agent: agentId, rigor: rigorLabel, redirect };
+}
+
+return { HOME_VIEWS, parseManifest, chooseMain, sameOriginBoardUrl, formatProjectHash, parseLocationHash };
+})();
+
+// src/panels.js
+__mods["src/panels.js"] = (() => {
+const { HOME_VIEWS } = __mods["src/catalog.js"];
+// Panels, goals and the generic item fields (rigor, deps, doneWhen).
+//
+// Pure. No DOM, no storage. Everything an agent writes here is plain text:
+// the views turn it into text nodes, never markup. The cleaners keep what is
+// valid, report the rest, and never throw.
+
+
+const ID_RE = /^[A-Za-z0-9._-]+$/;
+
+const PANEL_KINDS = ["table", "list", "text", "cards"];
+const PLACEMENTS = ["home", "reference"];
+const GOAL_STATUSES = ["on_track", "at_risk", "behind", "achieved"];
+
+const GOAL_STATUS_LABEL = { on_track: "On track", at_risk: "At risk", behind: "Behind", achieved: "Achieved" };
+
+const LIMITS = { panels: 40, columns: 12, rows: 200, items: 100, cards: 40, bullets: 20, goals: 60 };
+
+function issue(issues, path, message) {
+  issues.push({ path, message });
+}
+
+function str(value, max = 2000) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function cell(value) {
+  if (typeof value === "string") return value.slice(0, 1000);
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return null;
+}
+
+// ---------- panels ----------
+
+function cleanTable(panel, path, issues) {
+  if (!Array.isArray(panel.columns) || !panel.columns.length || !panel.columns.every((c) => typeof c === "string" && c.trim())) {
+    issue(issues, `${path}/columns`, "A table needs columns: a list of header labels.");
+    return false;
+  }
+  panel.columns = panel.columns.slice(0, LIMITS.columns).map((c) => c.trim().slice(0, 80));
+  if (!Array.isArray(panel.rows)) {
+    issue(issues, `${path}/rows`, "A table needs rows: a list of lists, one value per column.");
+    return false;
+  }
+  const rows = [];
+  panel.rows.slice(0, LIMITS.rows).forEach((row, i) => {
+    if (!Array.isArray(row)) {
+      issue(issues, `${path}/rows/${i}`, "A row must be a list of values.");
+      return;
+    }
+    rows.push(row.slice(0, panel.columns.length).map((v) => cell(v) ?? ""));
+  });
+  panel.rows = rows;
+  return true;
+}
+
+function cleanList(panel, path, issues) {
+  if (!Array.isArray(panel.items)) {
+    issue(issues, `${path}/items`, "A list needs items: a list of strings.");
+    return false;
+  }
+  const items = [];
+  panel.items.slice(0, LIMITS.items).forEach((entry, i) => {
+    const text = typeof entry === "string" ? str(entry) : null;
+    if (!text) issue(issues, `${path}/items/${i}`, "A list item must be a non-empty string.");
+    else items.push(text);
+  });
+  panel.items = items;
+  return true;
+}
+
+function cleanText(panel, path, issues) {
+  const text = str(panel.text, 20000);
+  if (!text) {
+    issue(issues, `${path}/text`, "A text panel needs text.");
+    return false;
+  }
+  panel.text = text;
+  return true;
+}
+
+function cleanCards(panel, path, issues) {
+  if (!Array.isArray(panel.cards)) {
+    issue(issues, `${path}/cards`, "A cards panel needs cards: a list of {title, subtitle, bullets}.");
+    return false;
+  }
+  const cards = [];
+  panel.cards.slice(0, LIMITS.cards).forEach((card, i) => {
+    const title = card && typeof card === "object" ? str(card.title, 200) : "";
+    if (!title) {
+      issue(issues, `${path}/cards/${i}`, "A card needs a title.");
+      return;
+    }
+    const out = { title };
+    const subtitle = str(card.subtitle, 300);
+    if (subtitle) out.subtitle = subtitle;
+    if (Array.isArray(card.bullets)) {
+      const bullets = card.bullets.filter((b) => typeof b === "string" && b.trim()).slice(0, LIMITS.bullets).map((b) => b.trim().slice(0, 500));
+      if (bullets.length) out.bullets = bullets;
+    }
+    cards.push(out);
+  });
+  panel.cards = cards;
+  return true;
+}
+
+const PANEL_CLEANERS = { table: cleanTable, list: cleanList, text: cleanText, cards: cleanCards };
+
+/** Validates board.panels in place. Invalid panels are dropped and reported. */
+function cleanPanels(board, issues) {
+  if (!board || board.panels == null) return;
+  if (!Array.isArray(board.panels)) {
+    issue(issues, "/panels", "panels must be a list.");
+    delete board.panels;
+    return;
+  }
+  const seen = new Set();
+  const kept = [];
+  board.panels.slice(0, LIMITS.panels).forEach((panel, i) => {
+    const path = `/panels/${i}`;
+    if (!panel || typeof panel !== "object" || Array.isArray(panel)) {
+      issue(issues, path, "A panel must be an object.");
+      return;
+    }
+    const id = str(panel.id, 80);
+    if (!id || !ID_RE.test(id)) {
+      issue(issues, `${path}/id`, id ? `Panel id "${id}" uses characters a link cannot.` : "Panel id is missing.");
+      return;
+    }
+    if (seen.has(id)) {
+      issue(issues, `${path}/id`, `Duplicate panel id "${id}".`);
+      return;
+    }
+    const title = str(panel.title, 200);
+    if (!title) {
+      issue(issues, `${path}/title`, "Panel title is missing.");
+      return;
+    }
+    if (!PANEL_KINDS.includes(panel.kind)) {
+      issue(issues, `${path}/kind`, `Unknown panel kind "${panel.kind}". Use table, list, text or cards.`);
+      return;
+    }
+    panel.id = id;
+    panel.title = title;
+    if (panel.placement == null || panel.placement === "") panel.placement = "reference";
+    else if (!PLACEMENTS.includes(panel.placement)) {
+      issue(issues, `${path}/placement`, "placement must be home or reference.");
+      panel.placement = "reference";
+    }
+    if (panel.description != null) {
+      const d = str(panel.description, 400);
+      if (d) panel.description = d;
+      else delete panel.description;
+    }
+    if (!PANEL_CLEANERS[panel.kind](panel, path, issues)) return;
+    seen.add(id);
+    kept.push(panel);
+  });
+  board.panels = kept;
+}
+
+function panelsFor(state, placement) {
+  const all = Array.isArray(state?.panels) ? state.panels : [];
+  return placement ? all.filter((p) => p.placement === placement) : all;
+}
+
+// ---------- text: plain paragraphs, "- " bullets, **bold**, `code` ----------
+
+/** Inline pieces of one line. Never HTML: callers build nodes from these. */
+function inlineParts(text) {
+  const out = [];
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+  let last = 0;
+  let m;
+  const s = String(text ?? "");
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push({ type: "text", text: s.slice(last, m.index) });
+    out.push(m[1] != null ? { type: "bold", text: m[1] } : { type: "code", text: m[2] });
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push({ type: "text", text: s.slice(last) });
+  return out;
+}
+
+/** Blank-line separated blocks: a paragraph, or a bullet list when every line starts with "- " or "* ". */
+function textBlocks(text) {
+  return String(text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split(/\n[ \t]*\n(?:[ \t]*\n)*/)
+    .map((block) => block.split("\n").map((l) => l.trim()).filter(Boolean))
+    .filter((lines) => lines.length)
+    .map((lines) => (lines.every((l) => /^[-*]\s+/.test(l)) ? { type: "ul", items: lines.map((l) => l.replace(/^[-*]\s+/, "")) } : { type: "p", text: lines.join(" ") }));
+}
+
+// ---------- goals ----------
+
+const GOAL_VALUES = ["baseline", "target", "milestone", "final", "current"];
+
+function goalValue(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) return value.trim().slice(0, 200);
+  return null;
+}
+
+function validStamp(value) {
+  if (typeof value !== "string") return false;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (day) {
+    const d = new Date(Date.UTC(+day[1], +day[2] - 1, +day[3]));
+    return d.getUTCFullYear() === +day[1] && d.getUTCMonth() === +day[2] - 1 && d.getUTCDate() === +day[3];
+  }
+  return !Number.isNaN(Date.parse(value));
+}
+
+/** Validates board.goals in place. */
+function cleanGoals(board, issues) {
+  if (!board || board.goals == null) return;
+  if (!Array.isArray(board.goals)) {
+    issue(issues, "/goals", "goals must be a list.");
+    delete board.goals;
+    return;
+  }
+  const seen = new Set();
+  const kept = [];
+  board.goals.slice(0, LIMITS.goals).forEach((goal, i) => {
+    const path = `/goals/${i}`;
+    if (!goal || typeof goal !== "object" || Array.isArray(goal)) {
+      issue(issues, path, "A goal must be an object.");
+      return;
+    }
+    const id = str(goal.id, 80);
+    if (!id || !ID_RE.test(id)) {
+      issue(issues, `${path}/id`, id ? `Goal id "${id}" uses characters a link cannot.` : "Goal id is missing.");
+      return;
+    }
+    if (seen.has(id)) {
+      issue(issues, `${path}/id`, `Duplicate goal id "${id}".`);
+      return;
+    }
+    const label = str(goal.label, 200);
+    if (!label) {
+      issue(issues, `${path}/label`, "Goal label is missing.");
+      return;
+    }
+    goal.id = id;
+    goal.label = label;
+    for (const key of GOAL_VALUES) {
+      if (goal[key] == null || goal[key] === "") {
+        delete goal[key];
+        continue;
+      }
+      const v = goalValue(goal[key]);
+      if (v == null) {
+        issue(issues, `${path}/${key}`, `${key} must be a number or a short string.`);
+        delete goal[key];
+      } else goal[key] = v;
+    }
+    for (const key of ["unit", "note", "milestoneLabel"]) {
+      if (goal[key] == null) continue;
+      const v = str(goal[key], key === "note" ? 500 : 40);
+      if (v) goal[key] = v;
+      else delete goal[key];
+    }
+    if (goal.updatedAt != null && goal.updatedAt !== "" && !validStamp(goal.updatedAt)) {
+      issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
+      delete goal.updatedAt;
+    } else if (goal.updatedAt === "") delete goal.updatedAt;
+    if (goal.status != null && goal.status !== "" && !GOAL_STATUSES.includes(goal.status)) {
+      issue(issues, `${path}/status`, "status must be on_track, at_risk, behind or achieved.");
+      delete goal.status;
+    } else if (goal.status === "") delete goal.status;
+    seen.add(id);
+    kept.push(goal);
+  });
+  board.goals = kept;
+}
+
+function goalTarget(goal) {
+  return goal.final ?? goal.target ?? goal.milestone ?? null;
+}
+
+/** "42 %" or "1200 items"; a string value is shown as written. */
+function goalValueText(value, unit) {
+  if (value == null) return "—";
+  if (typeof value !== "number") return String(value);
+  const shown = String(value);
+  if (!unit) return shown;
+  return unit === "%" ? `${shown}%` : `${shown} ${unit}`;
+}
+
+/** The target column: "milestone → final", or the single target. */
+function goalTargetText(goal) {
+  const unit = goal.unit;
+  if (goal.milestone != null && goal.final != null) return `${goalValueText(goal.milestone, unit)} → ${goalValueText(goal.final, unit)}`;
+  return goalValueText(goalTarget(goal), unit);
+}
+
+/**
+ * Progress from baseline to the final target, 0 to 100, when all three are
+ * numbers. Works for targets below the baseline (a cost to cut). Null otherwise.
+ */
+function goalProgress(goal) {
+  const base = goal.baseline;
+  const cur = goal.current;
+  const target = goalTarget(goal);
+  if (![base, cur, target].every((v) => typeof v === "number" && Number.isFinite(v))) return null;
+  if (target === base) return null;
+  const clamp = (n) => Math.max(0, Math.min(100, n));
+  const pct = clamp(((cur - base) / (target - base)) * 100);
+  const mark = typeof goal.milestone === "number" && goal.final != null ? clamp(((goal.milestone - base) / (target - base)) * 100) : null;
+  return { pct: Math.round(pct), mark: mark == null ? null : Math.round(mark) };
+}
+
+// ---------- item fields ----------
+
+/** rigor (alias tier), rigorNote, deps, doneWhen. Invalid values are dropped and reported. */
+function cleanItemExtras(item, path, issues) {
+  if (item.rigor == null && item.tier != null) item.rigor = item.tier;
+  delete item.tier;
+  if (item.rigor != null && item.rigor !== "") {
+    const label = typeof item.rigor === "string" || typeof item.rigor === "number" ? String(item.rigor).trim() : "";
+    if (!label || label.length > 40) {
+      issue(issues, `${path}/rigor`, "rigor must be a short label (up to 40 characters).");
+      delete item.rigor;
+    } else item.rigor = label;
+  } else delete item.rigor;
+  if (item.rigorNote != null) {
+    const note = str(item.rigorNote, 500);
+    if (note && item.rigor) item.rigorNote = note;
+    else delete item.rigorNote;
+  }
+  if (item.doneWhen != null) {
+    const text = str(item.doneWhen, 1000);
+    if (text) item.doneWhen = text;
+    else delete item.doneWhen;
+  }
+  if (item.deps != null) {
+    const ok = Array.isArray(item.deps) && item.deps.every((d) => typeof d === "string" && ID_RE.test(d.trim()));
+    if (!ok) {
+      issue(issues, `${path}/deps`, "deps must be a list of item ids.");
+      delete item.deps;
+    } else {
+      const own = typeof item.id === "string" ? item.id : null;
+      item.deps = [...new Set(item.deps.map((d) => d.trim()))].filter((d) => d !== own);
+      if (!item.deps.length) delete item.deps;
+    }
+  }
+}
+
+/** Distinct rigor labels in first-seen order. */
+function rigorValues(items) {
+  const seen = [];
+  for (const it of items || []) if (it.rigor && !seen.includes(it.rigor)) seen.push(it.rigor);
+  return seen;
+}
+
+// ---------- home ----------
+
+/** project.home: a view id. Otherwise the Overview when the board has content, else the Inbox. */
+function homeViewFor(state) {
+  if (!state || typeof state !== "object") return "inbox";
+  const named = state.project?.home;
+  if (HOME_VIEWS.includes(named)) {
+    if (named === "reference" && !(state.panels || []).length) return defaultHome(state);
+    if (named === "goals" && !(state.goals || []).length) return defaultHome(state);
+    if (named === "stack" && !((state.roster || []).length || (state.routing || []).length)) return defaultHome(state);
+    return named;
+  }
+  return defaultHome(state);
+}
+
+function defaultHome(state) {
+  const content = (state.items || []).length || (state.panels || []).length || (state.goals || []).length;
+  return content ? "overview" : "inbox";
+}
+
+return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, validStamp, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, cleanItemExtras, rigorValues, homeViewFor };
+})();
+
 // src/lite.js
 __mods["src/lite.js"] = (() => {
 const { isoDay, sanitizeColor } = __mods["src/model.js"];
 const { cleanStack } = __mods["src/stack.js"];
+const { HOME_VIEWS } = __mods["src/catalog.js"];
+const { cleanGoals, cleanItemExtras, cleanPanels } = __mods["src/panels.js"];
 // Lite boards and freshness.
 //
 // A minimal document is project.id, project.name, and items of id + title.
@@ -4693,6 +5297,12 @@ function normalizeBoard(raw, now = new Date()) {
       delete project.color;
     } else project.color = color;
   } else if (project.color != null) delete project.color;
+  if (project.home != null && project.home !== "") {
+    if (!HOME_VIEWS.includes(project.home)) {
+      issue(issues, "/project/home", `home must be one of ${HOME_VIEWS.join(", ")}.`);
+      delete project.home;
+    }
+  } else if (project.home != null) delete project.home;
   if (board.version == null) board.version = 1;
 
   if (!Array.isArray(board.sprints) || board.sprints.length === 0) {
@@ -4782,10 +5392,13 @@ function normalizeBoard(raw, now = new Date()) {
     }
     checkDecideFields(item, path, issues);
     checkWriterFields(item, path, issues);
+    cleanItemExtras(item, path, issues);
     items.push(item);
   });
   board.items = items;
   cleanStack(board, issues);
+  cleanPanels(board, issues);
+  cleanGoals(board, issues);
   return { board, issues };
 }
 
@@ -5065,7 +5678,7 @@ const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
 
-const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "register"];
+const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "register", "panels", "goals"];
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -10207,6 +10820,7 @@ const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
 const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
+const { rigorValues } = __mods["src/panels.js"];
 const { itemDecisions } = __mods["src/views/register.js"];
 const TABS = [
   ["open", "Open"],
@@ -10311,6 +10925,7 @@ function inboxView(ctx) {
       seg,
     ),
     sprintBanner(ctx),
+    rigorBar(ctx),
     h(
       `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
       null,
@@ -10320,6 +10935,17 @@ function inboxView(ctx) {
     ),
   );
   return view;
+}
+
+/** Filter by the free rigor label. Only when some item in the sprint has one. */
+function rigorBar(ctx) {
+  const cur = ctx.route.rigor || null;
+  const values = rigorValues(ctx.sprintItems);
+  if (cur && !values.includes(cur)) values.push(cur);
+  if (!values.length) return null;
+  const tab = currentTab(ctx);
+  const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value, tab }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
+  return h("nav.rigorbar", { "aria-label": "Filter by rigor" }, h("span.lbl", null, "Rigor"), link("All", null), values.map((v) => link(v, v)));
 }
 
 /** Opening an item inside a collapsed section expands it. A later redraw of the same item does not. */
@@ -10844,6 +11470,13 @@ function confirmSteps(it, ctx) {
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
 
+/** A dependency is a link to its item. An id the board does not have stays plain text. */
+function depLink(ctx, id) {
+  const dep = ctx.item(id);
+  if (!dep) return h("span", null, id);
+  return h("a", { href: ctx.itemHref(dep), dataset: { dep: id }, title: dep.title }, `${id} · ${dep.title}`, dep.status === "done" ? " (done)" : "");
+}
+
 function propsPane(ctx, it) {
   const owner = ctx.person(it.owner);
   const t = ctx.turn(it);
@@ -10880,6 +11513,9 @@ function propsPane(ctx, it) {
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model ? h("div.prop", null, h("span", null, "Model"), h("span.v", null, h("span.chip", null, it.model))) : null,
       byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
+      it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
+      it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
+      it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
         : null,
@@ -11321,6 +11957,151 @@ function attachmentsBlock(ctx, it) {
 return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
 })();
 
+// src/views/panels.js
+__mods["src/views/panels.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { fmtDay, parseDay } = __mods["src/model.js"];
+const { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
+const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
+
+/** One line of agent text: plain, with **bold** and `code`. Always text nodes. */
+function inline(text) {
+  return inlineParts(text).map((part) => (part.type === "bold" ? h("strong", null, part.text) : part.type === "code" ? h("code", null, part.text) : part.text));
+}
+
+function tableBody(panel) {
+  return h(
+    "div.tbl-wrap",
+    { tabindex: "0", role: "region", "aria-label": `${panel.title} table` },
+    h(
+      "table.tbl",
+      null,
+      h("thead", null, h("tr", null, panel.columns.map((c) => h("th", { scope: "col" }, c)))),
+      h("tbody", null, panel.rows.map((row) => h("tr", null, panel.columns.map((_, i) => h(i === 0 ? "th" : "td", i === 0 ? { scope: "row" } : null, inline(row[i] ?? "")))))),
+    ),
+  );
+}
+
+function listBody(panel) {
+  return h("ul.plist", null, panel.items.map((text) => h("li", null, inline(text))));
+}
+
+function textBody(panel) {
+  return h(
+    "div.ptext",
+    null,
+    textBlocks(panel.text).map((b) => (b.type === "ul" ? h("ul.plist", null, b.items.map((t) => h("li", null, inline(t)))) : h("p", null, inline(b.text)))),
+  );
+}
+
+function cardsBody(panel) {
+  return h(
+    "div.pcards",
+    null,
+    panel.cards.map((card) =>
+      h(
+        "div.pcard",
+        null,
+        h("h4", null, card.title),
+        card.subtitle ? h("p.sub", null, card.subtitle) : null,
+        card.bullets ? h("ul.plist", null, card.bullets.map((t) => h("li", null, inline(t)))) : null,
+      ),
+    ),
+  );
+}
+
+const BODY = { table: tableBody, list: listBody, text: textBody, cards: cardsBody };
+
+/** A titled reference section. `wide` makes it span the whole row on the home grid. */
+function panelCard(panel, { wide = false } = {}) {
+  const headId = `pn-${panel.id}`;
+  return h(
+    `section.card.panel${wide || panel.kind === "table" ? ".c-w" : ".c-h"}`,
+    { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
+    h("h3", { id: headId }, panel.title),
+    panel.description ? h("p.sub.pdesc", null, panel.description) : null,
+    BODY[panel.kind](panel),
+  );
+}
+
+function referenceView(ctx) {
+  const panels = panelsFor(ctx.state);
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-ref" },
+    h("div.top", null, h("h1", { id: "h-ref" }, "Reference"), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
+    h(
+      "div.scroll",
+      null,
+      panels.length
+        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p))))
+        : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
+    ),
+  );
+}
+
+// ---------- goals ----------
+
+function stamp(value) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmtDay(parseDay(value));
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? value : fmtDay(new Date(t));
+}
+
+function progressBar(goal) {
+  const p = goalProgress(goal);
+  if (!p) return h("span.sub", null, "—");
+  return h(
+    "div.gbar",
+    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": `${goal.label}: ${p.pct}% of the way to target` },
+    h("i", { style: { width: `${p.pct}%` } }),
+    p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
+    h("span.gpct", null, `${p.pct}%`),
+  );
+}
+
+function goalsTable(goals) {
+  return h(
+    "div.tbl-wrap",
+    { tabindex: "0", role: "region", "aria-label": "Goals table" },
+    h(
+      "table.tbl.goals",
+      { dataset: { goals: "true" } },
+      h("thead", null, h("tr", null, ["Goal", "Baseline", "Target", "Current", "Progress", "Updated"].map((c) => h("th", { scope: "col" }, c)))),
+      h(
+        "tbody",
+        null,
+        goals.map((g) =>
+          h(
+            "tr",
+            { dataset: { goal: g.id } },
+            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null, g.note ? h("div.sub.gnote", null, g.note) : null),
+            h("td.mono", null, goalValueText(g.baseline, g.unit)),
+            h("td.mono", null, goalTargetText(g)),
+            h("td.mono.cur", null, goalValueText(g.current, g.unit)),
+            h("td", null, progressBar(g)),
+            h("td.mono.sub", null, stamp(g.updatedAt) || "—"),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function goalsView(ctx) {
+  const goals = ctx.state.goals || [];
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-goals" },
+    h("div.top", null, h("h1", { id: "h-goals" }, "Goals"), h("span.crumb", null, `· ${goals.length} tracked`)),
+    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
+  );
+}
+
+return { inline, panelCard, referenceView, goalsTable, goalsView };
+})();
+
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
@@ -11329,7 +12110,9 @@ const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
-const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, topbar } = __mods["src/views/common.js"];
+const { panelsFor } = __mods["src/panels.js"];
+const { goalsTable, panelCard } = __mods["src/views/panels.js"];
+const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
@@ -11377,9 +12160,22 @@ function overviewView(ctx) {
         "div.ov",
         null,
         h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
-        progressChecklist(ctx),
+        kpiStrip(ctx, items, mine),
+        h(
+          "div.bento",
+          { dataset: { home: "true" } },
+          heroCard(ctx, mine),
+          progressCard(ctx, items),
+          prCard(ctx, items),
+          calendarCard(ctx, r),
+          feedCard(ctx, items),
+          doingCard(ctx, items),
+          groupCard(ctx, items),
+          goalsCard(ctx),
+          panelsFor(ctx.state, "home").map((p) => panelCard(p)),
+        ),
         agentCard(ctx),
-        h("div.bento", null, heroCard(ctx, mine), progressCard(ctx, items), prCard(ctx, items), calendarCard(ctx, r), feedCard(ctx, items)),
+        progressChecklist(ctx),
       ),
     ),
   );
@@ -11622,6 +12418,93 @@ function feedCard(ctx, items) {
           );
         })
       : h("p.sub", { style: "margin:0" }, "No activity yet."),
+  );
+}
+
+// ---------- home sections ----------
+
+function kpiStrip(ctx, items, mine) {
+  const n = (status) => items.filter((i) => i.status === status).length;
+  const moving = n("in_progress") + n("in_review");
+  const goals = ctx.state.goals || [];
+  const tiles = [
+    ["needs", String(mine.length), "need you", mine.length ? "var(--signal)" : null],
+    ["moving", String(moving), "in progress", null],
+    ["done", `${n("done")}/${items.length}`, "done", null],
+    ["blocked", String(n("blocked")), "blocked", n("blocked") ? "var(--red)" : null],
+  ];
+  if (goals.length) tiles.push(["goals", `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, "goals met", null]);
+  return h(
+    "div.hk-row",
+    { role: "list", "aria-label": "Summary", dataset: { homeKpis: "true" } },
+    tiles.map(([k, value, label, color]) => h("div.hk", { role: "listitem", dataset: { kpi: k } }, h("b", { style: color ? { color } : null }, value), h("span", null, label))),
+  );
+}
+
+const MOVING = new Set(["in_progress", "in_review"]);
+
+function doingCard(ctx, items) {
+  const moving = items.filter((i) => MOVING.has(i.status) && ctx.turn(i) !== "you").sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || a.id.localeCompare(b.id));
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-doing", dataset: { homeSection: "doing" } },
+    h("h3", { id: "h-doing" }, "In progress", h("span.more", null, String(moving.length))),
+    moving.length
+      ? moving.slice(0, 8).map((it) => {
+          const owner = ctx.person(it.agent || it.owner);
+          return h(
+            "div.qrow",
+            { dataset: previewDataset(it) },
+            statusIcon(it.status),
+            h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+            it.rigor ? h("span.chip", { title: it.rigorNote || null }, it.rigor) : h("span.pill", null, STATUS_TEXT[it.status] || it.status),
+          );
+        })
+      : h("p.sub", { style: "margin:0" }, "Nothing is in progress right now."),
+  );
+}
+
+const STATUS_TEXT = { in_progress: "In progress", in_review: "In review" };
+
+function groupCard(ctx, items) {
+  const groups = new Map();
+  for (const it of items) {
+    if (!it.group) continue;
+    if (!groups.has(it.group)) groups.set(it.group, []);
+    groups.get(it.group).push(it);
+  }
+  if (!groups.size) return null;
+  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-groups", dataset: { homeSection: "groups" } },
+    h("h3", { id: "h-groups" }, "Progress by group", h("span.more", null, String(groups.size))),
+    h(
+      "div.lanes",
+      null,
+      [...groups].map(([id, list]) => {
+        const c = (s) => list.filter((i) => i.status === s).length;
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), list.length), background: color } }) : null);
+        return h(
+          "a.lrow",
+          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${list.length} done` },
+          h("span.nm", null, ctx.person(id)?.name || id),
+          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${list.length}`),
+        );
+      }),
+    ),
+  );
+}
+
+function goalsCard(ctx) {
+  const goals = ctx.state.goals || [];
+  if (!goals.length) return null;
+  return h(
+    "section.card.c-w",
+    { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
+    h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
+    goalsTable(goals.slice(0, 6)),
   );
 }
 
@@ -13865,152 +14748,6 @@ function rangeText(d) {
 return { settingsView };
 })();
 
-// src/catalog.js
-__mods["src/catalog.js"] = (() => {
-const { sanitizeColor } = __mods["src/model.js"];
-// Pure routing for one board or several. No DOM, no storage.
-
-
-const VIEWS = new Set(["inbox", "overview", "analytics", "stack", "team", "roadmap", "register", "log", "settings", "needs"]);
-const ID = /^[A-Za-z0-9._-]+$/;
-
-function sourceOf(src) {
-  if (typeof src === "string" && src.trim()) return src.trim();
-  if (!Array.isArray(src) || !src.length) return null;
-  const list = [];
-  for (const entry of src) {
-    if (typeof entry !== "string" || !entry.trim()) return null;
-    list.push(entry.trim());
-  }
-  return list;
-}
-
-function parseManifest(value) {
-  if (!value || typeof value !== "object" || !Array.isArray(value.boards)) return [];
-  const out = [];
-  const seen = new Set();
-  for (const row of value.boards) {
-    if (!row || typeof row !== "object") continue;
-    const id = typeof row.id === "string" ? row.id.trim() : "";
-    const src = sourceOf(row.src);
-    const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
-    if (!ID.test(id) || !src || seen.has(id)) continue;
-    seen.add(id);
-    const color = sanitizeColor(row.color);
-    const entry = { id, name, src };
-    if (color) entry.color = color;
-    out.push(entry);
-  }
-  return out;
-}
-
-function chooseMain(ids, lastId) {
-  if (typeof lastId === "string" && ids.includes(lastId)) return lastId;
-  return ids[0] || null;
-}
-
-/** Same-origin board URL. Rejects other origins and odd protocols. */
-function sameOriginBoardUrl(src, baseHref) {
-  if (!src || /\s/.test(src)) return null;
-  try {
-    const url = new URL(src, baseHref);
-    const base = new URL(baseHref);
-    if (url.origin !== base.origin) return null;
-    if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "file:") return null;
-    return url.href;
-  } catch {
-    return null;
-  }
-}
-
-function queryId(value) {
-  const text = typeof value === "string" ? value.trim() : "";
-  return ID.test(text) ? text : null;
-}
-
-function formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent }) {
-  const v = VIEWS.has(view) ? view : "inbox";
-  const qs = new URLSearchParams();
-  if (sprint) qs.set("sprint", sprint);
-  if (lane) qs.set("lane", lane);
-  if (tab) qs.set("tab", tab);
-  if (queryId(agent)) qs.set("agent", queryId(agent));
-  const q = qs.toString();
-  const item = v === "inbox" && itemId ? `/${encodeURIComponent(itemId)}` : "";
-  const tail = `${item}${q ? `?${q}` : ""}`;
-  if (!multi) return `#${v}${tail}`;
-  return `#/p/${encodeURIComponent(projectId)}/${v}${tail}`;
-}
-
-function splitHash(hash) {
-  let raw = String(hash || "");
-  if (raw.startsWith("#")) raw = raw.slice(1);
-  try {
-    raw = decodeURIComponent(raw);
-  } catch {
-    /* keep the raw hash */
-  }
-  const qAt = raw.indexOf("?");
-  const path = qAt >= 0 ? raw.slice(0, qAt) : raw;
-  const params = new URLSearchParams(qAt >= 0 ? raw.slice(qAt + 1) : "");
-  return {
-    parts: path.split("/").filter(Boolean),
-    sprint: params.get("sprint"),
-    lane: params.get("lane"),
-    tab: params.get("tab"),
-    agent: params.get("agent"),
-  };
-}
-
-/**
- * Read a hash. When `redirect` is set, the address bar should become that
- * hash. One project keeps `#inbox`. Several projects use `#/p/<id>/<view>`.
- * A bare `#inbox` opens the main project, or the first one.
- */
-function parseLocationHash(hash, { multi = false, ids = [], mainId = null } = {}) {
-  const fallback = chooseMain(ids, mainId);
-  const { parts, sprint, lane, tab, agent } = splitHash(hash);
-  const agentId = queryId(agent);
-  let projectId = fallback;
-  let view = "inbox";
-  let itemId = null;
-  let shaped = !multi && parts[0] !== "p" && parts[0] !== "needs";
-
-  if (parts[0] === "p" && parts[1]) {
-    const requested = parts[1];
-    const known = ids.includes(requested);
-    projectId = known ? requested : fallback;
-    view = VIEWS.has(parts[2]) ? parts[2] : "inbox";
-    itemId = view === "inbox" ? parts[3] || null : null;
-    shaped = multi && known && VIEWS.has(parts[2] || "inbox");
-  } else if (parts[0] === "needs") {
-    view = multi ? "needs" : "inbox";
-    shaped = false;
-  } else if (parts[0] && VIEWS.has(parts[0])) {
-    view = parts[0];
-    itemId = view === "inbox" ? parts[1] || null : null;
-    shaped = !multi;
-  } else if (parts.length) {
-    shaped = false;
-  }
-
-  if (!multi && view === "needs") view = "inbox";
-  if (multi && !ids.includes(projectId)) projectId = fallback;
-
-  const canonical = formatProjectHash({ multi, projectId, view, itemId, sprint, lane, tab, agent: agentId });
-  const current = hash ? (String(hash).startsWith("#") ? String(hash) : `#${hash}`) : "";
-  let redirect = null;
-  if (multi) {
-    if (!shaped || canonical !== current) redirect = canonical;
-  } else if (!shaped) {
-    redirect = canonical;
-  }
-  return { projectId, view, itemId, sprint, lane, tab, agent: agentId, redirect };
-}
-
-return { parseManifest, chooseMain, sameOriginBoardUrl, formatProjectHash, parseLocationHash };
-})();
-
 // src/boards.js
 __mods["src/boards.js"] = (() => {
 const { parseManifest, sameOriginBoardUrl } = __mods["src/catalog.js"];
@@ -14517,9 +15254,11 @@ const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
 const { hasStack } = __mods["src/stack.js"];
+const { homeViewFor } = __mods["src/panels.js"];
+const { referenceView, goalsView } = __mods["src/views/panels.js"];
 const { stackView } = __mods["src/views/stack.js"];
 const { readRemoteOnboarded, writeRemoteOnboarded } = __mods["src/onboardsync.js"];
-const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView };
+const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
 const NAV = [
@@ -14553,7 +15292,7 @@ const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLi
 // A bare #inbox opens the main project, then the first.
 
 function hashOpts() {
-  return { multi, ids: projects.map((p) => p.id), mainId };
+  return { multi, ids: projects.map((p) => p.id), mainId, homeOf: (id) => homeViewFor(projects.find((p) => p.id === id)?.state) };
 }
 
 function replaceHash(next) {
@@ -14583,13 +15322,14 @@ function parseRoute() {
     lane: parsed.lane,
     tab: parsed.tab,
     agent: parsed.agent,
+    rigor: parsed.rigor,
     projectId: parsed.projectId,
   };
 }
 
 function makeHref(route, view, id, params, projectId = route.projectId) {
   const keepLane = view === "inbox" || view === "analytics";
-  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, tab: view === route.view ? route.tab : null };
+  const keep = { sprint: route.sprint, lane: keepLane ? route.lane : null, agent: view === "inbox" ? route.agent : null, rigor: view === "inbox" && (!projectId || projectId === route.projectId) ? route.rigor : null, tab: view === route.view ? route.tab : null };
   const merged = { ...keep, ...params };
   return formatProjectHash({
     multi,
@@ -14600,6 +15340,7 @@ function makeHref(route, view, id, params, projectId = route.projectId) {
     lane: merged.lane,
     tab: merged.tab,
     agent: merged.agent,
+    rigor: merged.rigor,
   });
 }
 
@@ -14620,6 +15361,7 @@ function buildCtx() {
   const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
   let visibleItems = sprintItems;
   if (route.lane) visibleItems = visibleItems.filter((item) => item.lane === route.lane);
+  if (route.rigor) visibleItems = visibleItems.filter((item) => item.rigor === route.rigor);
   if (route.agent) visibleItems = visibleItems.filter((item) => item.agent === route.agent || item.group === route.agent || item.parentAgent === route.agent);
   const acks = projects.find((p) => p.store === store)?.acks || null;
   const ctx = {
@@ -14646,7 +15388,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
       if (on) requestPingPermission();
@@ -14854,7 +15596,7 @@ function needsYouCount() {
 
 function titleFor(ctx) {
   if (ctx.route.view === "inbox" && ctx.route.id) return ctx.item(ctx.route.id)?.title || "Inbox";
-  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you" }[ctx.route.view];
+  return { inbox: "Inbox", overview: "Overview", analytics: "Analytics", stack: "Stack", team: "Who's doing what", roadmap: "Roadmap", register: "Decisions", log: "Log", settings: "Sprint settings", needs: "Needs you", reference: "Reference", goals: "Goals" }[ctx.route.view];
 }
 
 function afterRender(ctx, focusKey, sameRoute) {
@@ -15013,6 +15755,9 @@ function navEntries() {
     const at = base.findIndex((entry) => entry[0] === "roadmap");
     base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }
+  const log = base.findIndex((entry) => entry[0] === "log");
+  if ((state?.panels || []).length) base.splice(log, 0, ["reference", "Reference", "reference"]);
+  if ((state?.goals || []).length) base.splice(log, 0, ["goals", "Goals", "goals"]);
   if (!multi) return base;
   return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];
 }
@@ -15042,7 +15787,7 @@ function renderSide(ctx) {
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
-          { href: ctx.href(v, null, { lane: null, tab: null, agent: null }), aria: { current: cur === v ? "page" : null } },
+          { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), aria: { current: cur === v ? "page" : null } },
           icon(ic),
           label,
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
@@ -15387,6 +16132,8 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
+    ...((state?.panels || []).length ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
+    ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: "Open the goals", hint: "results", hay: "goals results targets baseline progress" }] : []),
     ...(hasStack(state) ? [{ type: "action", action: "stack", icon: "layers", id: "Stack", title: "Open the stack", hint: "models", hay: "stack roster routing models agents effort" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
@@ -15583,11 +16330,12 @@ function choose(i) {
   closePalette(false);
   if (!e) return;
   if (e.type === "project") {
-    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: "inbox" });
+    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: homeViewFor(projects.find((p) => p.id === e.projectId)?.state) });
     return;
   }
   if (e.type === "action") {
     if (e.action === "focus") openFocus();
+    else if (e.action === "reference" || e.action === "goals") location.hash = buildCtx().href(e.action, null, { lane: null, tab: null, agent: null, rigor: null });
     else if (e.action === "stack") location.hash = buildCtx().href("stack", null, { lane: null, tab: null, agent: null });
     else if (e.action === "agent") location.hash = buildCtx().href("inbox", null, { agent: e.agentId, lane: null, tab: null });
     else if (e.action === "issue") openGithubIssue();
@@ -16137,7 +16885,7 @@ function openProj(anchor) {
             "aria-current": project.id === state.project.id ? "true" : null,
             onclick: () => {
               closeProj(false);
-              const next = formatProjectHash({ multi: true, projectId: project.id, view: "inbox" });
+              const next = formatProjectHash({ multi: true, projectId: project.id, view: homeViewFor(project.state) });
               if (location.hash === next) render();
               else location.hash = next;
             },
