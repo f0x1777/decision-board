@@ -461,7 +461,7 @@ function projectDot(color) {
 
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small", null, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : null);
 }
 
 function staleLine() {
