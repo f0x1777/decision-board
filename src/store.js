@@ -194,7 +194,7 @@ export function parseOverlay(raw) {
 /**
  * Compact handoff for an agent. Confirmations carry a deep copy of the object
  * that was confirmed. Attachments are included, data URLs and all.
- * Statuses and sprint edits stay in the overlay; they are not part of the handoff.
+ * Status marks are included under `statuses`; sprint edits stay in the overlay.
  */
 export function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
   const ov = overlay && typeof overlay === "object" ? overlay : {};
@@ -202,7 +202,7 @@ export function buildExport(overlay, { projectId = "default", exportedAt = new D
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -423,8 +423,18 @@ export function resolveState(board, overlay) {
     derived.push({ id: s.id, at: s.at, actor: operator, item: null, text: `updated settings for ${s.sprint.name}`, human: true });
   }
 
-  for (const st of ov.statuses) {
+  // Latest mark per item wins (by `at`; ties keep overlay order). A mark the agent
+  // acked (ackAt) is superseded once the board was published at or after that ack
+  // (project.updatedAt >= ackAt): the published item status is then the truth.
+  const publishedAt = Date.parse(state.project?.updatedAt || "");
+  const orderedStatuses = ov.statuses
+    .map((st, i) => ({ st, i, t: Date.parse(st.at) }))
+    .sort((a, b) => (Number.isNaN(a.t) || Number.isNaN(b.t) ? a.i - b.i : a.t - b.t || a.i - b.i))
+    .map((x) => x.st);
+  for (const st of orderedStatuses) {
     if (revokedIds.has(st.id)) continue;
+    const ackTime = Date.parse(st.ackAt || "");
+    if (!Number.isNaN(ackTime) && !Number.isNaN(publishedAt) && publishedAt >= ackTime) continue;
     const it = items.get(st.item);
     if (!it) continue;
     it.status = st.status;
@@ -771,7 +781,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const id = eventId("s");
       overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("statuses", overlay.statuses[overlay.statuses.length - 1]);
     },
 
     async saveSprint(sprint) {
@@ -796,6 +806,35 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const entry = { id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() };
       overlay.revocations.push(entry);
       return commitAndSync("revocations", entry);
+    },
+
+    /**
+     * Re-apply status marks read back from the host channel (dbsync onStatuses).
+     * Unknown ids are added to the overlay, an ack on a known one is recorded.
+     * Never written back to the channel. Resolves whether anything changed.
+     */
+    async mergeRemoteStatuses(list) {
+      if (!board || !Array.isArray(list)) return false;
+      let changed = false;
+      for (const doc of list) {
+        if (!doc || typeof doc.id !== "string" || typeof doc.item !== "string") continue;
+        if (!(doc.status in STATUSES) || Number.isNaN(Date.parse(doc.at))) continue;
+        const ackAt = typeof doc.ackAt === "string" && !Number.isNaN(Date.parse(doc.ackAt)) ? doc.ackAt : undefined;
+        const known = overlay.statuses.find((st) => st.id === doc.id);
+        if (known) {
+          if (ackAt && known.ackAt !== ackAt) {
+            known.ackAt = ackAt;
+            changed = true;
+          }
+          continue;
+        }
+        const entry = { id: doc.id, item: doc.item, at: doc.at, status: doc.status };
+        if (ackAt) entry.ackAt = ackAt;
+        overlay.statuses.push(entry);
+        changed = true;
+      }
+      if (changed) await commit();
+      return changed;
     },
 
     /** Attach a db sync (from dbsync.js createDbSync), or null to detach. Past entries are not replayed. */

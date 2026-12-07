@@ -17,7 +17,7 @@
         "required": ["id", "ackAt"],
         "properties": {
           "id": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The entry id that was handled." },
-          "kind": { "enum": ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"] },
+          "kind": { "enum": ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"] },
           "ackAt": { "type": "string", "format": "date-time" },
           "ackBy": { "type": "string", "maxLength": 120, "description": "Agent name or run id. Shown as text." }
         }

@@ -7,9 +7,11 @@
 // resolves null) nothing here runs and the export stays the only channel.
 //
 // Paths: inbox/<projectId>/<kind>/<entryId>, where <kind> is an export key.
+// `statuses` entries ({id, item, at, status}) are the viewer's status marks; the
+// page also reads them back on load (onStatuses) so they survive empty storage.
 // The agent marks an entry handled by merging `ackAt` and `ackBy` into it.
 
-export const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"];
+export const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"];
 
 export const CONNECT_TIMEOUT_MS = 10000;
 
@@ -170,6 +172,29 @@ export function createDbSync({ db, uid = null, projectId, now = () => new Date()
         ),
       );
       return () => stops.forEach((stop) => typeof stop === "function" && stop());
+    },
+
+    /**
+     * Calls fn(list) with every status document under inbox/<projectId>/statuses
+     * on each change. The page re-applies them as an overlay on load, so a mark
+     * survives an empty browser storage. Each item is the stored document
+     * (id, item, status, at, and ackAt/ackBy when the agent acked it).
+     */
+    onStatuses(fn) {
+      const stop = db.collection(inboxCollection(projectId, "statuses")).onSnapshot(
+        (snap) => {
+          const list = [];
+          for (const doc of snap.docs || []) {
+            const data = doc.data?.();
+            if (data && typeof data === "object") list.push({ ...data, id: typeof data.id === "string" ? data.id : doc.id });
+          }
+          fn(list);
+        },
+        () => {
+          /* this listener ended; local marks still work */
+        },
+      );
+      return () => typeof stop === "function" && stop();
     },
 
     status() {

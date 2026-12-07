@@ -35,7 +35,7 @@ The coordinator runs a short, fixed loop on a schedule (every 10–15 minutes
 works well):
 
 1. **Read human actions** since the last run: confirmations, answers, notes,
-   status changes, sprint edits, and `routingOverrides`. Process each exactly
+   status changes (`statuses`), sprint edits, and `routingOverrides`. Process each exactly
    once and mark it as read in your own log. When an answer, confirmation, or
    note carries `agent`, hand it to that agent. Apply each routing override
    as in [Choosing a model](#13-choosing-a-model).

@@ -4,6 +4,8 @@
 
 ### 0.2.1
 
+- Status marks sync like the other answers. Marking an item done (or moving it) is now written to `inbox/<projectId>/statuses/<entryId>`, included in the answers export under `statuses`, and read back on load, so a mark no longer disappears when browser storage is empty (a Claude Artifact after reload). Per item the latest mark by `at` wins over the published status. Once the agent acks a mark (`ackAt`) and republishes the board with `project.updatedAt` at or after that ack, the published status is the truth again. Agent acks use `ackAt`/`ackBy` as for the other kinds. Without `db` nothing changes.
+
 - Analytics no longer shows "No events in this sprint yet" when the board links pull requests without an `updated` time. Those pull requests count in the totals and by group, and a note says how many lack a time. Before, a large board with only undated links looked empty. The selected day defaults to today when nothing is dated.
 - Transport seam (`src/transport.js`): host channels are adapters tried in a fixed order: artifact-db, chatgpt, github, export-only.
 - ChatGPT app channel. With `window.openai`, each entry goes to `callTool("decision_board_submit", {entry})`, acks come from `decision_board_acks`, pending entries sit in widget state `modelContent`, and without the tools the page posts a `decision-board-inbox v1:` follow-up message. Ack shape in `schema/inbox-acks.schema.json`.

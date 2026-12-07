@@ -5243,7 +5243,7 @@ function parseOverlay(raw) {
 /**
  * Compact handoff for an agent. Confirmations carry a deep copy of the object
  * that was confirmed. Attachments are included, data URLs and all.
- * Statuses and sprint edits stay in the overlay; they are not part of the handoff.
+ * Status marks are included under `statuses`; sprint edits stay in the overlay.
  */
 function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
   const ov = overlay && typeof overlay === "object" ? overlay : {};
@@ -5251,7 +5251,7 @@ function buildExport(overlay, { projectId = "default", exportedAt = new Date().t
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -5472,8 +5472,18 @@ function resolveState(board, overlay) {
     derived.push({ id: s.id, at: s.at, actor: operator, item: null, text: `updated settings for ${s.sprint.name}`, human: true });
   }
 
-  for (const st of ov.statuses) {
+  // Latest mark per item wins (by `at`; ties keep overlay order). A mark the agent
+  // acked (ackAt) is superseded once the board was published at or after that ack
+  // (project.updatedAt >= ackAt): the published item status is then the truth.
+  const publishedAt = Date.parse(state.project?.updatedAt || "");
+  const orderedStatuses = ov.statuses
+    .map((st, i) => ({ st, i, t: Date.parse(st.at) }))
+    .sort((a, b) => (Number.isNaN(a.t) || Number.isNaN(b.t) ? a.i - b.i : a.t - b.t || a.i - b.i))
+    .map((x) => x.st);
+  for (const st of orderedStatuses) {
     if (revokedIds.has(st.id)) continue;
+    const ackTime = Date.parse(st.ackAt || "");
+    if (!Number.isNaN(ackTime) && !Number.isNaN(publishedAt) && publishedAt >= ackTime) continue;
     const it = items.get(st.item);
     if (!it) continue;
     it.status = st.status;
@@ -5820,7 +5830,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       const id = eventId("s");
       overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
       lastCommittedId = id;
-      return commit();
+      return commitAndSync("statuses", overlay.statuses[overlay.statuses.length - 1]);
     },
 
     async saveSprint(sprint) {
@@ -5845,6 +5855,35 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       const entry = { id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() };
       overlay.revocations.push(entry);
       return commitAndSync("revocations", entry);
+    },
+
+    /**
+     * Re-apply status marks read back from the host channel (dbsync onStatuses).
+     * Unknown ids are added to the overlay, an ack on a known one is recorded.
+     * Never written back to the channel. Resolves whether anything changed.
+     */
+    async mergeRemoteStatuses(list) {
+      if (!board || !Array.isArray(list)) return false;
+      let changed = false;
+      for (const doc of list) {
+        if (!doc || typeof doc.id !== "string" || typeof doc.item !== "string") continue;
+        if (!(doc.status in STATUSES) || Number.isNaN(Date.parse(doc.at))) continue;
+        const ackAt = typeof doc.ackAt === "string" && !Number.isNaN(Date.parse(doc.ackAt)) ? doc.ackAt : undefined;
+        const known = overlay.statuses.find((st) => st.id === doc.id);
+        if (known) {
+          if (ackAt && known.ackAt !== ackAt) {
+            known.ackAt = ackAt;
+            changed = true;
+          }
+          continue;
+        }
+        const entry = { id: doc.id, item: doc.item, at: doc.at, status: doc.status };
+        if (ackAt) entry.ackAt = ackAt;
+        overlay.statuses.push(entry);
+        changed = true;
+      }
+      if (changed) await commit();
+      return changed;
     },
 
     /** Attach a db sync (from dbsync.js createDbSync), or null to detach. Past entries are not replayed. */
@@ -5894,9 +5933,11 @@ __mods["src/dbsync.js"] = (() => {
 // resolves null) nothing here runs and the export stays the only channel.
 //
 // Paths: inbox/<projectId>/<kind>/<entryId>, where <kind> is an export key.
+// `statuses` entries ({id, item, at, status}) are the viewer's status marks; the
+// page also reads them back on load (onStatuses) so they survive empty storage.
 // The agent marks an entry handled by merging `ackAt` and `ackBy` into it.
 
-const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"];
+const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"];
 
 const CONNECT_TIMEOUT_MS = 10000;
 
@@ -6057,6 +6098,29 @@ function createDbSync({ db, uid = null, projectId, now = () => new Date().toISOS
         ),
       );
       return () => stops.forEach((stop) => typeof stop === "function" && stop());
+    },
+
+    /**
+     * Calls fn(list) with every status document under inbox/<projectId>/statuses
+     * on each change. The page re-applies them as an overlay on load, so a mark
+     * survives an empty browser storage. Each item is the stored document
+     * (id, item, status, at, and ackAt/ackBy when the agent acked it).
+     */
+    onStatuses(fn) {
+      const stop = db.collection(inboxCollection(projectId, "statuses")).onSnapshot(
+        (snap) => {
+          const list = [];
+          for (const doc of snap.docs || []) {
+            const data = doc.data?.();
+            if (data && typeof data === "object") list.push({ ...data, id: typeof data.id === "string" ? data.id : doc.id });
+          }
+          fn(list);
+        },
+        () => {
+          /* this listener ended; local marks still work */
+        },
+      );
+      return () => typeof stop === "function" && stop();
     },
 
     status() {
@@ -7047,6 +7111,17 @@ function chainSyncs(list) {
             for (const m of maps) for (const [id, ack] of m) merged.set(id, ack);
             fn(merged);
           });
+        } catch {
+          return null;
+        }
+      });
+      return () => stops.forEach((stop) => typeof stop === "function" && stop());
+    },
+
+    onStatuses(fn) {
+      const stops = syncs.map((sync) => {
+        try {
+          return sync.onStatuses?.(fn);
         } catch {
           return null;
         }
@@ -14679,11 +14754,20 @@ function attachTransports() {
     }
     if (typeof project.stopAcks === "function") project.stopAcks();
     project.stopAcks = null;
+    if (typeof project.stopStatuses === "function") project.stopStatuses();
+    project.stopStatuses = null;
     project.transports = list.map((s) => s.name);
     const sync = chainSyncs(list);
     project.store.setSync(sync);
     if (!sync) continue;
     project.acks ||= new Map();
+    try {
+      project.stopStatuses = sync.onStatuses?.((list) => {
+        project.store.mergeRemoteStatuses(list).catch(() => {});
+      });
+    } catch {
+      /* marks stay local; writes still go out */
+    }
     try {
       project.stopAcks = sync.onAcks((map) => {
         project.acks = map;

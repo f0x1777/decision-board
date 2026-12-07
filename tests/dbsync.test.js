@@ -4,7 +4,7 @@ import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { SYNC_KINDS, ackOf, connectArtifactDb, createDbSync, entryDocument, inboxDocPath, pathSegment } from "../src/dbsync.js";
-import { createLocalStore, memoryBackend } from "../src/store.js";
+import { createLocalStore, emptyOverlay, memoryBackend, resolveState } from "../src/store.js";
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);
@@ -81,8 +81,8 @@ test("paths follow the db grammar and mirror the export keys", () => {
   assert.equal(pathSegment(".."), "_..");
   assert.equal(pathSegment("a/b"), "a_b");
   assert.equal(inboxDocPath("p", "answers", "x").split("/").length % 2, 0, "a document path has an even segment count");
-  assert.throws(() => inboxDocPath("p", "statuses", "x"));
-  assert.deepEqual(SYNC_KINDS, ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides"]);
+  assert.throws(() => inboxDocPath("p", "bogus", "x"));
+  assert.deepEqual(SYNC_KINDS, ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]);
 });
 
 test("entry documents validate against schema/inbox-entry.schema.json", () => {
@@ -193,4 +193,60 @@ test("without a sync the store and export behave as before", async () => {
   assert.equal(s.syncing(), false);
   await s.decide("D-1", "yes");
   assert.equal(s.exportAnswers().decisions.length, 1);
+});
+
+test("a status mark is written once, exported, and validates", async () => {
+  const s = store();
+  const db = fakeDb();
+  await s.load();
+  s.setSync(createDbSync({ db, uid: "u1", projectId: "demo board", now: () => "2026-12-06T12:00:00.000Z" }));
+  await s.setStatus("C-1", "done");
+  await new Promise((r) => setTimeout(r, 0));
+  const exp = s.exportAnswers();
+  assert.equal(exp.statuses.length, 1);
+  assert.equal(exp.statuses[0].status, "done");
+  assert.equal(db.log.length, 1);
+  const doc = db.docs.get(inboxDocPath("demo board", "statuses", exp.statuses[0].id));
+  assert.ok(doc);
+  assert.equal(doc.kind, "statuses");
+  assert.ok(validate(doc), JSON.stringify(validate.errors));
+  assert.equal(validate({ ...doc, status: undefined }), false, "a status entry needs a status");
+});
+
+test("marks in the database come back on load when storage is empty", async () => {
+  const db = fakeDb();
+  const first = store();
+  await first.load();
+  first.setSync(createDbSync({ db, uid: "u1", projectId: "demo board" }));
+  await first.setStatus("C-1", "done");
+  await new Promise((r) => setTimeout(r, 0));
+
+  const fresh = store(); // new empty storage
+  await fresh.load();
+  assert.equal(fresh.exportAnswers().statuses.length, 0);
+  let seen = null;
+  fresh.subscribe((st) => { seen = st; });
+  const sync = createDbSync({ db, projectId: "demo board" });
+  let pending;
+  const stop = sync.onStatuses((list) => { pending = fresh.mergeRemoteStatuses(list); });
+  assert.equal(await pending, true);
+  stop();
+  assert.equal(seen.items.find((i) => i.id === "C-1").status, "done");
+  assert.equal(fresh.exportAnswers().statuses.length, 1);
+  assert.equal(await fresh.mergeRemoteStatuses([...db.docs.values()]), false, "merging again changes nothing");
+  assert.equal(db.log.length, 1, "reading marks back writes nothing");
+});
+
+test("latest mark wins; an acked mark yields to a board published after the ack", async () => {
+  const mk = (updatedAt) => ({ ...structuredClone(BOARD), project: { ...BOARD.project, ...(updatedAt ? { updatedAt } : {}) } });
+  const marks = [
+    { id: "s-2", item: "C-1", at: "2026-12-06T10:00:00Z", status: "todo" },
+    { id: "s-1", item: "C-1", at: "2026-12-06T09:00:00Z", status: "done" },
+  ];
+  assert.equal(resolveState(mk(), { ...emptyOverlay(), statuses: marks }).items[0].status, "todo", "latest by at, not array order");
+  const acked = [{ ...marks[1], ackAt: "2026-12-06T11:00:00Z" }];
+  assert.equal(resolveState(mk(), { ...emptyOverlay(), statuses: acked }).items[0].status, "done", "unpublished: the mark holds");
+  assert.equal(resolveState(mk("2026-12-06T10:30:00Z"), { ...emptyOverlay(), statuses: acked }).items[0].status, "done", "board older than the ack");
+  assert.equal(resolveState(mk("2026-12-06T11:00:00Z"), { ...emptyOverlay(), statuses: acked }).items[0].status, "todo", "board published at the ack: published status wins");
+  assert.equal(resolveState(mk("2026-12-06T12:00:00Z"), { ...emptyOverlay(), statuses: [{ ...marks[1] }] }).items[0].status, "done", "an unacked mark always holds");
 });

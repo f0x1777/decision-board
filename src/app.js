@@ -1853,11 +1853,20 @@ function attachTransports() {
     }
     if (typeof project.stopAcks === "function") project.stopAcks();
     project.stopAcks = null;
+    if (typeof project.stopStatuses === "function") project.stopStatuses();
+    project.stopStatuses = null;
     project.transports = list.map((s) => s.name);
     const sync = chainSyncs(list);
     project.store.setSync(sync);
     if (!sync) continue;
     project.acks ||= new Map();
+    try {
+      project.stopStatuses = sync.onStatuses?.((list) => {
+        project.store.mergeRemoteStatuses(list).catch(() => {});
+      });
+    } catch {
+      /* marks stay local; writes still go out */
+    }
     try {
       project.stopAcks = sync.onAcks((map) => {
         project.acks = map;

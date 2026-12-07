@@ -15,7 +15,7 @@ On the same machine, the entries can also arrive as files from the local inbox (
 
 ## 1. Parse
 
-Take the JSON object. It has `project`, `exportedAt`, `confirmations`, `answers`, `decisions`, `notes`, `attachments`, and `revocations`. Ignore any other shape.
+Take the JSON object. It has `project`, `exportedAt`, `confirmations`, `answers`, `decisions`, `notes`, `attachments`, `statuses`, and `revocations`. Ignore any other shape.
 
 `project.id` must be the board you are about to edit. If it is not, stop and say so. Do not apply the export to a different project.
 

@@ -22,7 +22,7 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await code.getByRole("button", { name: "High" }).click();
   await expect(code.locator("[data-state='pending']")).toBeVisible();
   await page.getByRole("button", { name: "Send answers to agent" }).first().click();
-  const copied = page.getByText("Answers copied");
+  const copied = page.getByText("Answers copied").first();
   const dialog = page.getByRole("dialog", { name: "Send answers to agent" });
   await expect(copied.or(dialog)).toBeVisible();
   const text = (await copied.isVisible())
