@@ -7100,21 +7100,50 @@ function writeRaw(key, value) {
   }
 }
 
+// The tour flag also lives in a cookie: some hosts (sandboxed frames, strict
+// privacy modes) drop localStorage between visits but keep cookies, and the
+// reverse. Either one is enough to skip the tour.
+const ONBOARD_COOKIE = "decision-board-onboarded";
+const ONBOARD_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function readCookie(name) {
+  try {
+    const all = typeof document === "undefined" ? "" : String(document.cookie || "");
+    return all.split(/;\s*/u).some((part) => part === `${name}=1`);
+  } catch {
+    return false;
+  }
+}
+
+function writeCookie(name, on) {
+  try {
+    if (typeof document === "undefined") return false;
+    document.cookie = on
+      ? `${name}=1; Max-Age=${ONBOARD_COOKIE_MAX_AGE}; Path=/; SameSite=Lax`
+      : `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function isOnboarded() {
   if (memory.onboarded) return true;
   const raw = readRaw(ONBOARD_KEY);
-  if (!raw.ok) return false;
-  return raw.value === "1";
+  if (raw.ok && raw.value === "1") return true;
+  return readCookie(ONBOARD_COOKIE);
 }
 
 function setOnboarded() {
   memory.onboarded = true;
   writeRaw(ONBOARD_KEY, "1");
+  writeCookie(ONBOARD_COOKIE, true);
 }
 
 function clearOnboarded() {
   memory.onboarded = false;
   writeRaw(ONBOARD_KEY, null);
+  writeCookie(ONBOARD_COOKIE, false);
 }
 
 function readLastProject() {
@@ -11818,6 +11847,11 @@ function replayTour() {
 
 function finish() {
   setOnboarded();
+  try {
+    hooks?.onFinish?.();
+  } catch {
+    /* the browser flags above still remember it */
+  }
   const back = tour?.returnFocus;
   tour = null;
   document.getElementById("tour")?.remove();
@@ -12823,6 +12857,78 @@ function controls(ctx, target, row, model, effort) {
 return { stackView };
 })();
 
+// src/onboardsync.js
+__mods["src/onboardsync.js"] = (() => {
+const { connectArtifactDb, pathSegment } = __mods["src/dbsync.js"];
+// Remembers a finished or skipped tour per person in the artifact database
+// (claude.ai artifacts), where localStorage and cookies do not survive a
+// reload. Elsewhere (`claude.use` missing) every call resolves quickly to
+// "unknown" and the browser flags in prefs.js decide.
+
+
+const CONNECT_TIMEOUT_MS = 1500;
+let connection = null;
+
+/** Per-person preference document: data/users/<uid>/decision-board. */
+function onboardDocPath(uid) {
+  return `data/users/${pathSegment(uid)}/decision-board`;
+}
+
+function connect(claude) {
+  if (!connection) {
+    const attempt = connectArtifactDb(claude, { timeoutMs: CONNECT_TIMEOUT_MS })
+      .catch(() => null)
+      .then((conn) => {
+        // A failed or identity-less connection is not remembered, so a later
+        // Skip/Done can retry once the host recovers.
+        if (!conn?.db || !conn.uid) {
+          if (connection === attempt) connection = null;
+          return null;
+        }
+        return conn;
+      });
+    connection = attempt;
+  }
+  return connection;
+}
+
+/** Test hook: forget the memoised connection. */
+function resetOnboardSync() {
+  connection = null;
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+/** true when this person already finished or skipped the tour on this artifact. Never throws. */
+async function readRemoteOnboarded(claude = globalThis.window?.claude) {
+  // One deadline covers connection setup and the document read together.
+  const lookup = (async () => {
+    const conn = await connect(claude);
+    if (!conn?.db || !conn.uid) return false;
+    const snap = await conn.db.doc(onboardDocPath(conn.uid)).get();
+    const data = typeof snap?.data === "function" ? snap.data() : snap?.data ?? null;
+    return data?.onboarded === true;
+  })().catch(() => false);
+  return (await withTimeout(lookup, CONNECT_TIMEOUT_MS)) === true;
+}
+
+/** Records the finished or skipped tour for this person. Never throws. */
+async function writeRemoteOnboarded(claude = globalThis.window?.claude, now = () => new Date().toISOString()) {
+  const conn = await connect(claude);
+  if (!conn?.db || !conn.uid) return false;
+  try {
+    await conn.db.doc(onboardDocPath(conn.uid)).set({ onboarded: true, at: now() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+return { onboardDocPath, resetOnboardSync, readRemoteOnboarded, writeRemoteOnboarded };
+})();
+
 // src/app.js
 __mods["src/app.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -12843,7 +12949,7 @@ const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
-const { formatTitle, isOnboarded, noteChecklist, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } = __mods["src/prefs.js"];
+const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } = __mods["src/prefs.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
@@ -12851,6 +12957,7 @@ const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
 const { hasStack } = __mods["src/stack.js"];
 const { stackView } = __mods["src/views/stack.js"];
+const { readRemoteOnboarded, writeRemoteOnboarded } = __mods["src/onboardsync.js"];
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, stack: stackView, team: teamView, roadmap: roadmapView, log: logView, settings: settingsView, needs: needsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
@@ -14565,6 +14672,9 @@ bindTour({
   closePalette: () => closePalette(false),
   closeKeys: () => closeKeys(false),
   focusMain: () => els.main.focus(),
+  onFinish: () => {
+    writeRemoteOnboarded(window.claude);
+  },
 });
 applyTheme(readTheme());
 
@@ -14619,8 +14729,22 @@ async function boot() {
   booted = true;
   render();
   syncPings();
-  if (!isOnboarded()) startTour();
+  maybeStartTour();
   startDbSync();
+}
+
+/**
+ * Show the tour only to someone who has not finished or skipped it. The
+ * browser flags answer at once; inside a claude.ai artifact, where they do not
+ * survive a reload, the per-person database flag is checked first.
+ */
+async function maybeStartTour() {
+  if (isOnboarded()) return;
+  if (await readRemoteOnboarded(window.claude)) {
+    setOnboarded();
+    return;
+  }
+  if (!isOnboarded() && !isTourOpen()) startTour();
 }
 
 /** The host channel the entries take besides the export (transport.js), or null. */

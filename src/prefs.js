@@ -33,21 +33,50 @@ function writeRaw(key, value) {
   }
 }
 
+// The tour flag also lives in a cookie: some hosts (sandboxed frames, strict
+// privacy modes) drop localStorage between visits but keep cookies, and the
+// reverse. Either one is enough to skip the tour.
+const ONBOARD_COOKIE = "decision-board-onboarded";
+const ONBOARD_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function readCookie(name) {
+  try {
+    const all = typeof document === "undefined" ? "" : String(document.cookie || "");
+    return all.split(/;\s*/u).some((part) => part === `${name}=1`);
+  } catch {
+    return false;
+  }
+}
+
+function writeCookie(name, on) {
+  try {
+    if (typeof document === "undefined") return false;
+    document.cookie = on
+      ? `${name}=1; Max-Age=${ONBOARD_COOKIE_MAX_AGE}; Path=/; SameSite=Lax`
+      : `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isOnboarded() {
   if (memory.onboarded) return true;
   const raw = readRaw(ONBOARD_KEY);
-  if (!raw.ok) return false;
-  return raw.value === "1";
+  if (raw.ok && raw.value === "1") return true;
+  return readCookie(ONBOARD_COOKIE);
 }
 
 export function setOnboarded() {
   memory.onboarded = true;
   writeRaw(ONBOARD_KEY, "1");
+  writeCookie(ONBOARD_COOKIE, true);
 }
 
 export function clearOnboarded() {
   memory.onboarded = false;
   writeRaw(ONBOARD_KEY, null);
+  writeCookie(ONBOARD_COOKIE, false);
 }
 
 export function readLastProject() {
