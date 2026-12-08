@@ -46,6 +46,7 @@ export function needsView(ctx) {
   const counts = { answer: 0, confirm: 0, do: 0, total: 0 };
   for (const row of all) {
     const type = actionType(row.item, row.state);
+    if (!type) continue;
     counts[type] += 1;
     counts.total += 1;
   }
@@ -65,7 +66,9 @@ export function needsView(ctx) {
       actionChips(counts, () => ctx.redraw()),
       rows.length
         ? null
-        : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
+        : only
+          ? h("div.empty", null, h("b", null, tn("act.empty.title")), tn("act.empty.body"))
+          : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
       rows.map((row) =>
         h(
           isStuck(row.item, row.state.project, nowFor(row.state)) ? "a.need.stuck" : "a.need",

@@ -78,7 +78,9 @@ export function currentTab(ctx) {
 
 export function selectedItem(ctx) {
   const explicit = ctx.route.id && ctx.item(ctx.route.id);
-  if (explicit) return explicit;
+  const only = getActionFilter();
+  const hidden = explicit && only && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
+  if (explicit && !hidden) return explicit;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
 }
@@ -221,6 +223,10 @@ function listPane(ctx, groups, sel, tab) {
       waiting: ["Nothing is waiting on an agent", "Everything open is in your hands."],
       resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
     }[tab];
+    if (tab === "open" && getActionFilter()) {
+      msg[0] = tn("act.empty.title");
+      msg[1] = tn("act.empty.body");
+    }
     return h("div.list", null, chips, h("div.empty", null, h("b", null, msg[0]), msg[1]));
   }
   revealSelection(ctx, groups);
