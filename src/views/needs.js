@@ -1,8 +1,9 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { nowFor, safeColor, turn } from "../model.js";
+import { actionType, nowFor, safeColor, turn } from "../model.js";
 import { ageMs, blockImpact, isStuck } from "../decide.js";
 import { blockingMark } from "./signals.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter } from "./common.js";
 
 const KIND = { confirm: "Confirm", decision: "Decision", task: "Task" };
 const RANK = { confirm: 0, decision: 1, task: 2 };
@@ -41,10 +42,18 @@ export function needsRows(projects) {
 }
 
 export function needsView(ctx) {
-  const rows = needsRows(ctx.projects);
+  const all = needsRows(ctx.projects);
+  const counts = { answer: 0, confirm: 0, do: 0, total: 0 };
+  for (const row of all) {
+    const type = actionType(row.item, row.state);
+    counts[type] += 1;
+    counts.total += 1;
+  }
+  const only = getActionFilter();
+  const rows = only ? all.filter((row) => actionType(row.item, row.state) === only) : all;
   const n = new Set(rows.map((row) => row.projectId)).size;
-  const lead = rows.length
-    ? `${rows.length} open across ${n} ${n === 1 ? "project" : "projects"}, on each current sprint.`
+  const lead = all.length
+    ? `${actionSummary(counts)} · ${n} ${n === 1 ? "project" : "projects"}, on each current sprint.`
     : "Nothing needs you on the current sprints.";
   return h(
     "section.view",
@@ -53,6 +62,7 @@ export function needsView(ctx) {
     h(
       "div.scroll.needs",
       null,
+      actionChips(counts, () => ctx.redraw()),
       rows.length
         ? null
         : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
@@ -60,6 +70,7 @@ export function needsView(ctx) {
         h(
           isStuck(row.item, row.state.project, nowFor(row.state)) ? "a.need.stuck" : "a.need",
           {
+            dataset: { act: actionType(row.item, row.state) },
             href: ctx.projectHref(row.projectId, "inbox", row.item.id, { sprint: null, lane: null, tab: null }),
           },
           h(
@@ -70,7 +81,7 @@ export function needsView(ctx) {
           ),
           h("span.t", null, row.item.title),
           h("span.id.mono", null, row.item.id),
-          h("span.s", null, KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),
+          h("span.s", null, actionBadge(actionType(row.item, row.state)), KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),
         ),
       ),
     ),
