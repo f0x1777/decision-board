@@ -92,6 +92,21 @@ const EN = {
   "item.model": "Model",
   "item.reviewer": "Reviewer",
   "item.modelWhy": "Why this model",
+  "rm.progress": "Progress",
+  "rm.progressText": "{pct}% · {done}/{total} done",
+  "rm.progressAria": "{name}: {done} of {total} done, {pct}%. {detail}",
+  "rm.all": "All items",
+  "rm.st.done": "{n} done",
+  "rm.st.in_review": "{n} in review",
+  "rm.st.in_progress": "{n} in progress",
+  "rm.st.blocked": "{n} blocked",
+  "rm.st.todo": "{n} to do",
+  "rm.scope": "Show",
+  "rm.scope.sprint": "This sprint",
+  "rm.scope.all": "Everything",
+  "rm.scope.allHint": "Every sprint, undated items and hidden groups",
+  "rm.noDates": "No dates",
+  "rm.everythingCrumb": "every sprint",
 };
 
 const ES = {
@@ -183,6 +198,21 @@ const ES = {
   "item.model": "Modelo",
   "item.reviewer": "Revisor",
   "item.modelWhy": "Por qué este modelo",
+  "rm.progress": "Progreso",
+  "rm.progressText": "{pct}% · {done}/{total} hechas",
+  "rm.progressAria": "{name}: {done} de {total} hechas, {pct}%. {detail}",
+  "rm.all": "Todos los ítems",
+  "rm.st.done": "{n} hechas",
+  "rm.st.in_review": "{n} en revisión",
+  "rm.st.in_progress": "{n} en curso",
+  "rm.st.blocked": "{n} bloqueadas",
+  "rm.st.todo": "{n} por hacer",
+  "rm.scope": "Mostrar",
+  "rm.scope.sprint": "Este sprint",
+  "rm.scope.all": "Todo",
+  "rm.scope.allHint": "Todos los sprints, ítems sin fecha y grupos ocultos",
+  "rm.noDates": "Sin fechas",
+  "rm.everythingCrumb": "todos los sprints",
 };
 
 const DICT = { en: EN, es: ES };

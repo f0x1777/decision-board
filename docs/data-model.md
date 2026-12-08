@@ -242,6 +242,10 @@ The roadmap draws each item that has both `start` and `due` (`YYYY-MM-DD`) on th
 
 The operator can group the bars by lane (the workstream) or by `agent`, or turn grouping off. That choice is stored only in `localStorage` under `decision-board:roadmap-group`. It is not written to the board and it is not part of the answers export. Chips hide a group for the current visit. **All** shows every group again.
 
+Each group heading carries a progress bar: a stacked bar by status (done, in review, in progress, blocked, to do, in the status colours), `N%` and `x/y done`. The percent is done over total, rounded down, so 100% means every item is done; a status the board does not define counts as to do. A **Progress** line above the timeline sums every group that is shown, with the same breakdown in words, in every grouping mode (with grouping off it is the only progress line).
+
+**Show** picks the scope. **This sprint** (the default) draws the sprint in view and only items with both dates. **Everything** draws every item on the board: every sprint, items without dates (listed with "No dates"), done items, and every hidden group, over one window that covers every sprint and every dated item. It opens scrolled to today; labels and group headings stay pinned on the left. The choice is stored in `localStorage` under `decision-board:roadmap-scope`; picking a sprint goes back to **This sprint**.
+
 A merge mark on the bar, and the same words on the hover card, come from links with `type: "pr"`:
 
 | Pull requests | Mark |

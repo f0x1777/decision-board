@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prMergeStatus } from "../src/model.js";
-import { readRoadmapGroup, writeRoadmapGroup } from "../src/prefs.js";
+import { prMergeStatus, progressOf, spanRange } from "../src/model.js";
+import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../src/prefs.js";
 
 test("a roadmap merge mark comes only from pull requests", () => {
   assert.deepEqual(
@@ -36,4 +36,52 @@ test("the roadmap group choice stays in local storage and ignores a bad value", 
   assert.equal(readRoadmapGroup(), "none");
   assert.equal(writeRoadmapGroup("week"), "lane");
   assert.equal(readRoadmapGroup(), "lane");
+});
+
+test("roadmap progress counts done of total and splits the rest by status", () => {
+  const p = progressOf([
+    { status: "done" },
+    { status: "done" },
+    { status: "in_progress" },
+    { status: "in_review" },
+    { status: "blocked" },
+    { status: "todo" },
+    { status: "something-new" },
+  ]);
+  assert.equal(p.total, 7);
+  assert.equal(p.done, 2);
+  assert.equal(p.pct, 28);
+  assert.deepEqual(p.counts, { done: 2, in_review: 1, in_progress: 1, blocked: 1, todo: 2 });
+  assert.equal(progressOf([{ status: "done" }, { status: "done" }, { status: "done" }]).pct, 100);
+  // Rounds down: 199 of 200 is not 100%.
+  const almost = Array.from({ length: 200 }, (_, i) => ({ status: i ? "done" : "todo" }));
+  assert.equal(progressOf(almost).pct, 99);
+  assert.deepEqual(progressOf([]), { total: 0, done: 0, pct: 0, counts: { done: 0, in_review: 0, in_progress: 0, blocked: 0, todo: 0 } });
+});
+
+test("the everything window covers every sprint and every dated item", () => {
+  const sprints = [
+    { id: "a", start: "2026-03-02", length: 2 },
+    { id: "b", start: "2026-03-16", length: "month" },
+  ];
+  const items = [
+    { start: "2026-02-20", due: "2026-03-03" },
+    { start: "2026-04-01", due: "2026-04-30" },
+    { start: "2026-04-05" },
+    { start: "2026-05-10", due: "2026-05-01" },
+  ];
+  const r = spanRange(sprints, items);
+  assert.equal(r.start.toISOString().slice(0, 10), "2026-02-20");
+  assert.equal(r.end.toISOString().slice(0, 10), "2026-04-30");
+  assert.equal(r.days, 70);
+  assert.equal(r.weeks.length, 10);
+  assert.equal(spanRange([], [{ start: "2026-01-01" }]), null);
+});
+
+test("the roadmap scope stays in local storage and ignores a bad value", () => {
+  assert.equal(readRoadmapScope(), "sprint");
+  assert.equal(writeRoadmapScope("all"), "all");
+  assert.equal(readRoadmapScope(), "all");
+  assert.equal(writeRoadmapScope("forever"), "sprint");
+  assert.equal(readRoadmapScope(), "sprint");
 });
