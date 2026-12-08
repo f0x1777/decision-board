@@ -1,8 +1,8 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { ring } from "../h.js";
-import { dueIn, fmtDay, parseDay, previewDataset } from "../model.js";
-import { face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
+import { actionType, dueIn, fmtDay, parseDay, previewDataset } from "../model.js";
+import { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 
 export function teamView(ctx) {
@@ -81,5 +81,6 @@ function agentColumn(ctx, agent, items) {
 }
 
 function task(ctx, it, ico, chips) {
-  return h("a.tk", { href: ctx.itemHref(it), dataset: previewDataset(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
+  const act = actionType(it, ctx.state);
+  return h("a.tk", { href: ctx.itemHref(it), dataset: { ...(act ? { act } : {}), ...previewDataset(it) } }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, actionBadge(act), chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
 }

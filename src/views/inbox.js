@@ -2,11 +2,11 @@ import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
-  STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
+  STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
   linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
@@ -52,8 +52,10 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 export function inboxGroups(ctx) {
   const tab = currentTab(ctx);
-  const items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
+  let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
+    const only = getActionFilter();
+    if (only) items = items.filter((it) => actionType(it, ctx.state) === only);
     return [
       { key: "confirm", title: "Confirm", sub: "exact object", items: items.filter((i) => i.kind === "confirm") },
       { key: "decision", title: "Decide", sub: "agent asks", items: items.filter((i) => i.kind === "decision") },
@@ -76,7 +78,9 @@ export function currentTab(ctx) {
 
 export function selectedItem(ctx) {
   const explicit = ctx.route.id && ctx.item(ctx.route.id);
-  if (explicit) return explicit;
+  const only = getActionFilter();
+  const hidden = explicit && only && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
+  if (explicit && !hidden) return explicit;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
 }
@@ -113,7 +117,7 @@ export function inboxView(ctx) {
       "div.top",
       null,
       h("h1", { id: "h-inbox" }, tn("nav.inbox")),
-      h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
+      h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
       h("span.sp"),
@@ -212,24 +216,31 @@ function groupBlock(ctx, groups, g, sel) {
 }
 
 function listPane(ctx, groups, sel, tab) {
+  const chips = tab === "open" ? actionChips(actionCounts(ctx.visibleItems, ctx.state), () => ctx.redraw()) : null;
   if (!groups.length) {
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
       waiting: ["Nothing is waiting on an agent", "Everything open is in your hands."],
       resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
     }[tab];
-    return h("div.list", null, h("div.empty", null, h("b", null, msg[0]), msg[1]));
+    if (tab === "open" && getActionFilter()) {
+      msg[0] = tn("act.empty.title");
+      msg[1] = tn("act.empty.body");
+    }
+    return h("div.list", null, chips, h("div.empty", null, h("b", null, msg[0]), msg[1]));
   }
   revealSelection(ctx, groups);
   return h(
     "nav.list",
     { "aria-label": "Inbox items", "data-tour": "list" },
+    chips,
     groups.map((g) => groupBlock(ctx, groups, g, sel)),
   );
 }
 
 function listRow(ctx, it, sel) {
   const t = ctx.turn(it);
+  const act = actionType(it, ctx.state);
   const owner = ctx.person(it.owner);
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
@@ -240,13 +251,13 @@ function listRow(ctx, it, sel) {
     {
       href: ctx.itemHref(it),
       aria: { current: sel && sel.id === it.id ? "true" : null },
-      dataset: { id: it.id, fk: `item-${it.id}`, ...previewDataset(it) },
+      dataset: { id: it.id, fk: `item-${it.id}`, ...(act ? { act } : {}), ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),
     },
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
+    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
     lc || files || blocking || it.model || cs?.state === "expired"
       ? h(
           "span.lc",
