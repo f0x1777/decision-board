@@ -7,6 +7,8 @@ import {
   changedKeys,
   confirmation,
   turn,
+  actionType,
+  actionCounts,
   parseDay,
   isoDay,
   addDays,
@@ -579,5 +581,44 @@ describe("explicitUrl", () => {
     assert.equal(explicitUrl("Standup, 8 Dec"), null);
     assert.equal(explicitUrl("/relative"), null);
     assert.equal(explicitUrl("javascript:alert(1)"), null);
+  });
+});
+
+describe("actionType", () => {
+  const base = { project: { operator: "me" }, people: [], questions: [], packages: [], confirmations: [], decisions: [], items: [] };
+  const state = {
+    ...base,
+    questions: [{ id: "q1", options: [{ id: "a" }, { id: "b" }] }, { id: "q2", answer: "a", options: [] }],
+    packages: [{ id: "p1", object: { v: 1 }, preparedAt: "2026-01-01T00:00:00Z" }],
+  };
+  const decision = (extra = {}) => ({ id: "D1", kind: "decision", question: "q1", status: "todo", ...extra });
+  const confirm = (extra = {}) => ({ id: "C1", kind: "confirm", package: "p1", status: "todo", ...extra });
+
+  it("is answer for an unanswered decision", () => {
+    assert.equal(actionType(decision(), state), "answer");
+  });
+  it("is null for an answered decision, a done item, and a decision waiting on the agent", () => {
+    assert.equal(actionType(decision({ question: "q2" }), state), null);
+    assert.equal(actionType(decision({ status: "done" }), state), null);
+    assert.equal(actionType(decision({ needs: "agent" }), state), null);
+  });
+  it("is confirm for a pending package and null once confirmed or without a package", () => {
+    assert.equal(actionType(confirm(), state), "confirm");
+    assert.equal(actionType(confirm({ package: "missing" }), state), null);
+    const confirmed = { ...state, confirmations: [{ item: "C1", at: "2026-01-02T00:00:00Z", object: { v: 1 } }] };
+    assert.equal(actionType(confirm(), confirmed), null);
+  });
+  it("is confirm again when the confirmed object changed", () => {
+    const stale = { ...state, confirmations: [{ item: "C1", at: "2026-01-02T00:00:00Z", object: { v: 0 } }] };
+    assert.equal(actionType(confirm(), stale), "confirm");
+  });
+  it("is do for a task that needs the operator, null otherwise", () => {
+    assert.equal(actionType({ id: "T1", kind: "task", needs: "you", status: "todo" }, state), "do");
+    assert.equal(actionType({ id: "T2", kind: "task", status: "todo" }, state), null);
+    assert.equal(actionType(null, state), null);
+  });
+  it("counts each type", () => {
+    const items = [decision(), confirm(), { id: "T1", kind: "task", needs: "you", status: "todo" }, decision({ id: "D2", question: "q2" })];
+    assert.deepEqual(actionCounts(items, state), { answer: 1, confirm: 1, do: 1, total: 3 });
   });
 });

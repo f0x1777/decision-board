@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
+import { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
@@ -10,7 +10,7 @@ import { goalsTable, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { t as tr } from "../i18n.js";
-import { agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
+import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -168,11 +168,12 @@ function heroRow(ctx, it) {
     sub = `${it.id} · ${it.summary || ""}`;
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
+  const act = actionType(it, ctx.state);
   return h(
     "div.qrow",
-    { dataset: previewDataset(it) },
+    { dataset: { ...(act ? { act } : {}), ...previewDataset(it) } },
     kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub, " ", blockingMark(it, ctx.state, ctx.now))),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), sub, " ", blockingMark(it, ctx.state, ctx.now))),
     right,
   );
 }

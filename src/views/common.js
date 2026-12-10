@@ -1,6 +1,6 @@
 import { h, icon } from "../h.js";
-import { getLocale } from "../i18n.js";
-import { LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } from "../model.js";
+import { getLocale, t } from "../i18n.js";
+import { ACTION_TYPES, LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } from "../model.js";
 import { absTime, relTime } from "../reltime.js";
 
 export function face(person, cls = "face") {
@@ -30,6 +30,51 @@ export function kindIcon(item, turn) {
   }
   if (turn === "resolved") return h("span.ico.s-done", null, icon("done"));
   return h("span.ico.wait", null, icon("wait"));
+}
+
+const ACTION_ICON = { answer: "decision", confirm: "confirm", do: "you" };
+
+/** Which action type the "needs you" lists are filtered to. null shows every type. */
+let actionFilter = null;
+export const getActionFilter = () => actionFilter;
+export function setActionFilter(type) {
+  actionFilter = ACTION_TYPES.includes(type) ? type : null;
+}
+
+/** Colored pill with icon and text: what this card asks of the operator. Null when it asks nothing. */
+export function actionBadge(type) {
+  if (!ACTION_TYPES.includes(type)) return null;
+  return h(`span.act.act-${type}`, { dataset: { act: type } }, icon(ACTION_ICON[type]), t(`act.${type}`));
+}
+
+/** "3 for you: 2 to answer · 1 to confirm". Empty string when nothing is waiting. */
+export function actionSummary(counts) {
+  if (!counts?.total) return "";
+  const parts = ACTION_TYPES.filter((type) => counts[type]).map((type) => t(`act.${type}.count`, { n: counts[type] }));
+  return t("act.summary", { n: counts.total, parts: parts.join(" · ") });
+}
+
+/** Filter chips by action type. `counts` is from actionCounts(); `redraw` re-renders the view. */
+export function actionChips(counts, redraw) {
+  if (!counts?.total && !actionFilter) return null;
+  const pick = (type) => () => {
+    setActionFilter(type);
+    redraw();
+  };
+  const chip = (type, label, n) =>
+    h(
+      `button.actchip${type ? `.act-${type}` : ""}`,
+      { type: "button", "aria-pressed": actionFilter === type ? "true" : "false", dataset: { actFilter: type || "all" }, onclick: pick(type) },
+      type ? icon(ACTION_ICON[type]) : null,
+      label,
+      h("span.n", null, String(n)),
+    );
+  return h(
+    "div.actchips",
+    { role: "group", "aria-label": t("act.filter") },
+    chip(null, t("act.all"), counts?.total || 0),
+    ACTION_TYPES.filter((type) => counts?.[type] || actionFilter === type).map((type) => chip(type, t(`act.${type}`), counts?.[type] || 0)),
+  );
 }
 
 export function statusIcon(status) {
