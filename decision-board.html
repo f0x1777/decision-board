@@ -5077,6 +5077,7 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeO
     shaped = multi && known && VIEWS.has(parts[2] || "inbox");
   } else if (parts[0] === "needs") {
     view = multi ? "needs" : "inbox";
+    bare = !multi; // Needs you exists only with several projects: otherwise the board decides
     shaped = false;
   } else if (parts[0] && VIEWS.has(parts[0])) {
     view = parts[0];
