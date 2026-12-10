@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { before } from "node:test";
 import { collectActivity, foldRepoEvents } from "../src/analytics.js";
+import { sprintProgress } from "../src/model.js";
 import {
   burnup,
   collectPrRecords,
@@ -258,4 +259,16 @@ test("burn-up positions follow elapsed days", () => {
   const { points } = burnup(board({ snapshots: [snap("2026-12-01"), snap("2026-12-02"), snap("2026-12-09")] }), {});
   assert.deepEqual(points.map((p) => Number(p.t.toFixed(3))), [0, 0.125, 1]);
   assert.equal(burnup(board({ snapshots: [snap("2026-12-01")] }), {}).points[0].t, 0.5);
+});
+
+test("sprintProgress is the one definition of progress and the burn-up ends on it", () => {
+  const items = [{ status: "done" }, { status: "done" }, { status: "in_review" }, { status: "in_progress" }, { status: "blocked" }, { status: "todo" }];
+  assert.deepEqual(sprintProgress(items), { total: 6, done: 2, moving: 2, blocked: 1, todo: 1, pct: 33 });
+  assert.deepEqual(sprintProgress([]), { total: 0, done: 0, moving: 0, blocked: 0, todo: 0, pct: 0 });
+  const state = board({ snapshots: [{ date: "2026-12-02", counts: { done: 1, todo: 5 } }] });
+  const live = { date: "2026-12-05", total: 6, done: 2 };
+  const last = burnup(state, { ...WINDOW, live }).points.at(-1);
+  assert.deepEqual([last.date, last.done, last.total], ["2026-12-05", 2, 6]);
+  assert.equal(burnup(board({}), { ...WINDOW, live }).points.length, 0); // no snapshots: nothing invented
+  assert.equal(burnup(state, { ...WINDOW, live: { ...live, date: "2027-02-01" } }).points.length, 1); // outside the window
 });

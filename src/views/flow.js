@@ -1,7 +1,7 @@
 import { h } from "../h.js";
 import { WEEKDAYS, countPhrase, weekdayOf } from "../analytics.js";
 import { computeFlow, fmtHours, fmtMinutes } from "../flow.js";
-import { fmtDay, parseDay, safeColor } from "../model.js";
+import { fmtDay, isoDay, parseDay, safeColor, sprintProgress } from "../model.js";
 import { laneDot } from "./common.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -178,6 +178,8 @@ function burnupSection(flow) {
 
 /** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
 export function flowSections(ctx, { start, end, laneId }) {
-  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
+  const progress = sprintProgress(ctx.sprintItems);
+  const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
+  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
   return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
 }

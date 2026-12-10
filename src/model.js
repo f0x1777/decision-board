@@ -247,6 +247,18 @@ export function itemsInSprint(state, sprintId) {
   return state.items.filter((it) => it.sprint === sprintId);
 }
 
+/**
+ * The one definition of sprint progress, shared by the Overview and Analytics:
+ * items by status. Done means `status: "done"`; the percentage is done over all items.
+ */
+export function sprintProgress(items) {
+  const list = Array.isArray(items) ? items : [];
+  const n = (s) => list.filter((i) => i.status === s).length;
+  const total = list.length;
+  const done = n("done");
+  return { total, done, moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
 export function dueIn(item, today) {
   if (!item.due) return null;
   return daysBetween(today, parseDay(item.due));

@@ -4087,6 +4087,18 @@ function itemsInSprint(state, sprintId) {
   return state.items.filter((it) => it.sprint === sprintId);
 }
 
+/**
+ * The one definition of sprint progress, shared by the Overview and Analytics:
+ * items by status. Done means `status: "done"`; the percentage is done over all items.
+ */
+function sprintProgress(items) {
+  const list = Array.isArray(items) ? items : [];
+  const n = (s) => list.filter((i) => i.status === s).length;
+  const total = list.length;
+  const done = n("done");
+  return { total, done, moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
 function dueIn(item, today) {
   if (!item.due) return null;
   return daysBetween(today, parseDay(item.due));
@@ -4269,7 +4281,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -13190,7 +13202,7 @@ return { usageWindow, modelsView, stackView };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn, t: tr } = __mods["src/i18n.js"];
-const { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
+const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -13372,11 +13384,10 @@ function heroRow(ctx, it) {
 }
 
 function progressCard(ctx, items) {
-  const total = items.length || 1;
+  const sp = sprintProgress(items);
+  const { done, moving, blocked } = sp;
+  const total = sp.total || 1;
   const n = (s) => items.filter((i) => i.status === s).length;
-  const done = n("done");
-  const moving = n("in_progress") + n("in_review");
-  const blocked = n("blocked");
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
@@ -13887,7 +13898,7 @@ const HOUR = 3600000;
  * (YYYY-MM-DD in `tz`). `lane` narrows to one lane id. Every section carries
  * `missing`: the field names that would fill it, or "" when it has data.
  */
-function computeFlow(state, { start, end, tz, lane = null } = {}) {
+function computeFlow(state, { start, end, tz, lane = null, live = null } = {}) {
   const zone = tz || state?.project?.timezone || "UTC";
   const stages = resolveStages(state);
   let records = collectPrRecords(state);
@@ -13947,7 +13958,7 @@ function computeFlow(state, { start, end, tz, lane = null } = {}) {
 
   const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
 
-  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end }) };
+  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live }) };
 }
 
 /**
@@ -13955,7 +13966,7 @@ function computeFlow(state, { start, end, tz, lane = null } = {}) {
  * and done per snapshot day, for dates inside `start`..`end`. Newest snapshot
  * wins when a date repeats.
  */
-function burnup(state, { start, end } = {}) {
+function burnup(state, { start, end, live = null } = {}) {
   const raw = Array.isArray(state?.snapshots) ? state.snapshots : [];
   const byDate = new Map();
   for (const snap of raw) {
@@ -13970,6 +13981,10 @@ function burnup(state, { start, end } = {}) {
     const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     byDate.set(date, { date, total, done });
+  }
+  // The live item count is the latest point, so the burn-up ends where the Overview's progress is.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
@@ -13989,7 +14004,7 @@ __mods["src/views/flow.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { WEEKDAYS, countPhrase, weekdayOf } = __mods["src/analytics.js"];
 const { computeFlow, fmtHours, fmtMinutes } = __mods["src/flow.js"];
-const { fmtDay, parseDay, safeColor } = __mods["src/model.js"];
+const { fmtDay, isoDay, parseDay, safeColor, sprintProgress } = __mods["src/model.js"];
 const { laneDot } = __mods["src/views/common.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -14165,7 +14180,9 @@ function burnupSection(flow) {
 
 /** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
 function flowSections(ctx, { start, end, laneId }) {
-  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
+  const progress = sprintProgress(ctx.sprintItems);
+  const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
+  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
   return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
 }
 
@@ -14177,7 +14194,7 @@ __mods["src/views/analytics.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
-const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintProgress, sprintRange } = __mods["src/model.js"];
 const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
@@ -14307,7 +14324,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   return h(
     "div",
     null,
-    kpiRow(summary.kpis, windowLabel, summary.undated),
+    kpiRow(summary.kpis, windowLabel, summary.undated, sprintProgress(ctx.sprintItems)),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -14316,7 +14333,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   );
 }
 
-function kpiRow(kpis, windowLabel, undated = 0) {
+function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
   const tiles = [
     [kpis.open, "open"],
     [kpis.merged, "merged"],
@@ -14332,6 +14349,9 @@ function kpiRow(kpis, windowLabel, undated = 0) {
       null,
       tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
     ),
+    progress && progress.total
+      ? h("p.an-note", { dataset: { sprintProgress: "" } }, `Sprint progress: ${progress.pct}% done, ${progress.done} of ${progress.total} items (same count as the Overview).`)
+      : null,
     kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
     undated
       ? h(

@@ -13,7 +13,7 @@ import {
   summarize,
   weekdayOf,
 } from "../analytics.js";
-import { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } from "../model.js";
+import { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintProgress, sprintRange } from "../model.js";
 import { laneDot, linkPill, sprintBanner, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
@@ -144,7 +144,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   return h(
     "div",
     null,
-    kpiRow(summary.kpis, windowLabel, summary.undated),
+    kpiRow(summary.kpis, windowLabel, summary.undated, sprintProgress(ctx.sprintItems)),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -153,7 +153,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   );
 }
 
-function kpiRow(kpis, windowLabel, undated = 0) {
+function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
   const tiles = [
     [kpis.open, "open"],
     [kpis.merged, "merged"],
@@ -169,6 +169,9 @@ function kpiRow(kpis, windowLabel, undated = 0) {
       null,
       tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
     ),
+    progress && progress.total
+      ? h("p.an-note", { dataset: { sprintProgress: "" } }, `Sprint progress: ${progress.pct}% done, ${progress.done} of ${progress.total} items (same count as the Overview).`)
+      : null,
     kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
     undated
       ? h(
