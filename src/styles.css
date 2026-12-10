@@ -1059,3 +1059,21 @@ body.focus-on{overflow:hidden}
   .when td::before{content:attr(data-label) " · ";color:var(--mute)}
   .when td:empty{display:none}
 }
+
+/* Action type: what a card asks of the operator. answer = decide, confirm = approve, do = execute. */
+:root{--act-answer:var(--amber); --act-confirm:var(--signal); --act-do:var(--violet)}
+[data-act="answer"]{--act:var(--act-answer)} [data-act="confirm"]{--act:var(--act-confirm)} [data-act="do"]{--act:var(--act-do)}
+.item[data-act]:not(.stuck),.need[data-act]:not(.stuck),.qrow[data-act],.tk[data-act]{box-shadow:inset 3px 0 0 var(--act)}
+.act{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px 0 6px;border-radius:10px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;color:var(--act,var(--mute));background:color-mix(in srgb,var(--act,var(--mute)) 13%,var(--panel))}
+.act svg{width:12px;height:12px}
+.act-answer{--act:var(--act-answer)} .act-confirm{--act:var(--act-confirm)} .act-do{--act:var(--act-do)}
+.item .s .act{margin-right:6px;vertical-align:middle}
+.need .s .act{margin-right:4px}
+.qrow .s .act,.tk .chips .act{margin-right:2px}
+.actchips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px}
+.actchip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;font-size:12px;background:var(--wash);color:var(--ink)}
+.actchip svg{width:13px;height:13px;color:var(--act,var(--mute))}
+.actchip .n{color:var(--mute);font-variant-numeric:tabular-nums}
+.actchip[aria-pressed="true"]{background:color-mix(in srgb,var(--act,var(--ink)) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--act,var(--ink));font-weight:600}
+.actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+@media (max-width:760px){.actchip{min-height:44px}}

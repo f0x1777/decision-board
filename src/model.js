@@ -219,6 +219,35 @@ export function turn(item, state) {
   return item.needs === "you" ? "you" : "waiting";
 }
 
+/** What the operator has to do on a card that is their turn. Order is display order. */
+export const ACTION_TYPES = ["answer", "confirm", "do"];
+
+/**
+ * What a card asks of the operator.
+ *   answer   a decision whose question has no answer yet
+ *   confirm  an exact confirmation that is pending, or expired because the object changed
+ *   do       a plain task the operator performs
+ *   null     not the operator's turn
+ */
+export function actionType(item, state) {
+  if (!item || turn(item, state) !== "you") return null;
+  if (item.kind === "decision") return "answer";
+  if (item.kind === "confirm") return "confirm";
+  return "do";
+}
+
+/** { answer, confirm, do, total } over the items that are the operator's turn. */
+export function actionCounts(items, state) {
+  const counts = { answer: 0, confirm: 0, do: 0, total: 0 };
+  for (const item of items || []) {
+    const type = actionType(item, state);
+    if (!type) continue;
+    counts[type] += 1;
+    counts.total += 1;
+  }
+  return counts;
+}
+
 export function linkCounts(item) {
   const prs = (item.links || []).filter((l) => l.type === "pr").length;
   const issues = (item.links || []).filter((l) => l.type === "issue").length;

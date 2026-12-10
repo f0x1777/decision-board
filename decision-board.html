@@ -1087,6 +1087,24 @@ body.focus-on{overflow:hidden}
   .when td:empty{display:none}
 }
 
+/* Action type: what a card asks of the operator. answer = decide, confirm = approve, do = execute. */
+:root{--act-answer:var(--amber); --act-confirm:var(--signal); --act-do:var(--violet)}
+[data-act="answer"]{--act:var(--act-answer)} [data-act="confirm"]{--act:var(--act-confirm)} [data-act="do"]{--act:var(--act-do)}
+.item[data-act]:not(.stuck),.need[data-act]:not(.stuck),.qrow[data-act],.tk[data-act]{box-shadow:inset 3px 0 0 var(--act)}
+.act{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px 0 6px;border-radius:10px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;color:var(--act,var(--mute));background:color-mix(in srgb,var(--act,var(--mute)) 13%,var(--panel))}
+.act svg{width:12px;height:12px}
+.act-answer{--act:var(--act-answer)} .act-confirm{--act:var(--act-confirm)} .act-do{--act:var(--act-do)}
+.item .s .act{margin-right:6px;vertical-align:middle}
+.need .s .act{margin-right:4px}
+.qrow .s .act,.tk .chips .act{margin-right:2px}
+.actchips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px}
+.actchip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;font-size:12px;background:var(--wash);color:var(--ink)}
+.actchip svg{width:13px;height:13px;color:var(--act,var(--mute))}
+.actchip .n{color:var(--mute);font-variant-numeric:tabular-nums}
+.actchip[aria-pressed="true"]{background:color-mix(in srgb,var(--act,var(--ink)) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--act,var(--ink));font-weight:600}
+.actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+@media (max-width:760px){.actchip{min-height:44px}}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -4057,6 +4075,35 @@ function turn(item, state) {
   return item.needs === "you" ? "you" : "waiting";
 }
 
+/** What the operator has to do on a card that is their turn. Order is display order. */
+const ACTION_TYPES = ["answer", "confirm", "do"];
+
+/**
+ * What a card asks of the operator.
+ *   answer   a decision whose question has no answer yet
+ *   confirm  an exact confirmation that is pending, or expired because the object changed
+ *   do       a plain task the operator performs
+ *   null     not the operator's turn
+ */
+function actionType(item, state) {
+  if (!item || turn(item, state) !== "you") return null;
+  if (item.kind === "decision") return "answer";
+  if (item.kind === "confirm") return "confirm";
+  return "do";
+}
+
+/** { answer, confirm, do, total } over the items that are the operator's turn. */
+function actionCounts(items, state) {
+  const counts = { answer: 0, confirm: 0, do: 0, total: 0 };
+  for (const item of items || []) {
+    const type = actionType(item, state);
+    if (!type) continue;
+    counts[type] += 1;
+    counts.total += 1;
+  }
+  return counts;
+}
+
 function linkCounts(item) {
   const prs = (item.links || []).filter((l) => l.type === "pr").length;
   const issues = (item.links || []).filter((l) => l.type === "issue").length;
@@ -4284,7 +4331,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -4308,6 +4355,17 @@ const EN = {
   "nav.log": "Log",
   "nav.settings": "Sprint settings",
   "nav.needs": "Needs you",
+  "act.answer": "Answer",
+  "act.confirm": "Confirm",
+  "act.do": "Do",
+  "act.answer.count": "{n} to answer",
+  "act.confirm.count": "{n} to confirm",
+  "act.do.count": "{n} to do",
+  "act.summary": "{n} for you: {parts}",
+  "act.filter": "Filter by action",
+  "act.all": "All",
+  "act.empty.title": "Nothing of this type",
+  "act.empty.body": "Clear the filter to see the rest.",
   "nav.reference": "Reference",
   "nav.goals": "Goals",
   "effort.auto": "Auto",
@@ -4414,6 +4472,17 @@ const ES = {
   "nav.log": "Registro",
   "nav.settings": "Ajustes del sprint",
   "nav.needs": "Te necesitan",
+  "act.answer": "Responder",
+  "act.confirm": "Confirmar",
+  "act.do": "Ejecutar",
+  "act.answer.count": "{n} responder",
+  "act.confirm.count": "{n} confirmar",
+  "act.do.count": "{n} ejecutar",
+  "act.summary": "{n} para vos: {parts}",
+  "act.filter": "Filtrar por acción",
+  "act.all": "Todas",
+  "act.empty.title": "Nada de este tipo",
+  "act.empty.body": "Quitá el filtro para ver el resto.",
   "nav.reference": "Referencia",
   "nav.goals": "Metas",
   "effort.auto": "Auto",
@@ -10091,7 +10160,8 @@ return { formatNumber, validateVisual, visualText, layoutDiagram, renderVisual, 
 // src/views/common.js
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+const { t } = __mods["src/i18n.js"];
+const { ACTION_TYPES, LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -10119,6 +10189,51 @@ function kindIcon(item, turn) {
   }
   if (turn === "resolved") return h("span.ico.s-done", null, icon("done"));
   return h("span.ico.wait", null, icon("wait"));
+}
+
+const ACTION_ICON = { answer: "decision", confirm: "confirm", do: "you" };
+
+/** Which action type the "needs you" lists are filtered to. null shows every type. */
+let actionFilter = null;
+const getActionFilter = () => actionFilter;
+function setActionFilter(type) {
+  actionFilter = ACTION_TYPES.includes(type) ? type : null;
+}
+
+/** Colored pill with icon and text: what this card asks of the operator. Null when it asks nothing. */
+function actionBadge(type) {
+  if (!ACTION_TYPES.includes(type)) return null;
+  return h(`span.act.act-${type}`, { dataset: { act: type } }, icon(ACTION_ICON[type]), t(`act.${type}`));
+}
+
+/** "3 for you: 2 to answer · 1 to confirm". Empty string when nothing is waiting. */
+function actionSummary(counts) {
+  if (!counts?.total) return "";
+  const parts = ACTION_TYPES.filter((type) => counts[type]).map((type) => t(`act.${type}.count`, { n: counts[type] }));
+  return t("act.summary", { n: counts.total, parts: parts.join(" · ") });
+}
+
+/** Filter chips by action type. `counts` is from actionCounts(); `redraw` re-renders the view. */
+function actionChips(counts, redraw) {
+  if (!counts?.total && !actionFilter) return null;
+  const pick = (type) => () => {
+    setActionFilter(type);
+    redraw();
+  };
+  const chip = (type, label, n) =>
+    h(
+      `button.actchip${type ? `.act-${type}` : ""}`,
+      { type: "button", "aria-pressed": actionFilter === type ? "true" : "false", dataset: { actFilter: type || "all" }, onclick: pick(type) },
+      type ? icon(ACTION_ICON[type]) : null,
+      label,
+      h("span.n", null, String(n)),
+    );
+  return h(
+    "div.actchips",
+    { role: "group", "aria-label": t("act.filter") },
+    chip(null, t("act.all"), counts?.total || 0),
+    ACTION_TYPES.filter((type) => counts?.[type] || actionFilter === type).map((type) => chip(type, t(`act.${type}`), counts?.[type] || 0)),
+  );
 }
 
 function statusIcon(status) {
@@ -10206,7 +10321,7 @@ function dueLabel(days) {
   return `${days}d`;
 }
 
-return { face, swatch, avatar, kindIcon, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
 })();
 
 // src/views/signals.js
@@ -11529,9 +11644,9 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
@@ -11575,8 +11690,10 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 function inboxGroups(ctx) {
   const tab = currentTab(ctx);
-  const items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
+  let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
+    const only = getActionFilter();
+    if (only) items = items.filter((it) => actionType(it, ctx.state) === only);
     return [
       { key: "confirm", title: "Confirm", sub: "exact object", items: items.filter((i) => i.kind === "confirm") },
       { key: "decision", title: "Decide", sub: "agent asks", items: items.filter((i) => i.kind === "decision") },
@@ -11599,7 +11716,9 @@ function currentTab(ctx) {
 
 function selectedItem(ctx) {
   const explicit = ctx.route.id && ctx.item(ctx.route.id);
-  if (explicit) return explicit;
+  const only = getActionFilter();
+  const hidden = explicit && only && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
+  if (explicit && !hidden) return explicit;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
 }
@@ -11636,7 +11755,7 @@ function inboxView(ctx) {
       "div.top",
       null,
       h("h1", { id: "h-inbox" }, tn("nav.inbox")),
-      h("span.crumb", null, `· ${counts.open} need${counts.open === 1 ? "s" : ""} you`),
+      h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
       h("span.sp"),
@@ -11735,24 +11854,31 @@ function groupBlock(ctx, groups, g, sel) {
 }
 
 function listPane(ctx, groups, sel, tab) {
+  const chips = tab === "open" ? actionChips(actionCounts(ctx.visibleItems, ctx.state), () => ctx.redraw()) : null;
   if (!groups.length) {
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
       waiting: ["Nothing is waiting on an agent", "Everything open is in your hands."],
       resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
     }[tab];
-    return h("div.list", null, h("div.empty", null, h("b", null, msg[0]), msg[1]));
+    if (tab === "open" && getActionFilter()) {
+      msg[0] = tn("act.empty.title");
+      msg[1] = tn("act.empty.body");
+    }
+    return h("div.list", null, chips, h("div.empty", null, h("b", null, msg[0]), msg[1]));
   }
   revealSelection(ctx, groups);
   return h(
     "nav.list",
     { "aria-label": "Inbox items", "data-tour": "list" },
+    chips,
     groups.map((g) => groupBlock(ctx, groups, g, sel)),
   );
 }
 
 function listRow(ctx, it, sel) {
   const t = ctx.turn(it);
+  const act = actionType(it, ctx.state);
   const owner = ctx.person(it.owner);
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
@@ -11763,13 +11889,13 @@ function listRow(ctx, it, sel) {
     {
       href: ctx.itemHref(it),
       aria: { current: sel && sel.id === it.id ? "true" : null },
-      dataset: { id: it.id, fk: `item-${it.id}`, ...previewDataset(it) },
+      dataset: { id: it.id, fk: `item-${it.id}`, ...(act ? { act } : {}), ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),
     },
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, `${owner?.name || it.owner} · ${it.summary || ""}`),
+    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
     lc || files || blocking || it.model || cs?.state === "expired"
       ? h(
           "span.lc",
@@ -13161,7 +13287,7 @@ return { usageWindow, modelsView, stackView };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn, t: tr } = __mods["src/i18n.js"];
-const { addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
+const { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -13170,7 +13296,7 @@ const { panelsFor } = __mods["src/panels.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
-const { agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionBadge, agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
@@ -13331,11 +13457,12 @@ function heroRow(ctx, it) {
     sub = `${it.id} · ${it.summary || ""}`;
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
+  const act = actionType(it, ctx.state);
   return h(
     "div.qrow",
-    { dataset: previewDataset(it) },
+    { dataset: { ...(act ? { act } : {}), ...previewDataset(it) } },
     kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, sub, " ", blockingMark(it, ctx.state, ctx.now))),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), sub, " ", blockingMark(it, ctx.state, ctx.now))),
     right,
   );
 }
@@ -14665,8 +14792,8 @@ return { analyticsView };
 __mods["src/views/team.js"] = (() => {
 const { h, ring } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { dueIn, fmtDay, parseDay, previewDataset } = __mods["src/model.js"];
-const { face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionType, dueIn, fmtDay, parseDay, previewDataset } = __mods["src/model.js"];
+const { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 function teamView(ctx) {
   const items = ctx.sprintItems;
@@ -14744,7 +14871,8 @@ function agentColumn(ctx, agent, items) {
 }
 
 function task(ctx, it, ico, chips) {
-  return h("a.tk", { href: ctx.itemHref(it), dataset: previewDataset(it) }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
+  const act = actionType(it, ctx.state);
+  return h("a.tk", { href: ctx.itemHref(it), dataset: { ...(act ? { act } : {}), ...previewDataset(it) } }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, actionBadge(act), chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
 }
 
 return { teamView };
@@ -16112,9 +16240,10 @@ return { discoverBoards };
 __mods["src/views/needs.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { nowFor, safeColor, turn } = __mods["src/model.js"];
+const { actionType, nowFor, safeColor, turn } = __mods["src/model.js"];
 const { ageMs, blockImpact, isStuck } = __mods["src/decide.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter } = __mods["src/views/common.js"];
 const KIND = { confirm: "Confirm", decision: "Decision", task: "Task" };
 const RANK = { confirm: 0, decision: 1, task: 2 };
 
@@ -16152,10 +16281,19 @@ function needsRows(projects) {
 }
 
 function needsView(ctx) {
-  const rows = needsRows(ctx.projects);
+  const all = needsRows(ctx.projects);
+  const counts = { answer: 0, confirm: 0, do: 0, total: 0 };
+  for (const row of all) {
+    const type = actionType(row.item, row.state);
+    if (!type) continue;
+    counts[type] += 1;
+    counts.total += 1;
+  }
+  const only = getActionFilter();
+  const rows = only ? all.filter((row) => actionType(row.item, row.state) === only) : all;
   const n = new Set(rows.map((row) => row.projectId)).size;
-  const lead = rows.length
-    ? `${rows.length} open across ${n} ${n === 1 ? "project" : "projects"}, on each current sprint.`
+  const lead = all.length
+    ? `${actionSummary(counts)} · ${n} ${n === 1 ? "project" : "projects"}, on each current sprint.`
     : "Nothing needs you on the current sprints.";
   return h(
     "section.view",
@@ -16164,13 +16302,17 @@ function needsView(ctx) {
     h(
       "div.scroll.needs",
       null,
+      actionChips(counts, () => ctx.redraw()),
       rows.length
         ? null
-        : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
+        : only
+          ? h("div.empty", null, h("b", null, tn("act.empty.title")), tn("act.empty.body"))
+          : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
       rows.map((row) =>
         h(
           isStuck(row.item, row.state.project, nowFor(row.state)) ? "a.need.stuck" : "a.need",
           {
+            dataset: { act: actionType(row.item, row.state) },
             href: ctx.projectHref(row.projectId, "inbox", row.item.id, { sprint: null, lane: null, tab: null }),
           },
           h(
@@ -16181,7 +16323,7 @@ function needsView(ctx) {
           ),
           h("span.t", null, row.item.title),
           h("span.id.mono", null, row.item.id),
-          h("span.s", null, KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),
+          h("span.s", null, actionBadge(actionType(row.item, row.state)), KIND[row.item.kind] || row.item.kind, " ", blockingMark(row.item, row.state, nowFor(row.state))),
         ),
       ),
     ),
