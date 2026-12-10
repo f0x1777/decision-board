@@ -13,7 +13,7 @@ import {
   summarize,
   weekdayOf,
 } from "../analytics.js";
-import { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintProgress, sprintRange } from "../model.js";
+import { addDays, fmtDay, fmtStamp, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } from "../model.js";
 import { laneDot, linkPill, sprintBanner, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
@@ -145,6 +145,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
     "div",
     null,
     kpiRow(summary.kpis, windowLabel, summary.undated, sprintProgress(ctx.sprintItems)),
+    progressSection(ctx),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -183,6 +184,45 @@ function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
   );
 }
 
+const PROGRESS_SEGS = [
+  ["done", "an.progress.done", "--green"],
+  ["review", "an.progress.review", "--violet"],
+  ["progress", "an.progress.doing", "--blue"],
+  ["blocked", "an.progress.blocked", "--red"],
+  ["todo", "an.progress.todo", "--ink"],
+];
+const segColor = (token) => (token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})`);
+
+/** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
+function progressSection(ctx) {
+  const rows = groupProgress(ctx.sprintItems, ctx.state.lanes);
+  if (!rows.length) return null;
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-progress", dataset: { groupProgress: "" } },
+    h("h2", { id: "an-progress" }, tn("an.progress.title")),
+    h("p.an-note", null, tn("an.progress.note")),
+    h(
+      "div",
+      null,
+      rows.map((r) =>
+        h(
+          "div.an-row",
+          { dataset: { lane: r.lane.id } },
+          h("span.nm", null, r.lane.color ? laneDot(r.lane) : null, r.lane.name),
+          h(
+            "span.mix",
+            { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
+            PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
+          ),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn("an.progress.openIssues", { n: r.openIssues })} · ${tn("an.progress.openPrs", { n: r.openPrs })}`),
+        ),
+      ),
+    ),
+    h("div.legend", { "aria-hidden": "true" }, PROGRESS_SEGS.map(([, label, token]) => h("span", null, h("i", { style: { background: segColor(token) } }), tn(label)))),
+  );
+}
+
 function groupSection(ctx, summary) {
   const byId = new Map(summary.groups.map((g) => [g.id, g]));
   const rows = ctx.state.lanes.map((lane) => ({ lane, stats: byId.get(lane.id) || blankGroup(lane.id) }));
@@ -192,7 +232,8 @@ function groupSection(ctx, summary) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-groups" },
-    h("h2", { id: "an-groups" }, "By group"),
+    h("h2", { id: "an-groups" }, tn("an.deliveries.title")),
+    h("p.an-note", null, tn("an.deliveries.note")),
     h(
       "div",
       null,
@@ -249,7 +290,7 @@ function daySection(ctx, summary, days, day, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-days" },
-    h("h2", { id: "an-days" }, "Progress by day"),
+    h("h2", { id: "an-days" }, tn("an.deliveries.day")),
     cap,
     h(
       "div.an-bars",
@@ -332,7 +373,7 @@ function hourSection(ctx, hours, day, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-hours" },
-    h("h2", { id: "an-hours" }, "Progress by hour", h("span", null, fmtDay(parseDay(day)))),
+    h("h2", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, fmtDay(parseDay(day)))),
     cap,
     h(
       "div.an-bars.an-hours",

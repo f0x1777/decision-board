@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { before } from "node:test";
 import { collectActivity, foldRepoEvents } from "../src/analytics.js";
-import { sprintProgress } from "../src/model.js";
+import { groupProgress, sprintProgress } from "../src/model.js";
 import {
   burnup,
   collectPrRecords,
@@ -263,12 +263,31 @@ test("burn-up positions follow elapsed days", () => {
 
 test("sprintProgress is the one definition of progress and the burn-up ends on it", () => {
   const items = [{ status: "done" }, { status: "done" }, { status: "in_review" }, { status: "in_progress" }, { status: "blocked" }, { status: "todo" }];
-  assert.deepEqual(sprintProgress(items), { total: 6, done: 2, moving: 2, blocked: 1, todo: 1, pct: 33 });
-  assert.deepEqual(sprintProgress([]), { total: 0, done: 0, moving: 0, blocked: 0, todo: 0, pct: 0 });
+  assert.deepEqual(sprintProgress(items), { total: 6, done: 2, review: 1, progress: 1, moving: 2, blocked: 1, todo: 1, pct: 33 });
+  assert.deepEqual(sprintProgress([]), { total: 0, done: 0, review: 0, progress: 0, moving: 0, blocked: 0, todo: 0, pct: 0 });
   const state = board({ snapshots: [{ date: "2026-12-02", counts: { done: 1, todo: 5 } }] });
   const live = { date: "2026-12-05", total: 6, done: 2 };
   const last = burnup(state, { ...WINDOW, live }).points.at(-1);
   assert.deepEqual([last.date, last.done, last.total], ["2026-12-05", 2, 6]);
   assert.equal(burnup(board({}), { ...WINDOW, live }).points.length, 0); // no snapshots: nothing invented
   assert.equal(burnup(state, { ...WINDOW, live: { ...live, date: "2027-02-01" } }).points.length, 1); // outside the window
+});
+
+test("groupProgress reports item progress per lane, most remaining first, with open linked work", () => {
+  const lanes = [{ id: "a", name: "Alpha" }, { id: "b", name: "Beta" }, { id: "c", name: "Gamma" }];
+  const items = [
+    { lane: "a", status: "done", links: [{ type: "pr", state: "merged" }] },
+    { lane: "a", status: "in_review", links: [{ type: "pr", state: "review" }, { type: "pr", state: "queued" }, { type: "issue", state: "open" }, { type: "issue", state: "closed" }, { type: "issue" }] },
+    { lane: "b", status: "todo" },
+    { lane: "b", status: "blocked" },
+    { lane: "b", status: "in_progress", links: [{ type: "pr", state: "draft" }] },
+    { lane: "x", status: "done" },
+  ];
+  const rows = groupProgress(items, lanes);
+  assert.deepEqual(rows.map((r) => r.lane.id), ["b", "a", "x"]);
+  const [b, a, x] = rows;
+  assert.deepEqual([b.total, b.done, b.pct, b.todo, b.blocked, b.progress, b.review, b.remaining, b.openPrs, b.openIssues], [3, 0, 0, 1, 1, 1, 0, 3, 1, 0]);
+  assert.deepEqual([a.total, a.done, a.pct, a.review, a.remaining, a.openPrs, a.openIssues], [2, 1, 50, 1, 1, 2, 1]);
+  assert.equal(x.lane.name, "x"); // an unknown lane id keeps its id as the name
+  assert.equal(groupProgress([], lanes).length, 0);
 });

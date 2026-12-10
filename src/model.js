@@ -256,7 +256,38 @@ export function sprintProgress(items) {
   const n = (s) => list.filter((i) => i.status === s).length;
   const total = list.length;
   const done = n("done");
-  return { total, done, moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+  return { total, done, review: n("in_review"), progress: n("in_progress"), moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * sprintProgress per group (lane), plus the linked work still open: issue links with `state: "open"`
+ * and PR links in `open`, `draft`, `review` or `queued`. Lanes with no items are left out. Groups are
+ * ordered by remaining work (items not done), most first, then by name. Items on no known lane go
+ * under their own `lane` id (or "").
+ */
+export function groupProgress(items, lanes) {
+  const list = Array.isArray(items) ? items : [];
+  const names = new Map((lanes || []).map((l) => [l.id, l]));
+  const byLane = new Map();
+  for (const it of list) {
+    const id = it.lane || "";
+    if (!byLane.has(id)) byLane.set(id, []);
+    byLane.get(id).push(it);
+  }
+  const rows = [...byLane.entries()].map(([id, group]) => {
+    const links = group.flatMap((it) => (Array.isArray(it.links) ? it.links : []));
+    const lane = names.get(id) || { id, name: id || "Other", color: "" };
+    return {
+      lane,
+      ...sprintProgress(group),
+      remaining: group.filter((i) => i.status !== "done").length,
+      openIssues: links.filter((l) => l?.type === "issue" && l.state === "open").length,
+      openPrs: links.filter((l) => l?.type === "pr" && OPEN_PR_STATES.has(l.state)).length,
+    };
+  });
+  return rows.sort((a, b) => b.remaining - a.remaining || String(a.lane.name).localeCompare(String(b.lane.name)));
 }
 
 export function dueIn(item, today) {

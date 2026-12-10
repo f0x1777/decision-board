@@ -4096,7 +4096,38 @@ function sprintProgress(items) {
   const n = (s) => list.filter((i) => i.status === s).length;
   const total = list.length;
   const done = n("done");
-  return { total, done, moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+  return { total, done, review: n("in_review"), progress: n("in_progress"), moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * sprintProgress per group (lane), plus the linked work still open: issue links with `state: "open"`
+ * and PR links in `open`, `draft`, `review` or `queued`. Lanes with no items are left out. Groups are
+ * ordered by remaining work (items not done), most first, then by name. Items on no known lane go
+ * under their own `lane` id (or "").
+ */
+function groupProgress(items, lanes) {
+  const list = Array.isArray(items) ? items : [];
+  const names = new Map((lanes || []).map((l) => [l.id, l]));
+  const byLane = new Map();
+  for (const it of list) {
+    const id = it.lane || "";
+    if (!byLane.has(id)) byLane.set(id, []);
+    byLane.get(id).push(it);
+  }
+  const rows = [...byLane.entries()].map(([id, group]) => {
+    const links = group.flatMap((it) => (Array.isArray(it.links) ? it.links : []));
+    const lane = names.get(id) || { id, name: id || "Other", color: "" };
+    return {
+      lane,
+      ...sprintProgress(group),
+      remaining: group.filter((i) => i.status !== "done").length,
+      openIssues: links.filter((l) => l?.type === "issue" && l.state === "open").length,
+      openPrs: links.filter((l) => l?.type === "pr" && OPEN_PR_STATES.has(l.state)).length,
+    };
+  });
+  return rows.sort((a, b) => b.remaining - a.remaining || String(a.lane.name).localeCompare(String(b.lane.name)));
 }
 
 function dueIn(item, today) {
@@ -4281,7 +4312,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -4391,9 +4422,37 @@ const EN = {
   "item.model": "Model",
   "item.reviewer": "Reviewer",
   "item.modelWhy": "Why this model",
+  "an.progress.title": "Progress by group",
+  "an.progress.note": "Items by status, most remaining work first. Pull requests are counted separately below.",
+  "an.progress.done": "Done",
+  "an.progress.review": "In review",
+  "an.progress.doing": "In progress",
+  "an.progress.blocked": "Blocked",
+  "an.progress.todo": "To do",
+  "an.progress.row": "{done} of {total} done ({pct}%)",
+  "an.progress.openIssues": "{n} open issues",
+  "an.progress.openPrs": "{n} open PRs",
+  "an.deliveries.title": "Deliveries (merged PRs)",
+  "an.deliveries.note": "Pull request activity. Green here is delivery throughput, not sprint progress.",
+  "an.deliveries.day": "Deliveries by day",
+  "an.deliveries.hour": "Deliveries by hour",
 };
 
 const ES = {
+  "an.progress.title": "Avance por grupo",
+  "an.progress.note": "Tareas por estado, primero las que más trabajo tienen pendiente. Los pull requests se cuentan aparte, más abajo.",
+  "an.progress.done": "Hechas",
+  "an.progress.review": "En revisión",
+  "an.progress.doing": "En curso",
+  "an.progress.blocked": "Bloqueadas",
+  "an.progress.todo": "Pendientes",
+  "an.progress.row": "{done} de {total} hechas ({pct}%)",
+  "an.progress.openIssues": "{n} issues abiertos",
+  "an.progress.openPrs": "{n} PRs abiertos",
+  "an.deliveries.title": "Entregas (PRs mergeados)",
+  "an.deliveries.note": "Actividad de pull requests. El verde acá es ritmo de entrega, no avance del sprint.",
+  "an.deliveries.day": "Entregas por día",
+  "an.deliveries.hour": "Entregas por hora",
   "ui.views": "Vistas",
   "ui.lanes": "Carriles",
   "ui.sprint": "Sprint",
@@ -14194,7 +14253,7 @@ __mods["src/views/analytics.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
-const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintProgress, sprintRange } = __mods["src/model.js"];
+const { addDays, fmtDay, fmtStamp, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } = __mods["src/model.js"];
 const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
@@ -14325,6 +14384,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
     "div",
     null,
     kpiRow(summary.kpis, windowLabel, summary.undated, sprintProgress(ctx.sprintItems)),
+    progressSection(ctx),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -14363,6 +14423,45 @@ function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
   );
 }
 
+const PROGRESS_SEGS = [
+  ["done", "an.progress.done", "--green"],
+  ["review", "an.progress.review", "--violet"],
+  ["progress", "an.progress.doing", "--blue"],
+  ["blocked", "an.progress.blocked", "--red"],
+  ["todo", "an.progress.todo", "--ink"],
+];
+const segColor = (token) => (token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})`);
+
+/** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
+function progressSection(ctx) {
+  const rows = groupProgress(ctx.sprintItems, ctx.state.lanes);
+  if (!rows.length) return null;
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-progress", dataset: { groupProgress: "" } },
+    h("h2", { id: "an-progress" }, tn("an.progress.title")),
+    h("p.an-note", null, tn("an.progress.note")),
+    h(
+      "div",
+      null,
+      rows.map((r) =>
+        h(
+          "div.an-row",
+          { dataset: { lane: r.lane.id } },
+          h("span.nm", null, r.lane.color ? laneDot(r.lane) : null, r.lane.name),
+          h(
+            "span.mix",
+            { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
+            PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
+          ),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn("an.progress.openIssues", { n: r.openIssues })} · ${tn("an.progress.openPrs", { n: r.openPrs })}`),
+        ),
+      ),
+    ),
+    h("div.legend", { "aria-hidden": "true" }, PROGRESS_SEGS.map(([, label, token]) => h("span", null, h("i", { style: { background: segColor(token) } }), tn(label)))),
+  );
+}
+
 function groupSection(ctx, summary) {
   const byId = new Map(summary.groups.map((g) => [g.id, g]));
   const rows = ctx.state.lanes.map((lane) => ({ lane, stats: byId.get(lane.id) || blankGroup(lane.id) }));
@@ -14372,7 +14471,8 @@ function groupSection(ctx, summary) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-groups" },
-    h("h2", { id: "an-groups" }, "By group"),
+    h("h2", { id: "an-groups" }, tn("an.deliveries.title")),
+    h("p.an-note", null, tn("an.deliveries.note")),
     h(
       "div",
       null,
@@ -14429,7 +14529,7 @@ function daySection(ctx, summary, days, day, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-days" },
-    h("h2", { id: "an-days" }, "Progress by day"),
+    h("h2", { id: "an-days" }, tn("an.deliveries.day")),
     cap,
     h(
       "div.an-bars",
@@ -14512,7 +14612,7 @@ function hourSection(ctx, hours, day, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-hours" },
-    h("h2", { id: "an-hours" }, "Progress by hour", h("span", null, fmtDay(parseDay(day)))),
+    h("h2", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, fmtDay(parseDay(day)))),
     cap,
     h(
       "div.an-bars.an-hours",
