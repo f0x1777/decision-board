@@ -220,6 +220,14 @@ Every item has a `kind`:
   `object`.
 - **`decision`** — an agent asks a question. Points to a `question` with
   options and an optional `recommended` option.
+
+Every `decision` sets `item.question` and every `confirm` sets `item.package`.
+If the field is missing, the page uses the question or package whose `item`
+names this item, but only when exactly one does and no other item claims it.
+When nothing resolves, the card says the agent has to attach it and offers no
+answer or confirm action. `node scripts/check-refs.mjs <board.json>` lists
+these problems before you publish.
+
 - **`task`** — work. `needs: "you"` puts it in your inbox; `needs: "agent"`
   puts it under *Waiting on agent*.
 

@@ -11,7 +11,7 @@ import { armSound, playSound } from "../sound.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
-import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
+import { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 import { modelLabel } from "../providers.js";
 import { t as tx } from "../i18n.js";
@@ -361,9 +361,7 @@ function objectLines(obj, changed = []) {
 
 function confirmCard(ctx, it) {
   const cs = confirmation(it, ctx.state);
-  if (cs.state === "none") {
-    return h("div.slab", { dataset: { flash: "" } }, h("div.slab-h", null, h("div.say", null, h("b", null, "No package yet"), h("span", null, `${ctx.person(it.owner)?.name || "The agent"} is still preparing the exact object.`))));
-  }
+  if (cs.state === "none") return missingRefNotice(it);
   const pkg = cs.pkg;
   const agent = ctx.person(pkg.requestedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
@@ -490,7 +488,7 @@ function confirmCard(ctx, it) {
 
 function decisionCard(ctx, it) {
   const q = questionFor(it, ctx.state);
-  if (!q) return null;
+  if (!q) return missingRefNotice(it);
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const ro = ctx.readOnly || it.status === "done";

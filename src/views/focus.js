@@ -5,7 +5,7 @@ import { confirmation, questionFor } from "../model.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
-import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
+import { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { laneDot } from "./common.js";
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
@@ -128,6 +128,7 @@ export function focusPanel(ctx, pos, session, actions) {
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
+      (it.kind === "decision" && !q) || (it.kind === "confirm" && !pkg) ? missingRefNotice(it) : null,
       q
         ? h(
             "div.focus-opts",

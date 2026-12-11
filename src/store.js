@@ -33,7 +33,7 @@
 // See docs/HOSTS.md for where the overlay lives, and docs/AGENTS-lite.md for
 // how an agent reads the export.
 
-import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } from "./model.js";
+import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, safeUrl, STATUSES, validateSprint } from "./model.js";
 import { normalizeBoard } from "./lite.js";
 import { annotateAnswers, mergeBoards } from "./writers.js";
 import { routingChange } from "./stack.js";
@@ -703,7 +703,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
     async confirm(itemId, object) {
       const it = requireItem(itemId);
-      const pkg = state.packages.find((p) => p.id === it.package);
+      const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
       if (!jsonEqual(object, pkg.object)) {
         throw new Error("The object changed since it was shown. Review it again.");

@@ -1,7 +1,7 @@
 // Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
 // No DOM. The page only reads these fields. Absent fields render nothing.
 
-import { ago, nowFor, turn } from "./model.js";
+import { ago, nowFor, packageFor, questionFor, turn } from "./model.js";
 
 export const DEFAULT_BLOCKED_HOURS = 4;
 
@@ -83,7 +83,7 @@ export function pendingItems(state, now) {
 export function recommendationName(item, state) {
   const rec = recommendationOf(item);
   if (!rec?.option) return "";
-  const q = (state?.questions || []).find((entry) => entry && entry.id === item?.question);
+  const q = questionFor(item, state);
   const opt = (q?.options || []).find((entry) => entry && entry.id === rec.option);
   if (opt?.label) return String(opt.label).trim();
   if (rec.option === "confirm") return "Confirm as is";
@@ -122,7 +122,7 @@ export function acceptTarget(item, state) {
   const rec = recommendationOf(item);
   if (!rec || !item) return null;
   if (item.kind === "decision") {
-    const q = (state?.questions || []).find((entry) => entry.id === item.question);
+    const q = questionFor(item, state);
     if (!q) return null;
     const opt = (q.options || []).find((entry) => entry.id === rec.option);
     if (!opt) return null;
@@ -130,7 +130,7 @@ export function acceptTarget(item, state) {
     return { kind: "answer", questionId: q.id, choice: opt.id };
   }
   if (item.kind === "confirm") {
-    const pkg = (state?.packages || []).find((entry) => entry.id === item.package);
+    const pkg = packageFor(item, state);
     if (!pkg) return null;
     return { kind: "confirm" };
   }

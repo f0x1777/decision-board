@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+// Lists broken references in a board JSON before you publish it.
+//   node scripts/check-refs.mjs data/board.json [more.json ...]
+// Exit 0: clean. Exit 1: problems listed on stdout. Exit 2: unreadable input.
+// Resolution uses the same helpers as the page (src/model.js), so what this
+// reports is what the operator would see.
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { packageFor, questionFor } from "../src/model.js";
+
+export function checkRefs(board) {
+  const items = Array.isArray(board?.items) ? board.items : [];
+  const questions = Array.isArray(board?.questions) ? board.questions : [];
+  const packages = Array.isArray(board?.packages) ? board.packages : [];
+  const state = { items, questions, packages };
+  const itemIds = new Set(items.map((i) => i?.id));
+  const qIds = new Set(questions.map((q) => q?.id));
+  const pIds = new Set(packages.map((p) => p?.id));
+  const problems = [];
+
+  for (const it of items) {
+    if (!it) continue;
+    if (it.question && !qIds.has(it.question)) problems.push(`item ${it.id}: question "${it.question}" does not exist`);
+    if (it.package && !pIds.has(it.package)) problems.push(`item ${it.id}: package "${it.package}" does not exist`);
+    if (it.kind === "decision" && !questionFor(it, state)) {
+      const named = questions.filter((q) => q.item === it.id).length;
+      problems.push(
+        `decision ${it.id}: no question resolves` + (named > 1 ? ` (${named} questions name it; set item.question)` : " (set item.question and add the question)"),
+      );
+    }
+    if (it.kind === "confirm" && !packageFor(it, state)) {
+      const named = packages.filter((p) => p.item === it.id).length;
+      problems.push(
+        `confirm ${it.id}: no package resolves` + (named > 1 ? ` (${named} packages name it; set item.package)` : " (set item.package and add the package)"),
+      );
+    }
+    if (it.question && qIds.has(it.question)) {
+      const q = questions.find((x) => x.id === it.question);
+      if (q.item && q.item !== it.id) problems.push(`item ${it.id}: question "${q.id}" belongs to item "${q.item}"`);
+    }
+    if (it.package && pIds.has(it.package)) {
+      const p = packages.find((x) => x.id === it.package);
+      if (p.item && p.item !== it.id) problems.push(`item ${it.id}: package "${p.id}" belongs to item "${p.item}"`);
+    }
+  }
+  for (const q of questions) if (q && !itemIds.has(q.item)) problems.push(`question ${q.id}: item "${q.item}" does not exist`);
+  for (const p of packages) if (p && !itemIds.has(p.item)) problems.push(`package ${p.id}: item "${p.item}" does not exist`);
+  return problems;
+}
+
+function main(files) {
+  if (!files.length) {
+    console.error("usage: node scripts/check-refs.mjs <board.json> [more.json ...]");
+    return 2;
+  }
+  let failed = false;
+  for (const file of files) {
+    let board;
+    try {
+      board = JSON.parse(readFileSync(file, "utf8"));
+    } catch (err) {
+      console.error(`${file}: cannot read as JSON (${err.message})`);
+      return 2;
+    }
+    const problems = checkRefs(board);
+    if (problems.length) {
+      failed = true;
+      console.log(`${file}: ${problems.length} broken reference${problems.length === 1 ? "" : "s"}`);
+      for (const p of problems) console.log(`  - ${p}`);
+    } else {
+      console.log(`${file}: references ok`);
+    }
+  }
+  return failed ? 1 : 0;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
