@@ -164,6 +164,17 @@ test("a bare address opens the board's home, a named view always wins", () => {
   assert.equal(parseLocationHash("", { ...one, homeOf: () => "needs" }).view, "inbox");
 });
 
+test("an unknown or unavailable view falls back to the board's home, not the Inbox", () => {
+  const one = { multi: false, ids: ["a"], mainId: "a", homeOf: () => "overview" };
+  assert.equal(parseLocationHash("#nonsense", one).view, "overview");
+  assert.equal(parseLocationHash("#nonsense", one).redirect, "#overview");
+  assert.equal(parseLocationHash("#needs", one).view, "overview");
+  const many = { multi: true, ids: ["a", "b"], mainId: "a", homeOf: () => "overview" };
+  assert.equal(parseLocationHash("#/p/b/nonsense", many).redirect, "#/p/b/overview");
+  assert.equal(parseLocationHash("#/p/b/inbox", many).redirect, null);
+  assert.equal(parseLocationHash("#nonsense", { multi: false, ids: ["a"], mainId: "a" }).view, "inbox");
+});
+
 test("reference and goals are routable views and the rigor filter survives the hash", () => {
   const opts = { multi: false, ids: ["a"], mainId: "a" };
   assert.equal(parseLocationHash("#reference", opts).view, "reference");

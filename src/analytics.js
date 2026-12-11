@@ -277,6 +277,19 @@ export function collectUndated(state, sprintId, dated = []) {
 }
 
 /**
+ * Pull request totals by state for a sprint window, counted exactly as the
+ * Analytics view counts them (`repoActivity` plus linked PRs, de-duplicated by
+ * number), so the Overview card and Analytics always agree.
+ */
+export function prTotals(state, sprintId, { start, end, tz } = {}) {
+  const dated = collectActivity(state, { start, end, tz });
+  const all = [...dated, ...collectUndated(state, sprintId, dated)].filter((ev) => ev.type === "pr");
+  const byState = { draft: 0, open: 0, review: 0, queued: 0, merged: 0, closed: 0 };
+  for (const ev of all) if (ev.state in byState) byState[ev.state] += 1;
+  return { byState, total: all.length };
+}
+
+/**
  * `undated` (from collectUndated) adds to the KPIs and groups only: it has no
  * day or hour, so the day bars, hour bars and heatmap ignore it.
  */
