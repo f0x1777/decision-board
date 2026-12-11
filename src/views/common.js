@@ -119,11 +119,14 @@ export function sprintBanner(ctx) {
  * "in 1 day") with the absolute date and time as its tooltip. `data-rel` marks it
  * for the 60-second refresh in app.js. Null when the value is not a date.
  */
-export function relTimeEl(iso, ctx) {
+export function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
   const locale = getLocale();
-  const text = relTime(iso, ctx.now, locale);
+  const text = relTime(iso, ctx.now, locale, { past: !future });
   if (!text) return null;
-  return h("time", { datetime: iso, title: absTime(iso, ctx.tz, locale), dataset: { rel: iso } }, text);
+  const full = absTime(iso, ctx.tz, locale);
+  const el = h("time", { datetime: iso, title: full, dataset: { rel: iso, relFuture: future ? "1" : null } }, text);
+  // `abs` keeps the exact time on the page too: a hover tooltip does not exist on a phone.
+  return abs && full ? h("span.reltime-abs", null, el, h("span.abs", null, ` (${full})`)) : el;
 }
 
 export const agoTime = relTimeEl;

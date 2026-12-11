@@ -7,6 +7,7 @@ import {
   heatLevel,
   hottestCaption,
   isHumanDecision,
+  prTotals,
   slotLabel,
   summarize,
   zonedParts,
@@ -188,4 +189,27 @@ test("linked pull requests without `updated` still count on a large board (regre
   assert.equal(collectUndated(withFeed, "s-1", datedFeed).length, 79);
   // Another sprint's items are not counted.
   assert.equal(collectUndated(state, "s-0", []).length, 0);
+});
+
+test("prTotals counts repoActivity PRs and linked PRs like Analytics, once per number", () => {
+  const state = {
+    project: { timezone: "UTC" },
+    items: [{ id: "T-1", sprint: "s1", links: [
+      { type: "pr", number: 1, state: "open", updated: "2026-12-02T10:00:00Z" },
+      { type: "pr", number: 2, state: "merged" },
+      { type: "pr", number: 3, state: "draft" },
+    ] }],
+    repoActivity: [
+      { type: "pr", number: 1, state: "merged", at: "2026-12-03T10:00:00Z" },
+      { type: "pr", number: 10, state: "merged", at: "2026-12-04T10:00:00Z" },
+      { type: "pr", number: 11, state: "merged", at: "2026-12-05T10:00:00Z" },
+      { type: "pr", number: 12, state: "closed", at: "2026-12-05T11:00:00Z" },
+      { type: "pr", number: 13, state: "merged", at: "2027-01-05T10:00:00Z" },
+    ],
+  };
+  const totals = prTotals(state, "s1", RANGE);
+  assert.deepEqual(totals.byState, { draft: 1, open: 0, review: 0, queued: 0, merged: 4, closed: 1 });
+  assert.equal(totals.total, 6);
+  const analytics = summarize(collectActivity(state, RANGE), []);
+  assert.equal(analytics.kpis.merged, totals.byState.merged - 1); // the undated linked #2 is the only difference
 });

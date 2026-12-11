@@ -34,7 +34,7 @@ export function logView(ctx) {
                   null,
                   avatar(p),
                   h("p.wrap", null, it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}` }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
-                  relTimeEl(a.at, ctx),
+                  relTimeEl(a.at, ctx, { abs: true }),
                 );
               }),
             )

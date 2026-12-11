@@ -428,9 +428,11 @@
           "description": "One line under the title."
         },
         "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "When this section was last refreshed. Shown under the title as a relative time. A day (YYYY-MM-DD) also works."
+          "anyOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "string", "format": "date" }
+          ],
+          "description": "When this section was last refreshed. Shown under the title as a relative time. A date-time or a plain day (YYYY-MM-DD)."
         },
         "columns": {
           "type": "array",
@@ -699,7 +701,11 @@
           "items": {
             "type": "object",
             "required": ["label", "state"],
-            "properties": { "label": { "type": "string" }, "state": { "enum": ["done", "now", "todo"] } }
+            "properties": {
+              "label": { "type": "string" },
+              "state": { "enum": ["done", "now", "todo"] },
+              "who": { "enum": ["you", "agent"], "description": "Optional. Who does the step. \"agent\" steps stay out of the person's checklist on a task. Unset or \"you\" shows as before." }
+            }
           }
         },
         "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },

@@ -477,7 +477,7 @@ function updatedLine() {
   const iso = state?.project?.updatedAt;
   const locale = getLocale();
   const now = nowFor(state);
-  const text = iso ? relTime(iso, now, locale) : "";
+  const text = iso ? relTime(iso, now, locale, { past: true }) : "";
   if (!text) return null;
   return h("small.updated", null, locale === "es" ? "Actualizado " : "Updated ", h("time", { datetime: iso, title: absTime(iso, state.project.timezone || "UTC", locale), dataset: { rel: iso } }, text));
 }

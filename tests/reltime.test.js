@@ -92,3 +92,12 @@ test("refreshRelTimes moves stale labels on and reports the count", async () => 
   assert.equal(els[1].textContent, "hace 3 h");
   assert.equal(els[2].textContent, "keep");
 });
+
+test("past: true never reads as the future", () => {
+  assert.equal(relTime(at(-2 * 86400), NOW, "en", { past: true }), "just now");
+  assert.equal(relTime(at(-2 * 86400), NOW, "es", { past: true }), "ahora");
+  assert.equal(relTime(at(-2 * 86400), NOW, "en"), "in 2 days"); // a due time may be ahead
+  assert.equal(relTime("2026-03-12", NOW, "en", { past: true }), "today");
+  assert.equal(relTime("2026-03-12", NOW, "en"), "in 2 days");
+  assert.equal(relTime(at(3600), NOW, "en", { past: true }), "1 hour ago");
+});

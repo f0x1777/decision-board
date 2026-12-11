@@ -57,9 +57,12 @@ function phrase(L, seconds) {
 
 /**
  * Relative phrase for `iso` seen from `now`. Returns "" for a value that is not a
- * date. Under a minute either way is "just now" / "ahora".
+ * date. Under a minute either way is "just now" / "ahora". With `past: true` the
+ * value is something that already happened (an action, an ack, a log line): when the
+ * board clock (`project.asOf`) is earlier than it, it reads "just now" / "today"
+ * instead of "in 2 days".
  */
-export function relTime(iso, now = new Date(), locale = "en") {
+export function relTime(iso, now = new Date(), locale = "en", { past = false } = {}) {
   const L = isEs(locale) ? ES : EN;
   const nowMs = toMs(now);
   if (typeof iso === "string" && DAY_ONLY.test(iso)) {
@@ -69,13 +72,14 @@ export function relTime(iso, now = new Date(), locale = "en") {
     const n = new Date(nowMs);
     const today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
     const days = Math.round((at - today) / (DAY * 1000));
-    if (days === 0) return L.today;
+    if (days === 0 || (past && days > 0)) return L.today;
     const p = phrase(L, Math.abs(days) * DAY);
     return days > 0 ? L.future(p) : L.past(p);
   }
   const at = toMs(iso);
   if (Number.isNaN(at) || Number.isNaN(nowMs)) return "";
   const diff = (nowMs - at) / 1000;
+  if (past && diff < 0) return L.now;
   if (Math.abs(diff) < MIN) return L.now;
   const p = phrase(L, Math.abs(diff));
   return diff > 0 ? L.past(p) : L.future(p);
@@ -105,7 +109,7 @@ export function absTime(iso, tz, locale = "en") {
 export function refreshRelTimes(root, now, locale = "en") {
   let changed = 0;
   for (const el of root.querySelectorAll("[data-rel]")) {
-    const text = relTime(el.dataset.rel, now, locale);
+    const text = relTime(el.dataset.rel, now, locale, { past: el.dataset.relFuture !== "1" });
     if (text && el.textContent !== text) {
       el.textContent = text;
       changed++;

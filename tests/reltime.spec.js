@@ -33,3 +33,26 @@ for (const [locale, first, later, label] of [
     await expect(time).toHaveText(later);
   });
 }
+
+test("with a frozen board clock an action after it reads just now, and the log keeps the exact time visible", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.route("**/data/rel.json", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        project: { id: "notes", name: "Notes", asOf: "2030-06-01T12:00:00Z", timezone: "UTC" },
+        people: [{ id: "bot", name: "Bot", kind: "agent" }],
+        items: [{ id: "N-1", title: "Still here" }],
+        activity: [{ at: "2030-06-03T12:00:00Z", actor: "bot", item: "N-1", text: "did a thing" }],
+      }),
+    }),
+  );
+  await page.goto("/?data=data/rel.json#log");
+  await page.waitForSelector(".app");
+  const row = page.locator(".feed li.fe").first();
+  await expect(row.locator("time[data-rel]")).toHaveText("just now");
+  await expect(row).not.toContainText("in 2 days");
+  await expect(row.locator(".abs")).toContainText("2030");
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide).toBeLessThanOrEqual(1);
+});

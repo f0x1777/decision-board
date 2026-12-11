@@ -2,8 +2,8 @@ import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
-  STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, formatByteCount, lastBy,
-  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn,
+  STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
+  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
@@ -395,16 +395,16 @@ function confirmCard(ctx, it) {
       "div.slab-note",
       { role: "status" },
       h("b", null, "Confirmation expired — object changed. "),
-      "You confirmed ", relTimeEl(cs.c.at, ctx), ". Changed since: ",
+      "You confirmed ", relTimeEl(cs.c.at, ctx, { abs: true }), ". Changed since: ",
       h("span.mono", null, cs.changed.join(", ")),
       ". Review the highlighted lines and confirm again.",
     );
   } else if (cs.state === "valid") {
-    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), relTimeEl(cs.c.at, ctx), " · valid while the object stays exactly like this.");
+    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), relTimeEl(cs.c.at, ctx, { abs: true }), " · valid while the object stays exactly like this.");
   }
 
   let hint = "Valid only for this exact object";
-  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = ["You said not yet ", relTimeEl(notYet.at, ctx)];
+  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = ["You said not yet ", relTimeEl(notYet.at, ctx, { abs: true })];
   if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
 
   const irreversible = needsSecondConfirm(pkg.irreversible);
@@ -561,7 +561,7 @@ function decisionCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx)] : "The agent picks this up on its next check"),
+      h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
       acceptTarget(it, ctx.state)
         ? h(
             "button.btn.sig",
@@ -603,7 +603,9 @@ function taskCard(ctx, it) {
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
-  
+  // Agent side steps are not the person's checklist; the Progress pane still lists every step.
+  const mine = stepsByWho(it).yours;
+
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
@@ -635,12 +637,14 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx)] : null] : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
-    it.steps?.length
-      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
-      : null,
+    mine.length
+      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, mine.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
+      : it.summary
+        ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
+        : null,
     h(
       "div.slab-f",
       null,
@@ -739,7 +743,7 @@ export function propsPane(ctx, it) {
       pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
       questionFor(it, ctx.state)?.askedAt ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(questionFor(it, ctx.state).askedAt, ctx))) : null,
       it.start || it.due
-        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx)] : null))
+        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
     ),
     steps
