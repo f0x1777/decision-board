@@ -1,6 +1,7 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { fmtDay, parseDay } from "../model.js";
+import { relTimeEl } from "./common.js";
 import { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
 
 const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
@@ -54,13 +55,14 @@ function cardsBody(panel) {
 const BODY = { table: tableBody, list: listBody, text: textBody, cards: cardsBody };
 
 /** A titled reference section. `wide` makes it span the whole row on the home grid. */
-export function panelCard(panel, { wide = false } = {}) {
+export function panelCard(panel, { wide = false, ctx = null } = {}) {
   const headId = `pn-${panel.id}`;
   return h(
     `section.card.panel${wide || panel.kind === "table" ? ".c-w" : ".c-h"}`,
     { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
     h("h3", { id: headId }, panel.title),
     panel.description ? h("p.sub.pdesc", null, panel.description) : null,
+    ctx && panel.updatedAt ? h("p.sub.pupd", null, "Updated ", relTimeEl(panel.updatedAt, ctx)) : null,
     BODY[panel.kind](panel),
   );
 }
@@ -75,7 +77,7 @@ export function referenceView(ctx) {
       "div.scroll",
       null,
       panels.length
-        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p))))
+        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p, { ctx }))))
         : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
     ),
   );
@@ -102,7 +104,7 @@ function progressBar(goal) {
   );
 }
 
-export function goalsTable(goals) {
+export function goalsTable(goals, ctx = null) {
   return h(
     "div.tbl-wrap",
     { tabindex: "0", role: "region", "aria-label": "Goals table" },
@@ -122,7 +124,7 @@ export function goalsTable(goals) {
             h("td.mono", null, goalTargetText(g)),
             h("td.mono.cur", null, goalValueText(g.current, g.unit)),
             h("td", null, progressBar(g)),
-            h("td.mono.sub", null, stamp(g.updatedAt) || "—"),
+            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
           ),
         ),
       ),
@@ -136,6 +138,6 @@ export function goalsView(ctx) {
     "section.view",
     { "aria-labelledby": "h-goals" },
     h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
+    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals, ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
   );
 }

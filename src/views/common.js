@@ -1,6 +1,7 @@
 import { h, icon } from "../h.js";
-import { t } from "../i18n.js";
-import { ACTION_TYPES, LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } from "../model.js";
+import { getLocale, t } from "../i18n.js";
+import { ACTION_TYPES, LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } from "../model.js";
+import { absTime, relTime } from "../reltime.js";
 
 export function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -113,9 +114,22 @@ export function sprintBanner(ctx) {
   );
 }
 
-export function agoTime(iso, ctx) {
-  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
+/**
+ * A `<time>` that reads relative to the board's clock ("5 min ago", "hace 3 h",
+ * "in 1 day") with the absolute date and time as its tooltip. `data-rel` marks it
+ * for the 60-second refresh in app.js. Null when the value is not a date.
+ */
+export function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
+  const locale = getLocale();
+  const text = relTime(iso, ctx.now, locale, { past: !future });
+  if (!text) return null;
+  const full = absTime(iso, ctx.tz, locale);
+  const el = h("time", { datetime: iso, title: full, dataset: future ? { rel: iso, relFuture: "1" } : { rel: iso } }, text);
+  // `abs` keeps the exact time on the page too: a hover tooltip does not exist on a phone.
+  return abs && full ? h("span.reltime-abs", null, el, h("span.abs", null, ` (${full})`)) : el;
 }
+
+export const agoTime = relTimeEl;
 
 /**
  * Turn a button into its own confirm. The first press rewrites the label;

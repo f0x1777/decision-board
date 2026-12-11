@@ -151,7 +151,7 @@ export function focusPanel(ctx, pos, session, actions) {
             onToggle: actions.toggleDiff,
           })
         : null,
-      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
+      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links, ctx)) : null,
     ),
     h(
       "div.focus-dock",

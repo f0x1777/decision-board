@@ -259,7 +259,7 @@ const HOUR = 3600000;
  * (YYYY-MM-DD in `tz`). `lane` narrows to one lane id. Every section carries
  * `missing`: the field names that would fill it, or "" when it has data.
  */
-export function computeFlow(state, { start, end, tz, lane = null } = {}) {
+export function computeFlow(state, { start, end, tz, lane = null, live = null } = {}) {
   const zone = tz || state?.project?.timezone || "UTC";
   const stages = resolveStages(state);
   let records = collectPrRecords(state);
@@ -319,7 +319,7 @@ export function computeFlow(state, { start, end, tz, lane = null } = {}) {
 
   const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
 
-  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end }) };
+  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live }) };
 }
 
 /**
@@ -327,7 +327,7 @@ export function computeFlow(state, { start, end, tz, lane = null } = {}) {
  * and done per snapshot day, for dates inside `start`..`end`. Newest snapshot
  * wins when a date repeats.
  */
-export function burnup(state, { start, end } = {}) {
+export function burnup(state, { start, end, live = null } = {}) {
   const raw = Array.isArray(state?.snapshots) ? state.snapshots : [];
   const byDate = new Map();
   for (const snap of raw) {
@@ -341,7 +341,14 @@ export function burnup(state, { start, end } = {}) {
     for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
     const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
-    byDate.set(date, { date, total, done });
+    const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
+    byDate.set(date, at ? { date, total, done, at } : { date, total, done });
+  }
+  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
+  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
+  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
