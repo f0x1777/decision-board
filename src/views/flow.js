@@ -1,7 +1,7 @@
 import { h } from "../h.js";
 import { WEEKDAYS, countPhrase, weekdayOf } from "../analytics.js";
 import { computeFlow, fmtHours, fmtMinutes } from "../flow.js";
-import { fmtDay, parseDay, safeColor } from "../model.js";
+import { fmtDay, isoDay, parseDay, safeColor, sprintProgress } from "../model.js";
 import { laneDot, relTimeEl } from "./common.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -161,14 +161,19 @@ function burnupSection(ctx, flow) {
       : h(
           "div",
           null,
-          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))} · snapshot `, relTimeEl((points[points.length - 1].at || points[points.length - 1].date), ctx), "."),
+          (() => {
+            const last = points[points.length - 1];
+            return last.live
+              ? h("p.an-cap", null, `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).`)
+              : h("p.an-cap", null, `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))} · snapshot `, relTimeEl(last.at || last.date, ctx), ".");
+          })(),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
           h(
             "table.sr-only",
             null,
-            h("caption", null, "Burn-up by snapshot"),
+            h("caption", null, "Burn-up by day"),
             h("thead", null, h("tr", null, ["Date", "Done", "Total"].map((n) => h("th", { scope: "col" }, n)))),
             h("tbody", null, points.map((p) => h("tr", null, h("th", { scope: "row" }, p.date), h("td", null, String(p.done)), h("td", null, String(p.total))))),
           ),
@@ -178,6 +183,8 @@ function burnupSection(ctx, flow) {
 
 /** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
 export function flowSections(ctx, { start, end, laneId }) {
-  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
+  const progress = sprintProgress(ctx.sprintItems);
+  const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
+  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
   return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
 }

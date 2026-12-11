@@ -203,7 +203,9 @@ The properties also show `blockedSince` and the package's `preparedAt` when pres
 
 ## `snapshots`
 
-One entry per day, written by the agent. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+One entry per day, written by the agent. **Snapshots are sprint-scoped**: `counts` and `total` cover the items of the sprint in view (the same items the Overview's progress counts), not every item on the board, so the burn-up and the Overview agree. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+
+The chart also adds one **live point** for today (the board's `asOf`, else the clock in the board timezone): the sprint's current item count. It is computed in the page, not stored, and is added only when the board has `snapshots` and none of them is dated today. A stored snapshot for today is never replaced by it. The chart caption says "live count" when the last point is the live one. The lane filter does not change the burn-up, because snapshots are not per lane.
 
 ```json
 { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }

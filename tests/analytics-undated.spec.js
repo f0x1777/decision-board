@@ -20,7 +20,7 @@ test("analytics counts undated linked pull requests on a large board", async ({ 
   await expect(page.locator("#an-hot")).toHaveText("80 linked pull requests without an `updated` time");
   await expect(page.locator(".an-kpis .kpi").nth(0)).toContainText("14");
   await expect(page.locator("#an-undated")).toContainText("80 linked pull requests have no `updated` time");
-  await expect(page.locator(".an-row")).toHaveCount(12);
+  await expect(page.locator("[aria-labelledby='an-groups'] .an-row")).toHaveCount(12);
   await expect(page.getByText("No PR or commit activity yet")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

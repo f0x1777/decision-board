@@ -58,9 +58,10 @@ export function flowBoard(extra = {}) {
       { type: "pr_merged", number: 9, at: "2026-12-05T00:00:00Z", lane: "b" },
     ],
     snapshots: [
-      { date: "2026-12-01", counts: { todo: 6, in_progress: 1, done: 1 } },
-      { date: "2026-12-05", counts: { todo: 4, in_progress: 2, done: 2 } },
-      { date: "2026-12-09", counts: { todo: 2, in_progress: 2, done: 4 } },
+      // Sprint-scoped: the sprint holds three items.
+      { date: "2026-12-01", counts: { todo: 3, in_progress: 0, done: 0 } },
+      { date: "2026-12-05", counts: { todo: 2, in_progress: 1, done: 0 } },
+      { date: "2026-12-09", counts: { todo: 1, in_progress: 1, in_review: 1, done: 0 } },
     ],
     ...extra,
   };
