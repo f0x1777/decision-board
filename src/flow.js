@@ -341,7 +341,14 @@ export function burnup(state, { start, end, live = null } = {}) {
     for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
     const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
-    byDate.set(date, { date, total, done });
+    const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
+    byDate.set(date, at ? { date, total, done, at } : { date, total, done });
+  }
+  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
+  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
+  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
   }
   // The live point is today's sprint item count, so the line ends where the Overview's progress is.
   // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:

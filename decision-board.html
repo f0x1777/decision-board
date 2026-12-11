@@ -508,6 +508,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .col .none{padding:12px 14px;color:var(--mute)}
 .empty-line{margin:0;padding:2px 8px 10px;color:var(--mute);font-size:12px}
+.ws small.updated{display:block;margin-top:1px;color:var(--faint);font-weight:400}
+.ev .ev-t,.item .lc time,.wchip time,.pupd time{color:var(--faint);font-size:12px;white-space:nowrap}
+.pupd{margin:2px 0 0;font-size:12px}
 .ws small.stale{display:block;margin-top:1px;color:var(--faint);font-weight:400}
 .stale-hint{display:none;margin:0;padding:6px 16px 7px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--edge)}
 
@@ -815,7 +818,7 @@ span.pl-n{color:var(--mute)}
   .hrow .sub{display:none}
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
-  .ws small.stale{display:none}
+  .ws small.stale,.ws small.updated{display:none}
   .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip,.grp-toggle{min-height:44px}
   .swatch{width:44px;height:44px}
   .proj-tint{width:44px;height:44px}
@@ -1106,6 +1109,10 @@ body.focus-on{overflow:hidden}
 .actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 @media (max-width:760px){.actchip{min-height:44px}}
 .rm-dated{color:var(--mute);font-size:12px;flex-basis:100%}
+
+.reltime-abs .abs{color:var(--faint);font-size:12px}
+.feed .reltime-abs{display:block;text-align:right}
+.feed .reltime-abs .abs{display:block;white-space:normal;max-width:9em;margin-left:auto}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -1522,6 +1529,7 @@ body.focus-on{overflow:hidden}
   "items": [
     {
       "id": "PLT-12",
+      "updatedAt": "2026-12-09T08:20:00Z",
       "kind": "confirm",
       "title": "Enable branch protection on main",
       "summary": "Required checks, no force-push, no bypass",
@@ -2688,6 +2696,7 @@ body.focus-on{overflow:hidden}
       "id": "q-web-9",
       "item": "WEB-9",
       "askedBy": "web-agent",
+      "askedAt": "2026-12-08T17:30:00Z",
       "prompt": "Which results layout ships in v1.0?",
       "options": [
         {
@@ -2944,6 +2953,7 @@ body.focus-on{overflow:hidden}
     },
     {
       "date": "2026-12-09",
+      "at": "2026-12-09T06:00:00Z",
       "counts": {
         "todo": 6,
         "in_progress": 5,
@@ -3330,7 +3340,8 @@ body.focus-on{overflow:hidden}
       "at": "2026-12-09T09:58:00Z",
       "actor": "web-agent",
       "item": "WEB-12",
-      "text": "requested your review on #143, landing copy for v1.0"
+      "text": "requested your review on #143, landing copy for v1.0",
+      "repliedAt": "2026-12-09T10:10:00Z"
     },
     {
       "id": "a-03",
@@ -5470,6 +5481,12 @@ function cleanPanels(board, issues) {
       if (d) panel.description = d;
       else delete panel.description;
     }
+    if (panel.updatedAt != null && panel.updatedAt !== "") {
+      if (!validStamp(panel.updatedAt)) {
+        issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
+        delete panel.updatedAt;
+      }
+    } else delete panel.updatedAt;
     if (!PANEL_CLEANERS[panel.kind](panel, path, issues)) return;
     seen.add(id);
     kept.push(panel);
@@ -10266,11 +10283,137 @@ function comparePlot(spec) {
 return { formatNumber, validateVisual, visualText, layoutDiagram, renderVisual, renderVisuals };
 })();
 
+// src/reltime.js
+__mods["src/reltime.js"] = (() => {
+// Relative times: "5 min ago", "hace 3 h", "in 1 day". Pure functions, no DOM.
+// `relTime(iso, now, locale)` is the one helper every view uses; `absTime` is the
+// tooltip text. A bare day (YYYY-MM-DD) is compared by calendar day, so a due date
+// reads "today", "in 1 day" or "2 days ago" and never "in 7 h".
+
+const MIN = 60;
+const HOUR = 3600;
+const DAY = 86400;
+const STAMP = { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" };
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const EN = {
+  now: "just now",
+  today: "today",
+  past: (n) => `${n} ago`,
+  future: (n) => `in ${n}`,
+  min: (n) => `${n} min`,
+  hour: (n) => `${n} ${n === 1 ? "hour" : "hours"}`,
+  day: (n) => `${n} ${n === 1 ? "day" : "days"}`,
+  week: (n) => `${n} ${n === 1 ? "week" : "weeks"}`,
+  month: (n) => `${n} ${n === 1 ? "month" : "months"}`,
+  year: (n) => `${n} ${n === 1 ? "year" : "years"}`,
+};
+
+const ES = {
+  now: "ahora",
+  today: "hoy",
+  past: (n) => `hace ${n}`,
+  future: (n) => `en ${n}`,
+  min: (n) => `${n} min`,
+  hour: (n) => `${n} h`,
+  day: (n) => `${n} ${n === 1 ? "día" : "días"}`,
+  week: (n) => `${n} ${n === 1 ? "semana" : "semanas"}`,
+  month: (n) => `${n} ${n === 1 ? "mes" : "meses"}`,
+  year: (n) => `${n} ${n === 1 ? "año" : "años"}`,
+};
+
+const isEs = (locale) => typeof locale === "string" && locale.trim().toLowerCase().split(/[-_]/)[0] === "es";
+
+function toMs(value) {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || value.trim() === "") return NaN;
+  return new Date(value).getTime();
+}
+
+/** Seconds -> the unit phrase for a magnitude (always >= 1 minute). */
+function phrase(L, seconds) {
+  if (seconds < HOUR) return L.min(Math.floor(seconds / MIN));
+  if (seconds < DAY) return L.hour(Math.floor(seconds / HOUR));
+  const days = Math.floor(seconds / DAY);
+  if (days < 7) return L.day(days);
+  if (days < 30) return L.week(Math.floor(days / 7));
+  if (days < 365) return L.month(Math.floor(days / 30));
+  return L.year(Math.floor(days / 365));
+}
+
+/**
+ * Relative phrase for `iso` seen from `now`. Returns "" for a value that is not a
+ * date. Under a minute either way is "just now" / "ahora". With `past: true` the
+ * value is something that already happened (an action, an ack, a log line): when the
+ * board clock (`project.asOf`) is earlier than it, it reads "just now" / "today"
+ * instead of "in 2 days".
+ */
+function relTime(iso, now = new Date(), locale = "en", { past = false } = {}) {
+  const L = isEs(locale) ? ES : EN;
+  const nowMs = toMs(now);
+  if (typeof iso === "string" && DAY_ONLY.test(iso)) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const at = Date.UTC(y, m - 1, d);
+    if (Number.isNaN(nowMs) || Number.isNaN(at)) return "";
+    const n = new Date(nowMs);
+    const today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
+    const days = Math.round((at - today) / (DAY * 1000));
+    if (days === 0 || (past && days > 0)) return L.today;
+    const p = phrase(L, Math.abs(days) * DAY);
+    return days > 0 ? L.future(p) : L.past(p);
+  }
+  const at = toMs(iso);
+  if (Number.isNaN(at) || Number.isNaN(nowMs)) return "";
+  const diff = (nowMs - at) / 1000;
+  if (past && diff < 0) return L.now;
+  if (Math.abs(diff) < MIN) return L.now;
+  const p = phrase(L, Math.abs(diff));
+  return diff > 0 ? L.past(p) : L.future(p);
+}
+
+/** Absolute date and time for the title tooltip, in the board's zone (UTC default). */
+function absTime(iso, tz, locale = "en") {
+  if (typeof iso === "string" && DAY_ONLY.test(iso)) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Intl.DateTimeFormat(isEs(locale) ? "es" : "en-US", { timeZone: "UTC", dateStyle: "medium" }).format(new Date(Date.UTC(y, m - 1, d)));
+  }
+  const at = toMs(iso);
+  if (Number.isNaN(at)) return "";
+  const lang = isEs(locale) ? "es" : "en-US";
+  try {
+    return new Intl.DateTimeFormat(lang, { ...STAMP, timeZone: tz || "UTC" }).format(new Date(at));
+  } catch {
+    return new Intl.DateTimeFormat(lang, { ...STAMP, timeZone: "UTC" }).format(new Date(at));
+  }
+}
+
+/**
+ * Re-render every `[data-rel]` element under `root` against a new clock. Used by
+ * the 60-second tick so "5 min ago" moves on without a republish or a redraw.
+ * Returns how many elements changed text.
+ */
+function refreshRelTimes(root, now, locale = "en") {
+  let changed = 0;
+  for (const el of root.querySelectorAll("[data-rel]")) {
+    const text = relTime(el.dataset.rel, now, locale, { past: el.dataset.relFuture !== "1" });
+    if (text && el.textContent !== text) {
+      el.textContent = text;
+      changed++;
+    }
+  }
+  return changed;
+}
+
+return { relTime, absTime, refreshRelTimes };
+})();
+
 // src/views/common.js
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { t } = __mods["src/i18n.js"];
-const { ACTION_TYPES, LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+const { getLocale, t } = __mods["src/i18n.js"];
+const { ACTION_TYPES, LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+const { absTime, relTime } = __mods["src/reltime.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -10382,9 +10525,22 @@ function sprintBanner(ctx) {
   );
 }
 
-function agoTime(iso, ctx) {
-  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
+/**
+ * A `<time>` that reads relative to the board's clock ("5 min ago", "hace 3 h",
+ * "in 1 day") with the absolute date and time as its tooltip. `data-rel` marks it
+ * for the 60-second refresh in app.js. Null when the value is not a date.
+ */
+function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
+  const locale = getLocale();
+  const text = relTime(iso, ctx.now, locale, { past: !future });
+  if (!text) return null;
+  const full = absTime(iso, ctx.tz, locale);
+  const el = h("time", { datetime: iso, title: full, dataset: future ? { rel: iso, relFuture: "1" } : { rel: iso } }, text);
+  // `abs` keeps the exact time on the page too: a hover tooltip does not exist on a phone.
+  return abs && full ? h("span.reltime-abs", null, el, h("span.abs", null, ` (${full})`)) : el;
 }
+
+const agoTime = relTimeEl;
 
 /**
  * Turn a button into its own confirm. The first press rewrites the label;
@@ -10430,14 +10586,14 @@ function dueLabel(days) {
   return `${days}d`;
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel };
 })();
 
 // src/views/signals.js
 __mods["src/views/signals.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { safeUrl } = __mods["src/model.js"];
-const { linkPill } = __mods["src/views/common.js"];
+const { linkPill, relTimeEl } = __mods["src/views/common.js"];
 const { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
 // Small presentational pieces for blockers, recommendations, diffs, and work chips.
 // Every string from the board becomes a text node.
@@ -10537,7 +10693,7 @@ function chipIcon(kind) {
   return "link";
 }
 
-function workChips(links) {
+function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
   return h(
@@ -10554,6 +10710,7 @@ function workChips(links) {
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
+        ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
       if (!href) return h("span.wchip", { title: tip }, ...body);
       return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
@@ -10711,7 +10868,7 @@ function focusPanel(ctx, pos, session, actions) {
             onToggle: actions.toggleDiff,
           })
         : null,
-      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
+      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links, ctx)) : null,
     ),
     h(
       "div.focus-dock",
@@ -11544,7 +11701,8 @@ const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { countPhrase, zonedParts } = __mods["src/analytics.js"];
 const { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
-const { fmtDay, fmtStamp, isoDay, parseDay } = __mods["src/model.js"];
+const { fmtDay, isoDay, parseDay } = __mods["src/model.js"];
+const { relTimeEl } = __mods["src/views/common.js"];
 const WHO_LABEL = { operator: "You", agent: "Agent" };
 
 function whoLabel(ctx, actor) {
@@ -11584,7 +11742,7 @@ function registerEntry(ctx, e) {
           : e.source
             ? h("span.rg-src", null, e.source)
             : null,
-        h("time", { datetime: e.at }, fmtStamp(e.at, ctx.tz)),
+        relTimeEl(e.at, ctx),
       ),
     ),
   );
@@ -11768,7 +11926,7 @@ const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
@@ -12018,7 +12176,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || blocking || it.model || cs?.state === "expired"
+    lc || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -12029,6 +12187,7 @@ function listRow(ctx, it, sel) {
             : null,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+          it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
         )
       : null,
   );
@@ -12083,7 +12242,7 @@ function ackLine(ctx, it) {
   if (!acked.length) return null;
   const last = acked[0];
   const who = last.ackBy ? ` · ${last.ackBy}` : "";
-  return h("p.ack-line", { role: "status" }, `Received by agent${who} · ${fmtStamp(last.ackAt, ctx.tz)}`);
+  return h("p.ack-line", { role: "status" }, `Received by agent${who} · `, relTimeEl(last.ackAt, ctx));
 }
 
 function recordedDecisionVisuals(ctx, it) {
@@ -12154,16 +12313,16 @@ function confirmCard(ctx, it) {
       "div.slab-note",
       { role: "status" },
       h("b", null, "Confirmation expired — object changed. "),
-      `You confirmed on ${fmtStamp(cs.c.at, ctx.tz)}. Changed since: `,
+      "You confirmed ", relTimeEl(cs.c.at, ctx, { abs: true }), ". Changed since: ",
       h("span.mono", null, cs.changed.join(", ")),
       ". Review the highlighted lines and confirm again.",
     );
   } else if (cs.state === "valid") {
-    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), `${fmtStamp(cs.c.at, ctx.tz)} · valid while the object stays exactly like this.`);
+    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), relTimeEl(cs.c.at, ctx, { abs: true }), " · valid while the object stays exactly like this.");
   }
 
   let hint = "Valid only for this exact object";
-  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = `You said not yet on ${fmtStamp(notYet.at, ctx.tz)}`;
+  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = ["You said not yet ", relTimeEl(notYet.at, ctx, { abs: true })];
   if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
 
   const irreversible = needsSecondConfirm(pkg.irreversible);
@@ -12320,7 +12479,7 @@ function decisionCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
+      h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
       acceptTarget(it, ctx.state)
         ? h(
             "button.btn.sig",
@@ -12396,7 +12555,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     mine.length
@@ -12422,7 +12581,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
-    links.length ? workChips(links) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+    links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }
 
@@ -12441,6 +12600,11 @@ function confirmSteps(it, ctx) {
 }
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
+
+/** The package a confirm item shows, or null. */
+function pkgOf(ctx, it) {
+  return it.kind === "confirm" ? confirmation(it, ctx.state).pkg || null : null;
+}
 
 /** A dependency is a link to its item. An id the board does not have stays plain text. */
 function depLink(ctx, id) {
@@ -12493,8 +12657,12 @@ function propsPane(ctx, it) {
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
       it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
+      it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
+      it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
+      pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
+      questionFor(it, ctx.state)?.askedAt ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(questionFor(it, ctx.state).askedAt, ctx))) : null,
       it.start || it.due
-        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
+        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
     ),
     steps
@@ -12646,7 +12814,7 @@ function thread(ctx, it) {
         null,
         avatar(p),
         h("span", null, h("b", { style: "font-weight:500" }, p?.name || ev.actor), " ", ev.kind === "note" ? h("span.note", null, ev.text) : ev.text),
-        agoTime(ev.at, ctx),
+        h("span.ev-t", null, agoTime(ev.at, ctx), ev.repliedAt ? [" · replied ", relTimeEl(ev.repliedAt, ctx)] : null),
       );
     }),
     events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),
@@ -12939,6 +13107,7 @@ __mods["src/views/panels.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { fmtDay, parseDay } = __mods["src/model.js"];
+const { relTimeEl } = __mods["src/views/common.js"];
 const { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
 const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
 
@@ -12991,13 +13160,14 @@ function cardsBody(panel) {
 const BODY = { table: tableBody, list: listBody, text: textBody, cards: cardsBody };
 
 /** A titled reference section. `wide` makes it span the whole row on the home grid. */
-function panelCard(panel, { wide = false } = {}) {
+function panelCard(panel, { wide = false, ctx = null } = {}) {
   const headId = `pn-${panel.id}`;
   return h(
     `section.card.panel${wide || panel.kind === "table" ? ".c-w" : ".c-h"}`,
     { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
     h("h3", { id: headId }, panel.title),
     panel.description ? h("p.sub.pdesc", null, panel.description) : null,
+    ctx && panel.updatedAt ? h("p.sub.pupd", null, "Updated ", relTimeEl(panel.updatedAt, ctx)) : null,
     BODY[panel.kind](panel),
   );
 }
@@ -13012,7 +13182,7 @@ function referenceView(ctx) {
       "div.scroll",
       null,
       panels.length
-        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p))))
+        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p, { ctx }))))
         : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
     ),
   );
@@ -13039,7 +13209,7 @@ function progressBar(goal) {
   );
 }
 
-function goalsTable(goals) {
+function goalsTable(goals, ctx = null) {
   return h(
     "div.tbl-wrap",
     { tabindex: "0", role: "region", "aria-label": "Goals table" },
@@ -13059,7 +13229,7 @@ function goalsTable(goals) {
             h("td.mono", null, goalTargetText(g)),
             h("td.mono.cur", null, goalValueText(g.current, g.unit)),
             h("td", null, progressBar(g)),
-            h("td.mono.sub", null, stamp(g.updatedAt) || "—"),
+            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
           ),
         ),
       ),
@@ -13073,7 +13243,7 @@ function goalsView(ctx) {
     "section.view",
     { "aria-labelledby": "h-goals" },
     h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
+    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals, ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
   );
 }
 
@@ -13423,7 +13593,7 @@ const { prTotals } = __mods["src/analytics.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
-const { actionBadge, agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
@@ -13455,7 +13625,7 @@ function overviewView(ctx) {
     const n = mine.length;
     const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
     heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
-    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).join(" · ");
+    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).flatMap((part, i) => (i ? [" · ", part] : [part]));
   }
 
   return h(
@@ -13484,7 +13654,7 @@ function overviewView(ctx) {
           groupCard(ctx, items),
           modelsCard(ctx),
           goalsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => panelCard(p)),
+          panelsFor(ctx.state, "home").map((p) => panelCard(p, { ctx })),
         ),
         agentCard(ctx),
         progressChecklist(ctx),
@@ -13545,11 +13715,7 @@ function latestAgentCheck(ctx) {
   const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
   if (!last) return null;
   const p = ctx.person(last.actor);
-  return `${p.name} active ${agoText(last.at, ctx)}`;
-}
-function agoText(iso, ctx) {
-  const t = agoTime(iso, ctx).textContent;
-  return t === "now" ? "just now" : /\d[mhd]$/.test(t) ? `${t} ago` : `on ${t}`;
+  return [`${p.name} active `, relTimeEl(last.at, ctx)];
 }
 
 function heroCard(ctx, mine) {
@@ -13598,7 +13764,6 @@ function progressCard(ctx, items) {
   const sp = sprintProgress(items);
   const { done, moving, blocked } = sp;
   const total = sp.total || 1;
-  const n = (s) => items.filter((i) => i.status === s).length;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
@@ -13817,7 +13982,7 @@ function goalsCard(ctx) {
     "section.card.c-w",
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
     h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
-    goalsTable(goals.slice(0, 6)),
+    goalsTable(goals.slice(0, 6), ctx),
   );
 }
 
@@ -14191,7 +14356,14 @@ function burnup(state, { start, end, live = null } = {}) {
     for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
     const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
-    byDate.set(date, { date, total, done });
+    const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
+    byDate.set(date, at ? { date, total, done, at } : { date, total, done });
+  }
+  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
+  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
+  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
   }
   // The live point is today's sprint item count, so the line ends where the Overview's progress is.
   // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
@@ -14218,7 +14390,7 @@ const { h } = __mods["src/h.js"];
 const { WEEKDAYS, countPhrase, weekdayOf } = __mods["src/analytics.js"];
 const { computeFlow, fmtHours, fmtMinutes } = __mods["src/flow.js"];
 const { fmtDay, isoDay, parseDay, safeColor, sprintProgress } = __mods["src/model.js"];
-const { laneDot } = __mods["src/views/common.js"];
+const { laneDot, relTimeEl } = __mods["src/views/common.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function svg(tag, attrs, ...kids) {
@@ -14347,7 +14519,7 @@ function funnelSection(flow) {
 }
 
 /** Done vs total over time, from `snapshots`. Drawn as two lines in SVG. */
-function burnupSection(flow) {
+function burnupSection(ctx, flow) {
   const { points, max, missing: miss } = flow.burnup;
   let chart = null;
   if (!miss) {
@@ -14378,7 +14550,9 @@ function burnupSection(flow) {
           null,
           (() => {
             const last = points[points.length - 1];
-            return h("p.an-cap", null, last.live ? `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).` : `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))}.`);
+            return last.live
+              ? h("p.an-cap", null, `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).`)
+              : h("p.an-cap", null, `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))} · snapshot `, relTimeEl(last.at || last.date, ctx), ".");
           })(),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
@@ -14399,7 +14573,7 @@ function flowSections(ctx, { start, end, laneId }) {
   const progress = sprintProgress(ctx.sprintItems);
   const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
   const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
-  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
+  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
 }
 
 return { flowSections };
@@ -14410,8 +14584,8 @@ __mods["src/views/analytics.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
-const { addDays, fmtDay, fmtStamp, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } = __mods["src/model.js"];
-const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
+const { addDays, fmtDay, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } = __mods["src/model.js"];
+const { laneDot, linkPill, relTimeEl, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const { flowSections } = __mods["src/views/flow.js"];
@@ -14965,7 +15139,7 @@ function eventRow(ctx, ev) {
     h("span.g", null, lane?.name || ev.group || "—"),
     h("span.tt", null, ev.title),
     ev.state ? linkPill(ev.state) : null,
-    h("time", { datetime: ev.at }, fmtStamp(ev.at, ctx.tz)),
+    relTimeEl(ev.at, ctx),
     ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${ev.title}` }, "Open") : null,
   );
 }
@@ -15658,8 +15832,7 @@ return { roadmapView };
 __mods["src/views/log.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { fmtStamp } = __mods["src/model.js"];
-const { avatar, topbar } = __mods["src/views/common.js"];
+const { avatar, relTimeEl, topbar } = __mods["src/views/common.js"];
 function logView(ctx) {
   const mineOnly = ctx.route.tab === "yours";
   const op = ctx.state.project.operator;
@@ -15692,7 +15865,7 @@ function logView(ctx) {
                   null,
                   avatar(p),
                   h("p.wrap", null, it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}` }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
-                  h("time", { datetime: a.at }, fmtStamp(a.at, ctx.tz)),
+                  relTimeEl(a.at, ctx, { abs: true }),
                 );
               }),
             )
@@ -16639,7 +16812,8 @@ const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
 const { hasModels } = __mods["src/providers.js"];
-const { setLocale, t } = __mods["src/i18n.js"];
+const { getLocale, setLocale, t } = __mods["src/i18n.js"];
+const { absTime, refreshRelTimes, relTime } = __mods["src/reltime.js"];
 const { homeViewFor } = __mods["src/panels.js"];
 const { referenceView, goalsView } = __mods["src/views/panels.js"];
 const { modelsView } = __mods["src/views/models.js"];
@@ -17081,7 +17255,17 @@ function projectDot(color) {
 
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : updatedLine());
+}
+
+/** "Updated 5 min ago" from project.updatedAt, shown while the board is fresh (the stale hint takes over after staleAfterHours). */
+function updatedLine() {
+  const iso = state?.project?.updatedAt;
+  const locale = getLocale();
+  const now = nowFor(state);
+  const text = iso ? relTime(iso, now, locale, { past: true }) : "";
+  if (!text) return null;
+  return h("small.updated", null, locale === "es" ? "Actualizado " : "Updated ", h("time", { datetime: iso, title: absTime(iso, state.project.timezone || "UTC", locale), dataset: { rel: iso } }, text));
 }
 
 function staleLine() {
@@ -18427,6 +18611,9 @@ async function boot() {
   multi = projects.length > 1;
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
+  setInterval(() => {
+    if (state) refreshRelTimes(document, nowFor(state), getLocale());
+  }, 60000);
   render();
   syncPings();
   maybeStartTour();

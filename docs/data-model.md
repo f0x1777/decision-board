@@ -183,6 +183,24 @@ Analytics (the Flow sections, for the sprint in view and the lane filter) comput
 
 An empty section says which field it needs.
 
+## Timestamps and relative times
+
+Every dated thing the page shows is rendered relative to the board's clock (`project.asOf`, else the wall clock): `5 min ago`, `3 hours ago`, `2 days ago`, then weeks, months and years; in the future, `in 1 day`. With `project.locale: "es"` it reads `hace 5 min`, `hace 3 h`, `hace 2 días`, `en 1 día`. The exact date and time, in `project.timezone` (UTC when absent), is the `title` tooltip. Under a minute reads `just now` / `ahora`. A bare day (`2026-12-10`, such as `due`) compares by calendar day: `today`, `in 1 day`, `2 days ago`. The page re-renders these every 60 seconds without a republish. The helper is `relTime(iso, now, locale)` in [`src/reltime.js`](../src/reltime.js).
+
+Covered: activity, log and register rows, answers and confirmations, "Received by agent", linked work (`links[].updated`), repo activity, goals (`updatedAt`), due dates, and the header's "Updated …" line from `project.updatedAt` (shown while the board is fresh; the stale hint takes over after `staleAfterHours`).
+
+Optional fields added for this, all backward compatible (absent means nothing is shown):
+
+| Where | Field | Meaning |
+|---|---|---|
+| item | `updatedAt` | When the item last changed. Shown in the inbox row and the properties. |
+| question | `askedAt` | When it was asked. Shown in the properties. |
+| panel | `updatedAt` | A day or an ISO time. Shown under the panel title. |
+| snapshot | `at` | When the snapshot was taken. The burn-up caption shows it; absent, it uses `date`. |
+| activity entry | `repliedAt` | When an agent replied to that entry. Shown next to its time. |
+
+The properties also show `blockedSince` and the package's `preparedAt` when present.
+
 ## `snapshots`
 
 One entry per day, written by the agent. **Snapshots are sprint-scoped**: `counts` and `total` cover the items of the sprint in view (the same items the Overview's progress counts), not every item on the board, so the burn-up and the Overview agree. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
