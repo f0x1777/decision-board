@@ -343,9 +343,11 @@ export function burnup(state, { start, end, live = null } = {}) {
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     byDate.set(date, { date, total, done });
   }
-  // The live item count is the latest point, so the burn-up ends where the Overview's progress is.
-  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && (!start || live.date >= start) && (!end || live.date <= end)) {
-    byDate.set(live.date, { date: live.date, total: live.total, done: live.done });
+  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
+  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
+  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.

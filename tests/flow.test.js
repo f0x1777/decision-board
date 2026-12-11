@@ -269,6 +269,7 @@ test("sprintProgress is the one definition of progress and the burn-up ends on i
   const live = { date: "2026-12-05", total: 6, done: 2 };
   const last = burnup(state, { ...WINDOW, live }).points.at(-1);
   assert.deepEqual([last.date, last.done, last.total], ["2026-12-05", 2, 6]);
+  assert.equal(last.live, true);
   assert.equal(burnup(board({}), { ...WINDOW, live }).points.length, 0); // no snapshots: nothing invented
   assert.equal(burnup(state, { ...WINDOW, live: { ...live, date: "2027-02-01" } }).points.length, 1); // outside the window
 });
@@ -290,4 +291,11 @@ test("groupProgress reports item progress per lane, most remaining first, with o
   assert.deepEqual([a.total, a.done, a.pct, a.review, a.remaining, a.openPrs, a.openIssues], [2, 1, 50, 1, 1, 2, 1]);
   assert.equal(x.lane.name, "x"); // an unknown lane id keeps its id as the name
   assert.equal(groupProgress([], lanes).length, 0);
+});
+
+test("the live burn-up point never replaces a stored snapshot of the same day", () => {
+  const state = board({ snapshots: [{ date: "2026-12-02", counts: { done: 4, todo: 4 } }, { date: "2026-12-05", counts: { done: 4, todo: 4 } }] });
+  const { points } = burnup(state, { ...WINDOW, live: { date: "2026-12-05", total: 3, done: 0 } });
+  assert.equal(points.length, 2);
+  assert.deepEqual([points[1].done, points[1].total, points[1].live], [4, 8, undefined]);
 });

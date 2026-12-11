@@ -161,14 +161,17 @@ function burnupSection(flow) {
       : h(
           "div",
           null,
-          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))}.`),
+          (() => {
+            const last = points[points.length - 1];
+            return h("p.an-cap", null, last.live ? `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).` : `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))}.`);
+          })(),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
           h(
             "table.sr-only",
             null,
-            h("caption", null, "Burn-up by snapshot"),
+            h("caption", null, "Burn-up by day"),
             h("thead", null, h("tr", null, ["Date", "Done", "Total"].map((n) => h("th", { scope: "col" }, n)))),
             h("tbody", null, points.map((p) => h("tr", null, h("th", { scope: "row" }, p.date), h("td", null, String(p.done)), h("td", null, String(p.total))))),
           ),

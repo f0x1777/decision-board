@@ -631,6 +631,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .an-row:first-child{border-top:0}
 .an-row .nm{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-row .meta{color:var(--mute);font-size:12px;white-space:nowrap}
+@media (max-width:600px){.an-row{grid-template-columns:minmax(0,7em) minmax(0,1fr)}.an-row .meta{grid-column:1 / -1;white-space:normal}}
 .an-bars{display:flex;align-items:flex-end;gap:2px;height:88px;width:100%}
 .an-col{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;border-radius:3px;background:linear-gradient(to top,var(--wash) 1px,transparent 1px)}
 .an-col[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--signal)}
@@ -2887,51 +2888,51 @@ body.focus-on{overflow:hidden}
     {
       "date": "2026-12-01",
       "counts": {
-        "todo": 15,
+        "todo": 14,
         "in_progress": 3,
-        "in_review": 1,
+        "in_review": 0,
         "blocked": 0,
-        "done": 3
+        "done": 0
       }
     },
     {
       "date": "2026-12-03",
       "counts": {
-        "todo": 13,
-        "in_progress": 4,
+        "todo": 12,
+        "in_progress": 3,
         "in_review": 1,
-        "blocked": 1,
-        "done": 3
+        "blocked": 0,
+        "done": 1
       }
     },
     {
       "date": "2026-12-05",
       "counts": {
-        "todo": 12,
+        "todo": 10,
         "in_progress": 4,
-        "in_review": 2,
+        "in_review": 1,
         "blocked": 1,
-        "done": 3
+        "done": 1
       }
     },
     {
       "date": "2026-12-07",
       "counts": {
-        "todo": 10,
+        "todo": 8,
         "in_progress": 4,
         "in_review": 2,
         "blocked": 1,
-        "done": 4
+        "done": 2
       }
     },
     {
       "date": "2026-12-09",
       "counts": {
-        "todo": 8,
-        "in_progress": 4,
+        "todo": 6,
+        "in_progress": 5,
         "in_review": 2,
         "blocked": 1,
-        "done": 6
+        "done": 3
       }
     }
   ],
@@ -4453,8 +4454,12 @@ const EN = {
   "an.progress.blocked": "Blocked",
   "an.progress.todo": "To do",
   "an.progress.row": "{done} of {total} done ({pct}%)",
+  "an.progress.openIssue": "{n} open issue",
   "an.progress.openIssues": "{n} open issues",
+  "an.progress.openPr": "{n} open PR",
   "an.progress.openPrs": "{n} open PRs",
+  "an.progress.line": "Sprint progress: {pct}% done, {done} of {total} items (same count as the Overview).",
+  "an.progress.lineLane": "{lane} progress: {pct}% done, {done} of {total} items.",
   "an.deliveries.title": "Deliveries (merged PRs)",
   "an.deliveries.note": "Pull request activity. Green here is delivery throughput, not sprint progress.",
   "an.deliveries.day": "Deliveries by day",
@@ -4470,8 +4475,12 @@ const ES = {
   "an.progress.blocked": "Bloqueadas",
   "an.progress.todo": "Pendientes",
   "an.progress.row": "{done} de {total} hechas ({pct}%)",
+  "an.progress.openIssue": "{n} issue abierto",
   "an.progress.openIssues": "{n} issues abiertos",
+  "an.progress.openPr": "{n} PR abierto",
   "an.progress.openPrs": "{n} PRs abiertos",
+  "an.progress.line": "Avance del sprint: {pct}% hecho, {done} de {total} tareas (la misma cuenta que el Resumen).",
+  "an.progress.lineLane": "Avance de {lane}: {pct}% hecho, {done} de {total} tareas.",
   "an.deliveries.title": "Entregas (PRs mergeados)",
   "an.deliveries.note": "Actividad de pull requests. El verde acá es ritmo de entrega, no avance del sprint.",
   "an.deliveries.day": "Entregas por día",
@@ -14073,9 +14082,11 @@ function burnup(state, { start, end, live = null } = {}) {
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     byDate.set(date, { date, total, done });
   }
-  // The live item count is the latest point, so the burn-up ends where the Overview's progress is.
-  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && (!start || live.date >= start) && (!end || live.date <= end)) {
-    byDate.set(live.date, { date: live.date, total: live.total, done: live.done });
+  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
+  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
+  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
@@ -14254,14 +14265,17 @@ function burnupSection(flow) {
       : h(
           "div",
           null,
-          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))}.`),
+          (() => {
+            const last = points[points.length - 1];
+            return h("p.an-cap", null, last.live ? `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).` : `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))}.`);
+          })(),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
           h(
             "table.sr-only",
             null,
-            h("caption", null, "Burn-up by snapshot"),
+            h("caption", null, "Burn-up by day"),
             h("thead", null, h("tr", null, ["Date", "Done", "Total"].map((n) => h("th", { scope: "col" }, n)))),
             h("tbody", null, points.map((p) => h("tr", null, h("th", { scope: "row" }, p.date), h("td", null, String(p.done)), h("td", null, String(p.total))))),
           ),
@@ -14332,6 +14346,8 @@ function analyticsView(ctx) {
         null,
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
+        sprintLine(ctx, laneId),
+        progressSection(ctx, laneId),
         events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
         type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
@@ -14415,8 +14431,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   return h(
     "div",
     null,
-    kpiRow(summary.kpis, windowLabel, summary.undated, sprintProgress(ctx.sprintItems)),
-    progressSection(ctx),
+    kpiRow(summary.kpis, windowLabel, summary.undated),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -14425,7 +14440,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   );
 }
 
-function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
+function kpiRow(kpis, windowLabel, undated = 0) {
   const tiles = [
     [kpis.open, "open"],
     [kpis.merged, "merged"],
@@ -14441,9 +14456,6 @@ function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
       null,
       tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
     ),
-    progress && progress.total
-      ? h("p.an-note", { dataset: { sprintProgress: "" } }, `Sprint progress: ${progress.pct}% done, ${progress.done} of ${progress.total} items (same count as the Overview).`)
-      : null,
     kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
     undated
       ? h(
@@ -14464,9 +14476,21 @@ const PROGRESS_SEGS = [
 ];
 const segColor = (token) => (token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})`);
 
+/** Items of the sprint in view, narrowed to the selected lane. */
+const scopedItems = (ctx, laneId) => (laneId ? ctx.sprintItems.filter((it) => it.lane === laneId) : ctx.sprintItems);
+
+/** The sprint's item progress, the same count as the Overview. Shown even when there is no PR or commit activity. */
+function sprintLine(ctx, laneId) {
+  const progress = sprintProgress(scopedItems(ctx, laneId));
+  if (!progress.total) return null;
+  const vars = { pct: progress.pct, done: progress.done, total: progress.total };
+  const lane = laneId ? ctx.lane(laneId) : null;
+  return h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+}
+
 /** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
-function progressSection(ctx) {
-  const rows = groupProgress(ctx.sprintItems, ctx.state.lanes);
+function progressSection(ctx, laneId) {
+  const rows = groupProgress(scopedItems(ctx, laneId), ctx.state.lanes);
   if (!rows.length) return null;
   return h(
     "section.an-sec",
@@ -14486,7 +14510,7 @@ function progressSection(ctx) {
             { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
             PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
           ),
-          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn("an.progress.openIssues", { n: r.openIssues })} · ${tn("an.progress.openPrs", { n: r.openPrs })}`),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`),
         ),
       ),
     ),

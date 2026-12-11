@@ -61,6 +61,8 @@ export function analyticsView(ctx) {
         null,
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
+        sprintLine(ctx, laneId),
+        progressSection(ctx, laneId),
         events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
         type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
@@ -144,8 +146,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   return h(
     "div",
     null,
-    kpiRow(summary.kpis, windowLabel, summary.undated, sprintProgress(ctx.sprintItems)),
-    progressSection(ctx),
+    kpiRow(summary.kpis, windowLabel, summary.undated),
     groupSection(ctx, summary),
     daySection(ctx, summary, days, day, ui),
     hourSection(ctx, hours, day, ui),
@@ -154,7 +155,7 @@ function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui
   );
 }
 
-function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
+function kpiRow(kpis, windowLabel, undated = 0) {
   const tiles = [
     [kpis.open, "open"],
     [kpis.merged, "merged"],
@@ -170,9 +171,6 @@ function kpiRow(kpis, windowLabel, undated = 0, progress = null) {
       null,
       tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
     ),
-    progress && progress.total
-      ? h("p.an-note", { dataset: { sprintProgress: "" } }, `Sprint progress: ${progress.pct}% done, ${progress.done} of ${progress.total} items (same count as the Overview).`)
-      : null,
     kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
     undated
       ? h(
@@ -193,9 +191,21 @@ const PROGRESS_SEGS = [
 ];
 const segColor = (token) => (token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})`);
 
+/** Items of the sprint in view, narrowed to the selected lane. */
+const scopedItems = (ctx, laneId) => (laneId ? ctx.sprintItems.filter((it) => it.lane === laneId) : ctx.sprintItems);
+
+/** The sprint's item progress, the same count as the Overview. Shown even when there is no PR or commit activity. */
+function sprintLine(ctx, laneId) {
+  const progress = sprintProgress(scopedItems(ctx, laneId));
+  if (!progress.total) return null;
+  const vars = { pct: progress.pct, done: progress.done, total: progress.total };
+  const lane = laneId ? ctx.lane(laneId) : null;
+  return h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+}
+
 /** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
-function progressSection(ctx) {
-  const rows = groupProgress(ctx.sprintItems, ctx.state.lanes);
+function progressSection(ctx, laneId) {
+  const rows = groupProgress(scopedItems(ctx, laneId), ctx.state.lanes);
   if (!rows.length) return null;
   return h(
     "section.an-sec",
@@ -215,7 +225,7 @@ function progressSection(ctx) {
             { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
             PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
           ),
-          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn("an.progress.openIssues", { n: r.openIssues })} · ${tn("an.progress.openPrs", { n: r.openPrs })}`),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`),
         ),
       ),
     ),
