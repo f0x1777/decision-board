@@ -134,12 +134,13 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
     const requested = parts[1];
     const known = ids.includes(requested);
     projectId = known ? requested : fallback;
-    bare = !parts[2];
+    bare = !VIEWS.has(parts[2]); // a missing or unknown view: the board decides
     view = VIEWS.has(parts[2]) ? parts[2] : "inbox";
     itemId = view === "inbox" ? parts[3] || null : null;
     shaped = multi && known && VIEWS.has(parts[2] || "inbox");
   } else if (parts[0] === "needs") {
     view = multi ? "needs" : "inbox";
+    bare = !multi; // Needs you exists only with several projects: otherwise the board decides
     shaped = false;
   } else if (parts[0] && VIEWS.has(parts[0])) {
     view = parts[0];
@@ -147,9 +148,13 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
     shaped = !multi;
   } else if (parts.length) {
     shaped = false;
+    bare = true; // an unknown view name: the board decides
   }
 
-  if (!multi && view === "needs") view = "inbox";
+  if (!multi && view === "needs") {
+    view = "inbox";
+    bare = true;
+  }
   if (multi && !ids.includes(projectId)) projectId = fallback;
   if (bare && typeof homeOf === "function") {
     const home = homeOf(projectId);
