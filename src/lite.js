@@ -7,6 +7,7 @@
 // is only a liveness stamp.
 
 import { isoDay, sanitizeColor } from "./model.js";
+import { ACTION_HOW, ACTION_TEXT_MAX } from "./action.js";
 import { cleanStack } from "./stack.js";
 import { cleanModels } from "./providers.js";
 import { HOME_VIEWS } from "./catalog.js";
@@ -51,6 +52,23 @@ function checkDecideFields(item, path, issues) {
     if (typeof item.blockedSince !== "string" || Number.isNaN(Date.parse(item.blockedSince))) {
       issue(issues, `${path}/blockedSince`, "blockedSince must be an ISO-8601 time.");
       delete item.blockedSince;
+    }
+  }
+  if (item.askedAt != null && item.askedAt !== "") {
+    if (typeof item.askedAt !== "string" || Number.isNaN(Date.parse(item.askedAt))) {
+      issue(issues, `${path}/askedAt`, "askedAt must be an ISO-8601 time.");
+      delete item.askedAt;
+    }
+  }
+  if (item.action != null) {
+    const a = item.action;
+    const ok = a && typeof a === "object" && !Array.isArray(a) && typeof a.text === "string" && a.text.trim() && ACTION_HOW.includes(a.how);
+    if (!ok) {
+      issue(issues, `${path}/action`, `action needs a text and a how (${ACTION_HOW.join(", ")}).`);
+      delete item.action;
+    } else if (a.text.length > ACTION_TEXT_MAX) {
+      issue(issues, `${path}/action/text`, `action.text is cut to ${ACTION_TEXT_MAX} characters.`);
+      a.text = a.text.slice(0, ACTION_TEXT_MAX);
     }
   }
   const rec = item.recommendation;

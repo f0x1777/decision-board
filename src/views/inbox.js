@@ -8,10 +8,11 @@ import {
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
+import { actionOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
-import { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
+import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 import { modelLabel } from "../providers.js";
 import { t as tx } from "../i18n.js";
@@ -246,6 +247,8 @@ function listRow(ctx, it, sel) {
   const lc = linkCountLabel(it);
   const files = attachmentCount(ctx, it);
   const blocking = blockingMark(it, ctx.state, ctx.now);
+  const askedRel = needsOperator(it, ctx.state) ? askedInfo(it.askedAt, ctx.now, ctx.tz)?.rel : null;
+  const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
@@ -257,8 +260,8 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || blocking || it.model || cs?.state === "expired"
+    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${(act && actionOf(it)?.text) || it.summary || ""}`),
+    lc || asked || files || blocking || it.model || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -267,6 +270,7 @@ function listRow(ctx, it, sel) {
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
+          asked,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
         )
@@ -296,6 +300,7 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
+    it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -600,7 +605,11 @@ function taskCard(ctx, it) {
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
-  
+  const action = actionOf(it);
+  const reply = replyOnly(action);
+  const dueText = it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No deadline";
+  const metaLine = [done ? null : askedLine(it, ctx), dueText].filter(Boolean).join(" · ");
+
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
@@ -632,19 +641,21 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : action ? action.text : "Yours to do"), h("span", null, metaLine)),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     it.steps?.length
       ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
       : null,
+    done ? null : actionBody(it),
+    done ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : "Mark it done when it is finished"),
+      h("span.hint", null, done ? "Marked done" : !action ? "" : reply ? `Reply ${action.where}. The board cannot take this answer.` : "Mark it done when it is finished"),
       done
         ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        : h(reply || !action ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -754,7 +765,7 @@ function thread(ctx, it) {
   const ta = h("textarea", {
     id: `note-${it.id}`,
     rows: 2,
-    placeholder: `Leave a note for ${ctx.person(it.owner)?.name || "the agent"}…`,
+    placeholder: `Leave a note for ${noteAddressee(it, ctx.state)}…`,
     "aria-label": "Note",
     "aria-describedby": hintId,
     disabled: ro,

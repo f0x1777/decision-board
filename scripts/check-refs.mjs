@@ -8,12 +8,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { packageFor, questionFor } from "../src/model.js";
+import { ACTION_HOW, ACTION_TEXT_MAX, needsOperator } from "../src/action.js";
 
 export function checkRefs(board) {
   const items = Array.isArray(board?.items) ? board.items : [];
   const questions = Array.isArray(board?.questions) ? board.questions : [];
   const packages = Array.isArray(board?.packages) ? board.packages : [];
-  const state = { items, questions, packages };
+  const state = { items, questions, packages, confirmations: board?.confirmations || [], decisions: board?.decisions || [], project: board?.project || {} };
   const itemIds = new Set(items.map((i) => i?.id));
   const qIds = new Set(questions.map((q) => q?.id));
   const pIds = new Set(packages.map((p) => p?.id));
@@ -34,6 +35,18 @@ export function checkRefs(board) {
       problems.push(
         `confirm ${it.id}: no package resolves` + (named > 1 ? ` (${named} packages name it; set item.package)` : " (set item.package and add the package)"),
       );
+    }
+    if (needsOperator(it, state)) {
+      if (!it.askedAt || Number.isNaN(Date.parse(it.askedAt))) problems.push(`${it.kind} ${it.id}: askedAt is missing (when the operator was asked)`);
+      if (it.kind === "task") {
+        const a = it.action;
+        if (!a || typeof a !== "object") problems.push(`task ${it.id}: action is missing (say exactly what the operator has to do)`);
+        else {
+          if (typeof a.text !== "string" || !a.text.trim()) problems.push(`task ${it.id}: action.text is missing`);
+          else if (a.text.length > ACTION_TEXT_MAX) problems.push(`task ${it.id}: action.text is over ${ACTION_TEXT_MAX} characters`);
+          if (!ACTION_HOW.includes(a.how)) problems.push(`task ${it.id}: action.how must be one of ${ACTION_HOW.join(", ")}`);
+        }
+      }
     }
     if (it.question && qIds.has(it.question)) {
       const q = questions.find((x) => x.id === it.question);

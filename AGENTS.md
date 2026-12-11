@@ -44,7 +44,10 @@ works well):
 3. **Sync worker results** into items: status, a one-line note, updated
    links to issues and pull requests.
 4. **Check, then publish.** Run `npm run check-refs -- <your board file>`
-   (`node scripts/check-refs.mjs`). It exits non-zero and lists every
+   (`node scripts/check-refs.mjs`). It also fails any open operator item
+   (decision, confirmation, or task that needs the operator) without `askedAt`,
+   and any such task without `action`: fill both fields, see
+   [docs/data-model.md](docs/data-model.md). It exits non-zero and lists every
    `decision` without a question, `confirm` without a package, and dangling
    `item.question`, `item.package`, `question.item` or `package.item`. Fix
    them first: the operator sees a notice instead of options for any of them.

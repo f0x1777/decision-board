@@ -87,7 +87,7 @@ test("check-refs lists every kind of broken reference and exits non-zero", () =>
 });
 
 test("check-refs accepts a back reference that resolves", () => {
-  const r = run({ items: [{ id: "D-1", kind: "decision", title: "t" }], questions: [q("q1", "D-1")], packages: [] });
+  const r = run({ items: [{ id: "D-1", kind: "decision", title: "t", askedAt: "2026-12-09T10:00:00Z" }], questions: [q("q1", "D-1")], packages: [] });
   assert.equal(r.status, 0, r.stdout);
 });
 

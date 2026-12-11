@@ -142,3 +142,60 @@ export function missingRefNotice(it) {
     ),
   );
 }
+
+// ---------- operator action and time ----------
+
+import { actionOf, askedText, needsOperator, replyOnly } from "../action.js";
+
+/** A Copy button for text the operator pastes elsewhere. The text is only copied, never run. */
+export function copyButton(text, { primary = false, label = "Copy" } = {}) {
+  let btn;
+  btn = h(primary ? "button.btn.sig" : "button.btn", {
+    type: "button",
+    dataset: { copyAction: "" },
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied";
+      } catch {
+        btn.textContent = "Copy failed";
+      }
+      setTimeout(() => (btn.textContent = label), 1600);
+    },
+  }, label);
+  return btn;
+}
+
+/** "Asked today 16:32, 2 h ago" for an open operator item, or null. */
+export function askedLine(it, ctx) {
+  return needsOperator(it, ctx.state) ? askedText(it.askedAt, ctx.now, ctx.tz) : null;
+}
+
+/** The detail of what to do: where, the exact text to paste, a link, the estimate. Null when the item has no action. */
+export function actionBody(it) {
+  const a = actionOf(it);
+  if (!a) return null;
+  const url = a.url;
+  return h(
+    "div.act-body",
+    { dataset: { actionHow: a.how } },
+    a.where || a.minutes ? h("p.act-where", null, [a.where, a.minutes ? `about ${a.minutes} min` : null].filter(Boolean).join(" · ")) : null,
+    a.copy ? h("div.copyblock", null, h("pre.mono", { dataset: { copyText: "" } }, a.copy)) : null,
+    a.copy || url
+      ? h(
+          "div.act-btns",
+          null,
+          a.copy ? copyButton(a.copy, { primary: replyOnly(a) }) : null,
+          url ? h("a.btn", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Open") : null,
+        )
+      : null,
+  );
+}
+
+export const NO_ACTION_TEXT = "The agent did not say what to do";
+
+/** Visible notice for an open operator task that has no usable action. */
+export function noActionNotice(it, ctx) {
+  if (it.kind !== "task" || it.status === "done" || !needsOperator(it, ctx.state) || actionOf(it)) return null;
+  return h("div.slab-note.quiet", { role: "status", dataset: { noAction: "" } }, h("b", null, `${NO_ACTION_TEXT}. `), "Ask it in a note, or wait for the agent to say.");
+}

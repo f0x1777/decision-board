@@ -81,6 +81,8 @@
   "items": [
     {
       "id": "H-1",
+      "askedAt": "2026-12-09T08:30:00Z",
+      "action": {"text": "Review the draft and mark it done", "how": "do"},
       "kind": "task",
       "title": "Rotate the staging credentials",
       "summary": "Only you can do this in the provider console",
