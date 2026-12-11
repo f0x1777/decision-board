@@ -46,8 +46,8 @@ function byStart(a, b) {
   return (ad ? a.start.localeCompare(b.start) : 0) || a.id.localeCompare(b.id);
 }
 
-/** Horizontal scroll of the long Everything timeline, kept across redraws. Null: start at today. */
-let everythingScroll = null;
+/** Horizontal scroll of the long Everything timeline per project, kept across redraws. No entry: start at today. */
+const everythingScrolls = new Map();
 
 function progressDetail(p) {
   return PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => tn(`rm.st.${key}`, { n: p.counts[key] })).join(", ");
@@ -114,6 +114,7 @@ export function roadmapView(ctx) {
   const shown = everything ? pool.slice() : pool.filter((item) => item.start && item.due);
   const r = (everything && spanRange(ctx.state.sprints, pool)) || sprintRange(ctx.sprint);
   const groups = mode === "none" ? [{ id: "", name: "", items: shown.slice().sort(byStart) }] : orderGroups(ctx, mode, shown);
+  const projectId = ctx.state.project.id || "";
   const hidden = hiddenSet(ctx.state.project.id);
   const visible = groups.filter((group) => !hidden.has(group.id));
   const visibleItems = visible.flatMap((group) => group.items);
@@ -135,7 +136,7 @@ export function roadmapView(ctx) {
   };
   const setScope = (next) => {
     writeRoadmapScope(next);
-    everythingScroll = null;
+    everythingScrolls.delete(projectId);
     if (next === "all") hidden.clear();
     ctx.redraw();
   };
@@ -195,7 +196,14 @@ export function roadmapView(ctx) {
     // No sprint is "current" while every sprint shows; picking one goes back to sprint scope.
     for (const a of seg.querySelectorAll("a")) {
       a.removeAttribute("aria-current");
-      a.addEventListener("click", () => writeRoadmapScope("sprint"));
+      a.addEventListener("click", (event) => {
+        writeRoadmapScope("sprint");
+        // Choosing the sprint the address already names changes no address, so nothing would redraw.
+        if (new URL(a.href, location.href).hash === location.hash) {
+          event.preventDefault();
+          ctx.redraw();
+        }
+      });
     }
   }
   const scopeLine = h(
@@ -220,6 +228,7 @@ export function roadmapView(ctx) {
         h("span.lbl", null, tn("rm.progress")),
         progressBar(visibleItems, tn("rm.all")),
         h("span.rm-legend", { "aria-hidden": "true" }, progressDetail(progressOf(visibleItems))),
+        !everything && ctx.sprintItems.length > shown.length ? h("span.rm-dated", { dataset: { datedOnly: "" } }, tn("rm.datedOnly", { dated: shown.length, total: ctx.sprintItems.length })) : null,
       )
     : null;
 
@@ -303,7 +312,7 @@ export function roadmapView(ctx) {
               everything
                 ? {
                     onscroll: (event) => {
-                      if (event.currentTarget.isConnected) everythingScroll = event.currentTarget.scrollLeft;
+                      if (event.currentTarget.isConnected) everythingScrolls.set(projectId, event.currentTarget.scrollLeft);
                     },
                   }
                 : null,
@@ -318,13 +327,17 @@ export function roadmapView(ctx) {
   if (everything && wrap) {
     requestAnimationFrame(() => {
       if (!wrap.isConnected) return;
-      if (everythingScroll != null) {
-        wrap.scrollLeft = everythingScroll;
+      if (everythingScrolls.has(projectId)) {
+        wrap.scrollLeft = everythingScrolls.get(projectId);
         return;
       }
       const line = wrap.querySelector(".today-line");
       const row = line?.parentElement;
-      if (line && row) wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - wrap.clientWidth / 2);
+      if (line && row) {
+        // The label column stays pinned on the left, so centre today in the area to its right.
+        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 220;
+        wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - (wrap.clientWidth + labels) / 2);
+      }
     });
   }
   return view;

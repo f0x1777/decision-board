@@ -137,15 +137,8 @@ export const PROGRESS_ORDER = ["done", "in_review", "in_progress", "blocked", "t
  * The percent rounds down, so 100% means every item is done.
  */
 export function progressOf(items) {
-  const counts = { done: 0, in_review: 0, in_progress: 0, blocked: 0, todo: 0 };
-  for (const item of items || []) {
-    const key = Object.hasOwn(counts, item?.status) ? item.status : "todo";
-    counts[key] += 1;
-  }
-  const total = PROGRESS_ORDER.reduce((sum, key) => sum + counts[key], 0);
-  const done = counts.done;
-  const pct = total ? Math.floor((done / total) * 100) : 0;
-  return { total, done, pct, counts };
+  const p = sprintProgress(items);
+  return { total: p.total, done: p.done, pct: p.pct, counts: { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo } };
 }
 
 export function sprintPhase(sprint, today) {
@@ -303,15 +296,20 @@ export function itemsInSprint(state, sprintId) {
 }
 
 /**
- * The one definition of sprint progress, shared by the Overview and Analytics:
- * items by status. Done means `status: "done"`; the percentage is done over all items.
+ * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
+ * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * The percentage is done over all items, rounded DOWN, so 100% means every item is done
+ * (199 of 200 reads 99%).
  */
 export function sprintProgress(items) {
   const list = Array.isArray(items) ? items : [];
-  const n = (s) => list.filter((i) => i.status === s).length;
+  const n = (s) => list.filter((i) => i?.status === s).length;
   const total = list.length;
   const done = n("done");
-  return { total, done, review: n("in_review"), progress: n("in_progress"), moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+  const review = n("in_review");
+  const progress = n("in_progress");
+  const blocked = n("blocked");
+  return { total, done, review, progress, moving: progress + review, blocked, todo: total - done - review - progress - blocked, pct: total ? Math.floor((done / total) * 100) : 0 };
 }
 
 const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);

@@ -85,3 +85,12 @@ test("the roadmap scope stays in local storage and ignores a bad value", () => {
   assert.equal(writeRoadmapScope("forever"), "sprint");
   assert.equal(readRoadmapScope(), "sprint");
 });
+
+test("sprintProgress rounds down: 199 of 200 is not 100%, and progressOf agrees", async () => {
+  const { sprintProgress, progressOf } = await import("../src/model.js");
+  const items = Array.from({ length: 200 }, (_, i) => ({ status: i < 199 ? "done" : "todo" }));
+  assert.equal(sprintProgress(items).pct, 99);
+  assert.equal(progressOf(items).pct, 99);
+  assert.equal(sprintProgress(items.map(() => ({ status: "done" }))).pct, 100);
+  assert.equal(sprintProgress([{ status: "weird" }, {}]).todo, 2);
+});

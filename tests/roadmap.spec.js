@@ -115,3 +115,51 @@ test("the roadmap progress and Everything fit a 400px window", async ({ page }) 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("choosing the current sprint while in Everything goes back to the sprint, even when the address does not change", async ({ page }) => {
+  await openRoadmap(page);
+  const scope = page.getByRole("group", { name: "Show" });
+  await scope.getByRole("button", { name: "Everything" }).click();
+  await expect(page.locator(".top nav.seg a[aria-current]")).toHaveCount(0);
+  const sameAddress = await page.evaluate(() => [...document.querySelectorAll(".top nav.seg a")].findIndex((a) => new URL(a.href).hash === location.hash));
+  expect(sameAddress).toBeGreaterThanOrEqual(0);
+  await page.locator(".top nav.seg a").nth(sameAddress).click();
+  await expect(scope.getByRole("button", { name: "This sprint" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".rm-l a", { hasText: "Publish 0.9.0" })).toHaveCount(0);
+});
+
+test("the sprint roadmap says it counts only dated items; Everything does not", async ({ page }) => {
+  await openRoadmap(page);
+  await expect(page.locator("[data-dated-only]")).toContainText("Counts only the");
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everything" }).click();
+  await expect(page.locator("[data-dated-only]")).toHaveCount(0);
+});
+
+test("at 375px Everything centres today in the area right of the pinned labels", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/#/p/quarry/roadmap");
+  await page.waitForSelector(".rm-grid");
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everything" }).click();
+  await page.waitForFunction(() => document.querySelector(".rm-wrap")?.scrollLeft > 0);
+  const box = await page.evaluate(() => {
+    const line = document.querySelector(".today-line").getBoundingClientRect();
+    const labels = document.querySelector(".rm-l").getBoundingClientRect();
+    return { x: line.left, labelsRight: labels.right, width: innerWidth };
+  });
+  expect(box.x).toBeGreaterThan(box.labelsRight + 20);
+  expect(box.x).toBeLessThan(box.width - 20);
+});
+
+test("the remembered Everything scroll belongs to one project", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/p/quarry/roadmap");
+  await page.waitForSelector(".rm-grid");
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everything" }).click();
+  await page.waitForFunction(() => document.querySelector(".rm-wrap")?.scrollLeft > 0);
+  await page.evaluate(() => { document.querySelector(".rm-wrap").scrollLeft = 137; });
+  await expect.poll(() => page.evaluate(() => document.querySelector(".rm-wrap").scrollLeft)).toBe(137);
+  await page.goto("/#/p/lumen/roadmap");
+  await page.waitForSelector(".rm-grid");
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.querySelector(".rm-wrap")?.scrollLeft ?? -1)).not.toBe(137);
+});

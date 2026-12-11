@@ -1078,3 +1078,4 @@ body.focus-on{overflow:hidden}
 .actchip[aria-pressed="true"]{background:color-mix(in srgb,var(--act,var(--ink)) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--act,var(--ink));font-weight:600}
 .actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 @media (max-width:760px){.actchip{min-height:44px}}
+.rm-dated{color:var(--mute);font-size:12px;flex-basis:100%}

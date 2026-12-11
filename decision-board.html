@@ -1105,6 +1105,7 @@ body.focus-on{overflow:hidden}
 .actchip[aria-pressed="true"]{background:color-mix(in srgb,var(--act,var(--ink)) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--act,var(--ink));font-weight:600}
 .actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 @media (max-width:760px){.actchip{min-height:44px}}
+.rm-dated{color:var(--mute);font-size:12px;flex-basis:100%}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -4008,15 +4009,8 @@ const PROGRESS_ORDER = ["done", "in_review", "in_progress", "blocked", "todo"];
  * The percent rounds down, so 100% means every item is done.
  */
 function progressOf(items) {
-  const counts = { done: 0, in_review: 0, in_progress: 0, blocked: 0, todo: 0 };
-  for (const item of items || []) {
-    const key = Object.hasOwn(counts, item?.status) ? item.status : "todo";
-    counts[key] += 1;
-  }
-  const total = PROGRESS_ORDER.reduce((sum, key) => sum + counts[key], 0);
-  const done = counts.done;
-  const pct = total ? Math.floor((done / total) * 100) : 0;
-  return { total, done, pct, counts };
+  const p = sprintProgress(items);
+  return { total: p.total, done: p.done, pct: p.pct, counts: { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo } };
 }
 
 function sprintPhase(sprint, today) {
@@ -4174,15 +4168,20 @@ function itemsInSprint(state, sprintId) {
 }
 
 /**
- * The one definition of sprint progress, shared by the Overview and Analytics:
- * items by status. Done means `status: "done"`; the percentage is done over all items.
+ * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
+ * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * The percentage is done over all items, rounded DOWN, so 100% means every item is done
+ * (199 of 200 reads 99%).
  */
 function sprintProgress(items) {
   const list = Array.isArray(items) ? items : [];
-  const n = (s) => list.filter((i) => i.status === s).length;
+  const n = (s) => list.filter((i) => i?.status === s).length;
   const total = list.length;
   const done = n("done");
-  return { total, done, review: n("in_review"), progress: n("in_progress"), moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+  const review = n("in_review");
+  const progress = n("in_progress");
+  const blocked = n("blocked");
+  return { total, done, review, progress, moving: progress + review, blocked, todo: total - done - review - progress - blocked, pct: total ? Math.floor((done / total) * 100) : 0 };
 }
 
 const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);
@@ -4510,6 +4509,7 @@ const EN = {
   "item.modelWhy": "Why this model",
   "rm.progress": "Progress",
   "rm.progressText": "{pct}% · {done}/{total} done",
+  "rm.datedOnly": "Counts only the {dated} dated items of {total} in this sprint. The Overview counts all {total}.",
   "rm.progressAria": "{name}: {done} of {total} done, {pct}%. {detail}",
   "rm.all": "All items",
   "rm.st.done": "{n} done",
@@ -4663,6 +4663,7 @@ const ES = {
   "item.modelWhy": "Por qué este modelo",
   "rm.progress": "Progreso",
   "rm.progressText": "{pct}% · {done}/{total} hechas",
+  "rm.datedOnly": "Cuenta solo los {dated} ítems con fecha de {total} en este sprint. El Resumen cuenta los {total}.",
   "rm.progressAria": "{name}: {done} de {total} hechas, {pct}%. {detail}",
   "rm.all": "Todos los ítems",
   "rm.st.done": "{n} hechas",
@@ -13606,7 +13607,7 @@ function progressCard(ctx, items) {
     h(
       "div.kpis",
       null,
-      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
       h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
       h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
     ),
@@ -15353,8 +15354,8 @@ function byStart(a, b) {
   return (ad ? a.start.localeCompare(b.start) : 0) || a.id.localeCompare(b.id);
 }
 
-/** Horizontal scroll of the long Everything timeline, kept across redraws. Null: start at today. */
-let everythingScroll = null;
+/** Horizontal scroll of the long Everything timeline per project, kept across redraws. No entry: start at today. */
+const everythingScrolls = new Map();
 
 function progressDetail(p) {
   return PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => tn(`rm.st.${key}`, { n: p.counts[key] })).join(", ");
@@ -15421,6 +15422,7 @@ function roadmapView(ctx) {
   const shown = everything ? pool.slice() : pool.filter((item) => item.start && item.due);
   const r = (everything && spanRange(ctx.state.sprints, pool)) || sprintRange(ctx.sprint);
   const groups = mode === "none" ? [{ id: "", name: "", items: shown.slice().sort(byStart) }] : orderGroups(ctx, mode, shown);
+  const projectId = ctx.state.project.id || "";
   const hidden = hiddenSet(ctx.state.project.id);
   const visible = groups.filter((group) => !hidden.has(group.id));
   const visibleItems = visible.flatMap((group) => group.items);
@@ -15442,7 +15444,7 @@ function roadmapView(ctx) {
   };
   const setScope = (next) => {
     writeRoadmapScope(next);
-    everythingScroll = null;
+    everythingScrolls.delete(projectId);
     if (next === "all") hidden.clear();
     ctx.redraw();
   };
@@ -15502,7 +15504,14 @@ function roadmapView(ctx) {
     // No sprint is "current" while every sprint shows; picking one goes back to sprint scope.
     for (const a of seg.querySelectorAll("a")) {
       a.removeAttribute("aria-current");
-      a.addEventListener("click", () => writeRoadmapScope("sprint"));
+      a.addEventListener("click", (event) => {
+        writeRoadmapScope("sprint");
+        // Choosing the sprint the address already names changes no address, so nothing would redraw.
+        if (new URL(a.href, location.href).hash === location.hash) {
+          event.preventDefault();
+          ctx.redraw();
+        }
+      });
     }
   }
   const scopeLine = h(
@@ -15527,6 +15536,7 @@ function roadmapView(ctx) {
         h("span.lbl", null, tn("rm.progress")),
         progressBar(visibleItems, tn("rm.all")),
         h("span.rm-legend", { "aria-hidden": "true" }, progressDetail(progressOf(visibleItems))),
+        !everything && ctx.sprintItems.length > shown.length ? h("span.rm-dated", { dataset: { datedOnly: "" } }, tn("rm.datedOnly", { dated: shown.length, total: ctx.sprintItems.length })) : null,
       )
     : null;
 
@@ -15610,7 +15620,7 @@ function roadmapView(ctx) {
               everything
                 ? {
                     onscroll: (event) => {
-                      if (event.currentTarget.isConnected) everythingScroll = event.currentTarget.scrollLeft;
+                      if (event.currentTarget.isConnected) everythingScrolls.set(projectId, event.currentTarget.scrollLeft);
                     },
                   }
                 : null,
@@ -15625,13 +15635,17 @@ function roadmapView(ctx) {
   if (everything && wrap) {
     requestAnimationFrame(() => {
       if (!wrap.isConnected) return;
-      if (everythingScroll != null) {
-        wrap.scrollLeft = everythingScroll;
+      if (everythingScrolls.has(projectId)) {
+        wrap.scrollLeft = everythingScrolls.get(projectId);
         return;
       }
       const line = wrap.querySelector(".today-line");
       const row = line?.parentElement;
-      if (line && row) wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - wrap.clientWidth / 2);
+      if (line && row) {
+        // The label column stays pinned on the left, so centre today in the area to its right.
+        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 220;
+        wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - (wrap.clientWidth + labels) / 2);
+      }
     });
   }
   return view;
