@@ -82,7 +82,7 @@
     {
       "id": "H-1",
       "askedAt": "2026-12-09T08:30:00Z",
-      "action": {"text": "Review the draft and mark it done", "how": "do"},
+      "action": {"text": "Rotate the staging credentials, revoke the old key and mark this done", "how": "do", "where": "in the provider console", "minutes": 10},
       "kind": "task",
       "title": "Rotate the staging credentials",
       "summary": "Only you can do this in the provider console",

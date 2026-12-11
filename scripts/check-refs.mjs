@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { packageFor, questionFor } from "../src/model.js";
-import { ACTION_HOW, ACTION_TEXT_MAX, needsOperator } from "../src/action.js";
+import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
 
 export function checkRefs(board) {
   const items = Array.isArray(board?.items) ? board.items : [];
@@ -37,7 +37,7 @@ export function checkRefs(board) {
       );
     }
     if (needsOperator(it, state)) {
-      if (!it.askedAt || Number.isNaN(Date.parse(it.askedAt))) problems.push(`${it.kind} ${it.id}: askedAt is missing (when the operator was asked)`);
+      if (!askedAtOf(it, state)) problems.push(`${it.kind} ${it.id}: askedAt is missing (when the operator was asked)`);
       if (it.kind === "task") {
         const a = it.action;
         if (!a || typeof a !== "object") problems.push(`task ${it.id}: action is missing (say exactly what the operator has to do)`);

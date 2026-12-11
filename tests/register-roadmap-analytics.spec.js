@@ -191,7 +191,7 @@ test("analytics draws merged per day, cycle and queue time, lanes, the funnel an
 
   const burn = page.locator("[data-flow='burnup']");
   await expect(burn.locator("svg.fl-burn polyline")).toHaveCount(2);
-  await expect(burn.locator(".an-cap")).toContainText("4 of 8 done on Dec 9");
+  await expect(burn.locator(".an-cap")).toContainText("0 of 3 done on Dec 9");
   await expect(burn.locator("table.sr-only tbody tr")).toHaveCount(3);
   await expect(page.locator(".fl-missing")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -356,4 +356,34 @@ test("a PR on a lane and an item shows once in lane grouping, at the item's stag
   await page.locator(".pl-chips .rm-chip[data-stage='queue']").click();
   await page.locator(".pl-chips .rm-chip[data-stage='review']").click();
   await expect(page.locator(".pl-pr")).toHaveCount(1);
+});
+
+test("analytics shows item progress per group and the sprint line without PR or commit activity", async ({ page }) => {
+  const board = flowBoard();
+  delete board.repoActivity;
+  for (const it of board.items) delete it.links;
+  delete board.lanes[0].links;
+  const errors = await open(page, board, "/#analytics");
+  await expect(page.locator("[data-sprint-progress]")).toContainText("0% done, 0 of 3 items");
+  await expect(page.locator("[data-group-progress] .an-row")).toHaveCount(2);
+  await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("0 of 2 done");
+  await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("0 open issues");
+  await page.goto("/#analytics?lane=b");
+  await expect(page.locator("[data-group-progress] .an-row")).toHaveCount(1);
+  await expect(page.locator("[data-sprint-progress]")).toContainText("Beta progress: 0% done, 0 of 1 items");
+  expect(errors).toEqual([]);
+});
+
+test("a single open issue reads singular, the burn-up caption names the live point, and the progress line is translated", async ({ page }) => {
+  const board = flowBoard();
+  board.project.locale = "es";
+  board.items[1].links = [{ type: "issue", id: "i1", title: "One issue", state: "open", url: "https://example.org/i/1" }];
+  board.snapshots = board.snapshots.filter((s) => s.date !== "2026-12-09");
+  const errors = await open(page, board, "/#analytics");
+  await expect(page.locator("[data-sprint-progress]")).toContainText("Avance del sprint");
+  await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("1 issue abierto");
+  await expect(page.locator("[data-group-progress] .an-row").first()).not.toContainText("1 issues abiertos");
+  await expect(page.locator("[data-flow='burnup'] .an-cap")).toContainText("live count");
+  await expect(page.locator("[data-flow='burnup'] .an-cap")).not.toContainText("snapshot");
+  expect(errors).toEqual([]);
 });

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 globalThis.location ??= { href: "http://localhost/" };
-const { actionOf, askedInfo, needsOperator, noteAddressee, replyOnly } = await import("../src/action.js");
+const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = await import("../src/action.js");
 const { normalizeBoard } = await import("../src/lite.js");
 
 const NOW = new Date("2026-12-09T18:32:00Z");
@@ -113,4 +113,21 @@ test("check-refs rejects an action with a bad how or an over-long text", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /T-1: .*how/);
   assert.match(r.stdout, /T-1: .*200/);
+});
+
+test("askedAtOf uses the item's askedAt, else a decision's question askedAt", () => {
+  const s = { items: [], questions: [{ id: "q", item: "D-1", askedAt: "2026-12-08T17:30:00Z", options: [] }] };
+  assert.equal(askedAtOf({ id: "D-1", kind: "decision", question: "q" }, s), "2026-12-08T17:30:00Z");
+  assert.equal(askedAtOf({ id: "D-1", kind: "decision", question: "q", askedAt: "2026-12-09T07:00:00Z" }, s), "2026-12-09T07:00:00Z");
+  assert.equal(askedAtOf({ id: "D-1", kind: "decision", question: "q", askedAt: "soon" }, s), "2026-12-08T17:30:00Z");
+  assert.equal(askedAtOf({ id: "T-1", kind: "task" }, s), null);
+});
+
+test("check-refs accepts a decision whose question carries askedAt", () => {
+  const r = run({
+    project: { operator: "you" },
+    items: [{ id: "D-1", kind: "decision", title: "t", status: "todo", question: "q" }],
+    questions: [{ id: "q", item: "D-1", prompt: "p", askedAt: "2026-12-09T10:00:00Z", options: [{ id: "a", label: "A" }] }],
+  });
+  assert.equal(r.status, 0, r.stdout);
 });

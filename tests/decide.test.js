@@ -77,7 +77,7 @@ test("pending items sort by impact, then age, then id", () => {
     { id: "Z", kind: "decision", title: "Heavy", status: "todo", sprint: "s", needs: "you", blocks: ["x", "y"], blockedSince: "2026-12-09T09:20:00Z" },
     { id: "B", kind: "task", title: "Waiting", status: "todo", sprint: "s", needs: "agent", blocks: ["x", "y", "z"] },
   ];
-  const state = board(items);
+  const state = board(items, { questions: [{ id: "qz", item: "Z", prompt: "Pick", options: [{ id: "a", label: "A" }] }] });
   assert.deepEqual(pendingItems(state, NOW).map((it) => it.id), ["Z", "A", "M"]);
   assert.equal(comparePending(items[2], items[1], state, NOW) < 0, true);
 });

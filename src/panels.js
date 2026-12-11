@@ -153,6 +153,12 @@ export function cleanPanels(board, issues) {
       if (d) panel.description = d;
       else delete panel.description;
     }
+    if (panel.updatedAt != null && panel.updatedAt !== "") {
+      if (!validStamp(panel.updatedAt)) {
+        issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
+        delete panel.updatedAt;
+      }
+    } else delete panel.updatedAt;
     if (!PANEL_CLEANERS[panel.kind](panel, path, issues)) return;
     seen.add(id);
     kept.push(panel);

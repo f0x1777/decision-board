@@ -10,10 +10,11 @@ const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
+const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, sections: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null };
 
 function readRaw(key) {
   try {
@@ -205,6 +206,23 @@ export function writeRoadmapGroup(value) {
   const next = ROADMAP_GROUPS.has(value) ? value : "lane";
   memory.roadmapGroup = next;
   writeRaw(ROADMAP_GROUP_KEY, next);
+  return next;
+}
+
+const ROADMAP_SCOPES = new Set(["sprint", "all"]);
+
+/** "sprint" (the sprint in view, dated items) or "all" (every item on the board). Local only. */
+export function readRoadmapScope() {
+  const raw = readRaw(ROADMAP_SCOPE_KEY);
+  if (!raw.ok) return memory.roadmapScope || "sprint";
+  if (ROADMAP_SCOPES.has(raw.value)) return raw.value;
+  return memory.roadmapScope || "sprint";
+}
+
+export function writeRoadmapScope(value) {
+  const next = ROADMAP_SCOPES.has(value) ? value : "sprint";
+  memory.roadmapScope = next;
+  writeRaw(ROADMAP_SCOPE_KEY, next);
   return next;
 }
 

@@ -198,7 +198,8 @@
           "actor": { "type": "string", "description": "Person id." },
           "item": { "type": ["string", "null"] },
           "text": { "type": "string", "description": "Plain text. Rendered as text, never as HTML." },
-          "kind": { "enum": ["note"] }
+          "kind": { "enum": ["note"] },
+          "repliedAt": { "type": "string", "format": "date-time", "description": "When an agent replied to this entry. Optional; shown next to the entry's time." }
         }
       }
     },
@@ -334,7 +335,8 @@
           "description": "Items per status on that day, e.g. {\"todo\": 4, \"in_progress\": 3, \"done\": 9}. Done is `counts.done`.",
           "additionalProperties": { "type": "integer", "minimum": 0 }
         },
-        "total": { "type": "integer", "minimum": 0, "description": "Scope that day. Absent: the sum of counts." }
+        "total": { "type": "integer", "minimum": 0, "description": "Scope that day. Absent: the sum of counts." },
+        "at": { "type": "string", "format": "date-time", "description": "When the snapshot was taken. Optional; the burn-up caption falls back to `date`." }
       }
     },
     "attachment": {
@@ -424,6 +426,13 @@
           "type": "string",
           "maxLength": 400,
           "description": "One line under the title."
+        },
+        "updatedAt": {
+          "anyOf": [
+            { "type": "string", "format": "date-time" },
+            { "type": "string", "format": "date" }
+          ],
+          "description": "When this section was last refreshed. Shown under the title as a relative time. A date-time or a plain day (YYYY-MM-DD)."
         },
         "columns": {
           "type": "array",
@@ -669,6 +678,7 @@
             { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }, "minItems": 1 }
           ]
         },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When this item last changed. Shown as a relative time (\"5 min ago\") with the exact time on hover. Optional." },
         "sprint": { "type": "string" },
         "week": { "type": "integer", "minimum": 1 },
         "start": { "$ref": "#/$defs/day" },
@@ -805,6 +815,7 @@
             }
           }
         },
+        "askedAt": { "type": "string", "format": "date-time", "description": "When the question was asked. Optional." },
         "recommended": { "type": "string" },
         "answer": {
           "type": "object",

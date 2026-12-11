@@ -7,7 +7,7 @@
     {
       "id": "GA-12",
       "askedAt": "2026-12-09T08:30:00Z",
-      "action": {"text": "Review the draft and mark it done", "how": "do"},
+      "action": {"text": "List the rows the group backfill will skip and mark this done", "how": "do"},
       "kind": "task",
       "title": "Note the rows the group backfill will skip",
       "summary": "Group A writes this file. The coordinator does not.",

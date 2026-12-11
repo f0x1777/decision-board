@@ -1,7 +1,7 @@
 // One pending item at a time. The board JSON is never written from here.
 
 import { h } from "../h.js";
-import { confirmation, questionFor } from "../model.js";
+import { confirmation, detailBrief, questionFor, taskBlockers } from "../model.js";
 import { actionOf, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
@@ -10,6 +10,11 @@ import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blocking
 import { laneDot } from "./common.js";
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+
+function blockedText(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what.";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}.`;
+}
 
 function keysLine() {
   const key = (text) => h("kbd", null, text);
@@ -104,8 +109,8 @@ export function focusPanel(ctx, pos, session, actions) {
       armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    const reply = replyOnly(actionOf(it));
-    confirmBtn = h(reply ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    const secondary = replyOnly(actionOf(it)) || taskBlockers(it, ctx.state).blocked;
+    confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
   const acceptBtn = canAccept
@@ -127,6 +132,8 @@ export function focusPanel(ctx, pos, session, actions) {
       h("h2", { id: "focus-title" }, it.title),
       blockingMark(it, ctx.state, ctx.now),
       it.lede ? h("p.lede", null, it.lede) : null,
+      !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+      taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       actionOf(it) ? h("p.lede.act-head", { dataset: { actionText: "" } }, actionOf(it).text) : null,
       askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : "No deadline"].filter(Boolean).join(" · ")) : null,
       it.kind === "task" ? actionBody(it) : null,
@@ -150,7 +157,7 @@ export function focusPanel(ctx, pos, session, actions) {
             onToggle: actions.toggleDiff,
           })
         : null,
-      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
+      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links, ctx)) : null,
     ),
     h(
       "div.focus-dock",

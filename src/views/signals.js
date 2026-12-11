@@ -3,7 +3,7 @@
 
 import { h, icon } from "../h.js";
 import { safeUrl } from "../model.js";
-import { linkPill } from "./common.js";
+import { linkPill, relTimeEl } from "./common.js";
 import { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } from "../decide.js";
 
 export function blockingMark(item, state, now) {
@@ -100,7 +100,7 @@ function chipIcon(kind) {
   return "link";
 }
 
-export function workChips(links) {
+export function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
   return h(
@@ -117,6 +117,7 @@ export function workChips(links) {
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
+        ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
       if (!href) return h("span.wchip", { title: tip }, ...body);
       return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
@@ -145,7 +146,7 @@ export function missingRefNotice(it) {
 
 // ---------- operator action and time ----------
 
-import { actionOf, askedText, needsOperator, replyOnly } from "../action.js";
+import { actionOf, askedAtOf, askedText, needsOperator, replyOnly } from "../action.js";
 
 /** A Copy button for text the operator pastes elsewhere. The text is only copied, never run. */
 export function copyButton(text, { primary = false, label = "Copy" } = {}) {
@@ -168,7 +169,7 @@ export function copyButton(text, { primary = false, label = "Copy" } = {}) {
 
 /** "Asked today 16:32, 2 h ago" for an open operator item, or null. */
 export function askedLine(it, ctx) {
-  return needsOperator(it, ctx.state) ? askedText(it.askedAt, ctx.now, ctx.tz) : null;
+  return needsOperator(it, ctx.state) ? askedText(askedAtOf(it, ctx.state), ctx.now, ctx.tz) : null;
 }
 
 /** The detail of what to do: where, the exact text to paste, a link, the estimate. Null when the item has no action. */

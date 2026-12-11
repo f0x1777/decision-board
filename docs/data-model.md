@@ -183,9 +183,29 @@ Analytics (the Flow sections, for the sprint in view and the lane filter) comput
 
 An empty section says which field it needs.
 
+## Timestamps and relative times
+
+Every dated thing the page shows is rendered relative to the board's clock (`project.asOf`, else the wall clock): `5 min ago`, `3 hours ago`, `2 days ago`, then weeks, months and years; in the future, `in 1 day`. With `project.locale: "es"` it reads `hace 5 min`, `hace 3 h`, `hace 2 días`, `en 1 día`. The exact date and time, in `project.timezone` (UTC when absent), is the `title` tooltip. Under a minute reads `just now` / `ahora`. A bare day (`2026-12-10`, such as `due`) compares by calendar day: `today`, `in 1 day`, `2 days ago`. The page re-renders these every 60 seconds without a republish. The helper is `relTime(iso, now, locale)` in [`src/reltime.js`](../src/reltime.js).
+
+Covered: activity, log and register rows, answers and confirmations, "Received by agent", linked work (`links[].updated`), repo activity, goals (`updatedAt`), due dates, and the header's "Updated …" line from `project.updatedAt` (shown while the board is fresh; the stale hint takes over after `staleAfterHours`).
+
+Optional fields added for this, all backward compatible (absent means nothing is shown):
+
+| Where | Field | Meaning |
+|---|---|---|
+| item | `updatedAt` | When the item last changed. Shown in the inbox row and the properties. |
+| question | `askedAt` | When it was asked. Shown in the properties. |
+| panel | `updatedAt` | A day or an ISO time. Shown under the panel title. |
+| snapshot | `at` | When the snapshot was taken. The burn-up caption shows it; absent, it uses `date`. |
+| activity entry | `repliedAt` | When an agent replied to that entry. Shown next to its time. |
+
+The properties also show `blockedSince` and the package's `preparedAt` when present.
+
 ## `snapshots`
 
-One entry per day, written by the agent. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+One entry per day, written by the agent. **Snapshots are sprint-scoped**: `counts` and `total` cover the items of the sprint in view (the same items the Overview's progress counts), not every item on the board, so the burn-up and the Overview agree. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+
+The chart also adds one **live point** for today (the board's `asOf`, else the clock in the board timezone): the sprint's current item count. It is computed in the page, not stored, and is added only when the board has `snapshots` and none of them is dated today. A stored snapshot for today is never replaced by it. The chart caption says "live count" when the last point is the live one. The lane filter does not change the burn-up, because snapshots are not per lane.
 
 ```json
 { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }
@@ -226,8 +246,9 @@ Every item has a `kind`:
 Every `decision` sets `item.question` and every `confirm` sets `item.package`.
 If the field is missing, the page uses the question or package whose `item`
 names this item, but only when exactly one does and no other item claims it.
-When nothing resolves, the card says the agent has to attach it and offers no
-answer or confirm action. `node scripts/check-refs.mjs <board.json>` lists
+When nothing resolves, the card says the agent has to attach it, offers no
+answer or confirm action, and the item waits on the agent: it is not counted
+under Needs you. `node scripts/check-refs.mjs <board.json>` lists
 these problems before you publish.
 
 - **`task`** — work. `needs: "you"` puts it in your inbox; `needs: "agent"`
@@ -251,6 +272,10 @@ The page does not fetch it.
 The roadmap draws each item that has both `start` and `due` (`YYYY-MM-DD`) on the sprint calendar. It is a visual aid for the operator. It does not drive or constrain the development flow. Agents do not reorder, delay, or block work because of a bar's position unless the operator explicitly asked for that.
 
 The operator can group the bars by lane (the workstream) or by `agent`, or turn grouping off. That choice is stored only in `localStorage` under `decision-board:roadmap-group`. It is not written to the board and it is not part of the answers export. Chips hide a group for the current visit. **All** shows every group again.
+
+Each group heading carries a progress bar: a stacked bar by status (done, in review, in progress, blocked, to do, in the status colours), `N%` and `x/y done`. The percent is done over total, rounded down, so 100% means every item is done; a status the board does not define counts as to do. A **Progress** line above the timeline sums every group that is shown, with the same breakdown in words, in every grouping mode (with grouping off it is the only progress line).
+
+**Show** picks the scope. **This sprint** (the default) draws the sprint in view and only items with both dates. **Everything** draws every item on the board: every sprint, items without dates (listed with "No dates"), done items, and every hidden group, over one window that covers every sprint and every dated item. It opens scrolled to today; labels and group headings stay pinned on the left. The choice is stored in `localStorage` under `decision-board:roadmap-scope`; picking a sprint goes back to **This sprint**.
 
 A merge mark on the bar, and the same words on the hover card, come from links with `type: "pr"`:
 
@@ -278,7 +303,8 @@ the schema so older boards still load, but the publish check
 
 - `askedAt` (ISO time): when the operator was asked. Required on every open
   operator item (a decision, a confirmation, or a task that needs the
-  operator). The page shows "Asked today 16:32, 2 h ago" in the board's time
+  operator). For a decision, the question's `askedAt` counts when the item
+  has none. The page shows "Asked today 16:32, 2 h ago" in the board's time
   zone.
 - `action` (required on every open operator task): `{ text, how, where?, copy?, url?, minutes? }`.
   `text` is imperative and says exactly what to do (200 characters at most).

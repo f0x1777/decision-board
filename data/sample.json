@@ -88,6 +88,7 @@
   "items": [
     {
       "id": "PLT-12",
+      "updatedAt": "2026-12-09T08:20:00Z",
       "kind": "confirm",
       "title": "Enable branch protection on main",
       "summary": "Required checks, no force-push, no bypass",
@@ -178,7 +179,7 @@
       "title": "Pick the search results layout for v1.0",
       "summary": "Two prototypes ready · web-agent recommends B",
       "lede": "Both prototypes pass the accessibility checks. B groups results by source, which tested better on large workspaces; C adds a preview pane but costs about a week.",
-      "askedAt": "2026-12-09T07:50:00Z",
+      "askedAt": "2026-12-08T17:30:00Z",
       "lane": "web",
       "owner": "web-agent",
       "agent": "web-agent",
@@ -316,7 +317,7 @@
       "summary": "Draft is in the PR preview · 6 sections",
       "lede": "web-agent rewrote the landing page for v1.0. Read the preview, leave comments on the PR, and approve it when the claims match what ships.",
       "askedAt": "2026-12-09T09:58:00Z",
-      "action": {"text": "Read the landing preview and approve the copy on the pull request", "how": "open", "url": "https://github.com/quarry/docs/pull/143", "minutes": 10},
+      "action": {"text": "Read the landing preview and approve the copy on the pull request", "how": "open", "url": "https://git.example.org/quarry/quarry/pull/143", "minutes": 10},
       "lane": "web",
       "owner": "you",
       "sprint": "s-2026-12",
@@ -744,6 +745,7 @@
       "id": "q-web-9",
       "item": "WEB-9",
       "askedBy": "web-agent",
+      "askedAt": "2026-12-08T17:30:00Z",
       "prompt": "Which results layout ships in v1.0?",
       "options": [
         { "id": "A", "label": "Keep the compact list", "detail": "No work. Large workspaces stay hard to scan." },
@@ -846,11 +848,11 @@
     { "id": "D6", "at": "2026-12-09T08:20:00Z", "actor": "docs-agent", "kind": "scope", "text": "The upgrade guide covers 0.9 to 1.0 only. Older upgrades link to the archive.", "items": ["DOC-3", "DOC-4"] }
   ],
   "snapshots": [
-    { "date": "2026-12-01", "counts": { "todo": 15, "in_progress": 3, "in_review": 1, "blocked": 0, "done": 3 } },
-    { "date": "2026-12-03", "counts": { "todo": 13, "in_progress": 4, "in_review": 1, "blocked": 1, "done": 3 } },
-    { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } },
-    { "date": "2026-12-07", "counts": { "todo": 10, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 4 } },
-    { "date": "2026-12-09", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 6 } }
+    { "date": "2026-12-01", "counts": { "todo": 14, "in_progress": 3, "in_review": 0, "blocked": 0, "done": 0 } },
+    { "date": "2026-12-03", "counts": { "todo": 12, "in_progress": 3, "in_review": 1, "blocked": 0, "done": 1 } },
+    { "date": "2026-12-05", "counts": { "todo": 10, "in_progress": 4, "in_review": 1, "blocked": 1, "done": 1 } },
+    { "date": "2026-12-07", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 2 } },
+    { "date": "2026-12-09", "at": "2026-12-09T06:00:00Z", "counts": { "todo": 6, "in_progress": 5, "in_review": 2, "blocked": 1, "done": 3 } }
   ],
   "repoActivity": [
     {
@@ -1218,7 +1220,7 @@
   ],
   "activity": [
     { "id": "a-01", "at": "2026-12-09T10:02:00Z", "actor": "docs-agent", "item": "DOC-3", "text": "opened #144 for the migrations section of the upgrade guide" },
-    { "id": "a-02", "at": "2026-12-09T09:58:00Z", "actor": "web-agent", "item": "WEB-12", "text": "requested your review on #143, landing copy for v1.0" },
+    { "id": "a-02", "at": "2026-12-09T09:58:00Z", "actor": "web-agent", "item": "WEB-12", "text": "requested your review on #143, landing copy for v1.0", "repliedAt": "2026-12-09T10:10:00Z" },
     { "id": "a-03", "at": "2026-12-09T09:50:00Z", "actor": "web-agent", "item": "WEB-7", "text": "#136 entered the merge queue at position 2" },
     { "id": "a-04", "at": "2026-12-09T09:41:00Z", "actor": "data-agent", "item": "DAT-7", "text": "#137 queued behind #136; backfill script ready" },
     { "id": "a-05", "at": "2026-12-09T09:30:00Z", "actor": "coordinator", "item": "PLT-15", "text": "added worker as a consumer of the staging password; package changed" },

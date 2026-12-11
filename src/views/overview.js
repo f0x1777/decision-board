@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange } from "../model.js";
+import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
@@ -11,7 +11,7 @@ import { goalsTable, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { t as tr } from "../i18n.js";
-import { actionBadge, agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
+import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
 
 export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
@@ -44,7 +44,7 @@ export function overviewView(ctx) {
     const n = mine.length;
     const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
     heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
-    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).join(" · ");
+    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).flatMap((part, i) => (i ? [" · ", part] : [part]));
   }
 
   return h(
@@ -73,7 +73,7 @@ export function overviewView(ctx) {
           groupCard(ctx, items),
           modelsCard(ctx),
           goalsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => panelCard(p)),
+          panelsFor(ctx.state, "home").map((p) => panelCard(p, { ctx })),
         ),
         agentCard(ctx),
         progressChecklist(ctx),
@@ -134,11 +134,7 @@ function latestAgentCheck(ctx) {
   const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
   if (!last) return null;
   const p = ctx.person(last.actor);
-  return `${p.name} active ${agoText(last.at, ctx)}`;
-}
-function agoText(iso, ctx) {
-  const t = agoTime(iso, ctx).textContent;
-  return t === "now" ? "just now" : /\d[mhd]$/.test(t) ? `${t} ago` : `on ${t}`;
+  return [`${p.name} active `, relTimeEl(last.at, ctx)];
 }
 
 function heroCard(ctx, mine) {
@@ -163,14 +159,14 @@ function heroRow(ctx, it) {
   let right;
   if (it.kind === "confirm") {
     const cs = confirmation(it, ctx.state);
-    sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
     const q = questionFor(it, ctx.state);
-    sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {
-    sub = `${it.id} · ${it.summary || ""}`;
+    sub = subline(it.id, it.summary);
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
   const act = actionType(it, ctx.state);
@@ -184,11 +180,9 @@ function heroRow(ctx, it) {
 }
 
 function progressCard(ctx, items) {
-  const total = items.length || 1;
-  const n = (s) => items.filter((i) => i.status === s).length;
-  const done = n("done");
-  const moving = n("in_progress") + n("in_review");
-  const blocked = n("blocked");
+  const sp = sprintProgress(items);
+  const { done, moving, blocked } = sp;
+  const total = sp.total || 1;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
@@ -197,7 +191,7 @@ function progressCard(ctx, items) {
     h(
       "div.kpis",
       null,
-      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
       h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
       h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
     ),
@@ -407,7 +401,7 @@ function goalsCard(ctx) {
     "section.card.c-w",
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
     h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
-    goalsTable(goals.slice(0, 6)),
+    goalsTable(goals.slice(0, 6), ctx),
   );
 }
 

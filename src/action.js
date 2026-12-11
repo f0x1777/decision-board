@@ -1,7 +1,7 @@
 // What the operator is asked to do, and when they were asked.
 // Pure helpers shared by the views, the lite validator and scripts/check-refs.mjs.
 
-import { safeUrl, turn } from "./model.js";
+import { questionFor, safeUrl, turn } from "./model.js";
 
 export const ACTION_HOW = ["reply", "run", "open", "do"];
 export const ACTION_TEXT_MAX = 200;
@@ -55,6 +55,14 @@ export function askedInfo(iso, now, tz = "UTC") {
   const s = Math.max(0, (now.getTime() - d.getTime()) / 1000);
   const rel = s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
   return { stamp: `${word} ${time}`, rel };
+}
+
+/** When the operator was asked: the item's `askedAt`, else its question's `askedAt`. Null when neither is a time. */
+export function askedAtOf(item, state) {
+  for (const v of [item?.askedAt, item?.kind === "decision" ? questionFor(item, state || {})?.askedAt : null]) {
+    if (typeof v === "string" && !Number.isNaN(Date.parse(v))) return v;
+  }
+  return null;
 }
 
 /** "Asked today 16:32, 2 h ago", or null. */
