@@ -3,7 +3,7 @@
 
 import { h, icon } from "../h.js";
 import { safeUrl } from "../model.js";
-import { linkPill } from "./common.js";
+import { linkPill, relTimeEl } from "./common.js";
 import { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } from "../decide.js";
 
 export function blockingMark(item, state, now) {
@@ -100,7 +100,7 @@ function chipIcon(kind) {
   return "link";
 }
 
-export function workChips(links) {
+export function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
   return h(
@@ -117,6 +117,7 @@ export function workChips(links) {
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
+        ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
       if (!href) return h("span.wchip", { title: tip }, ...body);
       return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);

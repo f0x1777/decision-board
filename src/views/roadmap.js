@@ -1,9 +1,9 @@
 import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, safeColor, sprintRange } from "../model.js";
+import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
 import { laneDot, sprintBanner } from "./common.js";
 import { sprintSeg } from "./overview.js";
-import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
+import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../prefs.js";
 import { pipelineView, roadmapModeSeg } from "./pipeline.js";
 
 const MODES = [
@@ -38,6 +38,40 @@ function groupDot(ctx, mode, id) {
   return h("span.dot", { style: { background: safeColor(ctx.person(id)?.color) }, "aria-hidden": "true" });
 }
 
+/** Start order; undated items go last, then by id. */
+function byStart(a, b) {
+  const ad = Boolean(a.start && a.due);
+  const bd = Boolean(b.start && b.due);
+  if (ad !== bd) return ad ? -1 : 1;
+  return (ad ? a.start.localeCompare(b.start) : 0) || a.id.localeCompare(b.id);
+}
+
+/** Horizontal scroll of the long Everything timeline per project, kept across redraws. No entry: start at today. */
+const everythingScrolls = new Map();
+
+function progressDetail(p) {
+  return PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => tn(`rm.st.${key}`, { n: p.counts[key] })).join(", ");
+}
+
+/** A stacked bar by status plus "N% · x/y done". One aria-label carries the numbers. */
+function progressBar(items, name) {
+  const p = progressOf(items);
+  return h(
+    "div.rm-prog",
+    {
+      role: "img",
+      "aria-label": tn("rm.progressAria", { name, done: p.done, total: p.total, pct: p.pct, detail: progressDetail(p) }),
+      dataset: { pct: String(p.pct), done: String(p.done), total: String(p.total) },
+    },
+    h(
+      "span.rm-pbar",
+      { "aria-hidden": "true" },
+      PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => h("i", { dataset: { st: key }, style: { flexGrow: String(p.counts[key]) } })),
+    ),
+    h("span.rm-ptxt", { "aria-hidden": "true" }, tn("rm.progressText", { pct: p.pct, done: p.done, total: p.total })),
+  );
+}
+
 function orderGroups(ctx, mode, items) {
   const buckets = new Map();
   for (const item of items) {
@@ -45,7 +79,7 @@ function orderGroups(ctx, mode, items) {
     if (!buckets.has(id)) buckets.set(id, []);
     buckets.get(id).push(item);
   }
-  for (const list of buckets.values()) list.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  for (const list of buckets.values()) list.sort(byStart);
   const rank = new Map();
   if (mode === "lane") ctx.state.lanes.forEach((lane, index) => rank.set(lane.id, index));
   else (ctx.state.people || []).forEach((person, index) => rank.set(person.id, index));
@@ -73,11 +107,17 @@ function cardData(item) {
 export function roadmapView(ctx) {
   if (ctx.route.tab === "pipeline") return pipelineView(ctx);
   const mode = readRoadmapGroup();
-  const r = sprintRange(ctx.sprint);
-  const dated = ctx.sprintItems.filter((item) => item.start && item.due);
-  const groups = mode === "none" ? [{ id: "", name: "", items: dated.slice().sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id)) }] : orderGroups(ctx, mode, dated);
+  // "sprint": the sprint in view, items with both dates. "all": every item on the board,
+  // every sprint, undated items too, over a window that covers all of them.
+  const everything = readRoadmapScope() === "all";
+  const pool = everything ? ctx.state.items : ctx.sprintItems;
+  const shown = everything ? pool.slice() : pool.filter((item) => item.start && item.due);
+  const r = (everything && spanRange(ctx.state.sprints, pool)) || sprintRange(ctx.sprint);
+  const groups = mode === "none" ? [{ id: "", name: "", items: shown.slice().sort(byStart) }] : orderGroups(ctx, mode, shown);
+  const projectId = ctx.state.project.id || "";
   const hidden = hiddenSet(ctx.state.project.id);
   const visible = groups.filter((group) => !hidden.has(group.id));
+  const visibleItems = visible.flatMap((group) => group.items);
 
   const todayIdx = daysBetween(r.start, ctx.today);
   const showToday = todayIdx >= 0 && todayIdx < r.days;
@@ -94,6 +134,12 @@ export function roadmapView(ctx) {
     hidden.clear();
     ctx.redraw();
   };
+  const setScope = (next) => {
+    writeRoadmapScope(next);
+    everythingScrolls.delete(projectId);
+    if (next === "all") hidden.clear();
+    ctx.redraw();
+  };
   const toggleGroup = (id) => {
     if (hidden.has(id)) hidden.delete(id);
     else hidden.add(id);
@@ -104,14 +150,15 @@ export function roadmapView(ctx) {
     h("div"),
     h("div.rm-head", { "aria-hidden": "true", style: { gridTemplateColumns: `repeat(${r.days},1fr)` } }, head),
   ];
-  for (const group of visible) {
+  visible.forEach((group, index) => {
     if (mode !== "none") {
-      cells.push(h("h2.rm-g", null, groupDot(ctx, mode, group.id), group.name));
+      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name))));
     }
     for (const it of group.items) {
       const lane = ctx.lane(it.lane);
-      const s = Math.max(0, daysBetween(r.start, parseDay(it.start)));
-      const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
+      const hasDates = Boolean(it.start && it.due);
+      const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
+      const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
       const href = ctx.itemHref(it);
       const merge = prMergeStatus(it);
       const data = cardData(it);
@@ -122,7 +169,9 @@ export function roadmapView(ctx) {
           "div.rm-r",
           null,
           showToday ? h("div.today-line", { style: { left: pctOf(todayIdx + 0.5) }, "aria-hidden": "true" }) : null,
-          e >= s
+          !hasDates
+            ? h("span.rm-nd", null, tn("rm.noDates"))
+            : e >= s
             ? h(
                 `a.${barClass}`,
                 {
@@ -140,18 +189,61 @@ export function roadmapView(ctx) {
         ),
       );
     }
-  }
+  });
 
-  return h(
+  const seg = sprintSeg(ctx, "roadmap");
+  if (everything) {
+    // No sprint is "current" while every sprint shows; picking one goes back to sprint scope.
+    for (const a of seg.querySelectorAll("a")) {
+      a.removeAttribute("aria-current");
+      a.addEventListener("click", (event) => {
+        writeRoadmapScope("sprint");
+        // Choosing the sprint the address already names changes no address, so nothing would redraw.
+        if (new URL(a.href, location.href).hash === location.hash) {
+          event.preventDefault();
+          ctx.redraw();
+        }
+      });
+    }
+  }
+  const scopeLine = h(
+    "div.rm-line",
+    null,
+    h("span.lbl", { id: "rm-scope-lbl" }, tn("rm.scope")),
+    h(
+      "div.seg",
+      { role: "group", "aria-labelledby": "rm-scope-lbl" },
+      h("button", { type: "button", "aria-pressed": everything ? "false" : "true", dataset: { fk: "rm-scope-sprint" }, onclick: () => setScope("sprint") }, tn("rm.scope.sprint")),
+      h(
+        "button",
+        { type: "button", "aria-pressed": everything && hidden.size === 0 ? "true" : "false", title: tn("rm.scope.allHint"), dataset: { fk: "rm-scope-all" }, onclick: () => setScope("all") },
+        tn("rm.scope.all"),
+      ),
+    ),
+  );
+  const summary = shown.length
+    ? h(
+        "div.rm-line.rm-sum",
+        null,
+        h("span.lbl", null, tn("rm.progress")),
+        progressBar(visibleItems, tn("rm.all")),
+        h("span.rm-legend", { "aria-hidden": "true" }, progressDetail(progressOf(visibleItems))),
+        !everything && ctx.sprintItems.length > shown.length ? h("span.rm-dated", { dataset: { datedOnly: "" } }, tn("rm.datedOnly", { dated: shown.length, total: ctx.sprintItems.length })) : null,
+      )
+    : null;
+
+  let wrap = null;
+  const view = h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
-    sprintBanner(ctx),
-    dated.length
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}${everything ? ` · ${tn("rm.everythingCrumb")}` : ""}`), h("span.sp"), seg),
+    everything ? null : sprintBanner(ctx),
+    shown.length
       ? h(
           "div.rm-tools",
           null,
           roadmapModeSeg(ctx, "timeline"),
+          scopeLine,
           h(
             "div.rm-line",
             null,
@@ -205,23 +297,48 @@ export function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? null : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? summary : h("p.rm-note", null, "Nothing in this filter."),
         )
-      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline")),
+      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(
       "div.scroll",
       null,
-      dated.length
+      shown.length
         ? h(
             "div.rm",
             null,
-            h(
+            (wrap = h(
               "div.rm-wrap",
-              null,
+              everything
+                ? {
+                    onscroll: (event) => {
+                      if (event.currentTarget.isConnected) everythingScrolls.set(projectId, event.currentTarget.scrollLeft);
+                    },
+                  }
+                : null,
               h("div.rm-grid", { style: { "--days": String(r.days), minWidth: `${Math.max(900, 220 + r.days * 22)}px` } }, cells),
-            ),
+            )),
           )
-        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars.")),
+        : everything
+        ? h("div.set", null, h("div.empty", null, h("b", null, "No items on this board"), "Items appear here once the board has some."))
+        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars. Everything shows the rest.")),
     ),
   );
+  if (everything && wrap) {
+    requestAnimationFrame(() => {
+      if (!wrap.isConnected) return;
+      if (everythingScrolls.has(projectId)) {
+        wrap.scrollLeft = everythingScrolls.get(projectId);
+        return;
+      }
+      const line = wrap.querySelector(".today-line");
+      const row = line?.parentElement;
+      if (line && row) {
+        // The label column stays pinned on the left, so centre today in the area to its right.
+        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 220;
+        wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - (wrap.clientWidth + labels) / 2);
+      }
+    });
+  }
+  return view;
 }

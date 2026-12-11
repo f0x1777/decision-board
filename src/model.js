@@ -102,6 +102,45 @@ export function sprintRange(sprint) {
   return { start, end, days, weeks };
 }
 
+/**
+ * One range that covers every sprint and every dated item: the "Everything" roadmap window.
+ * Same shape as sprintRange. Null when nothing has a usable date.
+ */
+export function spanRange(sprints, items) {
+  let start = null;
+  let end = null;
+  const take = (a, b) => {
+    if (!a || !b || Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) return;
+    if (!start || a < start) start = a;
+    if (!end || b > end) end = b;
+  };
+  for (const sprint of sprints || []) {
+    if (!sprint?.start) continue;
+    const r = sprintRange(sprint);
+    take(r.start, r.end);
+  }
+  for (const item of items || []) {
+    if (item?.start && item?.due) take(parseDay(item.start), parseDay(item.due));
+  }
+  if (!start) return null;
+  const days = daysBetween(start, end) + 1;
+  const weeks = [];
+  for (let i = 0; i < days; i += 7) weeks.push({ index: weeks.length, start: addDays(start, i), days: Math.min(7, days - i) });
+  return { start, end, days, weeks };
+}
+
+/** Status buckets for a progress bar, in drawing order. Unknown statuses count as to do. */
+export const PROGRESS_ORDER = ["done", "in_review", "in_progress", "blocked", "todo"];
+
+/**
+ * Progress of a group of items: counts per status bucket, done of total, and a percent.
+ * The percent rounds down, so 100% means every item is done.
+ */
+export function progressOf(items) {
+  const p = sprintProgress(items);
+  return { total: p.total, done: p.done, pct: p.pct, counts: { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo } };
+}
+
 export function sprintPhase(sprint, today) {
   const r = sprintRange(sprint);
   if (today < r.start) return "upcoming";
@@ -148,6 +187,30 @@ export function confirmation(item, state) {
   if (jsonEqual(c.object, pkg.object)) return { state: "valid", pkg, c };
   return { state: "expired", pkg, c, changed: changedKeys(c.object, pkg.object) };
 }
+
+/** The one-line summary, for the detail view when there is no lede (a lede already says more). */
+export function detailBrief(item) {
+  const s = typeof item?.summary === "string" ? item.summary.trim() : "";
+  if (!s) return null;
+  const lede = typeof item?.lede === "string" ? item.lede.trim() : "";
+  return lede ? null : s;
+}
+
+/** "owner · summary" for a list row, leaving out whichever part is missing. */
+export function subline(owner, summary) {
+  return [owner, summary].filter((v) => typeof v === "string" && v.trim()).join(" · ");
+}
+
+/** A task with status "blocked", and the open items it lists in `deps` (the only blocker the data can name). */
+export function taskBlockers(item, state) {
+  if (item?.status !== "blocked") return { blocked: false, by: [] };
+  const byId = new Map((state?.items || []).map((i) => [i.id, i]));
+  const by = (Array.isArray(item.deps) ? item.deps : [])
+    .filter((id) => byId.get(id)?.status !== "done")
+    .map((id) => ({ id, title: byId.get(id)?.title || "" }));
+  return { blocked: true, by };
+}
+
 
 /**
  * Resolve the record an item points at, the one way every caller does it.
@@ -273,6 +336,54 @@ export function linkStateSummary(item) {
 
 export function itemsInSprint(state, sprintId) {
   return state.items.filter((it) => it.sprint === sprintId);
+}
+
+/**
+ * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
+ * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * The percentage is done over all items, rounded DOWN, so 100% means every item is done
+ * (199 of 200 reads 99%).
+ */
+export function sprintProgress(items) {
+  const list = Array.isArray(items) ? items : [];
+  const n = (s) => list.filter((i) => i?.status === s).length;
+  const total = list.length;
+  const done = n("done");
+  const review = n("in_review");
+  const progress = n("in_progress");
+  const blocked = n("blocked");
+  return { total, done, review, progress, moving: progress + review, blocked, todo: total - done - review - progress - blocked, pct: total ? Math.floor((done / total) * 100) : 0 };
+}
+
+const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * sprintProgress per group (lane), plus the linked work still open: issue links with `state: "open"`
+ * and PR links in `open`, `draft`, `review` or `queued`. Lanes with no items are left out. Groups are
+ * ordered by remaining work (items not done), most first, then by name. Items on no known lane go
+ * under their own `lane` id (or "").
+ */
+export function groupProgress(items, lanes) {
+  const list = Array.isArray(items) ? items : [];
+  const names = new Map((lanes || []).map((l) => [l.id, l]));
+  const byLane = new Map();
+  for (const it of list) {
+    const id = it.lane || "";
+    if (!byLane.has(id)) byLane.set(id, []);
+    byLane.get(id).push(it);
+  }
+  const rows = [...byLane.entries()].map(([id, group]) => {
+    const links = group.flatMap((it) => (Array.isArray(it.links) ? it.links : []));
+    const lane = names.get(id) || { id, name: id || "Other", color: "" };
+    return {
+      lane,
+      ...sprintProgress(group),
+      remaining: group.filter((i) => i.status !== "done").length,
+      openIssues: links.filter((l) => l?.type === "issue" && l.state === "open").length,
+      openPrs: links.filter((l) => l?.type === "pr" && OPEN_PR_STATES.has(l.state)).length,
+    };
+  });
+  return rows.sort((a, b) => b.remaining - a.remaining || String(a.lane.name).localeCompare(String(b.lane.name)));
 }
 
 export function dueIn(item, today) {

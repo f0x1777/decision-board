@@ -3,10 +3,10 @@ import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
-  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn,
+  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
@@ -257,8 +257,8 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || blocking || it.model || cs?.state === "expired"
+    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, it.summary)),
+    lc || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -269,6 +269,7 @@ function listRow(ctx, it, sel) {
             : null,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+          it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
         )
       : null,
   );
@@ -296,6 +297,7 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
+    !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -323,7 +325,7 @@ function ackLine(ctx, it) {
   if (!acked.length) return null;
   const last = acked[0];
   const who = last.ackBy ? ` · ${last.ackBy}` : "";
-  return h("p.ack-line", { role: "status" }, `Received by agent${who} · ${fmtStamp(last.ackAt, ctx.tz)}`);
+  return h("p.ack-line", { role: "status" }, `Received by agent${who} · `, relTimeEl(last.ackAt, ctx));
 }
 
 function recordedDecisionVisuals(ctx, it) {
@@ -392,16 +394,16 @@ function confirmCard(ctx, it) {
       "div.slab-note",
       { role: "status" },
       h("b", null, "Confirmation expired — object changed. "),
-      `You confirmed on ${fmtStamp(cs.c.at, ctx.tz)}. Changed since: `,
+      "You confirmed ", relTimeEl(cs.c.at, ctx, { abs: true }), ". Changed since: ",
       h("span.mono", null, cs.changed.join(", ")),
       ". Review the highlighted lines and confirm again.",
     );
   } else if (cs.state === "valid") {
-    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), `${fmtStamp(cs.c.at, ctx.tz)} · valid while the object stays exactly like this.`);
+    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), relTimeEl(cs.c.at, ctx, { abs: true }), " · valid while the object stays exactly like this.");
   }
 
   let hint = "Valid only for this exact object";
-  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = `You said not yet on ${fmtStamp(notYet.at, ctx.tz)}`;
+  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = ["You said not yet ", relTimeEl(notYet.at, ctx, { abs: true })];
   if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
 
   const irreversible = needsSecondConfirm(pkg.irreversible);
@@ -558,7 +560,7 @@ function decisionCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
+      h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
       acceptTarget(it, ctx.state)
         ? h(
             "button.btn.sig",
@@ -595,11 +597,22 @@ function decisionCard(ctx, it) {
   );
 }
 
+function blockedLine(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}`;
+}
+
+/** The task card prints the summary itself when it has no checklist of the person's own steps. */
+function taskCardShowsSummary(it) {
+  return it.kind === "task" && (it.needs === "you" || it.status === "done") && !stepsByWho(it).yours.length;
+}
+
 function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
+  const block = taskBlockers(it, ctx.state);
   // Agent side steps are not the person's checklist; the Progress pane still lists every step.
   const mine = stepsByWho(it).yours;
 
@@ -634,7 +647,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     mine.length
@@ -645,10 +658,10 @@ function taskCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : "Mark it done when it is finished"),
+      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : "Mark it done when it is finished"),
       done
         ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        : h(block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -660,7 +673,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
-    links.length ? workChips(links) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+    links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }
 
@@ -679,6 +692,11 @@ function confirmSteps(it, ctx) {
 }
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
+
+/** The package a confirm item shows, or null. */
+function pkgOf(ctx, it) {
+  return it.kind === "confirm" ? confirmation(it, ctx.state).pkg || null : null;
+}
 
 /** A dependency is a link to its item. An id the board does not have stays plain text. */
 function depLink(ctx, id) {
@@ -731,8 +749,12 @@ export function propsPane(ctx, it) {
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
       it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
+      it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
+      it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
+      pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
+      questionFor(it, ctx.state)?.askedAt ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(questionFor(it, ctx.state).askedAt, ctx))) : null,
       it.start || it.due
-        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
+        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
     ),
     steps
@@ -884,7 +906,7 @@ function thread(ctx, it) {
         null,
         avatar(p),
         h("span", null, h("b", { style: "font-weight:500" }, p?.name || ev.actor), " ", ev.kind === "note" ? h("span.note", null, ev.text) : ev.text),
-        agoTime(ev.at, ctx),
+        h("span.ev-t", null, agoTime(ev.at, ctx), ev.repliedAt ? [" · replied ", relTimeEl(ev.repliedAt, ctx)] : null),
       );
     }),
     events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),

@@ -510,6 +510,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .col .none{padding:12px 14px;color:var(--mute)}
 .empty-line{margin:0;padding:2px 8px 10px;color:var(--mute);font-size:12px}
+.ws small.updated{display:block;margin-top:1px;color:var(--faint);font-weight:400}
+.ev .ev-t,.item .lc time,.wchip time,.pupd time{color:var(--faint);font-size:12px;white-space:nowrap}
+.pupd{margin:2px 0 0;font-size:12px}
 .ws small.stale{display:block;margin-top:1px;color:var(--faint);font-weight:400}
 .stale-hint{display:none;margin:0;padding:6px 16px 7px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--edge)}
 
@@ -522,14 +525,29 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .rm-chip[aria-pressed="true"]{background:var(--wash);color:var(--ink)}
 .rm-note{margin:0;color:var(--mute);font-size:12px}
 .rm{padding:12px 0 40px}
-.rm-g{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:0;padding:16px 0 2px;font-size:12px;font-weight:500;letter-spacing:0}
-.rm-g:first-of-type{padding-top:6px}
+.rm-g{grid-column:1 / -1;padding:16px 0 4px;min-width:0}
+.rm-gi{position:sticky;left:0;z-index:2;display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 14px;max-width:min(100%,calc(100vw - 32px))}
+.rm-g.first{padding-top:6px}
+.rm-g h2{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:500;letter-spacing:0}
+.rm-prog{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.rm-pbar{display:flex;width:120px;height:6px;border-radius:3px;overflow:hidden;background:var(--wash2);flex:none}
+.rm-pbar i{display:block;min-width:2px;height:100%}
+.rm-pbar i[data-st="done"]{background:var(--green)}
+.rm-pbar i[data-st="in_review"]{background:var(--violet)}
+.rm-pbar i[data-st="in_progress"]{background:var(--blue)}
+.rm-pbar i[data-st="blocked"]{background:var(--red)}
+.rm-pbar i[data-st="todo"]{background:transparent}
+.rm-ptxt{font:500 11px "Geist Mono",monospace;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.rm-sum{flex-wrap:wrap;row-gap:4px}
+.rm-sum .rm-pbar{width:180px}
+.rm-legend{color:var(--mute);font-size:12px}
+.rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
 .rm-head{display:grid;border-bottom:1px solid var(--edge);height:34px;align-items:end;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .rm-head div{padding:0 0 6px 4px;border-left:1px solid transparent;min-width:0;overflow:hidden}
 .rm-head .wk{border-left-color:var(--edge2);color:var(--mute)}
-.rm-l{padding:0 12px 0 0;display:flex;align-items:center;gap:8px;height:52px;border-bottom:1px solid var(--edge);min-width:0}
+.rm-l{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:-28px 0 0 var(--panel);padding:0 12px 0 0;display:flex;align-items:center;gap:8px;height:52px;border-bottom:1px solid var(--edge);min-width:0}
 .rm-l a{display:flex;align-items:center;gap:8px;min-width:0}
 .rm-l b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-l .mono{color:var(--mute);font-size:11px;white-space:nowrap;flex:none;margin-left:auto}
@@ -633,6 +651,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .an-row:first-child{border-top:0}
 .an-row .nm{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-row .meta{color:var(--mute);font-size:12px;white-space:nowrap}
+@media (max-width:600px){.an-row{grid-template-columns:minmax(0,7em) minmax(0,1fr)}.an-row .meta{grid-column:1 / -1;white-space:normal}}
 .an-bars{display:flex;align-items:flex-end;gap:2px;height:88px;width:100%}
 .an-col{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;border-radius:3px;background:linear-gradient(to top,var(--wash) 1px,transparent 1px)}
 .an-col[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--signal)}
@@ -783,6 +802,7 @@ span.pl-n{color:var(--mute)}
   .ov,.team,.set{padding-left:16px;padding-right:16px}
   .rm-wrap{padding:0 16px}
   .rm-tools{padding-left:16px;padding-right:16px}
+  .rm-sum .rm-pbar{width:min(180px,40vw)}
   .slab dl{grid-template-columns:minmax(0,1fr)}
   .slab .irreversible-row{grid-template-columns:minmax(0,1fr);margin:0 -16px;padding:0 16px}
   .slab dt{padding-bottom:0;border-bottom:0}
@@ -800,7 +820,7 @@ span.pl-n{color:var(--mute)}
   .hrow .sub{display:none}
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
-  .ws small.stale{display:none}
+  .ws small.stale,.ws small.updated{display:none}
   .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip,.grp-toggle{min-height:44px}
   .swatch{width:44px;height:44px}
   .proj-tint{width:44px;height:44px}
@@ -1090,6 +1110,11 @@ body.focus-on{overflow:hidden}
 .actchip[aria-pressed="true"]{background:color-mix(in srgb,var(--act,var(--ink)) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--act,var(--ink));font-weight:600}
 .actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 @media (max-width:760px){.actchip{min-height:44px}}
+.rm-dated{color:var(--mute);font-size:12px;flex-basis:100%}
+
+.reltime-abs .abs{color:var(--faint);font-size:12px}
+.feed .reltime-abs{display:block;text-align:right}
+.feed .reltime-abs .abs{display:block;white-space:normal;max-width:9em;margin-left:auto}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -1506,6 +1531,7 @@ body.focus-on{overflow:hidden}
   "items": [
     {
       "id": "PLT-12",
+      "updatedAt": "2026-12-09T08:20:00Z",
       "kind": "confirm",
       "title": "Enable branch protection on main",
       "summary": "Required checks, no force-push, no bypass",
@@ -2672,6 +2698,7 @@ body.focus-on{overflow:hidden}
       "id": "q-web-9",
       "item": "WEB-9",
       "askedBy": "web-agent",
+      "askedAt": "2026-12-08T17:30:00Z",
       "prompt": "Which results layout ships in v1.0?",
       "options": [
         {
@@ -2889,51 +2916,52 @@ body.focus-on{overflow:hidden}
     {
       "date": "2026-12-01",
       "counts": {
-        "todo": 15,
+        "todo": 14,
         "in_progress": 3,
-        "in_review": 1,
+        "in_review": 0,
         "blocked": 0,
-        "done": 3
+        "done": 0
       }
     },
     {
       "date": "2026-12-03",
       "counts": {
-        "todo": 13,
-        "in_progress": 4,
+        "todo": 12,
+        "in_progress": 3,
         "in_review": 1,
-        "blocked": 1,
-        "done": 3
+        "blocked": 0,
+        "done": 1
       }
     },
     {
       "date": "2026-12-05",
       "counts": {
-        "todo": 12,
+        "todo": 10,
         "in_progress": 4,
-        "in_review": 2,
+        "in_review": 1,
         "blocked": 1,
-        "done": 3
+        "done": 1
       }
     },
     {
       "date": "2026-12-07",
       "counts": {
-        "todo": 10,
-        "in_progress": 4,
-        "in_review": 2,
-        "blocked": 1,
-        "done": 4
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "counts": {
         "todo": 8,
         "in_progress": 4,
         "in_review": 2,
         "blocked": 1,
-        "done": 6
+        "done": 2
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "at": "2026-12-09T06:00:00Z",
+      "counts": {
+        "todo": 6,
+        "in_progress": 5,
+        "in_review": 2,
+        "blocked": 1,
+        "done": 3
       }
     }
   ],
@@ -3314,7 +3342,8 @@ body.focus-on{overflow:hidden}
       "at": "2026-12-09T09:58:00Z",
       "actor": "web-agent",
       "item": "WEB-12",
-      "text": "requested your review on #143, landing copy for v1.0"
+      "text": "requested your review on #143, landing copy for v1.0",
+      "repliedAt": "2026-12-09T10:10:00Z"
     },
     {
       "id": "a-03",
@@ -3958,6 +3987,45 @@ function sprintRange(sprint) {
   return { start, end, days, weeks };
 }
 
+/**
+ * One range that covers every sprint and every dated item: the "Everything" roadmap window.
+ * Same shape as sprintRange. Null when nothing has a usable date.
+ */
+function spanRange(sprints, items) {
+  let start = null;
+  let end = null;
+  const take = (a, b) => {
+    if (!a || !b || Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) return;
+    if (!start || a < start) start = a;
+    if (!end || b > end) end = b;
+  };
+  for (const sprint of sprints || []) {
+    if (!sprint?.start) continue;
+    const r = sprintRange(sprint);
+    take(r.start, r.end);
+  }
+  for (const item of items || []) {
+    if (item?.start && item?.due) take(parseDay(item.start), parseDay(item.due));
+  }
+  if (!start) return null;
+  const days = daysBetween(start, end) + 1;
+  const weeks = [];
+  for (let i = 0; i < days; i += 7) weeks.push({ index: weeks.length, start: addDays(start, i), days: Math.min(7, days - i) });
+  return { start, end, days, weeks };
+}
+
+/** Status buckets for a progress bar, in drawing order. Unknown statuses count as to do. */
+const PROGRESS_ORDER = ["done", "in_review", "in_progress", "blocked", "todo"];
+
+/**
+ * Progress of a group of items: counts per status bucket, done of total, and a percent.
+ * The percent rounds down, so 100% means every item is done.
+ */
+function progressOf(items) {
+  const p = sprintProgress(items);
+  return { total: p.total, done: p.done, pct: p.pct, counts: { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo } };
+}
+
 function sprintPhase(sprint, today) {
   const r = sprintRange(sprint);
   if (today < r.start) return "upcoming";
@@ -4004,6 +4072,30 @@ function confirmation(item, state) {
   if (jsonEqual(c.object, pkg.object)) return { state: "valid", pkg, c };
   return { state: "expired", pkg, c, changed: changedKeys(c.object, pkg.object) };
 }
+
+/** The one-line summary, for the detail view when there is no lede (a lede already says more). */
+function detailBrief(item) {
+  const s = typeof item?.summary === "string" ? item.summary.trim() : "";
+  if (!s) return null;
+  const lede = typeof item?.lede === "string" ? item.lede.trim() : "";
+  return lede ? null : s;
+}
+
+/** "owner · summary" for a list row, leaving out whichever part is missing. */
+function subline(owner, summary) {
+  return [owner, summary].filter((v) => typeof v === "string" && v.trim()).join(" · ");
+}
+
+/** A task with status "blocked", and the open items it lists in `deps` (the only blocker the data can name). */
+function taskBlockers(item, state) {
+  if (item?.status !== "blocked") return { blocked: false, by: [] };
+  const byId = new Map((state?.items || []).map((i) => [i.id, i]));
+  const by = (Array.isArray(item.deps) ? item.deps : [])
+    .filter((id) => byId.get(id)?.status !== "done")
+    .map((id) => ({ id, title: byId.get(id)?.title || "" }));
+  return { blocked: true, by };
+}
+
 
 /**
  * Resolve the record an item points at, the one way every caller does it.
@@ -4129,6 +4221,54 @@ function linkStateSummary(item) {
 
 function itemsInSprint(state, sprintId) {
   return state.items.filter((it) => it.sprint === sprintId);
+}
+
+/**
+ * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
+ * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * The percentage is done over all items, rounded DOWN, so 100% means every item is done
+ * (199 of 200 reads 99%).
+ */
+function sprintProgress(items) {
+  const list = Array.isArray(items) ? items : [];
+  const n = (s) => list.filter((i) => i?.status === s).length;
+  const total = list.length;
+  const done = n("done");
+  const review = n("in_review");
+  const progress = n("in_progress");
+  const blocked = n("blocked");
+  return { total, done, review, progress, moving: progress + review, blocked, todo: total - done - review - progress - blocked, pct: total ? Math.floor((done / total) * 100) : 0 };
+}
+
+const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * sprintProgress per group (lane), plus the linked work still open: issue links with `state: "open"`
+ * and PR links in `open`, `draft`, `review` or `queued`. Lanes with no items are left out. Groups are
+ * ordered by remaining work (items not done), most first, then by name. Items on no known lane go
+ * under their own `lane` id (or "").
+ */
+function groupProgress(items, lanes) {
+  const list = Array.isArray(items) ? items : [];
+  const names = new Map((lanes || []).map((l) => [l.id, l]));
+  const byLane = new Map();
+  for (const it of list) {
+    const id = it.lane || "";
+    if (!byLane.has(id)) byLane.set(id, []);
+    byLane.get(id).push(it);
+  }
+  const rows = [...byLane.entries()].map(([id, group]) => {
+    const links = group.flatMap((it) => (Array.isArray(it.links) ? it.links : []));
+    const lane = names.get(id) || { id, name: id || "Other", color: "" };
+    return {
+      lane,
+      ...sprintProgress(group),
+      remaining: group.filter((i) => i.status !== "done").length,
+      openIssues: links.filter((l) => l?.type === "issue" && l.state === "open").length,
+      openPrs: links.filter((l) => l?.type === "pr" && OPEN_PR_STATES.has(l.state)).length,
+    };
+  });
+  return rows.sort((a, b) => b.remaining - a.remaining || String(a.lane.name).localeCompare(String(b.lane.name)));
 }
 
 function dueIn(item, today) {
@@ -4313,7 +4453,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -4423,9 +4563,61 @@ const EN = {
   "item.model": "Model",
   "item.reviewer": "Reviewer",
   "item.modelWhy": "Why this model",
+  "rm.progress": "Progress",
+  "rm.progressText": "{pct}% · {done}/{total} done",
+  "rm.datedOnly": "Counts only the {dated} dated items of {total} in this sprint. The Overview counts all {total}.",
+  "rm.progressAria": "{name}: {done} of {total} done, {pct}%. {detail}",
+  "rm.all": "All items",
+  "rm.st.done": "{n} done",
+  "rm.st.in_review": "{n} in review",
+  "rm.st.in_progress": "{n} in progress",
+  "rm.st.blocked": "{n} blocked",
+  "rm.st.todo": "{n} to do",
+  "rm.scope": "Show",
+  "rm.scope.sprint": "This sprint",
+  "rm.scope.all": "Everything",
+  "rm.scope.allHint": "Every sprint, undated items and hidden groups",
+  "rm.noDates": "No dates",
+  "rm.everythingCrumb": "every sprint",
+  "an.progress.title": "Progress by group",
+  "an.progress.note": "Items by status, most remaining work first. Pull requests are counted separately below.",
+  "an.progress.done": "Done",
+  "an.progress.review": "In review",
+  "an.progress.doing": "In progress",
+  "an.progress.blocked": "Blocked",
+  "an.progress.todo": "To do",
+  "an.progress.row": "{done} of {total} done ({pct}%)",
+  "an.progress.openIssue": "{n} open issue",
+  "an.progress.openIssues": "{n} open issues",
+  "an.progress.openPr": "{n} open PR",
+  "an.progress.openPrs": "{n} open PRs",
+  "an.progress.line": "Sprint progress: {pct}% done, {done} of {total} items (same count as the Overview).",
+  "an.progress.lineLane": "{lane} progress: {pct}% done, {done} of {total} items.",
+  "an.deliveries.title": "Deliveries (merged PRs)",
+  "an.deliveries.note": "Pull request activity. Green here is delivery throughput, not sprint progress.",
+  "an.deliveries.day": "Deliveries by day",
+  "an.deliveries.hour": "Deliveries by hour",
 };
 
 const ES = {
+  "an.progress.title": "Avance por grupo",
+  "an.progress.note": "Tareas por estado, primero las que más trabajo tienen pendiente. Los pull requests se cuentan aparte, más abajo.",
+  "an.progress.done": "Hechas",
+  "an.progress.review": "En revisión",
+  "an.progress.doing": "En curso",
+  "an.progress.blocked": "Bloqueadas",
+  "an.progress.todo": "Pendientes",
+  "an.progress.row": "{done} de {total} hechas ({pct}%)",
+  "an.progress.openIssue": "{n} issue abierto",
+  "an.progress.openIssues": "{n} issues abiertos",
+  "an.progress.openPr": "{n} PR abierto",
+  "an.progress.openPrs": "{n} PRs abiertos",
+  "an.progress.line": "Avance del sprint: {pct}% hecho, {done} de {total} tareas (la misma cuenta que el Resumen).",
+  "an.progress.lineLane": "Avance de {lane}: {pct}% hecho, {done} de {total} tareas.",
+  "an.deliveries.title": "Entregas (PRs mergeados)",
+  "an.deliveries.note": "Actividad de pull requests. El verde acá es ritmo de entrega, no avance del sprint.",
+  "an.deliveries.day": "Entregas por día",
+  "an.deliveries.hour": "Entregas por hora",
   "ui.views": "Vistas",
   "ui.lanes": "Carriles",
   "ui.sprint": "Sprint",
@@ -4525,6 +4717,22 @@ const ES = {
   "item.model": "Modelo",
   "item.reviewer": "Revisor",
   "item.modelWhy": "Por qué este modelo",
+  "rm.progress": "Progreso",
+  "rm.progressText": "{pct}% · {done}/{total} hechas",
+  "rm.datedOnly": "Cuenta solo los {dated} ítems con fecha de {total} en este sprint. El Resumen cuenta los {total}.",
+  "rm.progressAria": "{name}: {done} de {total} hechas, {pct}%. {detail}",
+  "rm.all": "Todos los ítems",
+  "rm.st.done": "{n} hechas",
+  "rm.st.in_review": "{n} en revisión",
+  "rm.st.in_progress": "{n} en curso",
+  "rm.st.blocked": "{n} bloqueadas",
+  "rm.st.todo": "{n} por hacer",
+  "rm.scope": "Mostrar",
+  "rm.scope.sprint": "Este sprint",
+  "rm.scope.all": "Todo",
+  "rm.scope.allHint": "Todos los sprints, ítems sin fecha y grupos ocultos",
+  "rm.noDates": "Sin fechas",
+  "rm.everythingCrumb": "todos los sprints",
 };
 
 const DICT = { en: EN, es: ES };
@@ -5318,6 +5526,12 @@ function cleanPanels(board, issues) {
       if (d) panel.description = d;
       else delete panel.description;
     }
+    if (panel.updatedAt != null && panel.updatedAt !== "") {
+      if (!validStamp(panel.updatedAt)) {
+        issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
+        delete panel.updatedAt;
+      }
+    } else delete panel.updatedAt;
     if (!PANEL_CLEANERS[panel.kind](panel, path, issues)) return;
     seen.add(id);
     kept.push(panel);
@@ -8758,10 +8972,11 @@ const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
+const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, sections: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null };
 
 function readRaw(key) {
   try {
@@ -8956,6 +9171,23 @@ function writeRoadmapGroup(value) {
   return next;
 }
 
+const ROADMAP_SCOPES = new Set(["sprint", "all"]);
+
+/** "sprint" (the sprint in view, dated items) or "all" (every item on the board). Local only. */
+function readRoadmapScope() {
+  const raw = readRaw(ROADMAP_SCOPE_KEY);
+  if (!raw.ok) return memory.roadmapScope || "sprint";
+  if (ROADMAP_SCOPES.has(raw.value)) return raw.value;
+  return memory.roadmapScope || "sprint";
+}
+
+function writeRoadmapScope(value) {
+  const next = ROADMAP_SCOPES.has(value) ? value : "sprint";
+  memory.roadmapScope = next;
+  writeRaw(ROADMAP_SCOPE_KEY, next);
+  return next;
+}
+
 const SECTION_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
 function sectionMap(raw) {
@@ -9077,7 +9309,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
 })();
 
 // src/mermaid.js
@@ -10097,11 +10329,137 @@ function comparePlot(spec) {
 return { formatNumber, validateVisual, visualText, layoutDiagram, renderVisual, renderVisuals };
 })();
 
+// src/reltime.js
+__mods["src/reltime.js"] = (() => {
+// Relative times: "5 min ago", "hace 3 h", "in 1 day". Pure functions, no DOM.
+// `relTime(iso, now, locale)` is the one helper every view uses; `absTime` is the
+// tooltip text. A bare day (YYYY-MM-DD) is compared by calendar day, so a due date
+// reads "today", "in 1 day" or "2 days ago" and never "in 7 h".
+
+const MIN = 60;
+const HOUR = 3600;
+const DAY = 86400;
+const STAMP = { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" };
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const EN = {
+  now: "just now",
+  today: "today",
+  past: (n) => `${n} ago`,
+  future: (n) => `in ${n}`,
+  min: (n) => `${n} min`,
+  hour: (n) => `${n} ${n === 1 ? "hour" : "hours"}`,
+  day: (n) => `${n} ${n === 1 ? "day" : "days"}`,
+  week: (n) => `${n} ${n === 1 ? "week" : "weeks"}`,
+  month: (n) => `${n} ${n === 1 ? "month" : "months"}`,
+  year: (n) => `${n} ${n === 1 ? "year" : "years"}`,
+};
+
+const ES = {
+  now: "ahora",
+  today: "hoy",
+  past: (n) => `hace ${n}`,
+  future: (n) => `en ${n}`,
+  min: (n) => `${n} min`,
+  hour: (n) => `${n} h`,
+  day: (n) => `${n} ${n === 1 ? "día" : "días"}`,
+  week: (n) => `${n} ${n === 1 ? "semana" : "semanas"}`,
+  month: (n) => `${n} ${n === 1 ? "mes" : "meses"}`,
+  year: (n) => `${n} ${n === 1 ? "año" : "años"}`,
+};
+
+const isEs = (locale) => typeof locale === "string" && locale.trim().toLowerCase().split(/[-_]/)[0] === "es";
+
+function toMs(value) {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || value.trim() === "") return NaN;
+  return new Date(value).getTime();
+}
+
+/** Seconds -> the unit phrase for a magnitude (always >= 1 minute). */
+function phrase(L, seconds) {
+  if (seconds < HOUR) return L.min(Math.floor(seconds / MIN));
+  if (seconds < DAY) return L.hour(Math.floor(seconds / HOUR));
+  const days = Math.floor(seconds / DAY);
+  if (days < 7) return L.day(days);
+  if (days < 30) return L.week(Math.floor(days / 7));
+  if (days < 365) return L.month(Math.floor(days / 30));
+  return L.year(Math.floor(days / 365));
+}
+
+/**
+ * Relative phrase for `iso` seen from `now`. Returns "" for a value that is not a
+ * date. Under a minute either way is "just now" / "ahora". With `past: true` the
+ * value is something that already happened (an action, an ack, a log line): when the
+ * board clock (`project.asOf`) is earlier than it, it reads "just now" / "today"
+ * instead of "in 2 days".
+ */
+function relTime(iso, now = new Date(), locale = "en", { past = false } = {}) {
+  const L = isEs(locale) ? ES : EN;
+  const nowMs = toMs(now);
+  if (typeof iso === "string" && DAY_ONLY.test(iso)) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const at = Date.UTC(y, m - 1, d);
+    if (Number.isNaN(nowMs) || Number.isNaN(at)) return "";
+    const n = new Date(nowMs);
+    const today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
+    const days = Math.round((at - today) / (DAY * 1000));
+    if (days === 0 || (past && days > 0)) return L.today;
+    const p = phrase(L, Math.abs(days) * DAY);
+    return days > 0 ? L.future(p) : L.past(p);
+  }
+  const at = toMs(iso);
+  if (Number.isNaN(at) || Number.isNaN(nowMs)) return "";
+  const diff = (nowMs - at) / 1000;
+  if (past && diff < 0) return L.now;
+  if (Math.abs(diff) < MIN) return L.now;
+  const p = phrase(L, Math.abs(diff));
+  return diff > 0 ? L.past(p) : L.future(p);
+}
+
+/** Absolute date and time for the title tooltip, in the board's zone (UTC default). */
+function absTime(iso, tz, locale = "en") {
+  if (typeof iso === "string" && DAY_ONLY.test(iso)) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Intl.DateTimeFormat(isEs(locale) ? "es" : "en-US", { timeZone: "UTC", dateStyle: "medium" }).format(new Date(Date.UTC(y, m - 1, d)));
+  }
+  const at = toMs(iso);
+  if (Number.isNaN(at)) return "";
+  const lang = isEs(locale) ? "es" : "en-US";
+  try {
+    return new Intl.DateTimeFormat(lang, { ...STAMP, timeZone: tz || "UTC" }).format(new Date(at));
+  } catch {
+    return new Intl.DateTimeFormat(lang, { ...STAMP, timeZone: "UTC" }).format(new Date(at));
+  }
+}
+
+/**
+ * Re-render every `[data-rel]` element under `root` against a new clock. Used by
+ * the 60-second tick so "5 min ago" moves on without a republish or a redraw.
+ * Returns how many elements changed text.
+ */
+function refreshRelTimes(root, now, locale = "en") {
+  let changed = 0;
+  for (const el of root.querySelectorAll("[data-rel]")) {
+    const text = relTime(el.dataset.rel, now, locale, { past: el.dataset.relFuture !== "1" });
+    if (text && el.textContent !== text) {
+      el.textContent = text;
+      changed++;
+    }
+  }
+  return changed;
+}
+
+return { relTime, absTime, refreshRelTimes };
+})();
+
 // src/views/common.js
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { t } = __mods["src/i18n.js"];
-const { ACTION_TYPES, LINK_STATES, STATUSES, ago, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+const { getLocale, t } = __mods["src/i18n.js"];
+const { ACTION_TYPES, LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+const { absTime, relTime } = __mods["src/reltime.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -10213,9 +10571,22 @@ function sprintBanner(ctx) {
   );
 }
 
-function agoTime(iso, ctx) {
-  return h("time", { datetime: iso, title: new Date(iso).toUTCString() }, ago(iso, ctx.now));
+/**
+ * A `<time>` that reads relative to the board's clock ("5 min ago", "hace 3 h",
+ * "in 1 day") with the absolute date and time as its tooltip. `data-rel` marks it
+ * for the 60-second refresh in app.js. Null when the value is not a date.
+ */
+function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
+  const locale = getLocale();
+  const text = relTime(iso, ctx.now, locale, { past: !future });
+  if (!text) return null;
+  const full = absTime(iso, ctx.tz, locale);
+  const el = h("time", { datetime: iso, title: full, dataset: future ? { rel: iso, relFuture: "1" } : { rel: iso } }, text);
+  // `abs` keeps the exact time on the page too: a hover tooltip does not exist on a phone.
+  return abs && full ? h("span.reltime-abs", null, el, h("span.abs", null, ` (${full})`)) : el;
 }
+
+const agoTime = relTimeEl;
 
 /**
  * Turn a button into its own confirm. The first press rewrites the label;
@@ -10261,14 +10632,14 @@ function dueLabel(days) {
   return `${days}d`;
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, agoTime, confirmInPlace, dueLabel };
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel };
 })();
 
 // src/views/signals.js
 __mods["src/views/signals.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { safeUrl } = __mods["src/model.js"];
-const { linkPill } = __mods["src/views/common.js"];
+const { linkPill, relTimeEl } = __mods["src/views/common.js"];
 const { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
 // Small presentational pieces for blockers, recommendations, diffs, and work chips.
 // Every string from the board becomes a text node.
@@ -10368,7 +10739,7 @@ function chipIcon(kind) {
   return "link";
 }
 
-function workChips(links) {
+function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
   return h(
@@ -10385,6 +10756,7 @@ function workChips(links) {
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
+        ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
       if (!href) return h("span.wchip", { title: tip }, ...body);
       return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
@@ -10417,7 +10789,7 @@ return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice };
 // src/views/focus.js
 __mods["src/views/focus.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { confirmation, questionFor } = __mods["src/model.js"];
+const { confirmation, detailBrief, questionFor, taskBlockers } = __mods["src/model.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
@@ -10427,6 +10799,11 @@ const { laneDot } = __mods["src/views/common.js"];
 
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+
+function blockedText(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what.";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}.`;
+}
 
 function keysLine() {
   const key = (text) => h("kbd", null, text);
@@ -10521,7 +10898,8 @@ function focusPanel(ctx, pos, session, actions) {
       armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    confirmBtn = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    const blocked = taskBlockers(it, ctx.state).blocked;
+    confirmBtn = h(blocked ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
   const acceptBtn = canAccept
@@ -10543,6 +10921,8 @@ function focusPanel(ctx, pos, session, actions) {
       h("h2", { id: "focus-title" }, it.title),
       blockingMark(it, ctx.state, ctx.now),
       it.lede ? h("p.lede", null, it.lede) : null,
+      !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+      taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
@@ -10562,7 +10942,7 @@ function focusPanel(ctx, pos, session, actions) {
             onToggle: actions.toggleDiff,
           })
         : null,
-      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links)) : null,
+      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links, ctx)) : null,
     ),
     h(
       "div.focus-dock",
@@ -11395,7 +11775,8 @@ const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { countPhrase, zonedParts } = __mods["src/analytics.js"];
 const { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
-const { fmtDay, fmtStamp, isoDay, parseDay } = __mods["src/model.js"];
+const { fmtDay, isoDay, parseDay } = __mods["src/model.js"];
+const { relTimeEl } = __mods["src/views/common.js"];
 const WHO_LABEL = { operator: "You", agent: "Agent" };
 
 function whoLabel(ctx, actor) {
@@ -11435,7 +11816,7 @@ function registerEntry(ctx, e) {
           : e.source
             ? h("span.rg-src", null, e.source)
             : null,
-        h("time", { datetime: e.at }, fmtStamp(e.at, ctx.tz)),
+        relTimeEl(e.at, ctx),
       ),
     ),
   );
@@ -11617,9 +11998,9 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
@@ -11868,8 +12249,8 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
-    lc || files || blocking || it.model || cs?.state === "expired"
+    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, it.summary)),
+    lc || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -11880,6 +12261,7 @@ function listRow(ctx, it, sel) {
             : null,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+          it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
         )
       : null,
   );
@@ -11907,6 +12289,7 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
+    !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -11934,7 +12317,7 @@ function ackLine(ctx, it) {
   if (!acked.length) return null;
   const last = acked[0];
   const who = last.ackBy ? ` · ${last.ackBy}` : "";
-  return h("p.ack-line", { role: "status" }, `Received by agent${who} · ${fmtStamp(last.ackAt, ctx.tz)}`);
+  return h("p.ack-line", { role: "status" }, `Received by agent${who} · `, relTimeEl(last.ackAt, ctx));
 }
 
 function recordedDecisionVisuals(ctx, it) {
@@ -12003,16 +12386,16 @@ function confirmCard(ctx, it) {
       "div.slab-note",
       { role: "status" },
       h("b", null, "Confirmation expired — object changed. "),
-      `You confirmed on ${fmtStamp(cs.c.at, ctx.tz)}. Changed since: `,
+      "You confirmed ", relTimeEl(cs.c.at, ctx, { abs: true }), ". Changed since: ",
       h("span.mono", null, cs.changed.join(", ")),
       ". Review the highlighted lines and confirm again.",
     );
   } else if (cs.state === "valid") {
-    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), `${fmtStamp(cs.c.at, ctx.tz)} · valid while the object stays exactly like this.`);
+    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), relTimeEl(cs.c.at, ctx, { abs: true }), " · valid while the object stays exactly like this.");
   }
 
   let hint = "Valid only for this exact object";
-  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = `You said not yet on ${fmtStamp(notYet.at, ctx.tz)}`;
+  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = ["You said not yet ", relTimeEl(notYet.at, ctx, { abs: true })];
   if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
 
   const irreversible = needsSecondConfirm(pkg.irreversible);
@@ -12169,7 +12552,7 @@ function decisionCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, answered ? `You answered ${answered.choice} on ${fmtStamp(answered.at, ctx.tz)}` : "The agent picks this up on its next check"),
+      h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
       acceptTarget(it, ctx.state)
         ? h(
             "button.btn.sig",
@@ -12206,11 +12589,22 @@ function decisionCard(ctx, it) {
   );
 }
 
+function blockedLine(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}`;
+}
+
+/** The task card prints the summary itself when it has no checklist of the person's own steps. */
+function taskCardShowsSummary(it) {
+  return it.kind === "task" && (it.needs === "you" || it.status === "done") && !stepsByWho(it).yours.length;
+}
+
 function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
+  const block = taskBlockers(it, ctx.state);
   // Agent side steps are not the person's checklist; the Progress pane still lists every step.
   const mine = stepsByWho(it).yours;
 
@@ -12245,7 +12639,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     mine.length
@@ -12256,10 +12650,10 @@ function taskCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : "Mark it done when it is finished"),
+      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : "Mark it done when it is finished"),
       done
         ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        : h(block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -12271,7 +12665,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
-    links.length ? workChips(links) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+    links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }
 
@@ -12290,6 +12684,11 @@ function confirmSteps(it, ctx) {
 }
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
+
+/** The package a confirm item shows, or null. */
+function pkgOf(ctx, it) {
+  return it.kind === "confirm" ? confirmation(it, ctx.state).pkg || null : null;
+}
 
 /** A dependency is a link to its item. An id the board does not have stays plain text. */
 function depLink(ctx, id) {
@@ -12342,8 +12741,12 @@ function propsPane(ctx, it) {
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
       it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
+      it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
+      it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
+      pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
+      questionFor(it, ctx.state)?.askedAt ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(questionFor(it, ctx.state).askedAt, ctx))) : null,
       it.start || it.due
-        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – ")))
+        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
     ),
     steps
@@ -12495,7 +12898,7 @@ function thread(ctx, it) {
         null,
         avatar(p),
         h("span", null, h("b", { style: "font-weight:500" }, p?.name || ev.actor), " ", ev.kind === "note" ? h("span.note", null, ev.text) : ev.text),
-        agoTime(ev.at, ctx),
+        h("span.ev-t", null, agoTime(ev.at, ctx), ev.repliedAt ? [" · replied ", relTimeEl(ev.repliedAt, ctx)] : null),
       );
     }),
     events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),
@@ -12788,6 +13191,7 @@ __mods["src/views/panels.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { fmtDay, parseDay } = __mods["src/model.js"];
+const { relTimeEl } = __mods["src/views/common.js"];
 const { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
 const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
 
@@ -12840,13 +13244,14 @@ function cardsBody(panel) {
 const BODY = { table: tableBody, list: listBody, text: textBody, cards: cardsBody };
 
 /** A titled reference section. `wide` makes it span the whole row on the home grid. */
-function panelCard(panel, { wide = false } = {}) {
+function panelCard(panel, { wide = false, ctx = null } = {}) {
   const headId = `pn-${panel.id}`;
   return h(
     `section.card.panel${wide || panel.kind === "table" ? ".c-w" : ".c-h"}`,
     { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
     h("h3", { id: headId }, panel.title),
     panel.description ? h("p.sub.pdesc", null, panel.description) : null,
+    ctx && panel.updatedAt ? h("p.sub.pupd", null, "Updated ", relTimeEl(panel.updatedAt, ctx)) : null,
     BODY[panel.kind](panel),
   );
 }
@@ -12861,7 +13266,7 @@ function referenceView(ctx) {
       "div.scroll",
       null,
       panels.length
-        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p))))
+        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p, { ctx }))))
         : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
     ),
   );
@@ -12888,7 +13293,7 @@ function progressBar(goal) {
   );
 }
 
-function goalsTable(goals) {
+function goalsTable(goals, ctx = null) {
   return h(
     "div.tbl-wrap",
     { tabindex: "0", role: "region", "aria-label": "Goals table" },
@@ -12908,7 +13313,7 @@ function goalsTable(goals) {
             h("td.mono", null, goalTargetText(g)),
             h("td.mono.cur", null, goalValueText(g.current, g.unit)),
             h("td", null, progressBar(g)),
-            h("td.mono.sub", null, stamp(g.updatedAt) || "—"),
+            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
           ),
         ),
       ),
@@ -12922,7 +13327,7 @@ function goalsView(ctx) {
     "section.view",
     { "aria-labelledby": "h-goals" },
     h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
+    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals, ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
   );
 }
 
@@ -13262,7 +13667,7 @@ return { usageWindow, modelsView, stackView };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn, t: tr } = __mods["src/i18n.js"];
-const { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange } = __mods["src/model.js"];
+const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -13272,7 +13677,7 @@ const { prTotals } = __mods["src/analytics.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
-const { actionBadge, agoTime, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
@@ -13304,7 +13709,7 @@ function overviewView(ctx) {
     const n = mine.length;
     const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
     heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
-    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).join(" · ");
+    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).flatMap((part, i) => (i ? [" · ", part] : [part]));
   }
 
   return h(
@@ -13333,7 +13738,7 @@ function overviewView(ctx) {
           groupCard(ctx, items),
           modelsCard(ctx),
           goalsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => panelCard(p)),
+          panelsFor(ctx.state, "home").map((p) => panelCard(p, { ctx })),
         ),
         agentCard(ctx),
         progressChecklist(ctx),
@@ -13394,11 +13799,7 @@ function latestAgentCheck(ctx) {
   const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
   if (!last) return null;
   const p = ctx.person(last.actor);
-  return `${p.name} active ${agoText(last.at, ctx)}`;
-}
-function agoText(iso, ctx) {
-  const t = agoTime(iso, ctx).textContent;
-  return t === "now" ? "just now" : /\d[mhd]$/.test(t) ? `${t} ago` : `on ${t}`;
+  return [`${p.name} active `, relTimeEl(last.at, ctx)];
 }
 
 function heroCard(ctx, mine) {
@@ -13423,14 +13824,14 @@ function heroRow(ctx, it) {
   let right;
   if (it.kind === "confirm") {
     const cs = confirmation(it, ctx.state);
-    sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
     const q = questionFor(it, ctx.state);
-    sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {
-    sub = `${it.id} · ${it.summary || ""}`;
+    sub = subline(it.id, it.summary);
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
   const act = actionType(it, ctx.state);
@@ -13444,11 +13845,9 @@ function heroRow(ctx, it) {
 }
 
 function progressCard(ctx, items) {
-  const total = items.length || 1;
-  const n = (s) => items.filter((i) => i.status === s).length;
-  const done = n("done");
-  const moving = n("in_progress") + n("in_review");
-  const blocked = n("blocked");
+  const sp = sprintProgress(items);
+  const { done, moving, blocked } = sp;
+  const total = sp.total || 1;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
@@ -13457,7 +13856,7 @@ function progressCard(ctx, items) {
     h(
       "div.kpis",
       null,
-      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
       h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
       h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
     ),
@@ -13667,7 +14066,7 @@ function goalsCard(ctx) {
     "section.card.c-w",
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
     h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
-    goalsTable(goals.slice(0, 6)),
+    goalsTable(goals.slice(0, 6), ctx),
   );
 }
 
@@ -13959,7 +14358,7 @@ const HOUR = 3600000;
  * (YYYY-MM-DD in `tz`). `lane` narrows to one lane id. Every section carries
  * `missing`: the field names that would fill it, or "" when it has data.
  */
-function computeFlow(state, { start, end, tz, lane = null } = {}) {
+function computeFlow(state, { start, end, tz, lane = null, live = null } = {}) {
   const zone = tz || state?.project?.timezone || "UTC";
   const stages = resolveStages(state);
   let records = collectPrRecords(state);
@@ -14019,7 +14418,7 @@ function computeFlow(state, { start, end, tz, lane = null } = {}) {
 
   const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
 
-  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end }) };
+  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live }) };
 }
 
 /**
@@ -14027,7 +14426,7 @@ function computeFlow(state, { start, end, tz, lane = null } = {}) {
  * and done per snapshot day, for dates inside `start`..`end`. Newest snapshot
  * wins when a date repeats.
  */
-function burnup(state, { start, end } = {}) {
+function burnup(state, { start, end, live = null } = {}) {
   const raw = Array.isArray(state?.snapshots) ? state.snapshots : [];
   const byDate = new Map();
   for (const snap of raw) {
@@ -14041,7 +14440,14 @@ function burnup(state, { start, end } = {}) {
     for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
     const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
-    byDate.set(date, { date, total, done });
+    const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
+    byDate.set(date, at ? { date, total, done, at } : { date, total, done });
+  }
+  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
+  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
+  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
@@ -14061,8 +14467,8 @@ __mods["src/views/flow.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { WEEKDAYS, countPhrase, weekdayOf } = __mods["src/analytics.js"];
 const { computeFlow, fmtHours, fmtMinutes } = __mods["src/flow.js"];
-const { fmtDay, parseDay, safeColor } = __mods["src/model.js"];
-const { laneDot } = __mods["src/views/common.js"];
+const { fmtDay, isoDay, parseDay, safeColor, sprintProgress } = __mods["src/model.js"];
+const { laneDot, relTimeEl } = __mods["src/views/common.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function svg(tag, attrs, ...kids) {
@@ -14191,7 +14597,7 @@ function funnelSection(flow) {
 }
 
 /** Done vs total over time, from `snapshots`. Drawn as two lines in SVG. */
-function burnupSection(flow) {
+function burnupSection(ctx, flow) {
   const { points, max, missing: miss } = flow.burnup;
   let chart = null;
   if (!miss) {
@@ -14220,14 +14626,19 @@ function burnupSection(flow) {
       : h(
           "div",
           null,
-          h("p.an-cap", null, `${points[points.length - 1].done} of ${points[points.length - 1].total} done on ${fmtDay(parseDay(points[points.length - 1].date))}.`),
+          (() => {
+            const last = points[points.length - 1];
+            return last.live
+              ? h("p.an-cap", null, `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).`)
+              : h("p.an-cap", null, `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))} · snapshot `, relTimeEl(last.at || last.date, ctx), ".");
+          })(),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--green)" } }), "Done")),
           h(
             "table.sr-only",
             null,
-            h("caption", null, "Burn-up by snapshot"),
+            h("caption", null, "Burn-up by day"),
             h("thead", null, h("tr", null, ["Date", "Done", "Total"].map((n) => h("th", { scope: "col" }, n)))),
             h("tbody", null, points.map((p) => h("tr", null, h("th", { scope: "row" }, p.date), h("td", null, String(p.done)), h("td", null, String(p.total))))),
           ),
@@ -14237,8 +14648,10 @@ function burnupSection(flow) {
 
 /** Flow sections for Analytics. `range` is {start, end} in YYYY-MM-DD. */
 function flowSections(ctx, { start, end, laneId }) {
-  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId });
-  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
+  const progress = sprintProgress(ctx.sprintItems);
+  const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
+  const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
+  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
 }
 
 return { flowSections };
@@ -14249,8 +14662,8 @@ __mods["src/views/analytics.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
-const { addDays, fmtDay, fmtStamp, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
-const { laneDot, linkPill, sprintBanner, topbar } = __mods["src/views/common.js"];
+const { addDays, fmtDay, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } = __mods["src/model.js"];
+const { laneDot, linkPill, relTimeEl, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const { flowSections } = __mods["src/views/flow.js"];
@@ -14296,6 +14709,8 @@ function analyticsView(ctx) {
         null,
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         filters(ctx, type, laneId),
+        sprintLine(ctx, laneId),
+        progressSection(ctx, laneId),
         events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
         type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
@@ -14415,6 +14830,57 @@ function kpiRow(kpis, windowLabel, undated = 0) {
   );
 }
 
+const PROGRESS_SEGS = [
+  ["done", "an.progress.done", "--green"],
+  ["review", "an.progress.review", "--violet"],
+  ["progress", "an.progress.doing", "--blue"],
+  ["blocked", "an.progress.blocked", "--red"],
+  ["todo", "an.progress.todo", "--ink"],
+];
+const segColor = (token) => (token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})`);
+
+/** Items of the sprint in view, narrowed to the selected lane. */
+const scopedItems = (ctx, laneId) => (laneId ? ctx.sprintItems.filter((it) => it.lane === laneId) : ctx.sprintItems);
+
+/** The sprint's item progress, the same count as the Overview. Shown even when there is no PR or commit activity. */
+function sprintLine(ctx, laneId) {
+  const progress = sprintProgress(scopedItems(ctx, laneId));
+  if (!progress.total) return null;
+  const vars = { pct: progress.pct, done: progress.done, total: progress.total };
+  const lane = laneId ? ctx.lane(laneId) : null;
+  return h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+}
+
+/** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
+function progressSection(ctx, laneId) {
+  const rows = groupProgress(scopedItems(ctx, laneId), ctx.state.lanes);
+  if (!rows.length) return null;
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-progress", dataset: { groupProgress: "" } },
+    h("h2", { id: "an-progress" }, tn("an.progress.title")),
+    h("p.an-note", null, tn("an.progress.note")),
+    h(
+      "div",
+      null,
+      rows.map((r) =>
+        h(
+          "div.an-row",
+          { dataset: { lane: r.lane.id } },
+          h("span.nm", null, r.lane.color ? laneDot(r.lane) : null, r.lane.name),
+          h(
+            "span.mix",
+            { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
+            PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
+          ),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`),
+        ),
+      ),
+    ),
+    h("div.legend", { "aria-hidden": "true" }, PROGRESS_SEGS.map(([, label, token]) => h("span", null, h("i", { style: { background: segColor(token) } }), tn(label)))),
+  );
+}
+
 function groupSection(ctx, summary) {
   const byId = new Map(summary.groups.map((g) => [g.id, g]));
   const rows = ctx.state.lanes.map((lane) => ({ lane, stats: byId.get(lane.id) || blankGroup(lane.id) }));
@@ -14424,7 +14890,8 @@ function groupSection(ctx, summary) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-groups" },
-    h("h2", { id: "an-groups" }, "By group"),
+    h("h2", { id: "an-groups" }, tn("an.deliveries.title")),
+    h("p.an-note", null, tn("an.deliveries.note")),
     h(
       "div",
       null,
@@ -14481,7 +14948,7 @@ function daySection(ctx, summary, days, day, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-days" },
-    h("h2", { id: "an-days" }, "Progress by day"),
+    h("h2", { id: "an-days" }, tn("an.deliveries.day")),
     cap,
     h(
       "div.an-bars",
@@ -14564,7 +15031,7 @@ function hourSection(ctx, hours, day, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-hours" },
-    h("h2", { id: "an-hours" }, "Progress by hour", h("span", null, fmtDay(parseDay(day)))),
+    h("h2", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, fmtDay(parseDay(day)))),
     cap,
     h(
       "div.an-bars.an-hours",
@@ -14750,7 +15217,7 @@ function eventRow(ctx, ev) {
     h("span.g", null, lane?.name || ev.group || "—"),
     h("span.tt", null, ev.title),
     ev.state ? linkPill(ev.state) : null,
-    h("time", { datetime: ev.at }, fmtStamp(ev.at, ctx.tz)),
+    relTimeEl(ev.at, ctx),
     ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${ev.title}` }, "Open") : null,
   );
 }
@@ -15094,10 +15561,10 @@ return { roadmapModeSeg, stageChip, pipelineView };
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, safeColor, sprintRange } = __mods["src/model.js"];
+const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
 const { laneDot, sprintBanner } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
-const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
+const { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } = __mods["src/prefs.js"];
 const { pipelineView, roadmapModeSeg } = __mods["src/views/pipeline.js"];
 const MODES = [
   ["lane", "Lane"],
@@ -15131,6 +15598,40 @@ function groupDot(ctx, mode, id) {
   return h("span.dot", { style: { background: safeColor(ctx.person(id)?.color) }, "aria-hidden": "true" });
 }
 
+/** Start order; undated items go last, then by id. */
+function byStart(a, b) {
+  const ad = Boolean(a.start && a.due);
+  const bd = Boolean(b.start && b.due);
+  if (ad !== bd) return ad ? -1 : 1;
+  return (ad ? a.start.localeCompare(b.start) : 0) || a.id.localeCompare(b.id);
+}
+
+/** Horizontal scroll of the long Everything timeline per project, kept across redraws. No entry: start at today. */
+const everythingScrolls = new Map();
+
+function progressDetail(p) {
+  return PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => tn(`rm.st.${key}`, { n: p.counts[key] })).join(", ");
+}
+
+/** A stacked bar by status plus "N% · x/y done". One aria-label carries the numbers. */
+function progressBar(items, name) {
+  const p = progressOf(items);
+  return h(
+    "div.rm-prog",
+    {
+      role: "img",
+      "aria-label": tn("rm.progressAria", { name, done: p.done, total: p.total, pct: p.pct, detail: progressDetail(p) }),
+      dataset: { pct: String(p.pct), done: String(p.done), total: String(p.total) },
+    },
+    h(
+      "span.rm-pbar",
+      { "aria-hidden": "true" },
+      PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => h("i", { dataset: { st: key }, style: { flexGrow: String(p.counts[key]) } })),
+    ),
+    h("span.rm-ptxt", { "aria-hidden": "true" }, tn("rm.progressText", { pct: p.pct, done: p.done, total: p.total })),
+  );
+}
+
 function orderGroups(ctx, mode, items) {
   const buckets = new Map();
   for (const item of items) {
@@ -15138,7 +15639,7 @@ function orderGroups(ctx, mode, items) {
     if (!buckets.has(id)) buckets.set(id, []);
     buckets.get(id).push(item);
   }
-  for (const list of buckets.values()) list.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  for (const list of buckets.values()) list.sort(byStart);
   const rank = new Map();
   if (mode === "lane") ctx.state.lanes.forEach((lane, index) => rank.set(lane.id, index));
   else (ctx.state.people || []).forEach((person, index) => rank.set(person.id, index));
@@ -15166,11 +15667,17 @@ function cardData(item) {
 function roadmapView(ctx) {
   if (ctx.route.tab === "pipeline") return pipelineView(ctx);
   const mode = readRoadmapGroup();
-  const r = sprintRange(ctx.sprint);
-  const dated = ctx.sprintItems.filter((item) => item.start && item.due);
-  const groups = mode === "none" ? [{ id: "", name: "", items: dated.slice().sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id)) }] : orderGroups(ctx, mode, dated);
+  // "sprint": the sprint in view, items with both dates. "all": every item on the board,
+  // every sprint, undated items too, over a window that covers all of them.
+  const everything = readRoadmapScope() === "all";
+  const pool = everything ? ctx.state.items : ctx.sprintItems;
+  const shown = everything ? pool.slice() : pool.filter((item) => item.start && item.due);
+  const r = (everything && spanRange(ctx.state.sprints, pool)) || sprintRange(ctx.sprint);
+  const groups = mode === "none" ? [{ id: "", name: "", items: shown.slice().sort(byStart) }] : orderGroups(ctx, mode, shown);
+  const projectId = ctx.state.project.id || "";
   const hidden = hiddenSet(ctx.state.project.id);
   const visible = groups.filter((group) => !hidden.has(group.id));
+  const visibleItems = visible.flatMap((group) => group.items);
 
   const todayIdx = daysBetween(r.start, ctx.today);
   const showToday = todayIdx >= 0 && todayIdx < r.days;
@@ -15187,6 +15694,12 @@ function roadmapView(ctx) {
     hidden.clear();
     ctx.redraw();
   };
+  const setScope = (next) => {
+    writeRoadmapScope(next);
+    everythingScrolls.delete(projectId);
+    if (next === "all") hidden.clear();
+    ctx.redraw();
+  };
   const toggleGroup = (id) => {
     if (hidden.has(id)) hidden.delete(id);
     else hidden.add(id);
@@ -15197,14 +15710,15 @@ function roadmapView(ctx) {
     h("div"),
     h("div.rm-head", { "aria-hidden": "true", style: { gridTemplateColumns: `repeat(${r.days},1fr)` } }, head),
   ];
-  for (const group of visible) {
+  visible.forEach((group, index) => {
     if (mode !== "none") {
-      cells.push(h("h2.rm-g", null, groupDot(ctx, mode, group.id), group.name));
+      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name))));
     }
     for (const it of group.items) {
       const lane = ctx.lane(it.lane);
-      const s = Math.max(0, daysBetween(r.start, parseDay(it.start)));
-      const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
+      const hasDates = Boolean(it.start && it.due);
+      const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
+      const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
       const href = ctx.itemHref(it);
       const merge = prMergeStatus(it);
       const data = cardData(it);
@@ -15215,7 +15729,9 @@ function roadmapView(ctx) {
           "div.rm-r",
           null,
           showToday ? h("div.today-line", { style: { left: pctOf(todayIdx + 0.5) }, "aria-hidden": "true" }) : null,
-          e >= s
+          !hasDates
+            ? h("span.rm-nd", null, tn("rm.noDates"))
+            : e >= s
             ? h(
                 `a.${barClass}`,
                 {
@@ -15233,18 +15749,61 @@ function roadmapView(ctx) {
         ),
       );
     }
-  }
+  });
 
-  return h(
+  const seg = sprintSeg(ctx, "roadmap");
+  if (everything) {
+    // No sprint is "current" while every sprint shows; picking one goes back to sprint scope.
+    for (const a of seg.querySelectorAll("a")) {
+      a.removeAttribute("aria-current");
+      a.addEventListener("click", (event) => {
+        writeRoadmapScope("sprint");
+        // Choosing the sprint the address already names changes no address, so nothing would redraw.
+        if (new URL(a.href, location.href).hash === location.hash) {
+          event.preventDefault();
+          ctx.redraw();
+        }
+      });
+    }
+  }
+  const scopeLine = h(
+    "div.rm-line",
+    null,
+    h("span.lbl", { id: "rm-scope-lbl" }, tn("rm.scope")),
+    h(
+      "div.seg",
+      { role: "group", "aria-labelledby": "rm-scope-lbl" },
+      h("button", { type: "button", "aria-pressed": everything ? "false" : "true", dataset: { fk: "rm-scope-sprint" }, onclick: () => setScope("sprint") }, tn("rm.scope.sprint")),
+      h(
+        "button",
+        { type: "button", "aria-pressed": everything && hidden.size === 0 ? "true" : "false", title: tn("rm.scope.allHint"), dataset: { fk: "rm-scope-all" }, onclick: () => setScope("all") },
+        tn("rm.scope.all"),
+      ),
+    ),
+  );
+  const summary = shown.length
+    ? h(
+        "div.rm-line.rm-sum",
+        null,
+        h("span.lbl", null, tn("rm.progress")),
+        progressBar(visibleItems, tn("rm.all")),
+        h("span.rm-legend", { "aria-hidden": "true" }, progressDetail(progressOf(visibleItems))),
+        !everything && ctx.sprintItems.length > shown.length ? h("span.rm-dated", { dataset: { datedOnly: "" } }, tn("rm.datedOnly", { dated: shown.length, total: ctx.sprintItems.length })) : null,
+      )
+    : null;
+
+  let wrap = null;
+  const view = h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
-    sprintBanner(ctx),
-    dated.length
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}${everything ? ` · ${tn("rm.everythingCrumb")}` : ""}`), h("span.sp"), seg),
+    everything ? null : sprintBanner(ctx),
+    shown.length
       ? h(
           "div.rm-tools",
           null,
           roadmapModeSeg(ctx, "timeline"),
+          scopeLine,
           h(
             "div.rm-line",
             null,
@@ -15298,25 +15857,50 @@ function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? null : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? summary : h("p.rm-note", null, "Nothing in this filter."),
         )
-      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline")),
+      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(
       "div.scroll",
       null,
-      dated.length
+      shown.length
         ? h(
             "div.rm",
             null,
-            h(
+            (wrap = h(
               "div.rm-wrap",
-              null,
+              everything
+                ? {
+                    onscroll: (event) => {
+                      if (event.currentTarget.isConnected) everythingScrolls.set(projectId, event.currentTarget.scrollLeft);
+                    },
+                  }
+                : null,
               h("div.rm-grid", { style: { "--days": String(r.days), minWidth: `${Math.max(900, 220 + r.days * 22)}px` } }, cells),
-            ),
+            )),
           )
-        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars.")),
+        : everything
+        ? h("div.set", null, h("div.empty", null, h("b", null, "No items on this board"), "Items appear here once the board has some."))
+        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars. Everything shows the rest.")),
     ),
   );
+  if (everything && wrap) {
+    requestAnimationFrame(() => {
+      if (!wrap.isConnected) return;
+      if (everythingScrolls.has(projectId)) {
+        wrap.scrollLeft = everythingScrolls.get(projectId);
+        return;
+      }
+      const line = wrap.querySelector(".today-line");
+      const row = line?.parentElement;
+      if (line && row) {
+        // The label column stays pinned on the left, so centre today in the area to its right.
+        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 220;
+        wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - (wrap.clientWidth + labels) / 2);
+      }
+    });
+  }
+  return view;
 }
 
 return { roadmapView };
@@ -15326,8 +15910,7 @@ return { roadmapView };
 __mods["src/views/log.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { fmtStamp } = __mods["src/model.js"];
-const { avatar, topbar } = __mods["src/views/common.js"];
+const { avatar, relTimeEl, topbar } = __mods["src/views/common.js"];
 function logView(ctx) {
   const mineOnly = ctx.route.tab === "yours";
   const op = ctx.state.project.operator;
@@ -15360,7 +15943,7 @@ function logView(ctx) {
                   null,
                   avatar(p),
                   h("p.wrap", null, it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}` }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
-                  h("time", { datetime: a.at }, fmtStamp(a.at, ctx.tz)),
+                  relTimeEl(a.at, ctx, { abs: true }),
                 );
               }),
             )
@@ -16307,7 +16890,8 @@ const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
 const { hasModels } = __mods["src/providers.js"];
-const { setLocale, t } = __mods["src/i18n.js"];
+const { getLocale, setLocale, t } = __mods["src/i18n.js"];
+const { absTime, refreshRelTimes, relTime } = __mods["src/reltime.js"];
 const { homeViewFor } = __mods["src/panels.js"];
 const { referenceView, goalsView } = __mods["src/views/panels.js"];
 const { modelsView } = __mods["src/views/models.js"];
@@ -16749,7 +17333,17 @@ function projectDot(color) {
 
 function workspaceCopy(name, detail) {
   const hint = staleHint(state?.project, new Date());
-  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : null);
+  return h("div", null, h("span.with-dot", null, projectDot(accentFor(state.project.id)), h("span.wn", null, name)), h("small.tagline", { title: detail }, detail), hint ? h("small.stale", null, hint) : updatedLine());
+}
+
+/** "Updated 5 min ago" from project.updatedAt, shown while the board is fresh (the stale hint takes over after staleAfterHours). */
+function updatedLine() {
+  const iso = state?.project?.updatedAt;
+  const locale = getLocale();
+  const now = nowFor(state);
+  const text = iso ? relTime(iso, now, locale, { past: true }) : "";
+  if (!text) return null;
+  return h("small.updated", null, locale === "es" ? "Actualizado " : "Updated ", h("time", { datetime: iso, title: absTime(iso, state.project.timezone || "UTC", locale), dataset: { rel: iso } }, text));
 }
 
 function staleLine() {
@@ -18095,6 +18689,9 @@ async function boot() {
   multi = projects.length > 1;
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
+  setInterval(() => {
+    if (state) refreshRelTimes(document, nowFor(state), getLocale());
+  }, 60000);
   render();
   syncPings();
   maybeStartTour();
