@@ -102,6 +102,45 @@ export function sprintRange(sprint) {
   return { start, end, days, weeks };
 }
 
+/**
+ * One range that covers every sprint and every dated item: the "Everything" roadmap window.
+ * Same shape as sprintRange. Null when nothing has a usable date.
+ */
+export function spanRange(sprints, items) {
+  let start = null;
+  let end = null;
+  const take = (a, b) => {
+    if (!a || !b || Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) return;
+    if (!start || a < start) start = a;
+    if (!end || b > end) end = b;
+  };
+  for (const sprint of sprints || []) {
+    if (!sprint?.start) continue;
+    const r = sprintRange(sprint);
+    take(r.start, r.end);
+  }
+  for (const item of items || []) {
+    if (item?.start && item?.due) take(parseDay(item.start), parseDay(item.due));
+  }
+  if (!start) return null;
+  const days = daysBetween(start, end) + 1;
+  const weeks = [];
+  for (let i = 0; i < days; i += 7) weeks.push({ index: weeks.length, start: addDays(start, i), days: Math.min(7, days - i) });
+  return { start, end, days, weeks };
+}
+
+/** Status buckets for a progress bar, in drawing order. Unknown statuses count as to do. */
+export const PROGRESS_ORDER = ["done", "in_review", "in_progress", "blocked", "todo"];
+
+/**
+ * Progress of a group of items: counts per status bucket, done of total, and a percent.
+ * The percent rounds down, so 100% means every item is done.
+ */
+export function progressOf(items) {
+  const p = sprintProgress(items);
+  return { total: p.total, done: p.done, pct: p.pct, counts: { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo } };
+}
+
 export function sprintPhase(sprint, today) {
   const r = sprintRange(sprint);
   if (today < r.start) return "upcoming";
@@ -257,15 +296,20 @@ export function itemsInSprint(state, sprintId) {
 }
 
 /**
- * The one definition of sprint progress, shared by the Overview and Analytics:
- * items by status. Done means `status: "done"`; the percentage is done over all items.
+ * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
+ * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * The percentage is done over all items, rounded DOWN, so 100% means every item is done
+ * (199 of 200 reads 99%).
  */
 export function sprintProgress(items) {
   const list = Array.isArray(items) ? items : [];
-  const n = (s) => list.filter((i) => i.status === s).length;
+  const n = (s) => list.filter((i) => i?.status === s).length;
   const total = list.length;
   const done = n("done");
-  return { total, done, review: n("in_review"), progress: n("in_progress"), moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+  const review = n("in_review");
+  const progress = n("in_progress");
+  const blocked = n("blocked");
+  return { total, done, review, progress, moving: progress + review, blocked, todo: total - done - review - progress - blocked, pct: total ? Math.floor((done / total) * 100) : 0 };
 }
 
 const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);

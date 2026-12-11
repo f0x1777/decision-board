@@ -523,14 +523,29 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .rm-chip[aria-pressed="true"]{background:var(--wash);color:var(--ink)}
 .rm-note{margin:0;color:var(--mute);font-size:12px}
 .rm{padding:12px 0 40px}
-.rm-g{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:0;padding:16px 0 2px;font-size:12px;font-weight:500;letter-spacing:0}
-.rm-g:first-of-type{padding-top:6px}
+.rm-g{grid-column:1 / -1;padding:16px 0 4px;min-width:0}
+.rm-gi{position:sticky;left:0;z-index:2;display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 14px;max-width:min(100%,calc(100vw - 32px))}
+.rm-g.first{padding-top:6px}
+.rm-g h2{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:500;letter-spacing:0}
+.rm-prog{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.rm-pbar{display:flex;width:120px;height:6px;border-radius:3px;overflow:hidden;background:var(--wash2);flex:none}
+.rm-pbar i{display:block;min-width:2px;height:100%}
+.rm-pbar i[data-st="done"]{background:var(--green)}
+.rm-pbar i[data-st="in_review"]{background:var(--violet)}
+.rm-pbar i[data-st="in_progress"]{background:var(--blue)}
+.rm-pbar i[data-st="blocked"]{background:var(--red)}
+.rm-pbar i[data-st="todo"]{background:transparent}
+.rm-ptxt{font:500 11px "Geist Mono",monospace;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.rm-sum{flex-wrap:wrap;row-gap:4px}
+.rm-sum .rm-pbar{width:180px}
+.rm-legend{color:var(--mute);font-size:12px}
+.rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
 .rm-head{display:grid;border-bottom:1px solid var(--edge);height:34px;align-items:end;font:500 11px "Geist Mono",monospace;color:var(--faint)}
 .rm-head div{padding:0 0 6px 4px;border-left:1px solid transparent;min-width:0;overflow:hidden}
 .rm-head .wk{border-left-color:var(--edge2);color:var(--mute)}
-.rm-l{padding:0 12px 0 0;display:flex;align-items:center;gap:8px;height:52px;border-bottom:1px solid var(--edge);min-width:0}
+.rm-l{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:-28px 0 0 var(--panel);padding:0 12px 0 0;display:flex;align-items:center;gap:8px;height:52px;border-bottom:1px solid var(--edge);min-width:0}
 .rm-l a{display:flex;align-items:center;gap:8px;min-width:0}
 .rm-l b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-l .mono{color:var(--mute);font-size:11px;white-space:nowrap;flex:none;margin-left:auto}
@@ -785,6 +800,7 @@ span.pl-n{color:var(--mute)}
   .ov,.team,.set{padding-left:16px;padding-right:16px}
   .rm-wrap{padding:0 16px}
   .rm-tools{padding-left:16px;padding-right:16px}
+  .rm-sum .rm-pbar{width:min(180px,40vw)}
   .slab dl{grid-template-columns:minmax(0,1fr)}
   .slab .irreversible-row{grid-template-columns:minmax(0,1fr);margin:0 -16px;padding:0 16px}
   .slab dt{padding-bottom:0;border-bottom:0}
@@ -1092,6 +1108,7 @@ body.focus-on{overflow:hidden}
 .actchip[aria-pressed="true"]{background:color-mix(in srgb,var(--act,var(--ink)) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--act,var(--ink));font-weight:600}
 .actchip:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 @media (max-width:760px){.actchip{min-height:44px}}
+.rm-dated{color:var(--mute);font-size:12px;flex-basis:100%}
 
 .reltime-abs .abs{color:var(--faint);font-size:12px}
 .feed .reltime-abs{display:block;text-align:right}
@@ -3968,6 +3985,45 @@ function sprintRange(sprint) {
   return { start, end, days, weeks };
 }
 
+/**
+ * One range that covers every sprint and every dated item: the "Everything" roadmap window.
+ * Same shape as sprintRange. Null when nothing has a usable date.
+ */
+function spanRange(sprints, items) {
+  let start = null;
+  let end = null;
+  const take = (a, b) => {
+    if (!a || !b || Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) return;
+    if (!start || a < start) start = a;
+    if (!end || b > end) end = b;
+  };
+  for (const sprint of sprints || []) {
+    if (!sprint?.start) continue;
+    const r = sprintRange(sprint);
+    take(r.start, r.end);
+  }
+  for (const item of items || []) {
+    if (item?.start && item?.due) take(parseDay(item.start), parseDay(item.due));
+  }
+  if (!start) return null;
+  const days = daysBetween(start, end) + 1;
+  const weeks = [];
+  for (let i = 0; i < days; i += 7) weeks.push({ index: weeks.length, start: addDays(start, i), days: Math.min(7, days - i) });
+  return { start, end, days, weeks };
+}
+
+/** Status buckets for a progress bar, in drawing order. Unknown statuses count as to do. */
+const PROGRESS_ORDER = ["done", "in_review", "in_progress", "blocked", "todo"];
+
+/**
+ * Progress of a group of items: counts per status bucket, done of total, and a percent.
+ * The percent rounds down, so 100% means every item is done.
+ */
+function progressOf(items) {
+  const p = sprintProgress(items);
+  return { total: p.total, done: p.done, pct: p.pct, counts: { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo } };
+}
+
 function sprintPhase(sprint, today) {
   const r = sprintRange(sprint);
   if (today < r.start) return "upcoming";
@@ -4123,15 +4179,20 @@ function itemsInSprint(state, sprintId) {
 }
 
 /**
- * The one definition of sprint progress, shared by the Overview and Analytics:
- * items by status. Done means `status: "done"`; the percentage is done over all items.
+ * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
+ * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * The percentage is done over all items, rounded DOWN, so 100% means every item is done
+ * (199 of 200 reads 99%).
  */
 function sprintProgress(items) {
   const list = Array.isArray(items) ? items : [];
-  const n = (s) => list.filter((i) => i.status === s).length;
+  const n = (s) => list.filter((i) => i?.status === s).length;
   const total = list.length;
   const done = n("done");
-  return { total, done, review: n("in_review"), progress: n("in_progress"), moving: n("in_progress") + n("in_review"), blocked: n("blocked"), todo: n("todo"), pct: total ? Math.round((done / total) * 100) : 0 };
+  const review = n("in_review");
+  const progress = n("in_progress");
+  const blocked = n("blocked");
+  return { total, done, review, progress, moving: progress + review, blocked, todo: total - done - review - progress - blocked, pct: total ? Math.floor((done / total) * 100) : 0 };
 }
 
 const OPEN_PR_STATES = new Set(["open", "draft", "review", "queued"]);
@@ -4347,7 +4408,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -4457,6 +4518,22 @@ const EN = {
   "item.model": "Model",
   "item.reviewer": "Reviewer",
   "item.modelWhy": "Why this model",
+  "rm.progress": "Progress",
+  "rm.progressText": "{pct}% · {done}/{total} done",
+  "rm.datedOnly": "Counts only the {dated} dated items of {total} in this sprint. The Overview counts all {total}.",
+  "rm.progressAria": "{name}: {done} of {total} done, {pct}%. {detail}",
+  "rm.all": "All items",
+  "rm.st.done": "{n} done",
+  "rm.st.in_review": "{n} in review",
+  "rm.st.in_progress": "{n} in progress",
+  "rm.st.blocked": "{n} blocked",
+  "rm.st.todo": "{n} to do",
+  "rm.scope": "Show",
+  "rm.scope.sprint": "This sprint",
+  "rm.scope.all": "Everything",
+  "rm.scope.allHint": "Every sprint, undated items and hidden groups",
+  "rm.noDates": "No dates",
+  "rm.everythingCrumb": "every sprint",
   "an.progress.title": "Progress by group",
   "an.progress.note": "Items by status, most remaining work first. Pull requests are counted separately below.",
   "an.progress.done": "Done",
@@ -4595,6 +4672,22 @@ const ES = {
   "item.model": "Modelo",
   "item.reviewer": "Revisor",
   "item.modelWhy": "Por qué este modelo",
+  "rm.progress": "Progreso",
+  "rm.progressText": "{pct}% · {done}/{total} hechas",
+  "rm.datedOnly": "Cuenta solo los {dated} ítems con fecha de {total} en este sprint. El Resumen cuenta los {total}.",
+  "rm.progressAria": "{name}: {done} de {total} hechas, {pct}%. {detail}",
+  "rm.all": "Todos los ítems",
+  "rm.st.done": "{n} hechas",
+  "rm.st.in_review": "{n} en revisión",
+  "rm.st.in_progress": "{n} en curso",
+  "rm.st.blocked": "{n} bloqueadas",
+  "rm.st.todo": "{n} por hacer",
+  "rm.scope": "Mostrar",
+  "rm.scope.sprint": "Este sprint",
+  "rm.scope.all": "Todo",
+  "rm.scope.allHint": "Todos los sprints, ítems sin fecha y grupos ocultos",
+  "rm.noDates": "Sin fechas",
+  "rm.everythingCrumb": "todos los sprints",
 };
 
 const DICT = { en: EN, es: ES };
@@ -8833,10 +8926,11 @@ const CHECK_KEY = "decision-board:checklist";
 const PING_KEY = "decision-board:pings";
 const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
+const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, sections: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null };
 
 function readRaw(key) {
   try {
@@ -9031,6 +9125,23 @@ function writeRoadmapGroup(value) {
   return next;
 }
 
+const ROADMAP_SCOPES = new Set(["sprint", "all"]);
+
+/** "sprint" (the sprint in view, dated items) or "all" (every item on the board). Local only. */
+function readRoadmapScope() {
+  const raw = readRaw(ROADMAP_SCOPE_KEY);
+  if (!raw.ok) return memory.roadmapScope || "sprint";
+  if (ROADMAP_SCOPES.has(raw.value)) return raw.value;
+  return memory.roadmapScope || "sprint";
+}
+
+function writeRoadmapScope(value) {
+  const next = ROADMAP_SCOPES.has(value) ? value : "sprint";
+  memory.roadmapScope = next;
+  writeRaw(ROADMAP_SCOPE_KEY, next);
+  return next;
+}
+
 const SECTION_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
 function sectionMap(raw) {
@@ -9152,7 +9263,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
 })();
 
 // src/mermaid.js
@@ -13661,7 +13772,7 @@ function progressCard(ctx, items) {
     h(
       "div.kpis",
       null,
-      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
       h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
       h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
     ),
@@ -15366,10 +15477,10 @@ return { roadmapModeSeg, stageChip, pipelineView };
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, safeColor, sprintRange } = __mods["src/model.js"];
+const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
 const { laneDot, sprintBanner } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
-const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
+const { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } = __mods["src/prefs.js"];
 const { pipelineView, roadmapModeSeg } = __mods["src/views/pipeline.js"];
 const MODES = [
   ["lane", "Lane"],
@@ -15403,6 +15514,40 @@ function groupDot(ctx, mode, id) {
   return h("span.dot", { style: { background: safeColor(ctx.person(id)?.color) }, "aria-hidden": "true" });
 }
 
+/** Start order; undated items go last, then by id. */
+function byStart(a, b) {
+  const ad = Boolean(a.start && a.due);
+  const bd = Boolean(b.start && b.due);
+  if (ad !== bd) return ad ? -1 : 1;
+  return (ad ? a.start.localeCompare(b.start) : 0) || a.id.localeCompare(b.id);
+}
+
+/** Horizontal scroll of the long Everything timeline per project, kept across redraws. No entry: start at today. */
+const everythingScrolls = new Map();
+
+function progressDetail(p) {
+  return PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => tn(`rm.st.${key}`, { n: p.counts[key] })).join(", ");
+}
+
+/** A stacked bar by status plus "N% · x/y done". One aria-label carries the numbers. */
+function progressBar(items, name) {
+  const p = progressOf(items);
+  return h(
+    "div.rm-prog",
+    {
+      role: "img",
+      "aria-label": tn("rm.progressAria", { name, done: p.done, total: p.total, pct: p.pct, detail: progressDetail(p) }),
+      dataset: { pct: String(p.pct), done: String(p.done), total: String(p.total) },
+    },
+    h(
+      "span.rm-pbar",
+      { "aria-hidden": "true" },
+      PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => h("i", { dataset: { st: key }, style: { flexGrow: String(p.counts[key]) } })),
+    ),
+    h("span.rm-ptxt", { "aria-hidden": "true" }, tn("rm.progressText", { pct: p.pct, done: p.done, total: p.total })),
+  );
+}
+
 function orderGroups(ctx, mode, items) {
   const buckets = new Map();
   for (const item of items) {
@@ -15410,7 +15555,7 @@ function orderGroups(ctx, mode, items) {
     if (!buckets.has(id)) buckets.set(id, []);
     buckets.get(id).push(item);
   }
-  for (const list of buckets.values()) list.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  for (const list of buckets.values()) list.sort(byStart);
   const rank = new Map();
   if (mode === "lane") ctx.state.lanes.forEach((lane, index) => rank.set(lane.id, index));
   else (ctx.state.people || []).forEach((person, index) => rank.set(person.id, index));
@@ -15438,11 +15583,17 @@ function cardData(item) {
 function roadmapView(ctx) {
   if (ctx.route.tab === "pipeline") return pipelineView(ctx);
   const mode = readRoadmapGroup();
-  const r = sprintRange(ctx.sprint);
-  const dated = ctx.sprintItems.filter((item) => item.start && item.due);
-  const groups = mode === "none" ? [{ id: "", name: "", items: dated.slice().sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id)) }] : orderGroups(ctx, mode, dated);
+  // "sprint": the sprint in view, items with both dates. "all": every item on the board,
+  // every sprint, undated items too, over a window that covers all of them.
+  const everything = readRoadmapScope() === "all";
+  const pool = everything ? ctx.state.items : ctx.sprintItems;
+  const shown = everything ? pool.slice() : pool.filter((item) => item.start && item.due);
+  const r = (everything && spanRange(ctx.state.sprints, pool)) || sprintRange(ctx.sprint);
+  const groups = mode === "none" ? [{ id: "", name: "", items: shown.slice().sort(byStart) }] : orderGroups(ctx, mode, shown);
+  const projectId = ctx.state.project.id || "";
   const hidden = hiddenSet(ctx.state.project.id);
   const visible = groups.filter((group) => !hidden.has(group.id));
+  const visibleItems = visible.flatMap((group) => group.items);
 
   const todayIdx = daysBetween(r.start, ctx.today);
   const showToday = todayIdx >= 0 && todayIdx < r.days;
@@ -15459,6 +15610,12 @@ function roadmapView(ctx) {
     hidden.clear();
     ctx.redraw();
   };
+  const setScope = (next) => {
+    writeRoadmapScope(next);
+    everythingScrolls.delete(projectId);
+    if (next === "all") hidden.clear();
+    ctx.redraw();
+  };
   const toggleGroup = (id) => {
     if (hidden.has(id)) hidden.delete(id);
     else hidden.add(id);
@@ -15469,14 +15626,15 @@ function roadmapView(ctx) {
     h("div"),
     h("div.rm-head", { "aria-hidden": "true", style: { gridTemplateColumns: `repeat(${r.days},1fr)` } }, head),
   ];
-  for (const group of visible) {
+  visible.forEach((group, index) => {
     if (mode !== "none") {
-      cells.push(h("h2.rm-g", null, groupDot(ctx, mode, group.id), group.name));
+      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name))));
     }
     for (const it of group.items) {
       const lane = ctx.lane(it.lane);
-      const s = Math.max(0, daysBetween(r.start, parseDay(it.start)));
-      const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
+      const hasDates = Boolean(it.start && it.due);
+      const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
+      const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
       const href = ctx.itemHref(it);
       const merge = prMergeStatus(it);
       const data = cardData(it);
@@ -15487,7 +15645,9 @@ function roadmapView(ctx) {
           "div.rm-r",
           null,
           showToday ? h("div.today-line", { style: { left: pctOf(todayIdx + 0.5) }, "aria-hidden": "true" }) : null,
-          e >= s
+          !hasDates
+            ? h("span.rm-nd", null, tn("rm.noDates"))
+            : e >= s
             ? h(
                 `a.${barClass}`,
                 {
@@ -15505,18 +15665,61 @@ function roadmapView(ctx) {
         ),
       );
     }
-  }
+  });
 
-  return h(
+  const seg = sprintSeg(ctx, "roadmap");
+  if (everything) {
+    // No sprint is "current" while every sprint shows; picking one goes back to sprint scope.
+    for (const a of seg.querySelectorAll("a")) {
+      a.removeAttribute("aria-current");
+      a.addEventListener("click", (event) => {
+        writeRoadmapScope("sprint");
+        // Choosing the sprint the address already names changes no address, so nothing would redraw.
+        if (new URL(a.href, location.href).hash === location.hash) {
+          event.preventDefault();
+          ctx.redraw();
+        }
+      });
+    }
+  }
+  const scopeLine = h(
+    "div.rm-line",
+    null,
+    h("span.lbl", { id: "rm-scope-lbl" }, tn("rm.scope")),
+    h(
+      "div.seg",
+      { role: "group", "aria-labelledby": "rm-scope-lbl" },
+      h("button", { type: "button", "aria-pressed": everything ? "false" : "true", dataset: { fk: "rm-scope-sprint" }, onclick: () => setScope("sprint") }, tn("rm.scope.sprint")),
+      h(
+        "button",
+        { type: "button", "aria-pressed": everything && hidden.size === 0 ? "true" : "false", title: tn("rm.scope.allHint"), dataset: { fk: "rm-scope-all" }, onclick: () => setScope("all") },
+        tn("rm.scope.all"),
+      ),
+    ),
+  );
+  const summary = shown.length
+    ? h(
+        "div.rm-line.rm-sum",
+        null,
+        h("span.lbl", null, tn("rm.progress")),
+        progressBar(visibleItems, tn("rm.all")),
+        h("span.rm-legend", { "aria-hidden": "true" }, progressDetail(progressOf(visibleItems))),
+        !everything && ctx.sprintItems.length > shown.length ? h("span.rm-dated", { dataset: { datedOnly: "" } }, tn("rm.datedOnly", { dated: shown.length, total: ctx.sprintItems.length })) : null,
+      )
+    : null;
+
+  let wrap = null;
+  const view = h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
-    sprintBanner(ctx),
-    dated.length
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}${everything ? ` · ${tn("rm.everythingCrumb")}` : ""}`), h("span.sp"), seg),
+    everything ? null : sprintBanner(ctx),
+    shown.length
       ? h(
           "div.rm-tools",
           null,
           roadmapModeSeg(ctx, "timeline"),
+          scopeLine,
           h(
             "div.rm-line",
             null,
@@ -15570,25 +15773,50 @@ function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? null : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? summary : h("p.rm-note", null, "Nothing in this filter."),
         )
-      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline")),
+      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(
       "div.scroll",
       null,
-      dated.length
+      shown.length
         ? h(
             "div.rm",
             null,
-            h(
+            (wrap = h(
               "div.rm-wrap",
-              null,
+              everything
+                ? {
+                    onscroll: (event) => {
+                      if (event.currentTarget.isConnected) everythingScrolls.set(projectId, event.currentTarget.scrollLeft);
+                    },
+                  }
+                : null,
               h("div.rm-grid", { style: { "--days": String(r.days), minWidth: `${Math.max(900, 220 + r.days * 22)}px` } }, cells),
-            ),
+            )),
           )
-        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars.")),
+        : everything
+        ? h("div.set", null, h("div.empty", null, h("b", null, "No items on this board"), "Items appear here once the board has some."))
+        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars. Everything shows the rest.")),
     ),
   );
+  if (everything && wrap) {
+    requestAnimationFrame(() => {
+      if (!wrap.isConnected) return;
+      if (everythingScrolls.has(projectId)) {
+        wrap.scrollLeft = everythingScrolls.get(projectId);
+        return;
+      }
+      const line = wrap.querySelector(".today-line");
+      const row = line?.parentElement;
+      if (line && row) {
+        // The label column stays pinned on the left, so centre today in the area to its right.
+        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 220;
+        wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - (wrap.clientWidth + labels) / 2);
+      }
+    });
+  }
+  return view;
 }
 
 return { roadmapView };

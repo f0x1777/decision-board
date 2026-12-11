@@ -191,7 +191,7 @@ function progressCard(ctx, items) {
     h(
       "div.kpis",
       null,
-      h("div.kpi", null, h("b", null, pct(done, total)), h("span", null, "done")),
+      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
       h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
       h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
     ),
