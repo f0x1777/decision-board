@@ -11031,6 +11031,19 @@ function collectUndated(state, sprintId, dated = []) {
 }
 
 /**
+ * Pull request totals by state for a sprint window, counted exactly as the
+ * Analytics view counts them (`repoActivity` plus linked PRs, de-duplicated by
+ * number), so the Overview card and Analytics always agree.
+ */
+function prTotals(state, sprintId, { start, end, tz } = {}) {
+  const dated = collectActivity(state, { start, end, tz });
+  const all = [...dated, ...collectUndated(state, sprintId, dated)].filter((ev) => ev.type === "pr");
+  const byState = { draft: 0, open: 0, review: 0, queued: 0, merged: 0, closed: 0 };
+  for (const ev of all) if (ev.state in byState) byState[ev.state] += 1;
+  return { byState, total: all.length };
+}
+
+/**
  * `undated` (from collectUndated) adds to the KPIs and groups only: it has no
  * day or hour, so the day bars, hour bars and heatmap ignore it.
  */
@@ -11153,7 +11166,7 @@ function countPhrase(n, singular, plural = `${singular}s`) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
+return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, prTotals, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
 })();
 
 // src/register.js
@@ -13215,6 +13228,7 @@ const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
 const { panelsFor } = __mods["src/panels.js"];
+const { prTotals } = __mods["src/analytics.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
@@ -13433,15 +13447,16 @@ function progressCard(ctx, items) {
 }
 
 function prCard(ctx, items) {
-  const seen = new Map();
-  for (const it of items) for (const l of it.links || []) if (l.type === "pr" && !seen.has(l.number)) seen.set(l.number, l);
-  const prs = [...seen.values()];
-  const c = (s) => prs.filter((p) => p.state === s).length;
+  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
+  const range = sprintRange(ctx.sprint);
+  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz });
+  const c = (s) => byState[s] || 0;
+  const prs = { length: total };
   const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
   return h(
     "section.card.c-b",
     { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} in sprint · ${c("closed")} closed` : `${prs.length} in sprint`)),
     h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
     h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
   );
