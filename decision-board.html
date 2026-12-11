@@ -10424,7 +10424,7 @@ function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
   const text = relTime(iso, ctx.now, locale, { past: !future });
   if (!text) return null;
   const full = absTime(iso, ctx.tz, locale);
-  const el = h("time", { datetime: iso, title: full, dataset: { rel: iso, relFuture: future ? "1" : null } }, text);
+  const el = h("time", { datetime: iso, title: full, dataset: future ? { rel: iso, relFuture: "1" } : { rel: iso } }, text);
   // `abs` keeps the exact time on the page too: a hover tooltip does not exist on a phone.
   return abs && full ? h("span.reltime-abs", null, el, h("span.abs", null, ` (${full})`)) : el;
 }
@@ -12490,11 +12490,12 @@ function confirmSteps(it, ctx) {
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
 
-/** A dependency is a link to its item. An id the board does not have stays plain text. */
+/** The package a confirm item shows, or null. */
 function pkgOf(ctx, it) {
   return it.kind === "confirm" ? confirmation(it, ctx.state).pkg || null : null;
 }
 
+/** A dependency is a link to its item. An id the board does not have stays plain text. */
 function depLink(ctx, id) {
   const dep = ctx.item(id);
   if (!dep) return h("span", null, id);

@@ -124,7 +124,7 @@ export function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
   const text = relTime(iso, ctx.now, locale, { past: !future });
   if (!text) return null;
   const full = absTime(iso, ctx.tz, locale);
-  const el = h("time", { datetime: iso, title: full, dataset: { rel: iso, relFuture: future ? "1" : null } }, text);
+  const el = h("time", { datetime: iso, title: full, dataset: future ? { rel: iso, relFuture: "1" } : { rel: iso } }, text);
   // `abs` keeps the exact time on the page too: a hover tooltip does not exist on a phone.
   return abs && full ? h("span.reltime-abs", null, el, h("span.abs", null, ` (${full})`)) : el;
 }

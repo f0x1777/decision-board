@@ -683,11 +683,12 @@ function confirmSteps(it, ctx) {
 
 const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
 
-/** A dependency is a link to its item. An id the board does not have stays plain text. */
+/** The package a confirm item shows, or null. */
 function pkgOf(ctx, it) {
   return it.kind === "confirm" ? confirmation(it, ctx.state).pkg || null : null;
 }
 
+/** A dependency is a link to its item. An id the board does not have stays plain text. */
 function depLink(ctx, id) {
   const dep = ctx.item(id);
   if (!dep) return h("span", null, id);
