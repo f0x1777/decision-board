@@ -13487,7 +13487,6 @@ function progressCard(ctx, items) {
   const sp = sprintProgress(items);
   const { done, moving, blocked } = sp;
   const total = sp.total || 1;
-  const n = (s) => items.filter((i) => i.status === s).length;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
