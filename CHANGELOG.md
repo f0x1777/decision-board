@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Relative timestamps everywhere. Every dated thing now reads `5 min ago`, `3 hours ago`, `2 days ago`, `in 1 day` (`hace 5 min`, `hace 3 h`, `hace 2 días`, `en 1 día` with `project.locale: "es"`), with the exact date and time as a tooltip, and re-renders every 60 seconds without a republish. One shared helper, `relTime` in `src/reltime.js`. New optional fields: item `updatedAt`, question `askedAt`, panel `updatedAt`, snapshot `at`, activity `repliedAt`. The header shows "Updated …" from `project.updatedAt` while the board is fresh. See docs/data-model.md. Review fixes: an event that already happened (an action, ack or log line) never reads as the future: with `project.asOf` earlier than it, it shows "just now" (or "today"); only due dates may read "in 2 days". The exact time is now also visible text on confirmations, answers and in the log, not just a hover tooltip. `panels[].updatedAt` accepts a plain day in the schema.
+
 ### 0.2.1
 
 - Analytics now leads with "Progress by group": item progress per lane (done, in review, in progress, blocked, to do, with `N of M done (P%)`), most remaining work first, plus each group's linked open issues and open PRs (`groupProgress` in `src/model.js`, built on `sprintProgress`). The pull request charts keep their data but are labeled "Deliveries (merged PRs)", "Deliveries by day" and "Deliveries by hour" (Spanish: Entregas), so green there is not read as sprint progress.

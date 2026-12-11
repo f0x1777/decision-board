@@ -2,7 +2,7 @@ import { h } from "../h.js";
 import { WEEKDAYS, countPhrase, weekdayOf } from "../analytics.js";
 import { computeFlow, fmtHours, fmtMinutes } from "../flow.js";
 import { fmtDay, isoDay, parseDay, safeColor, sprintProgress } from "../model.js";
-import { laneDot } from "./common.js";
+import { laneDot, relTimeEl } from "./common.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -132,7 +132,7 @@ function funnelSection(flow) {
 }
 
 /** Done vs total over time, from `snapshots`. Drawn as two lines in SVG. */
-function burnupSection(flow) {
+function burnupSection(ctx, flow) {
   const { points, max, missing: miss } = flow.burnup;
   let chart = null;
   if (!miss) {
@@ -163,7 +163,9 @@ function burnupSection(flow) {
           null,
           (() => {
             const last = points[points.length - 1];
-            return h("p.an-cap", null, last.live ? `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).` : `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))}.`);
+            return last.live
+              ? h("p.an-cap", null, `${last.done} of ${last.total} done now, ${fmtDay(parseDay(last.date))} (live count of the sprint's items).`)
+              : h("p.an-cap", null, `${last.done} of ${last.total} done on ${fmtDay(parseDay(last.date))} · snapshot `, relTimeEl(last.at || last.date, ctx), ".");
           })(),
           h("div.fl-burn-w", null, chart),
           h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.fl-total-key")), h("span", null, "Total scope")),
@@ -184,5 +186,5 @@ export function flowSections(ctx, { start, end, laneId }) {
   const progress = sprintProgress(ctx.sprintItems);
   const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
   const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
-  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(flow));
+  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
 }
