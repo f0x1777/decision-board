@@ -691,7 +691,11 @@
           "items": {
             "type": "object",
             "required": ["label", "state"],
-            "properties": { "label": { "type": "string" }, "state": { "enum": ["done", "now", "todo"] } }
+            "properties": {
+              "label": { "type": "string" },
+              "state": { "enum": ["done", "now", "todo"] },
+              "who": { "enum": ["you", "agent"], "description": "Optional. Who does the step. \"agent\" steps stay out of the person's checklist on a task. Unset or \"you\" shows as before." }
+            }
           }
         },
         "links": { "type": "array", "items": { "$ref": "#/$defs/link" } },

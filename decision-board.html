@@ -1898,7 +1898,8 @@ body.focus-on{overflow:hidden}
       "steps": [
         {
           "label": "Generate the key offline",
-          "state": "now"
+          "state": "now",
+          "who": "you"
         },
         {
           "label": "Add the public key to KEYS",
@@ -1906,7 +1907,8 @@ body.focus-on{overflow:hidden}
         },
         {
           "label": "Coordinator signs a test build",
-          "state": "todo"
+          "state": "todo",
+          "who": "agent"
         }
       ],
       "links": [
@@ -1934,6 +1936,18 @@ body.focus-on{overflow:hidden}
       "due": "2026-12-12",
       "status": "todo",
       "needs": "you",
+      "steps": [
+        {
+          "label": "Review: R1 and R2 on the exact head",
+          "state": "todo",
+          "who": "agent"
+        },
+        {
+          "label": "Done when: the preview matches the copy",
+          "state": "todo",
+          "who": "agent"
+        }
+      ],
       "links": [
         {
           "type": "pr",
@@ -4013,6 +4027,15 @@ function turn(item, state) {
   return item.needs === "you" ? "you" : "waiting";
 }
 
+/**
+ * Steps on a task, split by who does them. A step with `who: "agent"` is agent
+ * side work; any other step (including no `who`) belongs to the person.
+ */
+function stepsByWho(item) {
+  const steps = Array.isArray(item?.steps) ? item.steps : [];
+  return { yours: steps.filter((s) => s?.who !== "agent"), agent: steps.filter((s) => s?.who === "agent") };
+}
+
 /** What the operator has to do on a card that is their turn. Order is display order. */
 const ACTION_TYPES = ["answer", "confirm", "do"];
 
@@ -4312,7 +4335,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -5142,12 +5165,13 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeO
     const requested = parts[1];
     const known = ids.includes(requested);
     projectId = known ? requested : fallback;
-    bare = !parts[2];
+    bare = !VIEWS.has(parts[2]); // a missing or unknown view: the board decides
     view = VIEWS.has(parts[2]) ? parts[2] : "inbox";
     itemId = view === "inbox" ? parts[3] || null : null;
     shaped = multi && known && VIEWS.has(parts[2] || "inbox");
   } else if (parts[0] === "needs") {
     view = multi ? "needs" : "inbox";
+    bare = !multi; // Needs you exists only with several projects: otherwise the board decides
     shaped = false;
   } else if (parts[0] && VIEWS.has(parts[0])) {
     view = parts[0];
@@ -5155,9 +5179,13 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeO
     shaped = !multi;
   } else if (parts.length) {
     shaped = false;
+    bare = true; // an unknown view name: the board decides
   }
 
-  if (!multi && view === "needs") view = "inbox";
+  if (!multi && view === "needs") {
+    view = "inbox";
+    bare = true;
+  }
   if (multi && !ids.includes(projectId)) projectId = fallback;
   if (bare && typeof homeOf === "function") {
     const home = homeOf(projectId);
@@ -11618,7 +11646,7 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -12214,7 +12242,9 @@ function taskCard(ctx, it) {
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
-  
+  // Agent side steps are not the person's checklist; the Progress pane still lists every step.
+  const mine = stepsByWho(it).yours;
+
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
@@ -12249,9 +12279,11 @@ function taskCard(ctx, it) {
       h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
-    it.steps?.length
-      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
-      : null,
+    mine.length
+      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, mine.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
+      : it.summary
+        ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
+        : null,
     h(
       "div.slab-f",
       null,
