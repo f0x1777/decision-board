@@ -834,11 +834,11 @@
     { "id": "D6", "at": "2026-12-09T08:20:00Z", "actor": "docs-agent", "kind": "scope", "text": "The upgrade guide covers 0.9 to 1.0 only. Older upgrades link to the archive.", "items": ["DOC-3", "DOC-4"] }
   ],
   "snapshots": [
-    { "date": "2026-12-01", "counts": { "todo": 15, "in_progress": 3, "in_review": 1, "blocked": 0, "done": 3 } },
-    { "date": "2026-12-03", "counts": { "todo": 13, "in_progress": 4, "in_review": 1, "blocked": 1, "done": 3 } },
-    { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } },
-    { "date": "2026-12-07", "counts": { "todo": 10, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 4 } },
-    { "date": "2026-12-09", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 6 } }
+    { "date": "2026-12-01", "counts": { "todo": 14, "in_progress": 3, "in_review": 0, "blocked": 0, "done": 0 } },
+    { "date": "2026-12-03", "counts": { "todo": 12, "in_progress": 3, "in_review": 1, "blocked": 0, "done": 1 } },
+    { "date": "2026-12-05", "counts": { "todo": 10, "in_progress": 4, "in_review": 1, "blocked": 1, "done": 1 } },
+    { "date": "2026-12-07", "counts": { "todo": 8, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 2 } },
+    { "date": "2026-12-09", "counts": { "todo": 6, "in_progress": 5, "in_review": 2, "blocked": 1, "done": 3 } }
   ],
   "repoActivity": [
     {
