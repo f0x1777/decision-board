@@ -301,9 +301,9 @@
       "needs": "you",
       "milestone": "ms-key",
       "steps": [
-        { "label": "Generate the key offline", "state": "now" },
+        { "label": "Generate the key offline", "state": "now", "who": "you" },
         { "label": "Add the public key to KEYS", "state": "todo" },
-        { "label": "Coordinator signs a test build", "state": "todo" }
+        { "label": "Coordinator signs a test build", "state": "todo", "who": "agent" }
       ],
       "links": [
         { "type": "issue", "number": 125, "title": "Sign release artifacts", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/125", "lane": "platform", "updated": "2026-12-08T09:15:00Z" }
@@ -324,6 +324,10 @@
       "due": "2026-12-12",
       "status": "todo",
       "needs": "you",
+      "steps": [
+        { "label": "Review: R1 and R2 on the exact head", "state": "todo", "who": "agent" },
+        { "label": "Done when: the preview matches the copy", "state": "todo", "who": "agent" }
+      ],
       "links": [
         { "type": "pr", "number": 143, "title": "Landing page copy for v1.0", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/143", "lane": "web", "updated": "2026-12-09T09:58:00Z" }
       ]

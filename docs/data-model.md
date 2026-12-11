@@ -72,6 +72,8 @@ Every value is drawn as text. Markup in a value is shown, never run. Limits: 40 
 
 **`goals[]`** track results against targets: `{ id, label, unit?, baseline, target | (milestone, final), current, updatedAt?, status?, note?, milestoneLabel? }`. Values are numbers or short strings. `updatedAt` is a day or a time. `status` is `on_track`, `at_risk`, `behind` or `achieved`. The Goals view and the Overview show a table; when `baseline`, `current` and the end target (`final`, else `target`, else `milestone`) are numbers, a progress bar runs from baseline to target, with a mark at `milestone`. It also works for a target below the baseline.
 
+**Steps.** `steps[]` is `{label, state, who?}` with `state` of `done`, `now` or `todo`. `who` is optional: `you` or `agent`. On a task that needs the person, the "Yours to do" card lists only steps whose `who` is not `agent` (no `who` counts as the person's, as before). Agent steps stay out of that checklist; the Progress pane in the properties still lists every step. If no step is the person's, the card shows `summary` instead of an empty list, so keep `summary` as a plain "what you need to do" line.
+
 **Item fields.** `rigor` is a free short label (up to 40 characters, for example `A`, `B`, `C` or `strict`); `tier` is an alias used when `rigor` is absent; `rigorNote` explains it. The Inbox shows a filter chip row when any item has a rigor, and `#inbox?rigor=B` is the link. `deps` is a list of item ids this item waits on, shown as links in the properties (an unknown id stays text). `doneWhen` is the condition that makes the item done. All three show under the item's properties. The board gives `rigor` no meaning; put the policy in a panel.
 
 ## Agents and models
