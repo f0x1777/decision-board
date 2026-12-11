@@ -124,3 +124,22 @@ export function workChips(links, ctx = null) {
     }),
   );
 }
+
+/**
+ * Shown in place of an empty card when an item's question or package cannot be
+ * resolved (missing, dangling, or ambiguous). The operator has nothing to do;
+ * the agent has to attach it.
+ */
+export function missingRefNotice(it) {
+  const what = it.kind === "confirm" ? "package" : "question and options";
+  return h(
+    "section.slab",
+    { "aria-label": it.kind === "confirm" ? "Confirmation" : "Decision", dataset: { missingRef: it.kind } },
+    h(
+      "div.slab-note.quiet",
+      { role: "status" },
+      h("b", null, `No ${what} attached. `),
+      `The agent has to attach the ${what} before this can be ${it.kind === "confirm" ? "confirmed" : "answered"}. Nothing to do yet.`,
+    ),
+  );
+}

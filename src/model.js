@@ -180,7 +180,7 @@ export function lastBy(list, itemId) {
  *   expired  confirmed, but the object changed afterwards
  */
 export function confirmation(item, state) {
-  const pkg = state.packages.find((p) => p.id === item.package);
+  const pkg = packageFor(item, state);
   if (!pkg) return { state: "none" };
   const c = lastBy(state.confirmations, item.id);
   if (!c) return { state: "pending", pkg };
@@ -211,7 +211,25 @@ export function taskBlockers(item, state) {
   return { blocked: true, by };
 }
 
-export const questionFor = (item, state) => state.questions.find((q) => q.id === item.question) || null;
+
+/**
+ * Resolve the record an item points at, the one way every caller does it.
+ * `item[field]` wins. Only when that field is absent do we use the back
+ * reference (`record.item === item.id`), and only when exactly one record
+ * names the item and no other item claims it. Anything ambiguous is null, so
+ * the operator never confirms or answers something other than what is shown.
+ */
+function resolveRef(item, list, field, items) {
+  if (!item) return null;
+  const records = Array.isArray(list) ? list : [];
+  if (item[field]) return records.find((r) => r.id === item[field]) || null;
+  const claimed = new Set((items || []).filter((i) => i && i.id !== item.id && i[field]).map((i) => i[field]));
+  const named = records.filter((r) => r.item === item.id && !claimed.has(r.id));
+  return named.length === 1 ? named[0] : null;
+}
+
+export const questionFor = (item, state) => resolveRef(item, state?.questions, "question", state?.items);
+export const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
  * Whose turn is it?  "you" | "waiting" | "resolved"
@@ -229,7 +247,9 @@ export function turn(item, state) {
   }
   if (item.kind === "decision") {
     const q = questionFor(item, state);
-    if (q?.answer) return "resolved";
+    // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
+    if (!q) return "waiting";
+    if (q.answer) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";

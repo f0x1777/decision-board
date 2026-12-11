@@ -43,7 +43,12 @@ works well):
    lane that owns it.
 3. **Sync worker results** into items: status, a one-line note, updated
    links to issues and pull requests.
-4. **Publish** the new board document and bump your "last checked" timestamp
+4. **Check, then publish.** Run `npm run check-refs -- <your board file>`
+   (`node scripts/check-refs.mjs`). It exits non-zero and lists every
+   `decision` without a question, `confirm` without a package, and dangling
+   `item.question`, `item.package`, `question.item` or `package.item`. Fix
+   them first: the operator sees a notice instead of options for any of them.
+   Then **publish** the new board document and bump your "last checked" timestamp
    (e.g., `project.updatedAt`, proposed), so the operator can see the board
    is alive. See [docs/data-model.md](docs/data-model.md) for the distinction
    between `asOf` (freezes "now" for demos) and `updatedAt` (liveness signal).

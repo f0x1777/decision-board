@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange, subline } from "../model.js";
+import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
@@ -162,7 +162,7 @@ function heroRow(ctx, it) {
     sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
-    const q = ctx.state.questions.find((x) => x.id === it.question);
+    const q = questionFor(it, ctx.state);
     sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {

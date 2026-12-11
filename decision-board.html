@@ -314,6 +314,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .slab-f .hint.exp{color:var(--red)}
 .slab-note{margin:12px 18px 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 8%,var(--panel));color:var(--ink)}
 .slab-note b{color:var(--red);font-weight:600}
+.slab-note.quiet{background:var(--panel);border:1px solid var(--edge)}
+.slab-note.quiet b{color:var(--ink)}
 .slab-note.ok{background:color-mix(in srgb,var(--green) 9%,var(--panel))}
 .slab-note.ok b{color:var(--green)}
 
@@ -4063,7 +4065,7 @@ function lastBy(list, itemId) {
  *   expired  confirmed, but the object changed afterwards
  */
 function confirmation(item, state) {
-  const pkg = state.packages.find((p) => p.id === item.package);
+  const pkg = packageFor(item, state);
   if (!pkg) return { state: "none" };
   const c = lastBy(state.confirmations, item.id);
   if (!c) return { state: "pending", pkg };
@@ -4094,7 +4096,25 @@ function taskBlockers(item, state) {
   return { blocked: true, by };
 }
 
-const questionFor = (item, state) => state.questions.find((q) => q.id === item.question) || null;
+
+/**
+ * Resolve the record an item points at, the one way every caller does it.
+ * `item[field]` wins. Only when that field is absent do we use the back
+ * reference (`record.item === item.id`), and only when exactly one record
+ * names the item and no other item claims it. Anything ambiguous is null, so
+ * the operator never confirms or answers something other than what is shown.
+ */
+function resolveRef(item, list, field, items) {
+  if (!item) return null;
+  const records = Array.isArray(list) ? list : [];
+  if (item[field]) return records.find((r) => r.id === item[field]) || null;
+  const claimed = new Set((items || []).filter((i) => i && i.id !== item.id && i[field]).map((i) => i[field]));
+  const named = records.filter((r) => r.item === item.id && !claimed.has(r.id));
+  return named.length === 1 ? named[0] : null;
+}
+
+const questionFor = (item, state) => resolveRef(item, state?.questions, "question", state?.items);
+const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
  * Whose turn is it?  "you" | "waiting" | "resolved"
@@ -4112,7 +4132,9 @@ function turn(item, state) {
   }
   if (item.kind === "decision") {
     const q = questionFor(item, state);
-    if (q?.answer) return "resolved";
+    // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
+    if (!q) return "waiting";
+    if (q.answer) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";
@@ -4431,7 +4453,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -6338,7 +6360,7 @@ return { normalizeBoard, staleHint };
 
 // src/decide.js
 __mods["src/decide.js"] = (() => {
-const { ago, nowFor, turn } = __mods["src/model.js"];
+const { ago, nowFor, packageFor, questionFor, turn } = __mods["src/model.js"];
 // Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
 // No DOM. The page only reads these fields. Absent fields render nothing.
 
@@ -6423,7 +6445,7 @@ function pendingItems(state, now) {
 function recommendationName(item, state) {
   const rec = recommendationOf(item);
   if (!rec?.option) return "";
-  const q = (state?.questions || []).find((entry) => entry && entry.id === item?.question);
+  const q = questionFor(item, state);
   const opt = (q?.options || []).find((entry) => entry && entry.id === rec.option);
   if (opt?.label) return String(opt.label).trim();
   if (rec.option === "confirm") return "Confirm as is";
@@ -6462,7 +6484,7 @@ function acceptTarget(item, state) {
   const rec = recommendationOf(item);
   if (!rec || !item) return null;
   if (item.kind === "decision") {
-    const q = (state?.questions || []).find((entry) => entry.id === item.question);
+    const q = questionFor(item, state);
     if (!q) return null;
     const opt = (q.options || []).find((entry) => entry.id === rec.option);
     if (!opt) return null;
@@ -6470,7 +6492,7 @@ function acceptTarget(item, state) {
     return { kind: "answer", questionId: q.id, choice: opt.id };
   }
   if (item.kind === "confirm") {
-    const pkg = (state?.packages || []).find((entry) => entry.id === item.package);
+    const pkg = packageFor(item, state);
     if (!pkg) return null;
     return { kind: "confirm" };
   }
@@ -6579,7 +6601,7 @@ return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ag
 
 // src/writers.js
 __mods["src/writers.js"] = (() => {
-const { turn, nowFor } = __mods["src/model.js"];
+const { turn, nowFor, questionFor } = __mods["src/model.js"];
 const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
@@ -6757,7 +6779,8 @@ function annotateAnswers(payload, board) {
   for (const item of items) {
     if (!item || !item.agent) continue;
     if (item.id) byId.set(item.id, item.agent);
-    if (item.question) byQuestion.set(item.question, item.agent);
+    const qid = item.question || questionFor(item, board)?.id;
+    if (qid) byQuestion.set(qid, item.agent);
   }
   const out = payload && typeof payload === "object" ? payload : {};
   for (const answer of out.answers || []) {
@@ -6778,7 +6801,7 @@ return { mergeBoards, agentTree, flattenAgents, countLabel, blockingItems, annot
 
 // src/store.js
 __mods["src/store.js"] = (() => {
-const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
+const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
 const { normalizeBoard } = __mods["src/lite.js"];
 const { annotateAnswers, mergeBoards } = __mods["src/writers.js"];
 const { routingChange } = __mods["src/stack.js"];
@@ -7483,7 +7506,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 
     async confirm(itemId, object) {
       const it = requireItem(itemId);
-      const pkg = state.packages.find((p) => p.id === it.package);
+      const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
       if (!jsonEqual(object, pkg.object)) {
         throw new Error("The object changed since it was shown. Review it again.");
@@ -10741,7 +10764,26 @@ function workChips(links, ctx = null) {
   );
 }
 
-return { blockingMark, adviceNote, diffBlock, workChips };
+/**
+ * Shown in place of an empty card when an item's question or package cannot be
+ * resolved (missing, dangling, or ambiguous). The operator has nothing to do;
+ * the agent has to attach it.
+ */
+function missingRefNotice(it) {
+  const what = it.kind === "confirm" ? "package" : "question and options";
+  return h(
+    "section.slab",
+    { "aria-label": it.kind === "confirm" ? "Confirmation" : "Decision", dataset: { missingRef: it.kind } },
+    h(
+      "div.slab-note.quiet",
+      { role: "status" },
+      h("b", null, `No ${what} attached. `),
+      `The agent has to attach the ${what} before this can be ${it.kind === "confirm" ? "confirmed" : "answered"}. Nothing to do yet.`,
+    ),
+  );
+}
+
+return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice };
 })();
 
 // src/views/focus.js
@@ -10751,7 +10793,7 @@ const { confirmation, detailBrief, questionFor, taskBlockers } = __mods["src/mod
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
-const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
+const { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { laneDot } = __mods["src/views/common.js"];
 // One pending item at a time. The board JSON is never written from here.
 
@@ -10884,6 +10926,7 @@ function focusPanel(ctx, pos, session, actions) {
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
+      (it.kind === "decision" && !q) || (it.kind === "confirm" && !pkg) ? missingRefNotice(it) : null,
       q
         ? h(
             "div.focus-opts",
@@ -11962,7 +12005,7 @@ const { armSound, playSound } = __mods["src/sound.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
-const { adviceNote, blockingMark, diffBlock, workChips } = __mods["src/views/signals.js"];
+const { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const { modelLabel } = __mods["src/providers.js"];
 const { rigorValues } = __mods["src/panels.js"];
@@ -12312,9 +12355,7 @@ function objectLines(obj, changed = []) {
 
 function confirmCard(ctx, it) {
   const cs = confirmation(it, ctx.state);
-  if (cs.state === "none") {
-    return h("div.slab", { dataset: { flash: "" } }, h("div.slab-h", null, h("div.say", null, h("b", null, "No package yet"), h("span", null, `${ctx.person(it.owner)?.name || "The agent"} is still preparing the exact object.`))));
-  }
+  if (cs.state === "none") return missingRefNotice(it);
   const pkg = cs.pkg;
   const agent = ctx.person(pkg.requestedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
@@ -12441,7 +12482,7 @@ function confirmCard(ctx, it) {
 
 function decisionCard(ctx, it) {
   const q = questionFor(it, ctx.state);
-  if (!q) return null;
+  if (!q) return missingRefNotice(it);
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const ro = ctx.readOnly || it.status === "done";
@@ -13626,7 +13667,7 @@ return { usageWindow, modelsView, stackView };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn, t: tr } = __mods["src/i18n.js"];
-const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange, subline } = __mods["src/model.js"];
+const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -13786,7 +13827,7 @@ function heroRow(ctx, it) {
     sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
-    const q = ctx.state.questions.find((x) => x.id === it.question);
+    const q = questionFor(it, ctx.state);
     sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {
