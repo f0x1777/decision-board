@@ -149,6 +149,29 @@ export function confirmation(item, state) {
   return { state: "expired", pkg, c, changed: changedKeys(c.object, pkg.object) };
 }
 
+/** The one-line summary, for the detail view when there is no lede (a lede already says more). */
+export function detailBrief(item) {
+  const s = typeof item?.summary === "string" ? item.summary.trim() : "";
+  if (!s) return null;
+  const lede = typeof item?.lede === "string" ? item.lede.trim() : "";
+  return lede ? null : s;
+}
+
+/** "owner · summary" for a list row, leaving out whichever part is missing. */
+export function subline(owner, summary) {
+  return [owner, summary].filter((v) => typeof v === "string" && v.trim()).join(" · ");
+}
+
+/** A task with status "blocked", and the open items it lists in `deps` (the only blocker the data can name). */
+export function taskBlockers(item, state) {
+  if (item?.status !== "blocked") return { blocked: false, by: [] };
+  const byId = new Map((state?.items || []).map((i) => [i.id, i]));
+  const by = (Array.isArray(item.deps) ? item.deps : [])
+    .filter((id) => byId.get(id)?.status !== "done")
+    .map((id) => ({ id, title: byId.get(id)?.title || "" }));
+  return { blocked: true, by };
+}
+
 export const questionFor = (item, state) => state.questions.find((q) => q.id === item.question) || null;
 
 /**

@@ -3989,6 +3989,29 @@ function confirmation(item, state) {
   return { state: "expired", pkg, c, changed: changedKeys(c.object, pkg.object) };
 }
 
+/** The one-line summary, for the detail view when there is no lede (a lede already says more). */
+function detailBrief(item) {
+  const s = typeof item?.summary === "string" ? item.summary.trim() : "";
+  if (!s) return null;
+  const lede = typeof item?.lede === "string" ? item.lede.trim() : "";
+  return lede ? null : s;
+}
+
+/** "owner · summary" for a list row, leaving out whichever part is missing. */
+function subline(owner, summary) {
+  return [owner, summary].filter((v) => typeof v === "string" && v.trim()).join(" · ");
+}
+
+/** A task with status "blocked", and the open items it lists in `deps` (the only blocker the data can name). */
+function taskBlockers(item, state) {
+  if (item?.status !== "blocked") return { blocked: false, by: [] };
+  const byId = new Map((state?.items || []).map((i) => [i.id, i]));
+  const by = (Array.isArray(item.deps) ? item.deps : [])
+    .filter((id) => byId.get(id)?.status !== "done")
+    .map((id) => ({ id, title: byId.get(id)?.title || "" }));
+  return { blocked: true, by };
+}
+
 const questionFor = (item, state) => state.questions.find((q) => q.id === item.question) || null;
 
 /**
@@ -4269,7 +4292,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -10348,7 +10371,7 @@ return { blockingMark, adviceNote, diffBlock, workChips };
 // src/views/focus.js
 __mods["src/views/focus.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { confirmation, questionFor } = __mods["src/model.js"];
+const { confirmation, detailBrief, questionFor, taskBlockers } = __mods["src/model.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
@@ -10358,6 +10381,11 @@ const { laneDot } = __mods["src/views/common.js"];
 
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+
+function blockedText(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what.";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}.`;
+}
 
 function keysLine() {
   const key = (text) => h("kbd", null, text);
@@ -10452,7 +10480,8 @@ function focusPanel(ctx, pos, session, actions) {
       armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    confirmBtn = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    const blocked = taskBlockers(it, ctx.state).blocked;
+    confirmBtn = h(blocked ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
   const acceptBtn = canAccept
@@ -10474,6 +10503,8 @@ function focusPanel(ctx, pos, session, actions) {
       h("h2", { id: "focus-title" }, it.title),
       blockingMark(it, ctx.state, ctx.now),
       it.lede ? h("p.lede", null, it.lede) : null,
+      !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+      taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
@@ -11534,7 +11565,7 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -11785,7 +11816,7 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), `${owner?.name || it.owner} · ${it.summary || ""}`),
+    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, it.summary)),
     lc || files || blocking || it.model || cs?.state === "expired"
       ? h(
           "span.lc",
@@ -11824,6 +11855,7 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
+    !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -12125,12 +12157,18 @@ function decisionCard(ctx, it) {
   );
 }
 
+function blockedLine(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}`;
+}
+
 function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
-  
+  const block = taskBlockers(it, ctx.state);
+
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
     return ctx.act(
@@ -12162,7 +12200,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : "Yours to do"), h("span", null, it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     it.steps?.length
@@ -12171,10 +12209,10 @@ function taskCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : "Mark it done when it is finished"),
+      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : "Mark it done when it is finished"),
       done
         ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h("button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        : h(block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -13177,7 +13215,7 @@ return { usageWindow, modelsView, stackView };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn, t: tr } = __mods["src/i18n.js"];
-const { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } = __mods["src/model.js"];
+const { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange, subline } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -13337,14 +13375,14 @@ function heroRow(ctx, it) {
   let right;
   if (it.kind === "confirm") {
     const cs = confirmation(it, ctx.state);
-    sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
     const q = ctx.state.questions.find((x) => x.id === it.question);
-    sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {
-    sub = `${it.id} · ${it.summary || ""}`;
+    sub = subline(it.id, it.summary);
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
   const act = actionType(it, ctx.state);

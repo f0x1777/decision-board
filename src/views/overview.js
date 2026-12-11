@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
+import { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange, subline } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
@@ -162,14 +162,14 @@ function heroRow(ctx, it) {
   let right;
   if (it.kind === "confirm") {
     const cs = confirmation(it, ctx.state);
-    sub = `${it.id} · ${owner?.name} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
     const q = ctx.state.questions.find((x) => x.id === it.question);
-    sub = `${it.id} · ${owner?.name} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {
-    sub = `${it.id} · ${it.summary || ""}`;
+    sub = subline(it.id, it.summary);
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
   const act = actionType(it, ctx.state);
