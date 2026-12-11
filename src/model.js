@@ -184,7 +184,9 @@ export function turn(item, state) {
   }
   if (item.kind === "decision") {
     const q = questionFor(item, state);
-    if (q?.answer) return "resolved";
+    // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
+    if (!q) return "waiting";
+    if (q.answer) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";

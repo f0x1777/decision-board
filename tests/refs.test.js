@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { confirmation, packageFor, questionFor } from "../src/model.js";
+import { actionType, confirmation, packageFor, questionFor, turn } from "../src/model.js";
 
 const q = (id, item) => ({ id, item, prompt: "Pick one", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] });
 const pkg = (id, item, object = { target: "demo" }) => ({ id, item, what: "w", changes: "c", irreversible: "Nothing", undo: "u", object });
@@ -100,4 +100,13 @@ test("check-refs flags an ambiguous back reference", () => {
 test("check-refs rejects unreadable input", () => {
   const r = spawnSync(process.execPath, [new URL("../scripts/check-refs.mjs", import.meta.url).pathname, "/nonexistent.json"], { encoding: "utf8" });
   assert.equal(r.status, 2);
+});
+
+test("a decision with no resolvable question waits on the agent and is not counted as the operator's to answer", () => {
+  const item = { id: "D-1", kind: "decision", needs: "you", status: "todo" };
+  assert.equal(turn(item, state({})), "waiting");
+  assert.equal(actionType(item, state({})), null);
+  const two = state({ questions: [q("q1", "D-1"), q("q2", "D-1")] });
+  assert.equal(turn(item, two), "waiting");
+  assert.equal(turn(item, state({ questions: [q("q1", "D-1")] })), "you");
 });

@@ -39,12 +39,27 @@ for (const [id, kind] of [["R-2", "decision"], ["R-4", "decision"], ["R-3", "con
   });
 }
 
-test("focus mode shows the notice and no confirm action", async ({ page }) => {
-  await open(page, "#inbox/R-2");
+test("a decision with nothing to answer waits on the agent instead of asking the operator", async ({ page }) => {
+  await open(page, "#inbox");
+  await expect(page.locator('a.item[data-id="R-1"]')).toBeVisible();
+  await expect(page.locator('a.item[data-id="R-2"]')).toHaveCount(0);
+  await page.goto("/?data=data/variant.json#inbox?tab=waiting");
+  await expect(page.locator('a.item[data-id="R-2"]')).toBeVisible();
+  await expect(page.locator('a.item[data-id="R-4"]')).toBeVisible();
+});
+
+test("focus mode does not queue a decision that has no question", async ({ page }) => {
+  await open(page, "#inbox/R-1");
   await page.keyboard.press("f");
   const dialog = page.getByRole("dialog", { name: "Focus" });
   await expect(dialog).toBeVisible();
-  for (let i = 0; i < 60 && !(await dialog.locator("#focus-title").innerText()).includes("Question never attached"); i++) await page.keyboard.press("j");
-  await expect(dialog.locator("[data-missing-ref]")).toContainText("Nothing to do yet");
-  await expect(dialog.locator("[data-accept], .optbtn")).toHaveCount(0);
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) {
+    const title = await dialog.locator("#focus-title").innerText().catch(() => "");
+    if (!title || seen.has(title)) break;
+    seen.add(title);
+    await page.keyboard.press("j");
+  }
+  expect([...seen]).toContain("Question linked only by back reference");
+  expect([...seen]).not.toContain("Question never attached");
 });
