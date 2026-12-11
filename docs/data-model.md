@@ -295,6 +295,29 @@ else uses the title, or `#number` when the agent set one. The chip is a link
 only after `safeUrl`. Coordinators attach the issues, pull requests, or
 Linear links (when Linear is connected) at the moment they publish a decision.
 
+### What the operator has to do, and when they were asked
+
+Two item fields tell the operator exactly what is wanted. Both are optional in
+the schema so older boards still load, but the publish check
+(`node scripts/check-refs.mjs`) fails for an open operator item without them.
+
+- `askedAt` (ISO time): when the operator was asked. Required on every open
+  operator item (a decision, a confirmation, or a task that needs the
+  operator). For a decision, the question's `askedAt` counts when the item
+  has none. The page shows "Asked today 16:32, 2 h ago" in the board's time
+  zone.
+- `action` (required on every open operator task): `{ text, how, where?, copy?, url?, minutes? }`.
+  `text` is imperative and says exactly what to do (200 characters at most).
+  `how` is `reply`, `run`, `open` or `do`. `where` is a short place such as
+  "in the chat session". `copy` is the exact phrase or command to paste: the
+  page shows it as text with a Copy button and never runs it. `url` is an
+  http(s) link shown as an Open button. `minutes` is a rough estimate.
+
+The card headline is `action.text`. For `how: "reply"` with a `where`, the
+board cannot take the answer, so Copy is the main action and Mark done is
+secondary. An open operator task with no `action` shows "The agent did not say
+what to do". The note box on an item addresses its `agent`, never the operator.
+
 ### Blockers, recommendation, and diff
 
 These fields are optional. Nothing is shown when they are absent.

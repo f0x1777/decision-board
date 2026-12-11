@@ -690,6 +690,21 @@
           "description": "Item ids or agent names this item is holding up. Omitted means the page shows nothing.",
           "items": { "type": "string", "minLength": 1 }
         },
+        "askedAt": { "type": "string", "format": "date-time", "description": "When the operator was asked. Shown as the exact local time plus the age. Optional in the schema for older boards; the publish check (scripts/check-refs.mjs) requires it on every open operator item." },
+        "action": {
+          "type": "object",
+          "description": "What the operator has to do, exactly. Optional in the schema for older boards; the publish check requires it on every open operator task.",
+          "required": ["text", "how"],
+          "properties": {
+            "text": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Imperative: what to do, exactly." },
+            "how": { "enum": ["reply", "run", "open", "do"], "description": "reply: answer somewhere else. run: run a command. open: open a link. do: anything else." },
+            "where": { "type": "string", "maxLength": 80, "description": "Short place, for example \"in the chat session\"." },
+            "copy": { "type": "string", "maxLength": 2000, "description": "Exact phrase or command to paste. Shown as text with a Copy button; never executed." },
+            "url": { "type": "string", "description": "http(s) link, opened through safeUrl." },
+            "minutes": { "type": "integer", "minimum": 1, "description": "Rough time estimate." }
+          },
+          "additionalProperties": false
+        },
         "blockedSince": { "type": "string", "format": "date-time", "description": "When this item started blocking other work. Highlighted after project.blockedAfterHours (default 4)." },
         "recommendation": { "$ref": "#/$defs/recommendation" },
         "diff": { "$ref": "#/$defs/jsonDiff" },

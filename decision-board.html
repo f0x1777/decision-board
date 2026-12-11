@@ -314,6 +314,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .slab-f .hint.exp{color:var(--red)}
 .slab-note{margin:12px 18px 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 8%,var(--panel));color:var(--ink)}
 .slab-note b{color:var(--red);font-weight:600}
+.act-body{padding:12px 18px 0}
+.act-where{margin:0 0 8px;color:var(--mute)}
+.copyblock{position:relative}
+.copyblock pre{margin:0;padding:10px 12px;border-radius:10px;background:var(--wash);font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.act-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.asked-line,.item .asked{color:var(--mute);margin:0 0 14px}
+.item .asked{margin:0}
+.focus-card .act-head{font-weight:500;color:var(--ink)}
 .slab-note.quiet{background:var(--panel);border:1px solid var(--edge)}
 .slab-note.quiet b{color:var(--ink)}
 .slab-note.ok{background:color-mix(in srgb,var(--green) 9%,var(--panel))}
@@ -1536,6 +1544,7 @@ body.focus-on{overflow:hidden}
       "title": "Enable branch protection on main",
       "summary": "Required checks, no force-push, no bypass",
       "lede": "CI on main has been green for 40 runs. This turns on protection for main: every change goes through a pull request with test, lint and e2e green, and nobody can force-push or bypass.",
+      "askedAt": "2026-12-09T08:40:00Z",
       "lane": "platform",
       "owner": "coordinator",
       "model": "Opus",
@@ -1601,6 +1610,7 @@ body.focus-on{overflow:hidden}
       "title": "Run the backfill migration 0042 on production",
       "summary": "182k rows in 5k batches · indexer paused 1 h",
       "lede": "Migration 0042 fills the new language column for every stored document. It was replayed on a production snapshot in 41 minutes with zero errors. The indexer pauses during the window so search results stay consistent.",
+      "askedAt": "2026-12-09T09:05:00Z",
       "lane": "data",
       "owner": "data-agent",
       "agent": "data-agent",
@@ -1684,6 +1694,7 @@ body.focus-on{overflow:hidden}
       "title": "Rotate the staging database password",
       "summary": "New secret version, two consumers restart",
       "lede": "The staging password is 400 days old. The coordinator writes a new version to the secret store and restarts the services that read it. You confirmed an earlier package; the agent added the worker as a consumer, so it needs your eyes again.",
+      "askedAt": "2026-12-08T17:20:00Z",
       "lane": "platform",
       "owner": "coordinator",
       "model": "Opus",
@@ -1711,6 +1722,7 @@ body.focus-on{overflow:hidden}
       "title": "Pick the search results layout for v1.0",
       "summary": "Two prototypes ready · web-agent recommends B",
       "lede": "Both prototypes pass the accessibility checks. B groups results by source, which tested better on large workspaces; C adds a preview pane but costs about a week.",
+      "askedAt": "2026-12-08T17:30:00Z",
       "lane": "web",
       "owner": "web-agent",
       "agent": "web-agent",
@@ -1794,6 +1806,7 @@ body.focus-on{overflow:hidden}
       "title": "Keep or drop the legacy CSV importer",
       "summary": "11% of imports last month · blocks the schema cleanup",
       "lede": "The CSV importer still handles 11% of imports, mostly from self-hosted installs on 0.8. Dropping it in v1.0 unblocks the schema cleanup; keeping it costs one more release of dual writes.",
+      "askedAt": "2026-12-08T21:30:00Z",
       "lane": "data",
       "owner": "data-agent",
       "agent": "data-agent",
@@ -1881,6 +1894,7 @@ body.focus-on{overflow:hidden}
       "title": "Choose where the API reference lives",
       "summary": "Generated pages in /docs or a separate site",
       "lede": "The API reference is generated from the OpenAPI file. docs-agent can publish it inside the main docs site or as its own site with versioned URLs.",
+      "askedAt": "2026-12-09T09:30:00Z",
       "lane": "docs",
       "owner": "docs-agent",
       "model": "Haiku",
@@ -1914,6 +1928,14 @@ body.focus-on{overflow:hidden}
       "title": "Create the release signing key",
       "summary": "Agents can't hold it · public half goes in the repo",
       "lede": "Release artifacts will be signed from v1.0. Generate the key on your machine, keep the private half offline, and paste the public key into KEYS. The coordinator wires the release workflow once it lands.",
+      "askedAt": "2026-12-08T10:15:00Z",
+      "action": {
+        "text": "Generate the release signing key and add the public half to KEYS",
+        "how": "run",
+        "where": "in your terminal",
+        "copy": "gpg --quick-generate-key \"Quarry Releases\" ed25519 sign 2y",
+        "minutes": 15
+      },
       "lane": "platform",
       "owner": "you",
       "sprint": "s-2026-12",
@@ -1957,6 +1979,13 @@ body.focus-on{overflow:hidden}
       "title": "Review the v1.0 landing copy",
       "summary": "Draft is in the PR preview · 6 sections",
       "lede": "web-agent rewrote the landing page for v1.0. Read the preview, leave comments on the PR, and approve it when the claims match what ships.",
+      "askedAt": "2026-12-09T09:58:00Z",
+      "action": {
+        "text": "Read the landing preview and approve the copy on the pull request",
+        "how": "open",
+        "url": "https://git.example.org/quarry/quarry/pull/143",
+        "minutes": 10
+      },
       "lane": "web",
       "owner": "you",
       "sprint": "s-2026-12",
@@ -1994,6 +2023,13 @@ body.focus-on{overflow:hidden}
       "title": "Record the three-minute demo",
       "summary": "Script and sample workspace are ready",
       "lede": "docs-agent wrote the script and seeded a sample workspace. The recording goes on the landing page and in the release notes.",
+      "askedAt": "2026-12-07T15:00:00Z",
+      "action": {
+        "text": "Record the three-minute demo following the script",
+        "how": "do",
+        "where": "in the sample workspace",
+        "minutes": 30
+      },
       "lane": "docs",
       "owner": "you",
       "sprint": "s-2026-12",
@@ -3505,6 +3541,11 @@ body.focus-on{overflow:hidden}
   "items": [
     {
       "id": "GA-12",
+      "askedAt": "2026-12-09T08:30:00Z",
+      "action": {
+        "text": "List the rows the group backfill will skip and mark this done",
+        "how": "do"
+      },
       "kind": "task",
       "title": "Note the rows the group backfill will skip",
       "summary": "Group A writes this file. The coordinator does not.",
@@ -3644,6 +3685,7 @@ body.focus-on{overflow:hidden}
   "items": [
     {
       "id": "LUM-2",
+      "askedAt": "2026-12-09T08:30:00Z",
       "kind": "confirm",
       "title": "Publish firmware 1.4 to the beta channel",
       "summary": "Signed image, beta lamps only",
@@ -3661,6 +3703,7 @@ body.focus-on{overflow:hidden}
     },
     {
       "id": "LUM-3",
+      "askedAt": "2026-12-09T08:45:00Z",
       "kind": "decision",
       "title": "Pick the dimming curve for 1.4",
       "summary": "Linear, or the softer bench curve",
@@ -4454,6 +4497,100 @@ function formatByteCount(n) {
 }
 
 return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+})();
+
+// src/action.js
+__mods["src/action.js"] = (() => {
+const { questionFor, safeUrl, turn } = __mods["src/model.js"];
+// What the operator is asked to do, and when they were asked.
+// Pure helpers shared by the views, the lite validator and scripts/check-refs.mjs.
+
+
+const ACTION_HOW = ["reply", "run", "open", "do"];
+const ACTION_TEXT_MAX = 200;
+
+/** The item's `action`, cleaned for rendering. Null when it has no usable text or `how`. */
+function actionOf(item) {
+  const raw = item?.action;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const text = typeof raw.text === "string" ? raw.text.trim().slice(0, ACTION_TEXT_MAX) : "";
+  if (!text || !ACTION_HOW.includes(raw.how)) return null;
+  const str = (v) => (typeof v === "string" && v.trim() ? v : null);
+  return {
+    text,
+    how: raw.how,
+    where: str(raw.where)?.trim() || null,
+    copy: str(raw.copy),
+    url: raw.url ? safeUrl(raw.url) : null,
+    minutes: Number.isInteger(raw.minutes) && raw.minutes > 0 ? raw.minutes : null,
+  };
+}
+
+/** A reply that has to happen somewhere else: the board cannot take it, so Mark done is not the main action. */
+const replyOnly = (action) => Boolean(action && action.how === "reply" && action.where);
+
+function dayKey(d, tz) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  } catch {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  }
+}
+
+/** { stamp: "today 16:32", rel: "2 h ago" } in the board's time zone, or null when `iso` is missing or invalid. */
+function askedInfo(iso, now, tz = "UTC") {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const zone = tz || "UTC";
+  const opts = (o) => {
+    try {
+      return new Intl.DateTimeFormat("en-US", { timeZone: zone, ...o });
+    } catch {
+      return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...o });
+    }
+  };
+  const time = opts({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  const today = dayKey(now, zone);
+  const day = dayKey(d, zone);
+  const yesterday = dayKey(new Date(now.getTime() - 86400000), zone);
+  const word = day === today ? "today" : day === yesterday ? "yesterday" : opts({ month: "short", day: "numeric" }).format(d);
+  const s = Math.max(0, (now.getTime() - d.getTime()) / 1000);
+  const rel = s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+  return { stamp: `${word} ${time}`, rel };
+}
+
+/** When the operator was asked: the item's `askedAt`, else its question's `askedAt`. Null when neither is a time. */
+function askedAtOf(item, state) {
+  for (const v of [item?.askedAt, item?.kind === "decision" ? questionFor(item, state || {})?.askedAt : null]) {
+    if (typeof v === "string" && !Number.isNaN(Date.parse(v))) return v;
+  }
+  return null;
+}
+
+/** "Asked today 16:32, 2 h ago", or null. */
+function askedText(iso, now, tz) {
+  const info = askedInfo(iso, now, tz);
+  return info ? `Asked ${info.stamp}, ${info.rel}` : null;
+}
+
+/** Name for the note box: the item's agent, never the operator. */
+function noteAddressee(item, state) {
+  const people = new Map((state?.people || []).map((p) => [p.id, p.name || p.id]));
+  const operator = state?.project?.operator;
+  const pick = (id) => (id && id !== operator ? people.get(id) || id : null);
+  return pick(item?.agent) || pick(item?.owner) || "the agent";
+}
+
+/** An item that is open and waiting on the operator, by the model's own turn function (decisions and confirmations stay open until resolved). */
+function needsOperator(item, state) {
+  if (!item || item.status === "done") return false;
+  const t = turn(item, state);
+  if (t === "you") return true;
+  return t !== "resolved" && (item.kind === "decision" || item.kind === "confirm");
+}
+
+return { ACTION_HOW, ACTION_TEXT_MAX, actionOf, replyOnly, askedInfo, askedAtOf, askedText, noteAddressee, needsOperator };
 })();
 
 // src/i18n.js
@@ -6085,6 +6222,7 @@ return { PROVIDER_STATUSES, IDLE_DAYS, cleanModels, hasProviders, hasModels, pro
 // src/lite.js
 __mods["src/lite.js"] = (() => {
 const { isoDay, sanitizeColor } = __mods["src/model.js"];
+const { ACTION_HOW, ACTION_TEXT_MAX } = __mods["src/action.js"];
 const { cleanStack } = __mods["src/stack.js"];
 const { cleanModels } = __mods["src/providers.js"];
 const { HOME_VIEWS } = __mods["src/catalog.js"];
@@ -6137,6 +6275,23 @@ function checkDecideFields(item, path, issues) {
     if (typeof item.blockedSince !== "string" || Number.isNaN(Date.parse(item.blockedSince))) {
       issue(issues, `${path}/blockedSince`, "blockedSince must be an ISO-8601 time.");
       delete item.blockedSince;
+    }
+  }
+  if (item.askedAt != null && item.askedAt !== "") {
+    if (typeof item.askedAt !== "string" || Number.isNaN(Date.parse(item.askedAt))) {
+      issue(issues, `${path}/askedAt`, "askedAt must be an ISO-8601 time.");
+      delete item.askedAt;
+    }
+  }
+  if (item.action != null) {
+    const a = item.action;
+    const ok = a && typeof a === "object" && !Array.isArray(a) && typeof a.text === "string" && a.text.trim() && ACTION_HOW.includes(a.how);
+    if (!ok) {
+      issue(issues, `${path}/action`, `action needs a text and a how (${ACTION_HOW.join(", ")}).`);
+      delete item.action;
+    } else if (a.text.length > ACTION_TEXT_MAX) {
+      issue(issues, `${path}/action/text`, `action.text is cut to ${ACTION_TEXT_MAX} characters.`);
+      a.text = a.text.slice(0, ACTION_TEXT_MAX);
     }
   }
   const rec = item.recommendation;
@@ -10641,6 +10796,7 @@ const { h, icon } = __mods["src/h.js"];
 const { safeUrl } = __mods["src/model.js"];
 const { linkPill, relTimeEl } = __mods["src/views/common.js"];
 const { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
+const { actionOf, askedAtOf, askedText, needsOperator, replyOnly } = __mods["src/action.js"];
 // Small presentational pieces for blockers, recommendations, diffs, and work chips.
 // Every string from the board becomes a text node.
 
@@ -10783,17 +10939,74 @@ function missingRefNotice(it) {
   );
 }
 
-return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice };
+// ---------- operator action and time ----------
+
+
+/** A Copy button for text the operator pastes elsewhere. The text is only copied, never run. */
+function copyButton(text, { primary = false, label = "Copy" } = {}) {
+  let btn;
+  btn = h(primary ? "button.btn.sig" : "button.btn", {
+    type: "button",
+    dataset: { copyAction: "" },
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "Copied";
+      } catch {
+        btn.textContent = "Copy failed";
+      }
+      setTimeout(() => (btn.textContent = label), 1600);
+    },
+  }, label);
+  return btn;
+}
+
+/** "Asked today 16:32, 2 h ago" for an open operator item, or null. */
+function askedLine(it, ctx) {
+  return needsOperator(it, ctx.state) ? askedText(askedAtOf(it, ctx.state), ctx.now, ctx.tz) : null;
+}
+
+/** The detail of what to do: where, the exact text to paste, a link, the estimate. Null when the item has no action. */
+function actionBody(it) {
+  const a = actionOf(it);
+  if (!a) return null;
+  const url = a.url;
+  return h(
+    "div.act-body",
+    { dataset: { actionHow: a.how } },
+    a.where || a.minutes ? h("p.act-where", null, [a.where, a.minutes ? `about ${a.minutes} min` : null].filter(Boolean).join(" · ")) : null,
+    a.copy ? h("div.copyblock", null, h("pre.mono", { dataset: { copyText: "" } }, a.copy)) : null,
+    a.copy || url
+      ? h(
+          "div.act-btns",
+          null,
+          a.copy ? copyButton(a.copy, { primary: replyOnly(a) }) : null,
+          url ? h("a.btn", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Open") : null,
+        )
+      : null,
+  );
+}
+
+const NO_ACTION_TEXT = "The agent did not say what to do";
+
+/** Visible notice for an open operator task that has no usable action. */
+function noActionNotice(it, ctx) {
+  if (it.kind !== "task" || it.status === "done" || !needsOperator(it, ctx.state) || actionOf(it)) return null;
+  return h("div.slab-note.quiet", { role: "status", dataset: { noAction: "" } }, h("b", null, `${NO_ACTION_TEXT}. `), "Ask it in a note, or wait for the agent to say.");
+}
+
+return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice, copyButton, askedLine, actionBody, NO_ACTION_TEXT, noActionNotice };
 })();
 
 // src/views/focus.js
 __mods["src/views/focus.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { confirmation, detailBrief, questionFor, taskBlockers } = __mods["src/model.js"];
+const { actionOf, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
-const { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
+const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { laneDot } = __mods["src/views/common.js"];
 // One pending item at a time. The board JSON is never written from here.
 
@@ -10898,8 +11111,8 @@ function focusPanel(ctx, pos, session, actions) {
       armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    const blocked = taskBlockers(it, ctx.state).blocked;
-    confirmBtn = h(blocked ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    const secondary = replyOnly(actionOf(it)) || taskBlockers(it, ctx.state).blocked;
+    confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
   const acceptBtn = canAccept
@@ -10923,6 +11136,10 @@ function focusPanel(ctx, pos, session, actions) {
       it.lede ? h("p.lede", null, it.lede) : null,
       !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
       taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
+      actionOf(it) ? h("p.lede.act-head", { dataset: { actionText: "" } }, actionOf(it).text) : null,
+      askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : "No deadline"].filter(Boolean).join(" · ")) : null,
+      it.kind === "task" ? actionBody(it) : null,
+      it.kind === "task" ? noActionNotice(it, ctx) : null,
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
@@ -12002,10 +12219,11 @@ const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, 
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
+const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
-const { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
+const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const { modelLabel } = __mods["src/providers.js"];
 const { rigorValues } = __mods["src/panels.js"];
@@ -12238,6 +12456,8 @@ function listRow(ctx, it, sel) {
   const lc = linkCountLabel(it);
   const files = attachmentCount(ctx, it);
   const blocking = blockingMark(it, ctx.state, ctx.now);
+  const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
+  const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
@@ -12249,8 +12469,8 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, it.summary)),
-    lc || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
+    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
+    lc || asked || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -12259,6 +12479,7 @@ function listRow(ctx, it, sel) {
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
+          asked,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
           it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
@@ -12290,6 +12511,7 @@ function readPane(ctx, it) {
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+    it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -12605,6 +12827,11 @@ function taskCard(ctx, it) {
   const done = it.status === "done";
   const ro = ctx.readOnly;
   const block = taskBlockers(it, ctx.state);
+  const action = actionOf(it);
+  const reply = replyOnly(action);
+  const dueParts = it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No deadline";
+  const asked = done ? null : askedLine(it, ctx);
+  const metaLine = asked ? [asked, " · ", dueParts] : dueParts;
   // Agent side steps are not the person's checklist; the Progress pane still lists every step.
   const mine = stepsByWho(it).yours;
 
@@ -12639,7 +12866,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : action ? action.text : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : metaLine)),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     mine.length
@@ -12647,13 +12874,15 @@ function taskCard(ctx, it) {
       : it.summary
         ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
         : null,
+    done ? null : actionBody(it),
+    done ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : "Mark it done when it is finished"),
+      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : !action ? "" : reply ? `Reply ${action.where}. The board cannot take this answer.` : "Mark it done when it is finished"),
       done
         ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h(block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        : h(reply || !action || block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -12744,7 +12973,7 @@ function propsPane(ctx, it) {
       it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
       it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
       pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
-      questionFor(it, ctx.state)?.askedAt ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(questionFor(it, ctx.state).askedAt, ctx))) : null,
+      askedAtOf(it, ctx.state) ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(askedAtOf(it, ctx.state), ctx))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
@@ -12772,7 +13001,7 @@ function thread(ctx, it) {
   const ta = h("textarea", {
     id: `note-${it.id}`,
     rows: 2,
-    placeholder: `Leave a note for ${ctx.person(it.owner)?.name || "the agent"}…`,
+    placeholder: `Leave a note for ${noteAddressee(it, ctx.state)}…`,
     "aria-label": "Note",
     "aria-describedby": hintId,
     disabled: ro,

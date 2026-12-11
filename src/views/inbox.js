@@ -8,10 +8,11 @@ import {
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
+import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
-import { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
+import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 import { modelLabel } from "../providers.js";
 import { t as tx } from "../i18n.js";
@@ -246,6 +247,8 @@ function listRow(ctx, it, sel) {
   const lc = linkCountLabel(it);
   const files = attachmentCount(ctx, it);
   const blocking = blockingMark(it, ctx.state, ctx.now);
+  const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
+  const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
@@ -257,8 +260,8 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, it.summary)),
-    lc || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
+    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
+    lc || asked || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -267,6 +270,7 @@ function listRow(ctx, it, sel) {
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
+          asked,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
           it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
@@ -298,6 +302,7 @@ function readPane(ctx, it) {
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+    it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -613,6 +618,11 @@ function taskCard(ctx, it) {
   const done = it.status === "done";
   const ro = ctx.readOnly;
   const block = taskBlockers(it, ctx.state);
+  const action = actionOf(it);
+  const reply = replyOnly(action);
+  const dueParts = it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No deadline";
+  const asked = done ? null : askedLine(it, ctx);
+  const metaLine = asked ? [asked, " · ", dueParts] : dueParts;
   // Agent side steps are not the person's checklist; the Progress pane still lists every step.
   const mine = stepsByWho(it).yours;
 
@@ -647,7 +657,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No due date")),
+      h("div.say", null, h("b", null, done ? "Done" : action ? action.text : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : metaLine)),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
     mine.length
@@ -655,13 +665,15 @@ function taskCard(ctx, it) {
       : it.summary
         ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
         : null,
+    done ? null : actionBody(it),
+    done ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : "Mark it done when it is finished"),
+      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : !action ? "" : reply ? `Reply ${action.where}. The board cannot take this answer.` : "Mark it done when it is finished"),
       done
         ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h(block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        : h(reply || !action || block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
     ),
   );
 }
@@ -752,7 +764,7 @@ export function propsPane(ctx, it) {
       it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
       it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
       pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
-      questionFor(it, ctx.state)?.askedAt ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(questionFor(it, ctx.state).askedAt, ctx))) : null,
+      askedAtOf(it, ctx.state) ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(askedAtOf(it, ctx.state), ctx))) : null,
       it.start || it.due
         ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
@@ -780,7 +792,7 @@ function thread(ctx, it) {
   const ta = h("textarea", {
     id: `note-${it.id}`,
     rows: 2,
-    placeholder: `Leave a note for ${ctx.person(it.owner)?.name || "the agent"}…`,
+    placeholder: `Leave a note for ${noteAddressee(it, ctx.state)}…`,
     "aria-label": "Note",
     "aria-describedby": hintId,
     disabled: ro,

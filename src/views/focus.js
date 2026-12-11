@@ -2,10 +2,11 @@
 
 import { h } from "../h.js";
 import { confirmation, detailBrief, questionFor, taskBlockers } from "../model.js";
+import { actionOf, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
-import { adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
+import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { laneDot } from "./common.js";
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
@@ -108,8 +109,8 @@ export function focusPanel(ctx, pos, session, actions) {
       armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    const blocked = taskBlockers(it, ctx.state).blocked;
-    confirmBtn = h(blocked ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    const secondary = replyOnly(actionOf(it)) || taskBlockers(it, ctx.state).blocked;
+    confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
   const acceptBtn = canAccept
@@ -133,6 +134,10 @@ export function focusPanel(ctx, pos, session, actions) {
       it.lede ? h("p.lede", null, it.lede) : null,
       !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
       taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
+      actionOf(it) ? h("p.lede.act-head", { dataset: { actionText: "" } }, actionOf(it).text) : null,
+      askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : "No deadline"].filter(Boolean).join(" · ")) : null,
+      it.kind === "task" ? actionBody(it) : null,
+      it.kind === "task" ? noActionNotice(it, ctx) : null,
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),

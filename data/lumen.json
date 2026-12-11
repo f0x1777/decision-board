@@ -43,6 +43,7 @@
   "items": [
     {
       "id": "LUM-2",
+      "askedAt": "2026-12-09T08:30:00Z",
       "kind": "confirm",
       "title": "Publish firmware 1.4 to the beta channel",
       "summary": "Signed image, beta lamps only",
@@ -60,6 +61,7 @@
     },
     {
       "id": "LUM-3",
+      "askedAt": "2026-12-09T08:45:00Z",
       "kind": "decision",
       "title": "Pick the dimming curve for 1.4",
       "summary": "Linear, or the softer bench curve",

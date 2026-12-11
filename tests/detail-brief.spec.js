@@ -5,7 +5,7 @@ const SAMPLE = JSON.parse(readFileSync(new URL("../data/sample.json", import.met
 
 const base = { lane: "platform", sprint: "s-2026-12", week: 2, due: "2026-12-12", needs: "you", links: [] };
 const extra = [
-  { ...base, id: "T-1", kind: "task", title: "Order the replacement fan", summary: "Pick the 120 mm model and pay the invoice", owner: "you", status: "todo" },
+  { ...base, id: "T-1", kind: "task", title: "Order the replacement fan", summary: "Pick the 120 mm model and pay the invoice", owner: "you", status: "todo", askedAt: "2026-12-09T08:00:00Z", action: { text: "Order the 120 mm fan", how: "do" } },
   { ...base, id: "T-2", kind: "task", title: "Install the fan", summary: "Needs the fan first", owner: "you", status: "blocked", deps: ["T-1"] },
   { ...base, id: "T-3", kind: "task", title: "Task with no owner", summary: "Nobody was named", status: "todo" },
   { ...base, id: "T-4", kind: "task", title: "Both texts", summary: "Short line", lede: "The longer explanation.", owner: "you", status: "todo" },
