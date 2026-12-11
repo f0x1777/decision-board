@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { actionType, addDays, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
+import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintRange } from "../model.js";
 import { comparePending } from "../decide.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
@@ -184,11 +184,9 @@ function heroRow(ctx, it) {
 }
 
 function progressCard(ctx, items) {
-  const total = items.length || 1;
-  const n = (s) => items.filter((i) => i.status === s).length;
-  const done = n("done");
-  const moving = n("in_progress") + n("in_review");
-  const blocked = n("blocked");
+  const sp = sprintProgress(items);
+  const { done, moving, blocked } = sp;
+  const total = sp.total || 1;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",

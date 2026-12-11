@@ -604,6 +604,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .an-row:first-child{border-top:0}
 .an-row .nm{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-row .meta{color:var(--mute);font-size:12px;white-space:nowrap}
+@media (max-width:600px){.an-row{grid-template-columns:minmax(0,7em) minmax(0,1fr)}.an-row .meta{grid-column:1 / -1;white-space:normal}}
 .an-bars{display:flex;align-items:flex-end;gap:2px;height:88px;width:100%}
 .an-col{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;border-radius:3px;background:linear-gradient(to top,var(--wash) 1px,transparent 1px)}
 .an-col[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--signal)}
