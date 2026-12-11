@@ -24,7 +24,7 @@ async function open(page, hash, width = 1280) {
 
 test("a task without a lede shows its summary in the detail", async ({ page }) => {
   await open(page, "#inbox/T-1");
-  await expect(page.locator(".read-in [data-brief]")).toHaveText("Pick the 120 mm model and pay the invoice");
+  await expect(page.locator(".read-in [data-brief], .read-in [data-task-summary]")).toHaveText("Pick the 120 mm model and pay the invoice");
   await expect(page.getByRole("button", { name: "Mark done" })).toHaveClass(/sig/);
 });
 

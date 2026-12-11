@@ -3,7 +3,7 @@ import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
-  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn, detailBrief, subline, taskBlockers,
+  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
@@ -296,7 +296,7 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
-    !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+    !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -603,12 +603,19 @@ function blockedLine(block) {
   return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}`;
 }
 
+/** The task card prints the summary itself when it has no checklist of the person's own steps. */
+function taskCardShowsSummary(it) {
+  return it.kind === "task" && (it.needs === "you" || it.status === "done") && !stepsByWho(it).yours.length;
+}
+
 function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
   const block = taskBlockers(it, ctx.state);
+  // Agent side steps are not the person's checklist; the Progress pane still lists every step.
+  const mine = stepsByWho(it).yours;
 
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
@@ -644,9 +651,11 @@ function taskCard(ctx, it) {
       h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
-    it.steps?.length
-      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
-      : null,
+    mine.length
+      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, mine.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
+      : it.summary
+        ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
+        : null,
     h(
       "div.slab-f",
       null,

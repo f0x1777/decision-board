@@ -6,6 +6,7 @@ import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { panelsFor } from "../panels.js";
+import { prTotals } from "../analytics.js";
 import { goalsTable, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
@@ -226,15 +227,16 @@ function progressCard(ctx, items) {
 }
 
 function prCard(ctx, items) {
-  const seen = new Map();
-  for (const it of items) for (const l of it.links || []) if (l.type === "pr" && !seen.has(l.number)) seen.set(l.number, l);
-  const prs = [...seen.values()];
-  const c = (s) => prs.filter((p) => p.state === s).length;
+  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
+  const range = sprintRange(ctx.sprint);
+  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz });
+  const c = (s) => byState[s] || 0;
+  const prs = { length: total };
   const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
   return h(
     "section.card.c-b",
     { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} in sprint · ${c("closed")} closed` : `${prs.length} in sprint`)),
     h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
     h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
   );

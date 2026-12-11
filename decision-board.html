@@ -1898,7 +1898,8 @@ body.focus-on{overflow:hidden}
       "steps": [
         {
           "label": "Generate the key offline",
-          "state": "now"
+          "state": "now",
+          "who": "you"
         },
         {
           "label": "Add the public key to KEYS",
@@ -1906,7 +1907,8 @@ body.focus-on{overflow:hidden}
         },
         {
           "label": "Coordinator signs a test build",
-          "state": "todo"
+          "state": "todo",
+          "who": "agent"
         }
       ],
       "links": [
@@ -1934,6 +1936,18 @@ body.focus-on{overflow:hidden}
       "due": "2026-12-12",
       "status": "todo",
       "needs": "you",
+      "steps": [
+        {
+          "label": "Review: R1 and R2 on the exact head",
+          "state": "todo",
+          "who": "agent"
+        },
+        {
+          "label": "Done when: the preview matches the copy",
+          "state": "todo",
+          "who": "agent"
+        }
+      ],
       "links": [
         {
           "type": "pr",
@@ -4036,6 +4050,15 @@ function turn(item, state) {
   return item.needs === "you" ? "you" : "waiting";
 }
 
+/**
+ * Steps on a task, split by who does them. A step with `who: "agent"` is agent
+ * side work; any other step (including no `who`) belongs to the person.
+ */
+function stepsByWho(item) {
+  const steps = Array.isArray(item?.steps) ? item.steps : [];
+  return { yours: steps.filter((s) => s?.who !== "agent"), agent: steps.filter((s) => s?.who === "agent") };
+}
+
 /** What the operator has to do on a card that is their turn. Order is display order. */
 const ACTION_TYPES = ["answer", "confirm", "do"];
 
@@ -4292,7 +4315,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, turn, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/i18n.js
@@ -5094,12 +5117,13 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeO
     const requested = parts[1];
     const known = ids.includes(requested);
     projectId = known ? requested : fallback;
-    bare = !parts[2];
+    bare = !VIEWS.has(parts[2]); // a missing or unknown view: the board decides
     view = VIEWS.has(parts[2]) ? parts[2] : "inbox";
     itemId = view === "inbox" ? parts[3] || null : null;
     shaped = multi && known && VIEWS.has(parts[2] || "inbox");
   } else if (parts[0] === "needs") {
     view = multi ? "needs" : "inbox";
+    bare = !multi; // Needs you exists only with several projects: otherwise the board decides
     shaped = false;
   } else if (parts[0] && VIEWS.has(parts[0])) {
     view = parts[0];
@@ -5107,9 +5131,13 @@ function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeO
     shaped = !multi;
   } else if (parts.length) {
     shaped = false;
+    bare = true; // an unknown view name: the board decides
   }
 
-  if (!multi && view === "needs") view = "inbox";
+  if (!multi && view === "needs") {
+    view = "inbox";
+    bare = true;
+  }
   if (multi && !ids.includes(projectId)) projectId = fallback;
   if (bare && typeof homeOf === "function") {
     const home = homeOf(projectId);
@@ -11034,6 +11062,19 @@ function collectUndated(state, sprintId, dated = []) {
 }
 
 /**
+ * Pull request totals by state for a sprint window, counted exactly as the
+ * Analytics view counts them (`repoActivity` plus linked PRs, de-duplicated by
+ * number), so the Overview card and Analytics always agree.
+ */
+function prTotals(state, sprintId, { start, end, tz } = {}) {
+  const dated = collectActivity(state, { start, end, tz });
+  const all = [...dated, ...collectUndated(state, sprintId, dated)].filter((ev) => ev.type === "pr");
+  const byState = { draft: 0, open: 0, review: 0, queued: 0, merged: 0, closed: 0 };
+  for (const ev of all) if (ev.state in byState) byState[ev.state] += 1;
+  return { byState, total: all.length };
+}
+
+/**
  * `undated` (from collectUndated) adds to the KPIs and groups only: it has no
  * day or hour, so the day bars, hour bars and heatmap ignore it.
  */
@@ -11156,7 +11197,7 @@ function countPhrase(n, singular, plural = `${singular}s`) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
+return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, prTotals, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
 })();
 
 // src/register.js
@@ -11565,7 +11606,7 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -11855,7 +11896,7 @@ function readPane(ctx, it) {
     h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
-    !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+    !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
@@ -12162,12 +12203,19 @@ function blockedLine(block) {
   return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}`;
 }
 
+/** The task card prints the summary itself when it has no checklist of the person's own steps. */
+function taskCardShowsSummary(it) {
+  return it.kind === "task" && (it.needs === "you" || it.status === "done") && !stepsByWho(it).yours.length;
+}
+
 function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
   const ro = ctx.readOnly;
   const block = taskBlockers(it, ctx.state);
+  // Agent side steps are not the person's checklist; the Progress pane still lists every step.
+  const mine = stepsByWho(it).yours;
 
   const handleMarkDone = () => {
     const nextHref = nextOpenHref(ctx, it);
@@ -12203,9 +12251,11 @@ function taskCard(ctx, it) {
       h("div.say", null, h("b", null, done ? "Done" : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : it.due ? `Due ${fmtDay(parseDay(it.due))}${d != null && !done ? ` · ${dueLabel(d) === "today" ? "today" : d < 0 ? dueLabel(d) : `in ${d} day${d === 1 ? "" : "s"}`}` : ""}` : "No due date")),
       done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
     ),
-    it.steps?.length
-      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
-      : null,
+    mine.length
+      ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, mine.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
+      : it.summary
+        ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
+        : null,
     h(
       "div.slab-f",
       null,
@@ -13221,6 +13271,7 @@ const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
 const { panelsFor } = __mods["src/panels.js"];
+const { prTotals } = __mods["src/analytics.js"];
 const { goalsTable, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
@@ -13439,15 +13490,16 @@ function progressCard(ctx, items) {
 }
 
 function prCard(ctx, items) {
-  const seen = new Map();
-  for (const it of items) for (const l of it.links || []) if (l.type === "pr" && !seen.has(l.number)) seen.set(l.number, l);
-  const prs = [...seen.values()];
-  const c = (s) => prs.filter((p) => p.state === s).length;
+  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
+  const range = sprintRange(ctx.sprint);
+  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz });
+  const c = (s) => byState[s] || 0;
+  const prs = { length: total };
   const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
   return h(
     "section.card.c-b",
     { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} linked · ${c("closed")} closed` : `${prs.length} linked`)),
+    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} in sprint · ${c("closed")} closed` : `${prs.length} in sprint`)),
     h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
     h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
   );

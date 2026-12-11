@@ -196,6 +196,15 @@ export function turn(item, state) {
   return item.needs === "you" ? "you" : "waiting";
 }
 
+/**
+ * Steps on a task, split by who does them. A step with `who: "agent"` is agent
+ * side work; any other step (including no `who`) belongs to the person.
+ */
+export function stepsByWho(item) {
+  const steps = Array.isArray(item?.steps) ? item.steps : [];
+  return { yours: steps.filter((s) => s?.who !== "agent"), agent: steps.filter((s) => s?.who === "agent") };
+}
+
 /** What the operator has to do on a card that is their turn. Order is display order. */
 export const ACTION_TYPES = ["answer", "confirm", "do"];
 
