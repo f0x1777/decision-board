@@ -1,7 +1,7 @@
 // One pending item at a time. The board JSON is never written from here.
 
 import { h } from "../h.js";
-import { confirmation, questionFor } from "../model.js";
+import { confirmation, detailBrief, questionFor, taskBlockers } from "../model.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
@@ -9,6 +9,11 @@ import { adviceNote, blockingMark, diffBlock, workChips } from "./signals.js";
 import { laneDot } from "./common.js";
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+
+function blockedText(block) {
+  if (!block.by.length) return "Blocked. The board does not say by what.";
+  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}.`;
+}
 
 function keysLine() {
   const key = (text) => h("kbd", null, text);
@@ -103,7 +108,8 @@ export function focusPanel(ctx, pos, session, actions) {
       armed ? "Confirm — can't be undone?" : "Confirm as is",
     );
   } else if (it.kind === "task") {
-    confirmBtn = h("button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    const blocked = taskBlockers(it, ctx.state).blocked;
+    confirmBtn = h(blocked ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
   }
 
   const acceptBtn = canAccept
@@ -125,6 +131,8 @@ export function focusPanel(ctx, pos, session, actions) {
       h("h2", { id: "focus-title" }, it.title),
       blockingMark(it, ctx.state, ctx.now),
       it.lede ? h("p.lede", null, it.lede) : null,
+      !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+      taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
