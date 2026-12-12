@@ -31,6 +31,8 @@ test("every KPI tile is a link with a label, and the done tile matches the lane 
   await open(page);
   const tiles = page.locator("[data-home-kpis] a.hk");
   await expect(tiles).toHaveCount(await page.locator("[data-home-kpis] [data-kpi]").count());
+  // The tiles keep their native link role: assistive technology announces them as links.
+  await expect(page.locator("[data-home-kpis]").getByRole("link")).toHaveCount(await tiles.count());
   for (const href of await tiles.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) expect(href).toMatch(/^#/);
   const done = (await page.locator("[data-kpi='done'] b").textContent()).split("/");
   const total = page.locator("table.prog tfoot tr");
@@ -74,6 +76,8 @@ test("a Spanish board reads in Spanish on the Overview", async ({ page }) => {
   await expect(page.locator("#h-risk")).toContainText("Bloqueadas");
   await expect(page.locator("[data-kpi='done'] span")).toContainText("hechas");
   await expect(page.getByRole("link", { name: "Abrir bandeja" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Primeros pasos" })).toContainText("Abrir la bandeja");
+  await expect(page.locator("[data-home]")).not.toContainText("Show more");
 });
 
 for (const scheme of ["light", "dark"]) {
@@ -89,3 +93,39 @@ for (const scheme of ["light", "dark"]) {
     }
   });
 }
+
+test("a blocked, overdue operator task is in the risk card, and its counts match the blocked tile", async ({ page }) => {
+  // H-1 is the operator's task, due Dec 10; the board's clock is Dec 9 10:20, so move the due date back.
+  await open(page, { mutate: (b) => { const t = b.items.find((i) => i.id === "H-1"); t.status = "blocked"; t.due = "2026-12-05"; } });
+  const risk = page.locator("[data-home-section='attention']");
+  await expect(risk).not.toContainText("Nothing is blocked");
+  await expect(risk.locator(".qrow[data-preview-id='H-1']")).toHaveCount(1);
+  const blocked = await page.locator("[data-kpi='blocked'] b").textContent();
+  await expect(risk.locator("[data-risk-count='blocked']")).toHaveText(blocked);
+  const late = await risk.locator("[data-risk='blocked'] .due.late").count();
+  await expect(page.locator("[data-kpi='blocked'] small")).toContainText(`${late} overdue`);
+});
+
+test("the Delivery headline counts the same dated merges as its bars", async ({ page }) => {
+  // One merged PR link with no `updated` time: it counts in the state line, not in the per-day bars or the headline.
+  await open(page, { mutate: (b) => { b.items[1].links = [{ type: "pr", number: 7, state: "merged", url: "https://example.org/pr/7" }]; } });
+  const card = page.locator("[data-home-section='delivery']");
+  const headline = Number(await card.locator(".big").textContent());
+  const bars = await card.locator(".minibars span").evaluateAll((els) => els.reduce((n, el) => n + Number(el.dataset.n || 0), 0));
+  expect(headline).toBe(bars);
+});
+
+test("Done vs scope draws the stored snapshots like Analytics; live progress stays in the KPI", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.snapshots = [{ date: "2026-12-08", counts: { done: 0 }, total: 2 }, { date: "2026-12-09", counts: { done: 0 }, total: 2 }]; } });
+  await expect(page.locator("[data-home-section='trend'] .trend-cap b")).toHaveText("0 of 2 done on Dec 9");
+});
+
+test("a sprint with only unassigned items still gets the progress table with its total", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.items.forEach((i) => { delete i.lane; }); } });
+  await expect(page.locator("table.prog tfoot [data-col='done']")).toHaveText("1");
+});
+
+test("at 400px the per-lane blocked count stays visible", async ({ page }) => {
+  await open(page, { width: 400, height: 900 });
+  await expect(page.locator("table.prog tbody [data-col='blocked']").first()).toBeVisible();
+});
