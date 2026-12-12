@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -84,4 +84,15 @@ test("check-refs prints stale items as warnings and still exits 0", () => {
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /1 stale open item \(warning\)/);
   assert.match(r.stdout, /stale: S/);
+});
+
+test("check-refs still checks when run through a symlinked directory", () => {
+  const dir = mkdtempSync(join(tmpdir(), "evidence-link-"));
+  const link = join(dir, "repo");
+  symlinkSync(new URL("..", import.meta.url).pathname, link);
+  const file = join(dir, "board.json");
+  writeFileSync(file, JSON.stringify({ items: [{ id: "A" }, { id: "A" }] }));
+  const r = spawnSync(process.execPath, [join(link, "scripts", "check-refs.mjs"), file], { encoding: "utf8" });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /used more than once/);
 });

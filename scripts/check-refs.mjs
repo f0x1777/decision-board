@@ -5,7 +5,7 @@
 // Resolution uses the same helpers as the page (src/model.js), so what this
 // reports is what the operator would see.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { nowFor, packageFor, questionFor } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
@@ -109,4 +109,13 @@ function main(files) {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
+// Compare real paths: run through a symlinked directory, argv[1] keeps the link while import.meta.url resolves it,
+// and the check used to exit 0 without checking anything.
+const isMain = () => {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+};
+if (isMain()) process.exitCode = main(process.argv.slice(2));
