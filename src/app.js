@@ -419,7 +419,7 @@ function agentNav(ctx, cur) {
   return h(
     "div",
     null,
-    h("div.sec", { id: "agents-h" }, "Agents"),
+    h("div.sec", { id: "agents-h" }, t("side.agents")),
     h(
       "nav",
       { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
@@ -564,8 +564,8 @@ function renderSide(ctx) {
   els.side.replaceChildren(
     ...[
     workspaceBlock(name, state.project.tagline || "Decision board", "side"),
-    h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
-    h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), "Focus", h("kbd", null, "f")),
+    h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), t("side.search"), h("kbd", null, "⌘K")),
+    h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), t("side.focus"), h("kbd", null, "f")),
     answerActions(),
     h(
       "nav",
@@ -605,7 +605,7 @@ function renderSide(ctx) {
       h("div.row", null, h("b", null, ctx.sprint.name), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
       h(
         "div.meter",
-        { role: "img", "aria-label": `${done}% done` },
+        { role: "img", "aria-label": t("side.done", { n: done }) },
         h("i", { style: { width: `${pct("done")}%`, background: "var(--green)" } }),
         h("i", { style: { width: `${pct("in_review")}%`, background: "var(--violet)" } }),
         h("i", { style: { width: `${pct("in_progress")}%`, background: "var(--blue)" } }),
@@ -613,10 +613,10 @@ function renderSide(ctx) {
       h(
         "div.row.sub",
         null,
-        h("span", null, `${done}% done`),
-        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, `${shortLabel(key.label)} in ${keyIn}d`) : ctx.readOnly ? h("span", null, "Closed") : null,
+        h("span", null, t("side.done", { n: done })),
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t("side.closed")) : null,
       ),
-      h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), "Sprint settings"),
+      h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
     ),
   ].filter((node) => node instanceof Node),
@@ -631,11 +631,11 @@ function answerActions() {
   return h(
     "div.side-acts",
     null,
-    h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), t("side.send")),
     ...syncNotes(),
     githubInboxControl(),
     githubRepoTarget(state.project?.repo)
-      ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
+      ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), t("side.github"))
       : null,
   );
 }

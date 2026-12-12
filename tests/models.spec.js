@@ -47,7 +47,7 @@ test("models view groups members by provider with status, note and usage", async
 
   // The provider summary has the aggregate series and last use too.
   const total = anthropic.locator("[data-usage='provider']");
-  await expect(total.locator(".bars .bar")).toHaveCount(7);
+  await expect(total.locator(".usage-bars .usage-bar")).toHaveCount(7);
   await expect(total).toContainText("Last used Dec 9");
   // Per member: 7-day runs, sprint runs, share, per-day bars, last used.
   const sonnet = page.locator("article[data-agent='sonnet']");
@@ -55,7 +55,7 @@ test("models view groups members by provider with status, note and usage", async
   await expect(sonnet).toContainText("20 in the sprint");
   await expect(sonnet).toContainText("63% of sprint runs");
   await expect(sonnet).toContainText("Last used Dec 9");
-  await expect(sonnet.locator(".bars .bar")).toHaveCount(7);
+  await expect(sonnet.locator(".usage-bars .usage-bar")).toHaveCount(7);
   await expect(sonnet.getByRole("img", { name: /Runs per day, last 7 days: 4, 6, 3, 0, 0, 5, 2/ })).toBeVisible();
   await expect(page.locator("article[data-agent='grok']")).toContainText("0 runs in 7 days");
 
@@ -69,7 +69,7 @@ test("models view groups members by provider with status, note and usage", async
 test("a provider that never ran still shows its series and Never used", async ({ page }) => {
   await open(page, { hash: "#models", mutate: (b) => { english(b); b.usage = b.usage.filter((r) => r.member !== "grok"); } });
   const xai = page.locator("[data-provider='xai'] [data-usage='provider']");
-  await expect(xai.locator(".bars .bar")).toHaveCount(7);
+  await expect(xai.locator(".usage-bars .usage-bar")).toHaveCount(7);
   await expect(xai).toContainText("0 runs in 7 days");
   await expect(xai).toContainText("Never used");
 });
@@ -165,7 +165,7 @@ test("a board with only providers still has a Models view; no usage means nothin
   });
   await expect(page.locator("[data-provider='openai']")).toBeVisible();
   await expect(page.locator("[data-idle]")).toHaveCount(0);
-  await expect(page.locator(".bars")).toHaveCount(0);
+  await expect(page.locator(".usage-bars")).toHaveCount(0);
   await expect(page.locator("table.when")).toHaveCount(0);
 });
 

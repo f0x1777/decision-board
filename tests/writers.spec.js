@@ -14,7 +14,7 @@ test("the agent tree filters the inbox and a project without agents stays quiet"
   await page.goto("/#/p/quarry/overview");
   await ready(page);
   // The Overview no longer repeats the agent tree: the sidebar's Agents nav is the one place for it.
-  await expect(page.getByRole("region", { name: "Agents" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Agents", exact: true })).toHaveCount(0);
   const tree = page.getByRole("navigation", { name: "Agents" });
   await expect(tree).toBeVisible();
   await expect(tree.getByRole("link", { name: /coordinator/ })).toBeVisible();

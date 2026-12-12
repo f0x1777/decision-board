@@ -140,9 +140,9 @@ function usageLine(acc) {
 function bars(series) {
   const max = Math.max(1, ...series.map((s) => s.runs));
   return h(
-    "div.bars",
+    "div.usage-bars",
     { role: "img", "aria-label": `${t("usage.perDay")}: ${series.map((s) => s.runs).join(", ")}` },
-    series.map((s) => h("span.bar", { title: `${day(s.date)} · ${s.runs}`, style: { height: `${s.runs ? Math.max(12, Math.round((s.runs / max) * 100)) : 4}%` }, dataset: { runs: String(s.runs) } })),
+    series.map((s) => h("span.usage-bar", { title: `${day(s.date)} · ${s.runs}`, style: { height: `${s.runs ? Math.max(12, Math.round((s.runs / max) * 100)) : 4}%` }, dataset: { runs: String(s.runs) } })),
   );
 }
 

@@ -530,13 +530,15 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
 const MOVING = new Set(["in_progress", "in_review"]);
 
 function doingCard(ctx, items) {
+  // Items that wait on the operator are already in the decision queue: count them, do not list them twice.
+  const withYou = items.filter((i) => MOVING.has(i.status) && ctx.turn(i) === "you").length;
   const moving = items
-    .filter((i) => MOVING.has(i.status))
+    .filter((i) => MOVING.has(i.status) && ctx.turn(i) !== "you")
     .sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.id.localeCompare(b.id));
   return h(
     "section.card.c-h",
     { "aria-labelledby": "h-doing", dataset: { homeSection: "doing" } },
-    h("h3", { id: "h-doing" }, tn("ov.doing"), h("span.more", null, String(moving.length))),
+    h("h3", { id: "h-doing" }, tn("ov.doing"), h("span.more", null, withYou ? tn("ov.doing.count", { n: moving.length, you: withYou }) : String(moving.length))),
     moving.length
       ? moving.slice(0, 6).map((it) => {
           const owner = ctx.person(it.agent || it.owner);

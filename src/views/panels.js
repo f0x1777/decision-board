@@ -2,7 +2,7 @@ import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { fmtDay, parseDay } from "../model.js";
 import { relTimeEl } from "./common.js";
-import { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
+import { goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
 
 const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
 
@@ -143,7 +143,7 @@ export function goalsCompact(goals) {
         return h(
           "tr",
           { dataset: { goal: g.id } },
-          h("th", { scope: "row" }, h("div.gl", { title: g.label }, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null),
+          h("th", { scope: "row" }, h("div.gl", { title: g.label }, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : null),
           h("td.mono.sub", null, nowText || "—"),
           h("td", null, progressBar(g)),
         );
@@ -167,7 +167,7 @@ export function goalsTable(goals, ctx = null) {
           h(
             "tr",
             { dataset: { goal: g.id } },
-            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null, g.note ? goalNote(g.note) : null),
+            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : null, g.note ? goalNote(g.note) : null),
             valueCell(goalValueText(g.baseline, g.unit)),
             valueCell(goalTargetText(g)),
             valueCell(goalValueText(g.current, g.unit), ".cur"),
