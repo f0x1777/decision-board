@@ -57,7 +57,8 @@
       "role": "Core",
       "lane": "core",
       "initials": "BA",
-      "color": "#2231dd"
+      "color": "#2231dd",
+      "model": "sonnet"
     },
     {
       "id": "data-agent",
@@ -66,7 +67,8 @@
       "role": "Data",
       "lane": "data",
       "initials": "DA",
-      "color": "#0b7a55"
+      "color": "#0b7a55",
+      "model": "gpt"
     }
   ],
   "milestones": [
@@ -82,7 +84,12 @@
     {
       "id": "H-1",
       "askedAt": "2026-12-09T08:30:00Z",
-      "action": {"text": "Rotate the staging credentials, revoke the old key and mark this done", "how": "do", "where": "in the provider console", "minutes": 10},
+      "action": {
+        "text": "Rotate the staging credentials, revoke the old key and mark this done",
+        "how": "do",
+        "where": "in the provider console",
+        "minutes": 10
+      },
       "kind": "task",
       "title": "Rotate the staging credentials",
       "summary": "Only you can do this in the provider console",
@@ -335,7 +342,13 @@
         "audit"
       ],
       "costTier": "high",
-      "status": "active"
+      "status": "active",
+      "tier": "A",
+      "version": "4.1",
+      "versionPolicy": "latest",
+      "bestFor": "Audits and changes that touch secrets or money",
+      "whenToUse": "A second reading would change the decision",
+      "preferOver": "Over Sonnet when the change is risky; never for inventories"
     },
     {
       "id": "sonnet",
@@ -347,7 +360,13 @@
         "code"
       ],
       "costTier": "mid",
-      "status": "active"
+      "status": "active",
+      "tier": "B",
+      "version": "4.6",
+      "versionPolicy": "pinned",
+      "bestFor": "Everyday code and fixes",
+      "whenToUse": "Most implementation work",
+      "preferOver": "Over Opus for volume; it is cheaper and fast enough"
     },
     {
       "id": "gpt",
@@ -359,7 +378,13 @@
         "review"
       ],
       "costTier": "mid",
-      "status": "active"
+      "status": "active",
+      "tier": "B",
+      "version": "5.2",
+      "versionPolicy": "latest",
+      "bestFor": "Second-model review",
+      "whenToUse": "Review of what Sonnet or Opus wrote",
+      "preferOver": "Over a same-family review: the second reading must come from another family"
     },
     {
       "id": "grok",
@@ -371,7 +396,10 @@
         "research"
       ],
       "costTier": "low",
-      "status": "active"
+      "status": "active",
+      "tier": "C",
+      "bestFor": "Quick research and inventories",
+      "whenToUse": "Lookups with a fixed brief"
     },
     {
       "id": "scribe",
@@ -450,43 +478,50 @@
       "date": "2026-12-03",
       "member": "sonnet",
       "runs": 4,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 410000
     },
     {
       "date": "2026-12-04",
       "member": "sonnet",
       "runs": 6,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 620000
     },
     {
       "date": "2026-12-04",
       "member": "opus",
       "runs": 1,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 1250000
     },
     {
       "date": "2026-12-05",
       "member": "sonnet",
       "runs": 3,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 300500
     },
     {
       "date": "2026-12-07",
       "member": "opus",
       "runs": 2,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 2480000
     },
     {
       "date": "2026-12-07",
       "member": "gpt",
       "runs": 3,
-      "kind": "review"
+      "kind": "review",
+      "tokens": 520000
     },
     {
       "date": "2026-12-08",
       "member": "sonnet",
       "runs": 5,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 505000
     },
     {
       "date": "2026-12-08",
@@ -498,7 +533,8 @@
       "date": "2026-12-09",
       "member": "sonnet",
       "runs": 2,
-      "kind": "work"
+      "kind": "work",
+      "tokens": 188000
     },
     {
       "date": "2026-12-02",
@@ -506,5 +542,57 @@
       "runs": 4,
       "kind": "work"
     }
-  ]
+  ],
+  "modelGuide": {
+    "lead": "Write with one family and review with the other. Move up a tier only with evidence that the current one is not enough.",
+    "note": "Current policy: reviews run on GPT while Grok is suspended.",
+    "tiers": [
+      {
+        "key": "A",
+        "label": "Audit and arbitration",
+        "models": "Opus",
+        "summary": "Audits, arbitration between two incompatible readings and sprint plans.",
+        "guard": "One verdict per question, with the evidence and the pending decision.",
+        "use": [
+          "Audit the release package",
+          "Arbitrate two readings with a material effect"
+        ]
+      },
+      {
+        "key": "B",
+        "label": "The bulk",
+        "models": "Sonnet · GPT",
+        "summary": "Sonnet writes, GPT reviews: almost the whole sprint.",
+        "guard": "Book the review slot before opening another sensitive PR.",
+        "use": [
+          "Implement migrations, writers and parsers",
+          "Full review with a security focus"
+        ]
+      },
+      {
+        "key": "C",
+        "label": "Cheap volume",
+        "models": "Grok",
+        "summary": "Inventories, cross-checks and follow-ups with a fixed brief.",
+        "use": [
+          "Cross-check inventories",
+          "Draft decided copy"
+        ]
+      }
+    ],
+    "escalation": [
+      "C to B when a discrepancy changes a count, a permission or a contract.",
+      "B to A only if a focused test and an independent review still leave two readings.",
+      "Back down as soon as the decision and its acceptance test are fixed."
+    ],
+    "anti": [
+      "Two tier A models on the same question.",
+      "The author doing their own second review.",
+      "Spending quota on presentation while a P1 is open."
+    ]
+  },
+  "usageMeta": {
+    "generatedAt": "2026-12-09T08:00:00Z",
+    "note": "runs = sessions per model per day; tokens = input + output"
+  }
 }
