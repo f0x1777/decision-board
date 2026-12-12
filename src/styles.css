@@ -1280,7 +1280,7 @@ table.prog tbody tr:hover{background:var(--wash)}
   table.prog tbody th{max-width:140px}
 }
 @media (max-width:600px){
-  table.prog [data-col="blocked"]{display:none}
+  table.prog .mixcell{display:none}
   .hk-row{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hk-row .hk:last-child:nth-child(odd){grid-column:1 / -1}
 }

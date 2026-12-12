@@ -82,7 +82,7 @@ function agentColumn(ctx, agent, items) {
       ? [
           open.map(card),
           // Finished work stays one click away instead of burying the open work.
-          closed.length ? h("details.tk-done", null, h("summary", null, `${closed.length} done`), closed.map(card)) : null,
+          closed.length ? h("details.tk-done", null, h("summary", null, `${closed.length} closed`), closed.map(card)) : null,
         ]
       : h("p.none", null, "No items this sprint."),
   );

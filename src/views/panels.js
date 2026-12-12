@@ -118,8 +118,8 @@ function goalNote(note) {
   const btn = h("button.textbtn.gmore", { type: "button", "aria-expanded": "false", onclick: () => {
     const open = el.classList.toggle("clamped") === false;
     btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.textContent = open ? "Show less" : "Show more";
-  } }, "Show more");
+    btn.textContent = open ? tn("ov.goals.less") : tn("ov.goals.more");
+  } }, tn("ov.goals.more"));
   return [el, btn];
 }
 
