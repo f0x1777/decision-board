@@ -102,7 +102,7 @@ export function topbar(title, crumb, ...right) {
 }
 
 /** "Dec 14" in English, "14 dic" in Spanish (calendar days, UTC). */
-function shortDay(d) {
+export function shortDay(d) {
   if (getLocale() === "en") return fmtDay(d);
   try {
     return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short" }).format(d).replace(/\.$/, "");

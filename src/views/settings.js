@@ -5,7 +5,7 @@ import { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabl
 import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../mermaid.js";
 import { armSound, playSound } from "../sound.js";
 import { replayTour } from "../tour.js";
-import { confirmInPlace, sprintBanner } from "./common.js";
+import { confirmInPlace, shortDay, sprintBanner } from "./common.js";
 import { nextSprintDraft, pendingRequests, slugId, sprintRole } from "../sprints.js";
 import { sprintSwitch } from "./sprintswitch.js";
 
@@ -126,9 +126,9 @@ export function settingsView(ctx) {
             }),
           ),
           row(
-            h("label", { for: "mermaid-on" }, "Render Mermaid diagrams (loads from CDN)", h("small", null, mermaidHostAllowsNetwork()
-              ? "Off in the single-file board. GitHub Pages starts with this on. A visuals spec is still what to write."
-              : "This host does not load scripts from the network. The source stays text.")),
+            h("label", { for: "mermaid-on" }, tn("set.mermaid"), h("small", null, mermaidHostAllowsNetwork()
+              ? tn("set.mermaidHint")
+              : tn("set.mermaidOff"))),
             h("input.toggle", {
               id: "mermaid-on",
               type: "checkbox",
@@ -168,7 +168,7 @@ function nextSprintBox(ctx) {
       "div.sbox",
       { dataset: { nextSprint: "planned" } },
       row(
-        h("div.lbl", null, tn("set.next.planned", { name: planned.name, range: `${fmtDay(r.start)} – ${fmtDay(r.end)}` })),
+        h("div.lbl", null, tn("set.next.planned", { name: planned.name, range: `${shortDay(r.start)} – ${shortDay(r.end)}` })),
         h("a.btn", { href: ctx.href("settings", null, { sprint: planned.id }) }, tn("set.next.open")),
       ),
     );
@@ -301,7 +301,7 @@ function pingRows(ctx) {
   const canPing = ctx.store.canFetch?.() === true;
   return [
     row(
-      h("label", { for: "ping-on" }, "Board pings", h("small", null, canPing ? "Every few seconds, look for a new item that blocks other work. This browser can show a notification. The board JSON is not written." : "This page has the board inline, so there is nothing to poll.")),
+      h("label", { for: "ping-on" }, tn("set.pings"), h("small", null, canPing ? tn("set.pingsHint") : tn("set.pingsInline"))),
       h("input.toggle", {
         id: "ping-on",
         type: "checkbox",
@@ -312,7 +312,7 @@ function pingRows(ctx) {
       }),
     ),
     row(
-      h("label", { for: "ping-seconds" }, "Every", h("small", null, "Seconds between checks. 15 to 300.")),
+      h("label", { for: "ping-seconds" }, tn("set.every"), h("small", null, tn("set.everyHint"))),
       h("input.sel.mono", {
         id: "ping-seconds",
         type: "number",

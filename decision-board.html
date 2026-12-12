@@ -5072,6 +5072,14 @@ const EN = {
   "set.projects.addTitle": "Add a project",
   "set.projects.add": "Request project",
   "proj.add": "Add project…",
+  "set.pings": "Board pings",
+  "set.pingsHint": "Every few seconds, look for a new item that blocks other work. This browser can show a notification. The board JSON is not written.",
+  "set.pingsInline": "This page has the board inline, so there is nothing to poll.",
+  "set.every": "Every",
+  "set.everyHint": "Seconds between checks. 15 to 300.",
+  "set.mermaid": "Render Mermaid diagrams (loads from CDN)",
+  "set.mermaidHint": "Off in the single-file board. GitHub Pages starts with this on. A visuals spec is still what to write.",
+  "set.mermaidOff": "This host does not load scripts from the network. The source stays text.",
   "set.range.pick": "Pick a start date and length",
   "set.range": "{start} · ends {end} · {n} days",
   "set.len.month": "Whole month",
@@ -5454,6 +5462,14 @@ const ES = {
   "set.projects.addTitle": "Agregar un proyecto",
   "set.projects.add": "Pedir proyecto",
   "proj.add": "Agregar proyecto…",
+  "set.pings": "Avisos del tablero",
+  "set.pingsHint": "Cada tantos segundos busca un ítem nuevo que bloquee otro trabajo. Este navegador puede mostrar una notificación. El JSON del tablero no se escribe.",
+  "set.pingsInline": "Esta página trae el tablero adentro, así que no hay nada que consultar.",
+  "set.every": "Cada",
+  "set.everyHint": "Segundos entre consultas. De 15 a 300.",
+  "set.mermaid": "Dibujar diagramas Mermaid (se cargan de un CDN)",
+  "set.mermaidHint": "Apagado en el tablero de un solo archivo. GitHub Pages arranca prendido. Igual conviene escribir una especificación visual.",
+  "set.mermaidOff": "Este host no carga scripts de la red. El código queda como texto.",
   "set.range.pick": "Elegí fecha de inicio y duración",
   "set.range": "{start} · termina {end} · {n} días",
   "set.len.month": "Mes completo",
@@ -11935,7 +11951,7 @@ function issueBar(items, name, { compact = false } = {}) {
   );
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel, issueDetail, issueBar };
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, shortDay, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel, issueDetail, issueBar };
 })();
 
 // src/views/signals.js
@@ -18444,7 +18460,7 @@ const { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnable
 const { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } = __mods["src/mermaid.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { replayTour } = __mods["src/tour.js"];
-const { confirmInPlace, sprintBanner } = __mods["src/views/common.js"];
+const { confirmInPlace, shortDay, sprintBanner } = __mods["src/views/common.js"];
 const { nextSprintDraft, pendingRequests, slugId, sprintRole } = __mods["src/sprints.js"];
 const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
@@ -18564,9 +18580,9 @@ function settingsView(ctx) {
             }),
           ),
           row(
-            h("label", { for: "mermaid-on" }, "Render Mermaid diagrams (loads from CDN)", h("small", null, mermaidHostAllowsNetwork()
-              ? "Off in the single-file board. GitHub Pages starts with this on. A visuals spec is still what to write."
-              : "This host does not load scripts from the network. The source stays text.")),
+            h("label", { for: "mermaid-on" }, tn("set.mermaid"), h("small", null, mermaidHostAllowsNetwork()
+              ? tn("set.mermaidHint")
+              : tn("set.mermaidOff"))),
             h("input.toggle", {
               id: "mermaid-on",
               type: "checkbox",
@@ -18606,7 +18622,7 @@ function nextSprintBox(ctx) {
       "div.sbox",
       { dataset: { nextSprint: "planned" } },
       row(
-        h("div.lbl", null, tn("set.next.planned", { name: planned.name, range: `${fmtDay(r.start)} – ${fmtDay(r.end)}` })),
+        h("div.lbl", null, tn("set.next.planned", { name: planned.name, range: `${shortDay(r.start)} – ${shortDay(r.end)}` })),
         h("a.btn", { href: ctx.href("settings", null, { sprint: planned.id }) }, tn("set.next.open")),
       ),
     );
@@ -18739,7 +18755,7 @@ function pingRows(ctx) {
   const canPing = ctx.store.canFetch?.() === true;
   return [
     row(
-      h("label", { for: "ping-on" }, "Board pings", h("small", null, canPing ? "Every few seconds, look for a new item that blocks other work. This browser can show a notification. The board JSON is not written." : "This page has the board inline, so there is nothing to poll.")),
+      h("label", { for: "ping-on" }, tn("set.pings"), h("small", null, canPing ? tn("set.pingsHint") : tn("set.pingsInline"))),
       h("input.toggle", {
         id: "ping-on",
         type: "checkbox",
@@ -18750,7 +18766,7 @@ function pingRows(ctx) {
       }),
     ),
     row(
-      h("label", { for: "ping-seconds" }, "Every", h("small", null, "Seconds between checks. 15 to 300.")),
+      h("label", { for: "ping-seconds" }, tn("set.every"), h("small", null, tn("set.everyHint"))),
       h("input.sel.mono", {
         id: "ping-seconds",
         type: "number",
