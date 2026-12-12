@@ -109,3 +109,14 @@ test("Analytics: merged PRs by lane as a donut whose legend adds up, hidden for 
   await expect(page.locator("[data-share]")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("Decisions and Log read in Spanish on a Spanish board, day headings included", async ({ page }) => {
+  const board = flowBoard();
+  board.project.locale = "es";
+  await open(page, board, "/#register");
+  await expect(page.locator(".rg-e[data-id='D1'] .rg-who")).toHaveText("Vos");
+  await expect(page.locator(".rg-e[data-id='D4'] .rg-who")).toHaveText("Agente");
+  await expect(page.locator(".rg-day[data-day='2026-12-08'] h3")).toContainText("8 dic");
+  await page.goto("/#log");
+  await expect(page.locator(".au-day[data-day='2026-12-05'] h3")).toContainText("5 dic 2026");
+});

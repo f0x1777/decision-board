@@ -2,17 +2,17 @@ import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { countPhrase, zonedParts } from "../analytics.js";
 import { collectRegister, decisionStatus, filterRegister, groupByDay, parseChoice, pendingDecisions, rangeFor, RANGES, registerFacets } from "../register.js";
-import { fmtDay, isoDay, parseDay } from "../model.js";
-import { relTimeEl, statusPill } from "./common.js";
+import { isoDay } from "../model.js";
+import { dayHeading, relTimeEl, statusPill } from "./common.js";
 import { absTime } from "../reltime.js";
 import { getLocale } from "../i18n.js";
 
-const WHO_LABEL = { operator: "You", agent: "Agent" };
+const WHO_KEY = { operator: "log.who.you", agent: "log.who.agent" };
 
 const decCount = (n) => tn(n === 1 ? "dec.count.one" : "dec.count", { n });
 
 function whoLabel(ctx, actor) {
-  if (WHO_LABEL[actor]) return WHO_LABEL[actor];
+  if (WHO_KEY[actor]) return tn(WHO_KEY[actor]);
   return ctx.person(actor)?.name || actor;
 }
 
@@ -198,7 +198,7 @@ export function registerView(ctx) {
           h(
             "section.rg-day",
             { dataset: { day: day.day } },
-            h("h3", null, fmtDay(parseDay(day.day)), h("span", null, decCount(day.entries.length))),
+            h("h3", null, dayHeading(day.day, { year: false }), h("span", null, decCount(day.entries.length))),
             h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel }))),
           ),
         );

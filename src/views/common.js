@@ -168,6 +168,17 @@ export function confirmInPlace(btn, { prompt, commit }) {
   commit();
 }
 
+/** A calendar day (YYYY-MM-DD) in the board's language: "Dec 12, 2026" or "12 dic 2026". */
+export function dayHeading(iso, { year = true } = {}) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: "UTC", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(d).replace(/\./g, "");
+  } catch {
+    return iso;
+  }
+}
+
 export function dueLabel(days) {
   if (days == null) return null;
   if (days < 0) return `${-days}d late`;

@@ -1,8 +1,7 @@
 import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } from "../audit.js";
-import { fmtDayLong, parseDay } from "../model.js";
-import { relTimeEl } from "./common.js";
+import { dayHeading, relTimeEl } from "./common.js";
 
 const PAGE = 200;
 const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
@@ -75,7 +74,7 @@ export function logView(ctx) {
         day = r.day;
         const n = shown.filter((x) => x.day === day).length;
         ol = h("ol.au-ol");
-        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, fmtDayLong(parseDay(day)), h("span", null, tn("log.count", { n }))), ol));
+        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
       }
       ol.append(row(ctx, r));
     }

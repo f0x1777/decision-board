@@ -11856,6 +11856,17 @@ function confirmInPlace(btn, { prompt, commit }) {
   commit();
 }
 
+/** A calendar day (YYYY-MM-DD) in the board's language: "Dec 12, 2026" or "12 dic 2026". */
+function dayHeading(iso, { year = true } = {}) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: "UTC", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(d).replace(/\./g, "");
+  } catch {
+    return iso;
+  }
+}
+
 function dueLabel(days) {
   if (days == null) return null;
   if (days < 0) return `${-days}d late`;
@@ -11918,7 +11929,7 @@ function workLine(item) {
   return [w.prs.total ? t("rm.prsLabel", w.prs) : "", w.issues.total ? t("rm.issuesLabel", { done: w.issues.resolved, total: w.issues.total }) : ""].filter(Boolean).join(" · ");
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel, issueDetail, issueBar, prCount, workLine };
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dayHeading, dueLabel, issueDetail, issueBar, prCount, workLine };
 })();
 
 // src/views/signals.js
@@ -13294,15 +13305,15 @@ const { h } = __mods["src/h.js"];
 const { t: tn, getLocale } = __mods["src/i18n.js"];
 const { countPhrase, zonedParts } = __mods["src/analytics.js"];
 const { collectRegister, decisionStatus, filterRegister, groupByDay, parseChoice, pendingDecisions, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
-const { fmtDay, isoDay, parseDay } = __mods["src/model.js"];
-const { relTimeEl, statusPill } = __mods["src/views/common.js"];
+const { isoDay } = __mods["src/model.js"];
+const { dayHeading, relTimeEl, statusPill } = __mods["src/views/common.js"];
 const { absTime } = __mods["src/reltime.js"];
-const WHO_LABEL = { operator: "You", agent: "Agent" };
+const WHO_KEY = { operator: "log.who.you", agent: "log.who.agent" };
 
 const decCount = (n) => tn(n === 1 ? "dec.count.one" : "dec.count", { n });
 
 function whoLabel(ctx, actor) {
-  if (WHO_LABEL[actor]) return WHO_LABEL[actor];
+  if (WHO_KEY[actor]) return tn(WHO_KEY[actor]);
   return ctx.person(actor)?.name || actor;
 }
 
@@ -13488,7 +13499,7 @@ function registerView(ctx) {
           h(
             "section.rg-day",
             { dataset: { day: day.day } },
-            h("h3", null, fmtDay(parseDay(day.day)), h("span", null, decCount(day.entries.length))),
+            h("h3", null, dayHeading(day.day, { year: false }), h("span", null, decCount(day.entries.length))),
             h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel }))),
           ),
         );
@@ -18253,8 +18264,7 @@ __mods["src/views/log.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } = __mods["src/audit.js"];
-const { fmtDayLong, parseDay } = __mods["src/model.js"];
-const { relTimeEl } = __mods["src/views/common.js"];
+const { dayHeading, relTimeEl } = __mods["src/views/common.js"];
 const PAGE = 200;
 const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
 
@@ -18326,7 +18336,7 @@ function logView(ctx) {
         day = r.day;
         const n = shown.filter((x) => x.day === day).length;
         ol = h("ol.au-ol");
-        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, fmtDayLong(parseDay(day)), h("span", null, tn("log.count", { n }))), ol));
+        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
       }
       ol.append(row(ctx, r));
     }
