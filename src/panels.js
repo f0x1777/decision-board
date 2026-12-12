@@ -368,9 +368,11 @@ export function homeViewFor(state) {
   if (!state || typeof state !== "object") return "inbox";
   const named = state.project?.home;
   if (HOME_VIEWS.includes(named)) {
+    const models = (state.roster || []).length || (state.routing || []).length || (state.providers || []).length;
+    if (named === "reference" && models) return "models";
     if (named === "reference" && !(state.panels || []).length) return defaultHome(state);
     if (named === "goals" && !(state.goals || []).length) return defaultHome(state);
-    if ((named === "stack" || named === "models") && !((state.roster || []).length || (state.routing || []).length || (state.providers || []).length)) return defaultHome(state);
+    if ((named === "stack" || named === "models") && !models) return defaultHome(state);
     return named === "stack" ? "models" : named;
   }
   return defaultHome(state);

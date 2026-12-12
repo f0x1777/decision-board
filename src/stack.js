@@ -2,6 +2,7 @@
 // overlay action, exported with the answers, until the coordinator writes it back.
 
 import { t } from "./i18n.js";
+import { VERSION_POLICIES, cleanVersion } from "./modelguide.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const KINDS = new Set(["model", "agent", "tool"]);
@@ -315,7 +316,8 @@ export function shown(row, key) {
 export function latestOverride(overrides, target) {
   let found = null;
   for (const entry of overrides || []) {
-    if (!entry) continue;
+    // A version-policy change is its own override (modelguide.js), not a model or effort choice.
+    if (!entry || typeof entry.versionPolicy === "string") continue;
     if (target?.taskClass && entry.taskClass === target.taskClass) found = entry;
     if (target?.agentId && entry.agentId === target.agentId) found = entry;
   }
@@ -388,9 +390,12 @@ export function rosterBreakdown(state) {
 /**
  * One operator change. Names a task class or a roster member, never both.
  * model is "auto" or a roster id. effort is auto, low, medium, high, or max.
+ * With versionPolicy instead, it names a roster member and sets its version
+ * policy: latest, or pinned to a version (default: the version the board shows).
  */
 export function routingChange(board, input) {
   if (board?.project?.routingEditable !== true) throw new Error("Routing on this board is read-only.");
+  if (input?.versionPolicy != null) return versionChange(board, input);
   const taskClass = cleanToken(input?.taskClass);
   const agentId = cleanToken(input?.agentId);
   if (Boolean(taskClass) === Boolean(agentId)) throw new Error("Name a task class or a roster member.");
@@ -405,4 +410,18 @@ export function routingChange(board, input) {
   if (taskClass) out.taskClass = taskClass;
   else out.agentId = agentId;
   return out;
+}
+
+function versionChange(board, input) {
+  const agentId = cleanToken(input?.agentId);
+  const member = agentId ? (board.roster || []).find((m) => m && m.id === agentId) : null;
+  if (!member || input?.taskClass) throw new Error("A version policy names one roster member.");
+  if (!VERSION_POLICIES.includes(input.versionPolicy)) throw new Error("Pick latest or pinned.");
+  if (input.versionPolicy === "latest") return { agentId, versionPolicy: "latest" };
+  // The published version stands in only when the request names none; a bad explicit value is refused.
+  const named = input.version != null;
+  const version = named ? cleanVersion(input.version) : cleanVersion(member.version);
+  if (named && !version) throw new Error(`"${String(input.version).trim().slice(0, 60)}" is not a valid version. Use letters, digits, dots and dashes, for example 5.5 or gpt-6.2-sol.`);
+  if (!version) throw new Error("Name the version to pin.");
+  return { agentId, versionPolicy: "pinned", version };
 }

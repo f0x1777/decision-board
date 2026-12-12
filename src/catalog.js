@@ -119,7 +119,7 @@ function splitHash(hash) {
  * hash. One project keeps `#inbox`. Several projects use `#/p/<id>/<view>`.
  * A bare `#inbox` opens the main project, or the first one.
  */
-export function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeOf = null } = {}) {
+export function parseLocationHash(hash, { multi = false, ids = [], mainId = null, homeOf = null, foldsReference = null } = {}) {
   const fallback = chooseMain(ids, mainId);
   const { parts, sprint, lane, tab, agent, rigor } = splitHash(hash);
   const agentId = queryId(agent);
@@ -163,6 +163,11 @@ export function parseLocationHash(hash, { multi = false, ids = [], mainId = null
 
   if (view === "stack") {
     // #stack is the old name of #models: it keeps working and lands on the new address.
+    view = "models";
+    shaped = false;
+  }
+  if (view === "reference" && typeof foldsReference === "function" && foldsReference(projectId)) {
+    // A board with models shows its reference notes on the Models screen.
     view = "models";
     shaped = false;
   }

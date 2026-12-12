@@ -497,7 +497,13 @@ export function resolveState(board, overlay) {
     const copy = clone(change);
     state.routingOverrides.push(copy);
     const who = copy.taskClass || copy.agentId || "routing";
-    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`, human: true });
+    const text =
+      copy.versionPolicy === "pinned"
+        ? `requested ${who} pinned to version ${copy.version}`
+        : copy.versionPolicy === "latest"
+          ? `requested ${who} on the latest version`
+          : `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`;
+    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text, human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));

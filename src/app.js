@@ -66,7 +66,8 @@ const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLi
 // A bare #inbox opens the main project, then the first.
 
 function hashOpts() {
-  return { multi, ids: projects.map((p) => p.id), mainId, homeOf: (id) => homeViewFor(projects.find((p) => p.id === id)?.state) };
+  const stateOf = (id) => projects.find((p) => p.id === id)?.state;
+  return { multi, ids: projects.map((p) => p.id), mainId, homeOf: (id) => homeViewFor(stateOf(id)), foldsReference: (id) => hasModels(stateOf(id)) };
 }
 
 function replaceHash(next) {
@@ -541,7 +542,8 @@ function navEntries() {
     base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }
   const log = base.findIndex((entry) => entry[0] === "log");
-  if ((state?.panels || []).length) base.splice(log, 0, ["reference", "Reference", "reference"]);
+  // With models, the reference notes live on the Models screen: one entry, not two.
+  if ((state?.panels || []).length && !hasModels(state)) base.splice(log, 0, ["reference", "Reference", "reference"]);
   if ((state?.goals || []).length) base.splice(log, 0, ["goals", "Goals", "goals"]);
   if (!multi) return base;
   return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];
@@ -918,9 +920,9 @@ function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
     { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
-    ...((state?.panels || []).length ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
+    ...((state?.panels || []).length && !hasModels(state) ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
     ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: "Open the goals", hint: "results", hay: "goals results targets baseline progress" }] : []),
-    ...(hasModels(state) ? [{ type: "action", action: "models", icon: "layers", id: t("nav.models"), title: "Open the models view", hint: "providers", hay: "models stack providers usage roster routing agents effort modelos proveedores" }] : []),
+    ...(hasModels(state) ? [{ type: "action", action: "models", icon: "layers", id: t("nav.models"), title: "Open the models view", hint: "providers", hay: "models stack providers usage tokens tiers version reference notes roster routing agents effort modelos proveedores referencia" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
       action: "agent",
