@@ -227,3 +227,8 @@ test("goalTrend compares current with the previous measurement and knows which w
   assert.equal(board.goals[1].previous, undefined);
   assert.equal(issues.length, 1);
 });
+
+test("goalTrend has no better or worse when baseline and target are the same", async () => {
+  const { goalTrend } = await import("../src/panels.js");
+  assert.equal(goalTrend({ baseline: 100, target: 100, current: 110, previous: { value: 100 } }).better, null);
+});

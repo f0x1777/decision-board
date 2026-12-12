@@ -1,7 +1,7 @@
 import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
-import { issueBar, issueDetail, laneDot, prCount, sprintBanner } from "./common.js";
+import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, previewDataset, workCounts, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
+import { issueBar, issueDetail, laneDot, prCount, sprintBanner, workLine } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../prefs.js";
 import { pipelineView, roadmapModeSeg } from "./pipeline.js";
@@ -94,11 +94,24 @@ function orderGroups(ctx, mode, items) {
     .map((id) => ({ id, name: groupName(ctx, mode, id), items: buckets.get(id) }));
 }
 
+/**
+ * The linked-work summary for a bar and its hover card: the same counts and
+ * words as the row and the detail (workLine), and a kind for styling from
+ * the PRs (merged, pending) or "issues" when only issues are linked.
+ */
+function workState(item) {
+  const w = workCounts(item);
+  const label = workLine(item);
+  if (!label) return null;
+  const { merged, total } = w.prs;
+  return { label, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
+}
+
 function cardData(item) {
   const data = previewDataset(item);
-  const merge = prMergeStatus(item);
+  const merge = workState(item);
   if (merge) {
-    data.previewMerge = tn("rm.prsLabel", merge);
+    data.previewMerge = merge.label;
     data.previewMergeKind = merge.kind;
   }
   return data;
@@ -160,9 +173,9 @@ export function roadmapView(ctx) {
       const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
       const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
       const href = ctx.itemHref(it);
-      const merge = prMergeStatus(it);
+      const merge = workState(it);
       const data = cardData(it);
-      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : "", merge && merge.kind !== "merged" ? "pending" : ""].filter(Boolean).join(".");
+      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : "", merge?.kind === "pending" ? "pending" : ""].filter(Boolean).join(".");
       cells.push(
         h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id), h("span.rm-work", null, prCount(it), issueBar(it, it.id, { compact: true }))),
         h(
@@ -177,13 +190,13 @@ export function roadmapView(ctx) {
                 {
                   href,
                   // Merged share drawn solid, the rest outlined: merged vs pending reads at a glance.
-                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
+                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge?.total ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
                   dataset: data,
-                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${tn("rm.prsLabel", merge)}` : ""}`,
+                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${merge.label}` : ""}`,
                 },
                 h("span.bar-t", null, it.summary || it.title),
                 merge
-                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : "pr"), tn("rm.prsLabel", merge))
+                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), merge.label)
                   : null,
               )
             : null,

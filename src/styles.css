@@ -1394,8 +1394,6 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .rg-status>h2{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid var(--edge2);font-size:15px;font-weight:600}
 .rg-status>h2 span{font:500 12px "Geist Mono",monospace;color:var(--mute)}
 .rg-status:first-child>h2{margin-top:0}
-.rg-e[tabindex]{cursor:pointer;border-radius:6px}
-.rg-e[tabindex]:hover{background:var(--wash)}
 .rg-e.is-sel{background:color-mix(in srgb,var(--signal) 9%,var(--panel));box-shadow:inset 3px 0 0 var(--signal)}
 .rg-e .rg-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
 .rg-item .rg-e .rg-t{-webkit-line-clamp:unset;display:block}
@@ -1421,3 +1419,7 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .goal-tgt.prose span:last-child{font:400 13px/1.45 Geist,ui-sans-serif,sans-serif;max-width:70ch}
 .rm-work .iss-bar{display:none}.rm-work{gap:12px}
 .rm-grid{grid-template-columns:260px minmax(0,1fr)}.rm-work{font-size:10.5px}.rm-work .wk-pr,.rm-work .rm-ptxt{font-size:10.5px}
+.goal-noscale{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.rg-pick{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;border-radius:4px}
+.rg-pick:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.rg-e:has(.rg-pick):hover{background:var(--wash)}

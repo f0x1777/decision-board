@@ -300,6 +300,19 @@ export function linkCounts(item) {
   return { prs: w.prs.total, issues: w.issues.total };
 }
 
+/** One key per pull request: its URL without fragment, query or trailing slash (origin lowercased), else `#number`. */
+function prKeyOf(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : Symbol("pr");
+}
+
 /**
  * Linked work, one definition for the roadmap list, its bars and the detail:
  * pull requests merged of all pull requests (one per number), and issues
@@ -311,7 +324,7 @@ export function workCounts(items) {
   for (const item of list) {
     for (const link of item?.links || []) {
       if (!link || linkKind(link) !== "pr") continue;
-      const key = Number.isInteger(link.number) ? `#${link.number}` : link.url || Symbol("pr");
+      const key = prKeyOf(link);
       if (!prs.has(key) || link.state === "merged") prs.set(key, link.state);
     }
   }

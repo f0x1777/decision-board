@@ -89,7 +89,7 @@ export function progressBar(goal) {
   if (!p) return h("span.sub", null, "—");
   return h(
     "div.gbar",
-    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": `${goal.label}: ${p.pct}% of the way to target` },
+    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": tn("goal.barAria", { label: goal.label, pct: p.pct }) },
     h("i", { style: { width: `${p.pct}%` } }),
     p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
     h("span.gpct", null, `${p.pct}%`),

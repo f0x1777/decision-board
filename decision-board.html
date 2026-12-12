@@ -1421,8 +1421,6 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .rg-status>h2{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid var(--edge2);font-size:15px;font-weight:600}
 .rg-status>h2 span{font:500 12px "Geist Mono",monospace;color:var(--mute)}
 .rg-status:first-child>h2{margin-top:0}
-.rg-e[tabindex]{cursor:pointer;border-radius:6px}
-.rg-e[tabindex]:hover{background:var(--wash)}
 .rg-e.is-sel{background:color-mix(in srgb,var(--signal) 9%,var(--panel));box-shadow:inset 3px 0 0 var(--signal)}
 .rg-e .rg-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
 .rg-item .rg-e .rg-t{-webkit-line-clamp:unset;display:block}
@@ -1448,6 +1446,10 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .goal-tgt.prose span:last-child{font:400 13px/1.45 Geist,ui-sans-serif,sans-serif;max-width:70ch}
 .rm-work .iss-bar{display:none}.rm-work{gap:12px}
 .rm-grid{grid-template-columns:260px minmax(0,1fr)}.rm-work{font-size:10.5px}.rm-work .wk-pr,.rm-work .rm-ptxt{font-size:10.5px}
+.goal-noscale{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.rg-pick{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;border-radius:4px}
+.rg-pick:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.rg-e:has(.rg-pick):hover{background:var(--wash)}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -4585,6 +4587,19 @@ function linkCounts(item) {
   return { prs: w.prs.total, issues: w.issues.total };
 }
 
+/** One key per pull request: its URL without fragment, query or trailing slash (origin lowercased), else `#number`. */
+function prKeyOf(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : Symbol("pr");
+}
+
 /**
  * Linked work, one definition for the roadmap list, its bars and the detail:
  * pull requests merged of all pull requests (one per number), and issues
@@ -4596,7 +4611,7 @@ function workCounts(items) {
   for (const item of list) {
     for (const link of item?.links || []) {
       if (!link || linkKind(link) !== "pr") continue;
-      const key = Number.isInteger(link.number) ? `#${link.number}` : link.url || Symbol("pr");
+      const key = prKeyOf(link);
       if (!prs.has(key) || link.state === "merged") prs.set(key, link.state);
     }
   }
@@ -5167,6 +5182,25 @@ const EN = {
   "inbox.tab.open": "Open",
   "inbox.tab.waiting": "Waiting on agent",
   "inbox.tab.resolved": "Resolved",
+  "dec.pendingCount": "{n} pending",
+  "dec.source": "Source",
+  "dec.empty.title": "No decisions recorded yet",
+  "dec.empty.body": "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
+  "dec.f.all": "All",
+  "dec.f.item": "Item",
+  "dec.f.who": "Who",
+  "dec.f.kind": "Kind",
+  "dec.f.range": "Date range",
+  "dec.f.from": "From",
+  "dec.f.to": "To",
+  "dec.range.all": "All",
+  "dec.range.today": "Today",
+  "dec.range.7d": "7 days",
+  "dec.range.30d": "30 days",
+  "dec.range.custom": "Custom",
+  "log.kind.review": "Review",
+  "goal.barAria": "{label}: {pct}% of the way to target",
+  "goal.sameEnds": "Baseline and target are the same: no scale to draw.",
   "dec.status.pending": "Pending",
   "dec.count": "{n} decisions",
   "dec.count.one": "1 decision",
@@ -5569,6 +5603,25 @@ const ES = {
   "inbox.tab.open": "Abiertas",
   "inbox.tab.waiting": "Esperando al agente",
   "inbox.tab.resolved": "Resueltas",
+  "dec.pendingCount": "{n} pendientes",
+  "dec.source": "Fuente",
+  "dec.empty.title": "Todavía no hay decisiones",
+  "dec.empty.body": "Los agentes publican un arreglo `register` en el JSON del tablero: id, at, actor, kind, text, items. Tus confirmaciones, respuestas y elecciones en este tablero también aparecen acá.",
+  "dec.f.all": "Todas",
+  "dec.f.item": "Ítem",
+  "dec.f.who": "Quién",
+  "dec.f.kind": "Tipo",
+  "dec.f.range": "Rango de fechas",
+  "dec.f.from": "Desde",
+  "dec.f.to": "Hasta",
+  "dec.range.all": "Todo",
+  "dec.range.today": "Hoy",
+  "dec.range.7d": "7 días",
+  "dec.range.30d": "30 días",
+  "dec.range.custom": "Personalizado",
+  "log.kind.review": "Review",
+  "goal.barAria": "{label}: {pct}% del camino a la meta",
+  "goal.sameEnds": "La base y la meta son iguales: no hay escala para dibujar.",
   "dec.status.pending": "Pendientes",
   "dec.count": "{n} decisiones",
   "dec.count.one": "1 decisión",
@@ -6772,8 +6825,11 @@ function goalTrend(goal) {
   if (typeof cur !== "number" || typeof prev !== "number") return null;
   const delta = Math.round((cur - prev) * 1000) / 1000;
   const target = goalTarget(goal);
+  const at = goal.previous.at || null;
+  // With no distance between baseline and target there is no better direction.
+  if (typeof target === "number" && typeof goal.baseline === "number" && target === goal.baseline) return { delta, at, better: null };
   const down = typeof target === "number" && typeof goal.baseline === "number" && target < goal.baseline;
-  return { delta, at: goal.previous.at || null, better: down ? delta < 0 : delta > 0 };
+  return { delta, at, better: down ? delta < 0 : delta > 0 };
 }
 
 // ---------- item fields ----------
@@ -13050,18 +13106,18 @@ function countPhrase(n, singular, plural = `${singular}s`) {
 
 /**
  * Part-to-whole slices from a Map of key → count: zeros dropped, largest first
- * (ties by key), at most six named slices. With more than seven groups the
- * rest fold into one `__other` slice, so the slices always add up to `total`.
+ * (ties by key), at most six named slices. With more than six groups the
+ * rest fold into one slice marked `other: true`, so the slices always add up to `total`.
  * `pct` is rounded for labels only.
  */
 function shareSlices(counts, max = 6) {
   const rows = [...counts].filter(([, n]) => Number.isFinite(n) && n > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
   const total = rows.reduce((n, [, c]) => n + c, 0);
   if (!total) return { total: 0, slices: [] };
-  const named = rows.length > max + 1 ? rows.slice(0, max) : rows;
+  const named = rows.length > max ? rows.slice(0, max) : rows;
   const rest = rows.slice(named.length).reduce((n, [, c]) => n + c, 0);
-  const slices = named.map(([key, count]) => ({ key, count }));
-  if (rest) slices.push({ key: "__other", count: rest });
+  const slices = named.map(([key, count]) => ({ key, count, other: false }));
+  if (rest) slices.push({ key: null, count: rest, other: true });
   for (const s of slices) s.pct = Math.round((s.count / total) * 100);
   return { total, slices };
 }
@@ -13251,9 +13307,11 @@ const CLOSED = new Set(["done", "cancelled"]);
  * item, and each is done or cancelled; otherwise "answered". A name that is
  * not on the board keeps it answered: nothing proves that part ran.
  */
-function decisionStatus(entry, state) {
-  const byId = new Map((state?.items || []).map((it) => [it.id, it]));
-  const known = (entry?.items || []).map((id) => byId.get(id)).filter(Boolean);
+function decisionStatus(entry, state, byId = null) {
+  // "Not yet" deferred the approval: whatever happens to the item later, it was not executed.
+  if (entry?.origin === "board" && /^said not yet/.test(entry.text || "")) return "answered";
+  const index = byId || new Map((state?.items || []).map((it) => [it.id, it]));
+  const known = (entry?.items || []).map((id) => index.get(id)).filter(Boolean);
   return known.length && known.length === (entry?.items || []).length && known.every((it) => CLOSED.has(it.status)) ? "executed" : "answered";
 }
 
@@ -13264,10 +13322,14 @@ function decisionStatus(entry, state) {
  */
 function parseChoice(text) {
   const s = String(text || "");
-  const quoted = s.match(/(?:^|[\s:(])([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);
-  if (quoted) return { id: quoted[1], label: quoted[2].trim() };
+  // The board's own record of an answer: "answered B · Drop".
+  const answered = s.match(/^answered\s+([A-Z])\b(?:\s*·\s*(.{1,80}))?/);
+  if (answered) return { id: answered[1], label: (answered[2] || "").trim() };
   const decided = s.match(/^decided:\s*([A-Z])\b/);
   if (decided) return { id: decided[1], label: "" };
+  // A published entry: the option comes first, after an optional "q-id:" style prefix.
+  const quoted = s.match(/^(?:[^:«“"]{0,60}:\s*)?([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);
+  if (quoted) return { id: quoted[1], label: quoted[2].trim() };
   return null;
 }
 
@@ -13277,8 +13339,10 @@ function parseChoice(text) {
  * `turnOf(item)` is the board's turn function.
  */
 function pendingDecisions(state, turnOf) {
+  const sprint = state?.currentSprint;
   return (state?.items || [])
-    .filter((it) => it && (it.kind === "decision" || it.kind === "confirm") && turnOf(it) === "you")
+    // Only the current sprint: an older sprint's form is read-only.
+    .filter((it) => it && (it.kind === "decision" || it.kind === "confirm") && (!sprint || !it.sprint || it.sprint === sprint) && turnOf(it) === "you")
     .map((it) => {
       const q = questionFor(it, state);
       const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;
@@ -13329,33 +13393,28 @@ function itemLinks(ctx, entry) {
   });
 }
 
-function registerEntry(ctx, e, { onSelect = null, selected = false } = {}) {
-  const status = decisionStatus(e, ctx.state);
+function registerEntry(ctx, e, { onSelect = null, selected = false, status = null } = {}) {
+  const st = status || decisionStatus(e, ctx.state);
   const choice = parseChoice(e.text);
+  const body = [choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null, h("p.rg-t", null, e.text)];
   return h(
     `li.rg-e${selected ? ".is-sel" : ""}`,
-    {
-      dataset: { id: e.id, kind: e.kind, who: e.actor, status },
-      tabindex: onSelect ? "0" : null,
-      "aria-current": selected ? "true" : null,
-      onclick: onSelect ? (ev) => { if (!ev.target.closest("a")) onSelect(e.id); } : null,
-      onkeydown: onSelect ? (ev) => { if (ev.key === "Enter" && !ev.target.closest("a")) onSelect(e.id); } : null,
-    },
+    { dataset: { id: e.id, kind: e.kind, who: e.actor, status: st } },
     h("span.rg-id", null, e.id),
     h(
       "div.rg-b",
       null,
-      choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null,
-      h("p.rg-t", null, e.text),
+      // A native button selects the entry, so the keyboard and screen readers get it for free.
+      onSelect ? h("button.rg-pick", { type: "button", "aria-pressed": selected ? "true" : "false", dataset: { pick: e.id }, onclick: () => onSelect(e.id) }, body) : body,
       h(
         "div.rg-m",
         null,
-        h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)),
+        h(`span.rg-st.st-${st}`, null, tn(`dec.status.${st}`)),
         h("span.rg-who", null, whoLabel(ctx, e.actor)),
         h("span.rg-kind", null, e.kind),
         e.items.length ? h("span.rg-items", null, itemLinks(ctx, e)) : null,
         // A plain-text source repeats on most rows; it stays in the detail pane.
-        e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, "Source") : null,
+        e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, tn("dec.source")) : null,
         relTimeEl(e.at, ctx),
       ),
     ),
@@ -13401,7 +13460,8 @@ function registerView(ctx) {
   const today = zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today);
   const itemIds = [...new Set(all.flatMap((e) => e.items))].filter((id) => ctx.item(id));
   const pending = ctx.readOnly ? [] : pendingDecisions(ctx.state, (it) => ctx.turn(it));
-  const statusOf = new Map(all.map((e) => [e.id, decisionStatus(e, ctx.state)]));
+  const byId = new Map(ctx.state.items.map((it) => [it.id, it]));
+  const statusOf = new Map(all.map((e) => [e.id, decisionStatus(e, ctx.state, byId)]));
 
   const list = h("div.rg-list", { "aria-live": "polite" });
   const detail = h("aside.rg-detail", { "aria-label": tn("dec.detail.title") });
@@ -13409,7 +13469,8 @@ function registerView(ctx) {
   const select = (id) => {
     ui.sel = id;
     paint();
-    detail.scrollIntoView?.({ block: "nearest" });
+    // The list is rebuilt: put focus back on the same entry.
+    list.querySelector(`button.rg-pick[data-pick="${CSS.escape(id)}"]`)?.focus();
   };
   const paint = () => {
     const range = rangeFor(ui.range, today, { from: ui.from, to: ui.to });
@@ -13417,15 +13478,16 @@ function registerView(ctx) {
     const shown = ui.status && ui.status !== "pending" ? filtered.filter((e) => statusOf.get(e.id) === ui.status) : ui.status === "pending" ? [] : filtered;
     const needle = ui.q.trim().toLowerCase();
     const pend = (!ui.status || ui.status === "pending") && !ui.who && !ui.kind && !item && ui.range === "all" ? pending.filter((p) => !needle || `${p.id} ${p.title}`.toLowerCase().includes(needle)) : [];
-    count.textContent = `· ${shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length })}`;
+    const base = shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length });
+    count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
       list.append(
         h(
           "div.empty",
           null,
-          h("b", null, "No decisions recorded yet"),
-          "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
+          h("b", null, tn("dec.empty.title")),
+          tn("dec.empty.body"),
           h("pre.an-ex", null, `{\n  "id": "D12",\n  "at": "2026-12-05T18:20:00Z",\n  "actor": "operator",\n  "kind": "scope",\n  "text": "Ship the importer behind a flag.",\n  "items": ["PLT-12"]\n}`),
         ),
       );
@@ -13500,7 +13562,7 @@ function registerView(ctx) {
             "section.rg-day",
             { dataset: { day: day.day } },
             h("h3", null, dayHeading(day.day, { year: false }), h("span", null, decCount(day.entries.length))),
-            h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel }))),
+            h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel, status: statusOf.get(e.id) }))),
           ),
         );
       }
@@ -13520,17 +13582,17 @@ function registerView(ctx) {
       "label.rg-f",
       null,
       h("span", null, label),
-      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, "All"), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
+      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, tn("dec.f.all")), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
     );
 
   const itemSelect = h(
     "label.rg-f",
     null,
-    h("span", null, "Item"),
+    h("span", null, tn("dec.f.item")),
     h(
       "select",
       { dataset: { fk: "rg-item" }, onchange: (e) => ctx.go(ctx.href("register", null, { tab: e.target.value || null })) },
-      h("option", { value: "" }, "All"),
+      h("option", { value: "" }, tn("dec.f.all")),
       itemIds.map((id) => h("option", { value: id, selected: id === item }, `${id} · ${ctx.item(id).title}`.slice(0, 80))),
     ),
   );
@@ -13585,8 +13647,8 @@ function registerView(ctx) {
       h(
         "div.rg-row",
         null,
-        selectBox("who", "Who", facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
-        selectBox("kind", "Kind", facets.kinds.map((k) => [k, k]), ui.kind),
+        selectBox("who", tn("dec.f.who"), facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
+        selectBox("kind", tn("dec.f.kind"), facets.kinds.map((k) => [k, k]), ui.kind),
         itemSelect,
       ),
       h(
@@ -13594,8 +13656,8 @@ function registerView(ctx) {
         null,
         h(
           "div.seg",
-          { role: "group", "aria-label": "Date range" },
-          RANGES.map(([id, label]) =>
+          { role: "group", "aria-label": tn("dec.f.range") },
+          RANGES.map(([id]) =>
             h(
               "button",
               {
@@ -13608,7 +13670,7 @@ function registerView(ctx) {
                   ctx.redraw();
                 },
               },
-              label,
+              tn(`dec.range.${id}`),
             ),
           ),
         ),
@@ -13616,8 +13678,8 @@ function registerView(ctx) {
           ? h(
               "div.rg-dates",
               null,
-              h("label.rg-f", null, h("span", null, "From"), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
-              h("label.rg-f", null, h("span", null, "To"), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
+              h("label.rg-f", null, h("span", null, tn("dec.f.from")), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
+              h("label.rg-f", null, h("span", null, tn("dec.f.to")), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
             )
           : null,
       ),
@@ -15328,7 +15390,7 @@ function progressBar(goal) {
   if (!p) return h("span.sub", null, "—");
   return h(
     "div.gbar",
-    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": `${goal.label}: ${p.pct}% of the way to target` },
+    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": tn("goal.barAria", { label: goal.label, pct: p.pct }) },
     h("i", { style: { width: `${p.pct}%` } }),
     p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
     h("span.gpct", null, `${p.pct}%`),
@@ -16580,6 +16642,7 @@ const { laneDot, linkPill, relTimeEl, sprintBanner, topbar } = __mods["src/views
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const { flowSections } = __mods["src/views/flow.js"];
+const { collectPrRecords } = __mods["src/flow.js"];
 const { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValue, labelStride, niceTicks, visibleTotal } = __mods["src/chartaxis.js"];
 const { readChartPrefs, writeChartPrefs } = __mods["src/prefs.js"];
 const TYPES = [
@@ -16744,39 +16807,44 @@ const svgEl = (tag, attrs = {}, ...kids) => {
 function laneShareSection(ctx, chart) {
   const from = chart.days[0];
   const to = chart.days[chart.days.length - 1];
+  // The merge chart's records and merge dates (collectPrRecords: mergedAt, else the pr_merged event, else a merged link's updated).
   const counts = new Map();
-  for (const ev of collectActivity(ctx.state, { start: from, end: to, tz: ctx.tz })) {
-    if (ev.type !== "pr" || ev.state !== "merged") continue;
-    const key = ctx.lane(ev.group) ? ev.group : "";
+  for (const r of collectPrRecords(ctx.state)) {
+    const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
+    if (!day || day < from || day > to) continue;
+    const key = ctx.lane(r.lane) ? r.lane : "";
     counts.set(key, (counts.get(key) || 0) + 1);
   }
   const { total, slices } = shareSlices(counts);
   const range = from && to ? `${fmtDay(parseDay(from))} – ${fmtDay(parseDay(to))}` : "";
   const head = h("h2", null, tn("an.share.title"), h("span", null, range));
   if (!total) return h("section.an-sec.an-share", { "aria-label": tn("an.share.title"), dataset: { share: "" } }, head, h("p.an-note", null, tn("an.share.empty")));
-  const name = (key) => (key === "__other" ? tn("an.share.other") : key ? ctx.lane(key)?.name || key : tn("an.share.noLane"));
+  const name = (s) => (s.other ? tn("an.share.other") : s.key ? ctx.lane(s.key)?.name || s.key : tn("an.share.noLane"));
   // No lane and Other are both neutral, in two distinct steps; lanes keep their own color.
-  const color = (key) => (key === "__other" ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(key)?.color));
+  const color = (s) => (s.other ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !s.key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(s.key)?.color));
   const R = 52;
   const r = 34;
   const C = 60;
   let angle = -Math.PI / 2;
-  const gap = slices.length > 1 ? 0.025 : 0; // a thin surface gap between slices
-  const point = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(2)} ${(C + rad * Math.sin(a)).toFixed(2)}`;
-  const arcs = slices.map((s) => {
-    const sweep = (s.count / total) * Math.PI * 2;
-    const a0 = angle + gap / 2;
-    const a1 = angle + sweep - gap / 2;
-    angle += sweep;
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    const d = sweep >= Math.PI * 2 - 1e-6
-      ? `M ${point(R, -Math.PI / 2)} A ${R} ${R} 0 1 1 ${point(R, Math.PI * 1.5 - 0.0001)} L ${point(r, Math.PI * 1.5 - 0.0001)} A ${r} ${r} 0 1 0 ${point(r, -Math.PI / 2)} Z`
-      : `M ${point(R, a0)} A ${R} ${R} 0 ${large} 1 ${point(R, a1)} L ${point(r, a1)} A ${r} ${r} 0 ${large} 0 ${point(r, a0)} Z`;
-    return svgEl("path", { d, fill: color(s.key), "data-slice": s.key || "none" }, svgEl("title", {}, document.createTextNode(`${name(s.key)}: ${s.count} (${s.pct}%)`)));
-  });
+  const point = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(3)} ${(C + rad * Math.sin(a)).toFixed(3)}`;
+  const tip = (sl) => svgEl("title", {}, document.createTextNode(`${name(sl)}: ${sl.count} (${sl.pct}%)`));
+  const arcs = slices.length === 1
+    // One lane is the whole ring: a stroked circle, not an arc whose ends meet.
+    ? [svgEl("circle", { cx: C, cy: C, r: (R + r) / 2, fill: "none", stroke: color(slices[0]), "stroke-width": R - r, class: "ring", "data-slice": slices[0].key || "none" }, tip(slices[0]))]
+    : slices.map((sl) => {
+        const sweep = (sl.count / total) * Math.PI * 2;
+        // A thin surface gap between slices, never more than a third of a small slice.
+        const gap = Math.min(0.025, sweep / 3);
+        const a0 = angle + gap / 2;
+        const a1 = angle + sweep - gap / 2;
+        angle += sweep;
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        const d = `M ${point(R, a0)} A ${R} ${R} 0 ${large} 1 ${point(R, a1)} L ${point(r, a1)} A ${r} ${r} 0 ${large} 0 ${point(r, a0)} Z`;
+        return svgEl("path", { d, fill: color(sl), "data-slice": sl.other ? "other" : sl.key || "none" }, tip(sl));
+      });
   const donut = svgEl(
     "svg",
-    { viewBox: "0 0 120 120", class: "an-donut", role: "img", "aria-label": `${tn("an.share.title")}: ${slices.map((s) => `${name(s.key)} ${s.count} (${s.pct}%)`).join(", ")}` },
+    { viewBox: "0 0 120 120", class: "an-donut", role: "img", "aria-label": `${tn("an.share.title")}: ${slices.map((sl) => `${name(sl)} ${sl.count} (${sl.pct}%)`).join(", ")}` },
     ...arcs,
     svgEl("text", { x: C, y: C - 2, "text-anchor": "middle", class: "an-donut-n" }, document.createTextNode(String(total))),
     svgEl("text", { x: C, y: C + 12, "text-anchor": "middle", class: "an-donut-l" }, document.createTextNode(tn("an.share.merged"))),
@@ -16799,8 +16867,8 @@ function laneShareSection(ctx, chart) {
           slices.map((s) =>
             h(
               "tr",
-              { dataset: { slice: s.key || "none" } },
-              h("th", { scope: "row" }, h("i.sw", { style: { background: color(s.key) }, "aria-hidden": "true" }), name(s.key)),
+              { dataset: { slice: s.other ? "other" : s.key || "none" } },
+              h("th", { scope: "row" }, h("i.sw", { style: { background: color(s) }, "aria-hidden": "true" }), name(s)),
               h("td.num", null, String(s.count)),
               h("td.num.sub", null, `${s.pct}%`),
             ),
@@ -17807,8 +17875,8 @@ return { roadmapModeSeg, stageChip, pipelineView };
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
-const { issueBar, issueDetail, laneDot, prCount, sprintBanner } = __mods["src/views/common.js"];
+const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, previewDataset, workCounts, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
+const { issueBar, issueDetail, laneDot, prCount, sprintBanner, workLine } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } = __mods["src/prefs.js"];
 const { pipelineView, roadmapModeSeg } = __mods["src/views/pipeline.js"];
@@ -17900,11 +17968,24 @@ function orderGroups(ctx, mode, items) {
     .map((id) => ({ id, name: groupName(ctx, mode, id), items: buckets.get(id) }));
 }
 
+/**
+ * The linked-work summary for a bar and its hover card: the same counts and
+ * words as the row and the detail (workLine), and a kind for styling from
+ * the PRs (merged, pending) or "issues" when only issues are linked.
+ */
+function workState(item) {
+  const w = workCounts(item);
+  const label = workLine(item);
+  if (!label) return null;
+  const { merged, total } = w.prs;
+  return { label, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
+}
+
 function cardData(item) {
   const data = previewDataset(item);
-  const merge = prMergeStatus(item);
+  const merge = workState(item);
   if (merge) {
-    data.previewMerge = tn("rm.prsLabel", merge);
+    data.previewMerge = merge.label;
     data.previewMergeKind = merge.kind;
   }
   return data;
@@ -17966,9 +18047,9 @@ function roadmapView(ctx) {
       const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
       const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
       const href = ctx.itemHref(it);
-      const merge = prMergeStatus(it);
+      const merge = workState(it);
       const data = cardData(it);
-      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : "", merge && merge.kind !== "merged" ? "pending" : ""].filter(Boolean).join(".");
+      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : "", merge?.kind === "pending" ? "pending" : ""].filter(Boolean).join(".");
       cells.push(
         h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id), h("span.rm-work", null, prCount(it), issueBar(it, it.id, { compact: true }))),
         h(
@@ -17983,13 +18064,13 @@ function roadmapView(ctx) {
                 {
                   href,
                   // Merged share drawn solid, the rest outlined: merged vs pending reads at a glance.
-                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
+                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge?.total ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
                   dataset: data,
-                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${tn("rm.prsLabel", merge)}` : ""}`,
+                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${merge.label}` : ""}`,
                 },
                 h("span.bar-t", null, it.summary || it.title),
                 merge
-                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : "pr"), tn("rm.prsLabel", merge))
+                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), merge.label)
                   : null,
               )
             : null,
@@ -18160,7 +18241,7 @@ return { roadmapView };
 // src/audit.js
 __mods["src/audit.js"] = (() => {
 const { explicitUrl } = __mods["src/model.js"];
-const { zonedParts } = __mods["src/analytics.js"];
+const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
 const { normalizeActor } = __mods["src/register.js"];
 // The audit log: everything that happened on the board, on one timeline.
 // Pure. No DOM. Sources: activity (operator actions and agent updates),
@@ -18168,7 +18249,7 @@ const { normalizeActor } = __mods["src/register.js"];
 
 
 /** Display order of the kind filters. */
-const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "closed", "commit"];
+const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
 
 function clean(value, max) {
   return String(value ?? "")
@@ -18179,11 +18260,10 @@ function clean(value, max) {
 }
 
 function activityKind(entry) {
-  const text = entry.text || "";
   if (entry.kind === "note") return "note";
-  if (text.startsWith("confirmed ")) return "confirm";
-  if (text.startsWith("decided:") || text.startsWith("answered ") || text.startsWith("said not yet")) return "decision";
-  return "update";
+  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
+  if (!isHumanDecision(entry)) return "update";
+  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
 }
 
 function registerKind(kind) {
@@ -18194,6 +18274,7 @@ function repoKind(raw) {
   if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
   if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
   if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
+  if (raw.type === "review") return "review";
   if (raw.type === "commit") return "commit";
   return null;
 }
@@ -18227,7 +18308,8 @@ function auditEntries(state, { tz } = {}) {
     if (!kind) return;
     const number = Number.isInteger(raw.number) ? raw.number : null;
     const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
-    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, raw.at);
+    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
+    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
   });
   out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return out;
@@ -19256,7 +19338,10 @@ function trendChip(goal) {
   const sign = tr.delta > 0 ? "+" : "";
   const text = tr.delta === 0 ? tn("goal.trend.flat") : `${tr.delta > 0 ? "▲" : "▼"} ${sign}${goalValueText(tr.delta, goal.unit)}`;
   const since = tr.at ? ` ${tn("goal.trend.since", { at: tr.at })}` : "";
-  return h(`span.gtrend${tr.delta === 0 ? "" : tr.better ? ".up" : ".down"}`, { dataset: { trend: tr.better ? "better" : tr.delta === 0 ? "flat" : "worse" } }, text, h("span.sub", null, since));
+  // better is null when baseline equals target: a change, but neither better nor worse.
+  const trend = tr.delta === 0 ? "flat" : tr.better == null ? "change" : tr.better ? "better" : "worse";
+  const cls = { better: ".up", worse: ".down" }[trend] || "";
+  return h(`span.gtrend${cls}`, { dataset: { trend } }, text, h("span.sub", null, since));
 }
 
 /** A value longer than a short figure reads as a sentence: no monospace. */
@@ -19291,7 +19376,13 @@ function goalRow(ctx, g) {
           progressBar(g),
           h("div.goal-ends.sub", null, h("span", null, `${tn("goal.baseline")} ${goalValueText(g.baseline, g.unit)}`), h("span", null, `${tn("goal.target")} ${goalValueText(target, g.unit)}`)),
         )
-      : h("p.sub.goal-noscale", null, tn("goal.noScale")),
+      : h(
+          "div.goal-noscale.sub",
+          null,
+          // A qualitative baseline is still worth reading when there is no scale.
+          g.baseline != null ? h("span", null, `${tn("goal.baseline")}: ${goalValueText(g.baseline, g.unit)}`) : null,
+          h("span", null, typeof g.baseline === "number" && typeof target === "number" && g.baseline === target ? tn("goal.sameEnds") : tn("goal.noScale")),
+        ),
     g.note ? h("details.goal-note", null, h("summary", null, tn("goal.notes")), h("p", null, g.note)) : null,
   );
 }
@@ -19416,7 +19507,7 @@ const { analyticsView } = __mods["src/views/analytics.js"];
 const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { registerView } = __mods["src/views/register.js"];
-const { collectRegister } = __mods["src/register.js"];
+const { collectRegister, pendingDecisions } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
 const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } = __mods["src/prefs.js"];
@@ -19937,7 +20028,8 @@ function navEntries() {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["models", "Models", "layers"]);
   }
-  if (collectRegister(state).length) {
+  // Decisions shows when there is history or a current-sprint ask waiting on the operator.
+  if (collectRegister(state).length || pendingDecisions(state, (it) => turn(it, state)).length) {
     const at = base.findIndex((entry) => entry[0] === "roadmap");
     base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }

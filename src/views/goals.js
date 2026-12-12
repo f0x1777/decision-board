@@ -23,7 +23,10 @@ function trendChip(goal) {
   const sign = tr.delta > 0 ? "+" : "";
   const text = tr.delta === 0 ? tn("goal.trend.flat") : `${tr.delta > 0 ? "▲" : "▼"} ${sign}${goalValueText(tr.delta, goal.unit)}`;
   const since = tr.at ? ` ${tn("goal.trend.since", { at: tr.at })}` : "";
-  return h(`span.gtrend${tr.delta === 0 ? "" : tr.better ? ".up" : ".down"}`, { dataset: { trend: tr.better ? "better" : tr.delta === 0 ? "flat" : "worse" } }, text, h("span.sub", null, since));
+  // better is null when baseline equals target: a change, but neither better nor worse.
+  const trend = tr.delta === 0 ? "flat" : tr.better == null ? "change" : tr.better ? "better" : "worse";
+  const cls = { better: ".up", worse: ".down" }[trend] || "";
+  return h(`span.gtrend${cls}`, { dataset: { trend } }, text, h("span.sub", null, since));
 }
 
 /** A value longer than a short figure reads as a sentence: no monospace. */
@@ -58,7 +61,13 @@ function goalRow(ctx, g) {
           progressBar(g),
           h("div.goal-ends.sub", null, h("span", null, `${tn("goal.baseline")} ${goalValueText(g.baseline, g.unit)}`), h("span", null, `${tn("goal.target")} ${goalValueText(target, g.unit)}`)),
         )
-      : h("p.sub.goal-noscale", null, tn("goal.noScale")),
+      : h(
+          "div.goal-noscale.sub",
+          null,
+          // A qualitative baseline is still worth reading when there is no scale.
+          g.baseline != null ? h("span", null, `${tn("goal.baseline")}: ${goalValueText(g.baseline, g.unit)}`) : null,
+          h("span", null, typeof g.baseline === "number" && typeof target === "number" && g.baseline === target ? tn("goal.sameEnds") : tn("goal.noScale")),
+        ),
     g.note ? h("details.goal-note", null, h("summary", null, tn("goal.notes")), h("p", null, g.note)) : null,
   );
 }

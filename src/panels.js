@@ -342,8 +342,11 @@ export function goalTrend(goal) {
   if (typeof cur !== "number" || typeof prev !== "number") return null;
   const delta = Math.round((cur - prev) * 1000) / 1000;
   const target = goalTarget(goal);
+  const at = goal.previous.at || null;
+  // With no distance between baseline and target there is no better direction.
+  if (typeof target === "number" && typeof goal.baseline === "number" && target === goal.baseline) return { delta, at, better: null };
   const down = typeof target === "number" && typeof goal.baseline === "number" && target < goal.baseline;
-  return { delta, at: goal.previous.at || null, better: down ? delta < 0 : delta > 0 };
+  return { delta, at, better: down ? delta < 0 : delta > 0 };
 }
 
 // ---------- item fields ----------

@@ -48,7 +48,8 @@ test("a roadmap bar shows the merge mark, and the hover card repeats it", async 
   expect(await partial.evaluate((el) => el.style.getPropertyValue("--m"))).toBe("50%");
   await expect(page.getByRole("link", { name: /^WEB-9 / })).toContainText("PRs 0/2 merged");
   await expect(page.getByRole("link", { name: /^PLT-18 / })).not.toContainText("merged");
-  await expect(page.getByRole("link", { name: /^PLT-18 / }).locator(".bar-m")).toHaveCount(0);
+  // No pull requests: the bar shows no PR count (its issue count, if any, is the same as the row's).
+  await expect(page.getByRole("link", { name: /^PLT-18 / }).locator(".bar-m")).not.toContainText("PRs");
 
   await merged.focus();
   const card = page.locator(".hover-card");
@@ -56,7 +57,7 @@ test("a roadmap bar shows the merge mark, and the hover card repeats it", async 
   await expect(card.locator(".hover-merge")).toHaveText("PRs 2/2 merged");
 
   await page.getByRole("link", { name: /^DAT-7 / }).focus();
-  await expect(card.locator(".hover-merge")).toHaveText("PRs 1/2 merged");
+  await expect(card.locator(".hover-merge")).toHaveText("PRs 1/2 merged · Issues 0/1 resolved");
 });
 
 test("each roadmap group shows its progress, and the overall line sums what is shown", async ({ page }) => {

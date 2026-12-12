@@ -166,3 +166,15 @@ test("one definition of linked work: PRs merged of PRs, issues resolved of issue
   assert.equal(linkCountLabel(item), "2 PRs · 4 issues");
   assert.equal(prMergeStatus(item).label, "PRs 1/2 merged");
 });
+
+test("a PR is identified by its normalized URL, with the number as the fallback", () => {
+  const item = {
+    links: [
+      { type: "pr", number: 12, url: "https://github.com/o/a/pull/12", state: "merged" },
+      { type: "pr", number: 12, url: "https://github.com/o/b/pull/12", state: "open" }, // another repository's #12
+      { type: "pr", url: "https://github.com/o/a/pull/12/", state: "merged" }, // the same PR, URL only, trailing slash
+      { type: "pr", number: 30, state: "merged" },
+    ],
+  };
+  assert.deepEqual(workCounts(item).prs, { merged: 2, total: 3 });
+});

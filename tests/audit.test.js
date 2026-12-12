@@ -47,3 +47,17 @@ test("auditSummary counts kinds in the last seven days; filterAudit narrows by k
   assert.equal(filterAudit(rows, { q: "importer" }).length, 1);
   assert.equal(filterAudit(rows, { q: "a-1" }).length, 5);
 });
+
+test("only a human action is a confirmation; reviews are on the timeline; merges use mergedAt", () => {
+  const rows = auditEntries({
+    project: { operator: "op", timezone: "UTC" },
+    activity: [{ id: "g", at: "2026-12-10T10:00:00Z", actor: "bot", text: "confirmed the rebuild is green" }],
+    repoActivity: [
+      { type: "review", number: 3, title: "Review", at: "2026-12-10T11:00:00Z" },
+      { type: "pr_merged", number: 4, title: "Merged", at: "2026-12-10T12:00:00Z", mergedAt: "2026-12-09T12:00:00Z" },
+    ],
+  });
+  assert.equal(rows.find((r) => r.id === "g").kind, "update");
+  assert.equal(rows.find((r) => r.kind === "review").pr.number, 3);
+  assert.equal(rows.find((r) => r.kind === "merge").day, "2026-12-09");
+});

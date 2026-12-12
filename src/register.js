@@ -178,9 +178,11 @@ const CLOSED = new Set(["done", "cancelled"]);
  * item, and each is done or cancelled; otherwise "answered". A name that is
  * not on the board keeps it answered: nothing proves that part ran.
  */
-export function decisionStatus(entry, state) {
-  const byId = new Map((state?.items || []).map((it) => [it.id, it]));
-  const known = (entry?.items || []).map((id) => byId.get(id)).filter(Boolean);
+export function decisionStatus(entry, state, byId = null) {
+  // "Not yet" deferred the approval: whatever happens to the item later, it was not executed.
+  if (entry?.origin === "board" && /^said not yet/.test(entry.text || "")) return "answered";
+  const index = byId || new Map((state?.items || []).map((it) => [it.id, it]));
+  const known = (entry?.items || []).map((id) => index.get(id)).filter(Boolean);
   return known.length && known.length === (entry?.items || []).length && known.every((it) => CLOSED.has(it.status)) ? "executed" : "answered";
 }
 
@@ -191,10 +193,14 @@ export function decisionStatus(entry, state) {
  */
 export function parseChoice(text) {
   const s = String(text || "");
-  const quoted = s.match(/(?:^|[\s:(])([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);
-  if (quoted) return { id: quoted[1], label: quoted[2].trim() };
+  // The board's own record of an answer: "answered B · Drop".
+  const answered = s.match(/^answered\s+([A-Z])\b(?:\s*·\s*(.{1,80}))?/);
+  if (answered) return { id: answered[1], label: (answered[2] || "").trim() };
   const decided = s.match(/^decided:\s*([A-Z])\b/);
   if (decided) return { id: decided[1], label: "" };
+  // A published entry: the option comes first, after an optional "q-id:" style prefix.
+  const quoted = s.match(/^(?:[^:«“"]{0,60}:\s*)?([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);
+  if (quoted) return { id: quoted[1], label: quoted[2].trim() };
   return null;
 }
 
@@ -204,8 +210,10 @@ export function parseChoice(text) {
  * `turnOf(item)` is the board's turn function.
  */
 export function pendingDecisions(state, turnOf) {
+  const sprint = state?.currentSprint;
   return (state?.items || [])
-    .filter((it) => it && (it.kind === "decision" || it.kind === "confirm") && turnOf(it) === "you")
+    // Only the current sprint: an older sprint's form is read-only.
+    .filter((it) => it && (it.kind === "decision" || it.kind === "confirm") && (!sprint || !it.sprint || it.sprint === sprint) && turnOf(it) === "you")
     .map((it) => {
       const q = questionFor(it, state);
       const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;

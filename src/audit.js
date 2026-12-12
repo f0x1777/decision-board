@@ -3,11 +3,11 @@
 // register (published decisions) and repoActivity (pull request lifecycle).
 
 import { explicitUrl } from "./model.js";
-import { zonedParts } from "./analytics.js";
+import { isHumanDecision, zonedParts } from "./analytics.js";
 import { normalizeActor } from "./register.js";
 
 /** Display order of the kind filters. */
-export const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "closed", "commit"];
+export const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
 
 function clean(value, max) {
   return String(value ?? "")
@@ -18,11 +18,10 @@ function clean(value, max) {
 }
 
 function activityKind(entry) {
-  const text = entry.text || "";
   if (entry.kind === "note") return "note";
-  if (text.startsWith("confirmed ")) return "confirm";
-  if (text.startsWith("decided:") || text.startsWith("answered ") || text.startsWith("said not yet")) return "decision";
-  return "update";
+  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
+  if (!isHumanDecision(entry)) return "update";
+  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
 }
 
 function registerKind(kind) {
@@ -33,6 +32,7 @@ function repoKind(raw) {
   if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
   if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
   if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
+  if (raw.type === "review") return "review";
   if (raw.type === "commit") return "commit";
   return null;
 }
@@ -66,7 +66,8 @@ export function auditEntries(state, { tz } = {}) {
     if (!kind) return;
     const number = Number.isInteger(raw.number) ? raw.number : null;
     const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
-    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, raw.at);
+    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
+    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
   });
   out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return out;

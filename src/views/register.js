@@ -28,33 +28,28 @@ export function itemLinks(ctx, entry) {
   });
 }
 
-export function registerEntry(ctx, e, { onSelect = null, selected = false } = {}) {
-  const status = decisionStatus(e, ctx.state);
+export function registerEntry(ctx, e, { onSelect = null, selected = false, status = null } = {}) {
+  const st = status || decisionStatus(e, ctx.state);
   const choice = parseChoice(e.text);
+  const body = [choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null, h("p.rg-t", null, e.text)];
   return h(
     `li.rg-e${selected ? ".is-sel" : ""}`,
-    {
-      dataset: { id: e.id, kind: e.kind, who: e.actor, status },
-      tabindex: onSelect ? "0" : null,
-      "aria-current": selected ? "true" : null,
-      onclick: onSelect ? (ev) => { if (!ev.target.closest("a")) onSelect(e.id); } : null,
-      onkeydown: onSelect ? (ev) => { if (ev.key === "Enter" && !ev.target.closest("a")) onSelect(e.id); } : null,
-    },
+    { dataset: { id: e.id, kind: e.kind, who: e.actor, status: st } },
     h("span.rg-id", null, e.id),
     h(
       "div.rg-b",
       null,
-      choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null,
-      h("p.rg-t", null, e.text),
+      // A native button selects the entry, so the keyboard and screen readers get it for free.
+      onSelect ? h("button.rg-pick", { type: "button", "aria-pressed": selected ? "true" : "false", dataset: { pick: e.id }, onclick: () => onSelect(e.id) }, body) : body,
       h(
         "div.rg-m",
         null,
-        h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)),
+        h(`span.rg-st.st-${st}`, null, tn(`dec.status.${st}`)),
         h("span.rg-who", null, whoLabel(ctx, e.actor)),
         h("span.rg-kind", null, e.kind),
         e.items.length ? h("span.rg-items", null, itemLinks(ctx, e)) : null,
         // A plain-text source repeats on most rows; it stays in the detail pane.
-        e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, "Source") : null,
+        e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, tn("dec.source")) : null,
         relTimeEl(e.at, ctx),
       ),
     ),
@@ -100,7 +95,8 @@ export function registerView(ctx) {
   const today = zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today);
   const itemIds = [...new Set(all.flatMap((e) => e.items))].filter((id) => ctx.item(id));
   const pending = ctx.readOnly ? [] : pendingDecisions(ctx.state, (it) => ctx.turn(it));
-  const statusOf = new Map(all.map((e) => [e.id, decisionStatus(e, ctx.state)]));
+  const byId = new Map(ctx.state.items.map((it) => [it.id, it]));
+  const statusOf = new Map(all.map((e) => [e.id, decisionStatus(e, ctx.state, byId)]));
 
   const list = h("div.rg-list", { "aria-live": "polite" });
   const detail = h("aside.rg-detail", { "aria-label": tn("dec.detail.title") });
@@ -108,7 +104,8 @@ export function registerView(ctx) {
   const select = (id) => {
     ui.sel = id;
     paint();
-    detail.scrollIntoView?.({ block: "nearest" });
+    // The list is rebuilt: put focus back on the same entry.
+    list.querySelector(`button.rg-pick[data-pick="${CSS.escape(id)}"]`)?.focus();
   };
   const paint = () => {
     const range = rangeFor(ui.range, today, { from: ui.from, to: ui.to });
@@ -116,15 +113,16 @@ export function registerView(ctx) {
     const shown = ui.status && ui.status !== "pending" ? filtered.filter((e) => statusOf.get(e.id) === ui.status) : ui.status === "pending" ? [] : filtered;
     const needle = ui.q.trim().toLowerCase();
     const pend = (!ui.status || ui.status === "pending") && !ui.who && !ui.kind && !item && ui.range === "all" ? pending.filter((p) => !needle || `${p.id} ${p.title}`.toLowerCase().includes(needle)) : [];
-    count.textContent = `· ${shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length })}`;
+    const base = shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length });
+    count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
       list.append(
         h(
           "div.empty",
           null,
-          h("b", null, "No decisions recorded yet"),
-          "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
+          h("b", null, tn("dec.empty.title")),
+          tn("dec.empty.body"),
           h("pre.an-ex", null, `{\n  "id": "D12",\n  "at": "2026-12-05T18:20:00Z",\n  "actor": "operator",\n  "kind": "scope",\n  "text": "Ship the importer behind a flag.",\n  "items": ["PLT-12"]\n}`),
         ),
       );
@@ -199,7 +197,7 @@ export function registerView(ctx) {
             "section.rg-day",
             { dataset: { day: day.day } },
             h("h3", null, dayHeading(day.day, { year: false }), h("span", null, decCount(day.entries.length))),
-            h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel }))),
+            h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel, status: statusOf.get(e.id) }))),
           ),
         );
       }
@@ -219,17 +217,17 @@ export function registerView(ctx) {
       "label.rg-f",
       null,
       h("span", null, label),
-      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, "All"), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
+      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, tn("dec.f.all")), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
     );
 
   const itemSelect = h(
     "label.rg-f",
     null,
-    h("span", null, "Item"),
+    h("span", null, tn("dec.f.item")),
     h(
       "select",
       { dataset: { fk: "rg-item" }, onchange: (e) => ctx.go(ctx.href("register", null, { tab: e.target.value || null })) },
-      h("option", { value: "" }, "All"),
+      h("option", { value: "" }, tn("dec.f.all")),
       itemIds.map((id) => h("option", { value: id, selected: id === item }, `${id} · ${ctx.item(id).title}`.slice(0, 80))),
     ),
   );
@@ -284,8 +282,8 @@ export function registerView(ctx) {
       h(
         "div.rg-row",
         null,
-        selectBox("who", "Who", facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
-        selectBox("kind", "Kind", facets.kinds.map((k) => [k, k]), ui.kind),
+        selectBox("who", tn("dec.f.who"), facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
+        selectBox("kind", tn("dec.f.kind"), facets.kinds.map((k) => [k, k]), ui.kind),
         itemSelect,
       ),
       h(
@@ -293,8 +291,8 @@ export function registerView(ctx) {
         null,
         h(
           "div.seg",
-          { role: "group", "aria-label": "Date range" },
-          RANGES.map(([id, label]) =>
+          { role: "group", "aria-label": tn("dec.f.range") },
+          RANGES.map(([id]) =>
             h(
               "button",
               {
@@ -307,7 +305,7 @@ export function registerView(ctx) {
                   ctx.redraw();
                 },
               },
-              label,
+              tn(`dec.range.${id}`),
             ),
           ),
         ),
@@ -315,8 +313,8 @@ export function registerView(ctx) {
           ? h(
               "div.rg-dates",
               null,
-              h("label.rg-f", null, h("span", null, "From"), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
-              h("label.rg-f", null, h("span", null, "To"), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
+              h("label.rg-f", null, h("span", null, tn("dec.f.from")), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
+              h("label.rg-f", null, h("span", null, tn("dec.f.to")), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
             )
           : null,
       ),

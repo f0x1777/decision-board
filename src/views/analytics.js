@@ -20,6 +20,7 @@ import { laneDot, linkPill, relTimeEl, sprintBanner, topbar } from "./common.js"
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
 import { flowSections } from "./flow.js";
+import { collectPrRecords } from "../flow.js";
 import { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValue, labelStride, niceTicks, visibleTotal } from "../chartaxis.js";
 import { readChartPrefs, writeChartPrefs } from "../prefs.js";
 
@@ -185,39 +186,44 @@ const svgEl = (tag, attrs = {}, ...kids) => {
 function laneShareSection(ctx, chart) {
   const from = chart.days[0];
   const to = chart.days[chart.days.length - 1];
+  // The merge chart's records and merge dates (collectPrRecords: mergedAt, else the pr_merged event, else a merged link's updated).
   const counts = new Map();
-  for (const ev of collectActivity(ctx.state, { start: from, end: to, tz: ctx.tz })) {
-    if (ev.type !== "pr" || ev.state !== "merged") continue;
-    const key = ctx.lane(ev.group) ? ev.group : "";
+  for (const r of collectPrRecords(ctx.state)) {
+    const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
+    if (!day || day < from || day > to) continue;
+    const key = ctx.lane(r.lane) ? r.lane : "";
     counts.set(key, (counts.get(key) || 0) + 1);
   }
   const { total, slices } = shareSlices(counts);
   const range = from && to ? `${fmtDay(parseDay(from))} – ${fmtDay(parseDay(to))}` : "";
   const head = h("h2", null, tn("an.share.title"), h("span", null, range));
   if (!total) return h("section.an-sec.an-share", { "aria-label": tn("an.share.title"), dataset: { share: "" } }, head, h("p.an-note", null, tn("an.share.empty")));
-  const name = (key) => (key === "__other" ? tn("an.share.other") : key ? ctx.lane(key)?.name || key : tn("an.share.noLane"));
+  const name = (s) => (s.other ? tn("an.share.other") : s.key ? ctx.lane(s.key)?.name || s.key : tn("an.share.noLane"));
   // No lane and Other are both neutral, in two distinct steps; lanes keep their own color.
-  const color = (key) => (key === "__other" ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(key)?.color));
+  const color = (s) => (s.other ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !s.key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(s.key)?.color));
   const R = 52;
   const r = 34;
   const C = 60;
   let angle = -Math.PI / 2;
-  const gap = slices.length > 1 ? 0.025 : 0; // a thin surface gap between slices
-  const point = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(2)} ${(C + rad * Math.sin(a)).toFixed(2)}`;
-  const arcs = slices.map((s) => {
-    const sweep = (s.count / total) * Math.PI * 2;
-    const a0 = angle + gap / 2;
-    const a1 = angle + sweep - gap / 2;
-    angle += sweep;
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    const d = sweep >= Math.PI * 2 - 1e-6
-      ? `M ${point(R, -Math.PI / 2)} A ${R} ${R} 0 1 1 ${point(R, Math.PI * 1.5 - 0.0001)} L ${point(r, Math.PI * 1.5 - 0.0001)} A ${r} ${r} 0 1 0 ${point(r, -Math.PI / 2)} Z`
-      : `M ${point(R, a0)} A ${R} ${R} 0 ${large} 1 ${point(R, a1)} L ${point(r, a1)} A ${r} ${r} 0 ${large} 0 ${point(r, a0)} Z`;
-    return svgEl("path", { d, fill: color(s.key), "data-slice": s.key || "none" }, svgEl("title", {}, document.createTextNode(`${name(s.key)}: ${s.count} (${s.pct}%)`)));
-  });
+  const point = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(3)} ${(C + rad * Math.sin(a)).toFixed(3)}`;
+  const tip = (sl) => svgEl("title", {}, document.createTextNode(`${name(sl)}: ${sl.count} (${sl.pct}%)`));
+  const arcs = slices.length === 1
+    // One lane is the whole ring: a stroked circle, not an arc whose ends meet.
+    ? [svgEl("circle", { cx: C, cy: C, r: (R + r) / 2, fill: "none", stroke: color(slices[0]), "stroke-width": R - r, class: "ring", "data-slice": slices[0].key || "none" }, tip(slices[0]))]
+    : slices.map((sl) => {
+        const sweep = (sl.count / total) * Math.PI * 2;
+        // A thin surface gap between slices, never more than a third of a small slice.
+        const gap = Math.min(0.025, sweep / 3);
+        const a0 = angle + gap / 2;
+        const a1 = angle + sweep - gap / 2;
+        angle += sweep;
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        const d = `M ${point(R, a0)} A ${R} ${R} 0 ${large} 1 ${point(R, a1)} L ${point(r, a1)} A ${r} ${r} 0 ${large} 0 ${point(r, a0)} Z`;
+        return svgEl("path", { d, fill: color(sl), "data-slice": sl.other ? "other" : sl.key || "none" }, tip(sl));
+      });
   const donut = svgEl(
     "svg",
-    { viewBox: "0 0 120 120", class: "an-donut", role: "img", "aria-label": `${tn("an.share.title")}: ${slices.map((s) => `${name(s.key)} ${s.count} (${s.pct}%)`).join(", ")}` },
+    { viewBox: "0 0 120 120", class: "an-donut", role: "img", "aria-label": `${tn("an.share.title")}: ${slices.map((sl) => `${name(sl)} ${sl.count} (${sl.pct}%)`).join(", ")}` },
     ...arcs,
     svgEl("text", { x: C, y: C - 2, "text-anchor": "middle", class: "an-donut-n" }, document.createTextNode(String(total))),
     svgEl("text", { x: C, y: C + 12, "text-anchor": "middle", class: "an-donut-l" }, document.createTextNode(tn("an.share.merged"))),
@@ -240,8 +246,8 @@ function laneShareSection(ctx, chart) {
           slices.map((s) =>
             h(
               "tr",
-              { dataset: { slice: s.key || "none" } },
-              h("th", { scope: "row" }, h("i.sw", { style: { background: color(s.key) }, "aria-hidden": "true" }), name(s.key)),
+              { dataset: { slice: s.other ? "other" : s.key || "none" } },
+              h("th", { scope: "row" }, h("i.sw", { style: { background: color(s) }, "aria-hidden": "true" }), name(s)),
               h("td.num", null, String(s.count)),
               h("td.num.sub", null, `${s.pct}%`),
             ),

@@ -33,7 +33,7 @@ test("Decisions: pending first, then answered and executed, and a row opens its 
   await page.locator(".rg-e[data-id='D6'] .rg-t").click();
   // The selected row keeps its height (no class collision with other styles).
   const sel = page.locator(".rg-e[data-id='D6']");
-  await expect(sel).toHaveAttribute("aria-current", "true");
+  await expect(sel.locator("button.rg-pick")).toHaveAttribute("aria-pressed", "true");
   expect((await sel.boundingBox()).height).toBeGreaterThan(40);
   const detail = page.locator(".rg-detail [data-detail='D6']");
   await expect(detail).toContainText("Chose B · Ship behind a flag");
@@ -119,4 +119,66 @@ test("Decisions and Log read in Spanish on a Spanish board, day headings include
   await expect(page.locator(".rg-day[data-day='2026-12-08'] h3")).toContainText("8 dic");
   await page.goto("/#log");
   await expect(page.locator(".au-day[data-day='2026-12-05'] h3")).toContainText("5 dic 2026");
+});
+
+test("review: a fresh board with a pending ask shows Decisions in the nav and counts the pending ask", async ({ page }) => {
+  const board = flowBoard();
+  board.register = [];
+  board.items.push({ id: "Q-9", kind: "decision", title: "Pick a region", status: "todo", sprint: "s1", owner: "you", question: "q9" });
+  board.questions = [{ id: "q9", item: "Q-9", prompt: "Which region?", options: [{ id: "A", label: "EU" }, { id: "B", label: "US" }] }];
+  await open(page, board, "/#overview");
+  await expect(page.locator("nav a[href$='register']")).toBeVisible();
+  await page.goto("/#register");
+  await expect(page.locator("#rg-count")).toContainText("1 pending");
+  await expect(page.locator(".rg-status[data-status='pending'] .rg-e")).toHaveCount(1);
+});
+
+test("review: choosing a decision with the keyboard keeps focus on it", async ({ page }) => {
+  await open(page, flowBoard(), "/#register");
+  const pick = page.locator(".rg-e[data-id='D3'] button.rg-pick");
+  await pick.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".rg-detail [data-detail='D3']")).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.closest(".rg-e")?.dataset.id)).toBe("D3");
+  await expect(page.locator(".rg-e[data-id='D3'] button.rg-pick")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("review: roadmap bars and hover cards carry the same PR and issue summary as the row", async ({ page }) => {
+  const board = flowBoard();
+  const a1 = board.items.find((i) => i.id === "A-1");
+  Object.assign(a1, { start: "2026-12-02", due: "2026-12-12" });
+  a1.links.push({ type: "issue", number: 70, state: "closed" }, { type: "issue", number: 71, state: "open" });
+  board.items.push({ id: "C-1", kind: "task", title: "Closed only", status: "todo", sprint: "s1", lane: "b", owner: "bot", start: "2026-12-03", due: "2026-12-10", links: [{ type: "pr", number: 80, state: "closed", url: "https://git.example.org/o/r/pull/80" }] });
+  await open(page, board, "/#roadmap");
+  const bar = page.getByRole("link", { name: /^A-1 / });
+  await expect(bar).toContainText("PRs 1/3 merged · Issues 1/2 resolved");
+  await bar.focus();
+  await expect(page.locator(".hover-card .hover-merge")).toHaveText("PRs 1/3 merged · Issues 1/2 resolved");
+  const closed = page.getByRole("link", { name: /^C-1 / });
+  await expect(closed).toContainText("PRs 0/1 merged");
+  await expect(closed).toHaveClass(/pending/);
+});
+
+test("review: the donut uses the merge dates of the merge chart, draws one lane as a ring and keeps tiny slices", async ({ page }) => {
+  const board = flowBoard();
+  board.repoActivity = [];
+  // Merged links dated only by mergedAt (no updated): they count, in the range of their merge date.
+  board.items[0].links = [{ type: "pr", number: 1, state: "merged", mergedAt: "2026-12-03T10:00:00Z", lane: "a" }];
+  board.items[2].links = [];
+  await open(page, board, "/#analytics");
+  const share = page.locator("[data-share]");
+  await expect(share.locator(".an-donut-n")).toHaveText("1");
+  await expect(share.locator("svg circle.ring")).toHaveCount(1);
+});
+
+test("review: a 999-to-1 donut still draws the small slice", async ({ page }) => {
+  const big = flowBoard();
+  big.repoActivity = [];
+  big.items.forEach((i) => { i.links = []; });
+  big.items[0].links = Array.from({ length: 999 }, (_, n) => ({ type: "pr", number: 1000 + n, state: "merged", mergedAt: "2026-12-03T10:00:00Z", lane: "a" }));
+  big.items[2].links = [{ type: "pr", number: 5, state: "merged", mergedAt: "2026-12-03T10:00:00Z", lane: "b" }];
+  await open(page, big, "/#analytics");
+  const boxes = await page.locator("[data-share] svg path").evaluateAll((els) => els.map((el) => el.getBBox().width));
+  expect(boxes.length).toBe(2);
+  for (const w of boxes) expect(w).toBeGreaterThan(0);
 });
