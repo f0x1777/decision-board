@@ -104,6 +104,54 @@ function progressBar(goal) {
   );
 }
 
+/** Values longer than a short figure read as prose: no monospace, normal wrapping. */
+function valueCell(text, cls = "") {
+  const value = text || "—";
+  return h(`td${value.length > 24 ? ".prose" : ".mono"}${cls}`, null, value);
+}
+
+/** A goal's note can be long: show three lines and let the reader open the rest. */
+function goalNote(note) {
+  const el = h("div.sub.gnote", null, note);
+  if (note.length < 180) return el;
+  el.classList.add("clamped");
+  const btn = h("button.textbtn.gmore", { type: "button", "aria-expanded": "false", onclick: () => {
+    const open = el.classList.toggle("clamped") === false;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.textContent = open ? "Show less" : "Show more";
+  } }, "Show more");
+  return [el, btn];
+}
+
+/** The home summary: goal and status, where it is against the target, and the bar. No notes. */
+export function goalsCompact(goals) {
+  return h(
+    "table.tbl.goals.compact",
+    { dataset: { goals: "true" } },
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, tn("ov.goals.goal")), h("th", { scope: "col" }, tn("ov.goals.now")), h("th", { scope: "col" }, tn("ov.goals.progress")))),
+    h(
+      "tbody",
+      null,
+      goals.map((g) => {
+        const cur = goalValueText(g.current, g.unit);
+        const target = goalTargetText(g);
+        const short = (v) => (v && v.length <= 28 ? v : "");
+        // "36421 items → 40000 items" reads as "36421 → 40000 items".
+        const unit = typeof g.unit === "string" && g.unit ? ` ${g.unit}` : "";
+        const curShort = unit && cur.endsWith(unit) && target.endsWith(unit) ? cur.slice(0, -unit.length) : cur;
+        const nowText = [short(curShort), short(target)].filter(Boolean).join(" → ");
+        return h(
+          "tr",
+          { dataset: { goal: g.id } },
+          h("th", { scope: "row" }, h("div.gl", { title: g.label }, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null),
+          h("td.mono.sub", null, nowText || "—"),
+          h("td", null, progressBar(g)),
+        );
+      }),
+    ),
+  );
+}
+
 export function goalsTable(goals, ctx = null) {
   return h(
     "div.tbl-wrap",
@@ -119,10 +167,10 @@ export function goalsTable(goals, ctx = null) {
           h(
             "tr",
             { dataset: { goal: g.id } },
-            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null, g.note ? h("div.sub.gnote", null, g.note) : null),
-            h("td.mono", null, goalValueText(g.baseline, g.unit)),
-            h("td.mono", null, goalTargetText(g)),
-            h("td.mono.cur", null, goalValueText(g.current, g.unit)),
+            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null, g.note ? goalNote(g.note) : null),
+            valueCell(goalValueText(g.baseline, g.unit)),
+            valueCell(goalTargetText(g)),
+            valueCell(goalValueText(g.current, g.unit), ".cur"),
             h("td", null, progressBar(g)),
             h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
           ),

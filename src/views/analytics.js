@@ -67,14 +67,16 @@ export function analyticsView(ctx) {
       h(
         "div.ov",
         null,
-        h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
+        // Delivery first (progress, scope, merges, timing), then the activity detail.
         filters(ctx, type, laneId),
         sprintLine(ctx, laneId),
         progressSection(ctx, laneId),
+        type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
+        h("h2.an-part", { id: "an-activity" }, tn("an.part.activity")),
+        h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
         recent ? chartBlock(ctx, chart) : null,
         events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
-        type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
       ),
     ),

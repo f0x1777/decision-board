@@ -3,7 +3,7 @@ import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } f
 import { connectTransport } from "./transport.js";
 import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
 import { forgetToken, githubConfig, saveToken } from "./github.js";
-import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
+import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
 import { armSound, playSound } from "./sound.js";
@@ -555,7 +555,8 @@ function renderSide(ctx) {
   const r = sprintRange(ctx.sprint);
   const items = ctx.sprintItems.filter((i) => i.status !== "cancelled");
   const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
-  const done = Math.round(pct("done"));
+  // The same rounded-down figure as the Overview and Analytics.
+  const done = sprintProgress(items).pct;
   const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
   const key = ctx.sprint.keyDate;
   const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;

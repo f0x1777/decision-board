@@ -1,53 +1,53 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
+import { getLocale, t as tn } from "../i18n.js";
 import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } from "../model.js";
-import { comparePending } from "../decide.js";
-import { staleItems } from "../evidence.js";
-import { agentTree, countLabel } from "../writers.js";
+import { blockImpact, comparePending } from "../decide.js";
+import { itemStaleAfterHours, staleItems } from "../evidence.js";
 import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { panelsFor } from "../panels.js";
-import { prTotals } from "../analytics.js";
-import { goalsTable, panelCard } from "./panels.js";
+import { collectActivity, prTotals } from "../analytics.js";
+import { burnup } from "../flow.js";
+import { goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
-import { t as tr } from "../i18n.js";
 import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function sprintSeg(ctx, view) {
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
   return h(
     "nav.seg",
-    { "aria-label": tr("ui.sprint") },
+    { "aria-label": tn("ui.sprint") },
     sprints.map((s) =>
       h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
     ),
   );
 }
 
+/** "Dec 14" in English, "14 dic" in Spanish. Days are calendar days (UTC). */
+function dayLabel(d) {
+  if (getLocale() === "en") return fmtDay(d);
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short" }).format(d).replace(/\.$/, "");
+  } catch {
+    return fmtDay(d);
+  }
+}
+
+/**
+ * The Overview is the executive summary: what needs the operator, what is at
+ * risk, honest progress per lane, the delivery trend, and only then the rest.
+ * Order: header, KPI strip, needs + risks, sprint progress, delivery + trend,
+ * goals + in progress, latest + calendar, groups + models, agents, home panels.
+ */
 export function overviewView(ctx) {
   const items = ctx.sprintItems;
   const r = sprintRange(ctx.sprint);
   const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
-  const key = ctx.sprint.keyDate;
-
-  const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
-  const week = Math.min(r.weeks.length, Math.floor((dayN - 1) / 7) + 1);
-  const weekLabel = ctx.sprint.weeks?.[week - 1];
-
-  let heading;
-  let lead;
-  if (ctx.readOnly) {
-    const scope = items.filter((i) => i.status !== "cancelled");
-    const done = scope.filter((i) => i.status === "done").length;
-    heading = `${ctx.sprint.name} closed with ${done} of ${scope.length} done`;
-    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
-  } else {
-    const n = mine.length;
-    const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
-    heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
-    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).flatMap((part, i) => (i ? [" · ", part] : [part]));
-  }
+  const sp = sprintProgress(items);
+  const stale = staleItems(items, ctx.state.project, ctx.now);
 
   return h(
     "section.view",
@@ -61,27 +61,71 @@ export function overviewView(ctx) {
       h(
         "div.ov",
         null,
-        h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
-        kpiStrip(ctx, items, mine),
+        header(ctx, items, mine, r),
+        kpiStrip(ctx, items, mine, sp, stale, r),
         h(
           "div.bento",
           { dataset: { home: "true" } },
           heroCard(ctx, mine),
-          progressCard(ctx, items),
-          prCard(ctx, items),
-          calendarCard(ctx, r),
-          feedCard(ctx, items),
+          riskCard(ctx, items, stale),
+          progressCard(ctx, items, sp, stale),
+          prCard(ctx),
+          trendCard(ctx, items, r),
+          goalsCard(ctx),
           doingCard(ctx, items),
+          feedCard(ctx, items),
+          calendarCard(ctx, r),
           groupCard(ctx, items),
           modelsCard(ctx),
-          goalsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => panelCard(p, { ctx })),
+          panelsFor(ctx.state, "home").map((p) => homePanel(p, ctx)),
         ),
-        agentCard(ctx),
         progressChecklist(ctx),
       ),
     ),
   );
+}
+
+function header(ctx, items, mine, r) {
+  let heading;
+  let lead;
+  if (ctx.readOnly) {
+    const sp = sprintProgress(items);
+    heading = tn("ov.heading.closed", { name: ctx.sprint.name, done: sp.done, total: sp.total });
+    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
+  } else {
+    const n = mine.length;
+    const key = ctx.sprint.keyDate;
+    const base = n === 0 ? tn("ov.heading.none") : n === 1 ? tn("ov.heading.one") : tn("ov.heading.many", { n });
+    // The key date has its own countdown in the lead: an ask due after it must not read as due before it.
+    heading = base;
+    const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
+    const week = Math.min(r.weeks.length, Math.floor((Math.max(1, dayN) - 1) / 7) + 1);
+    const weekLabel = ctx.sprint.weeks?.[week - 1];
+    const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
+    const parts = [
+      tn("ov.lead.day", { n: dayN, days: r.days }),
+      `${tn("ov.lead.week", { n: week })}${weekLabel ? `: ${weekLabel}` : ""}`,
+      key?.label && keyIn != null && keyIn >= 0 ? (keyIn === 0 ? tn("ov.lead.keyToday", { label: key.label }) : tn("ov.lead.key", { label: key.label, n: keyIn })) : null,
+      freshness(ctx),
+    ].filter(Boolean);
+    lead = parts.flatMap((part, i) => (i ? [" · ", part] : [part]));
+  }
+  return h(
+    "div.ov-h",
+    null,
+    h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)),
+    h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, tn("ov.openInbox")),
+  );
+}
+
+/** When the board was last written, else when an agent last logged something. */
+function freshness(ctx) {
+  const at = ctx.state.project?.updatedAt;
+  const rel = at ? relTimeEl(at, ctx) : null;
+  if (rel) return [`${tn("ov.lead.updated")} `, rel];
+  const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
+  if (!last) return null;
+  return [`${tn("ov.lead.agent", { name: ctx.person(last.actor).name })} `, relTimeEl(last.at, ctx)];
 }
 
 function progressChecklist(ctx) {
@@ -114,42 +158,21 @@ function progressChecklist(ctx) {
   );
 }
 
-function agentCard(ctx) {
-  const nodes = agentTree(ctx.state, ctx.now);
-  if (!nodes.length) return null;
-  return h("section.card.agents", { "aria-label": "Agents" }, h("h3", null, "Agents"), h("div.tree", null, nodes.map((node) => agentNode(ctx, node))));
-}
-
-function agentNode(ctx, node) {
-  const meta = countLabel(node);
-  return h(
-    "div",
-    null,
-    h("a.node", { href: ctx.href("inbox", null, { agent: node.id, lane: null, tab: null }) }, h("span", null, node.name), meta ? h("span.meta", null, meta) : null),
-    node.children.length ? h("div.kids", null, node.children.map((kid) => agentNode(ctx, kid))) : null,
-  );
-}
-
 const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
-
-function latestAgentCheck(ctx) {
-  const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
-  if (!last) return null;
-  const p = ctx.person(last.actor);
-  return [`${p.name} active `, relTimeEl(last.at, ctx)];
-}
 
 function heroCard(ctx, mine) {
   const counts = { confirm: 0, decision: 0, task: 0 };
   for (const it of mine) counts[it.kind] = (counts[it.kind] || 0) + 1;
   const more = [counts.confirm && `${counts.confirm} confirm`, counts.decision && `${counts.decision} decide`, counts.task && `${counts.task} yours`].filter(Boolean).join(" · ");
+  // With nothing waiting, the card shrinks to one line across the grid instead of leaving a hole.
   return h(
-    "section.card.c-hero",
+    mine.length ? "section.card.c-hero" : "section.card.c-hero.c-w.slim",
     { "aria-labelledby": "h-needs" },
-    h("h3", { id: "h-needs" }, "Needs your decision", more ? h("span.more", null, more) : null),
+    h("h3", { id: "h-needs" }, tn("ov.needs"), more ? h("span.more", null, more) : null),
     mine.length
-      ? mine.slice(0, 9).map((it) => heroRow(ctx, it))
-      : h("p.sub", { style: "margin:0" }, ctx.readOnly ? "Nothing was left waiting on you." : "Agents are working. New asks show up here and in the inbox."),
+      ? mine.slice(0, 6).map((it) => heroRow(ctx, it))
+      : h("p.empty-card", null, ctx.readOnly ? tn("ov.needs.emptyClosed") : tn("ov.needs.empty")),
+    mine.length > 6 ? h("a.card-foot", { href: ctx.href("inbox", null, {}) }, `+${mine.length - 6} · ${tn("ov.openInbox")}`) : null,
   );
 }
 
@@ -165,79 +188,225 @@ function heroRow(ctx, it) {
     right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
   } else if (it.kind === "decision") {
     const q = questionFor(it, ctx.state);
-    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
+    const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;
+    const recText = rec?.label ? `recommends ${q.recommended}: ${rec.label}` : q?.recommended ? `recommends ${q.recommended}` : "";
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${recText ? `, ${recText}` : ""}`;
     right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
   } else {
     sub = subline(it.id, it.summary);
     right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
   }
   const act = actionType(it, ctx.state);
+  const due = it.kind !== "task" && d != null ? h(`span.due${d < 0 ? ".late" : d <= 1 ? ".soon" : ""}`, { title: it.due }, dueLabel(d)) : null;
   return h(
     "div.qrow",
     { dataset: { ...(act ? { act } : {}), ...previewDataset(it) } },
     kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), sub, " ", blockingMark(it, ctx.state, ctx.now))),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), due, sub, " ", blockingMark(it, ctx.state, ctx.now))),
     right,
   );
 }
 
-function progressCard(ctx, items) {
-  const sp = sprintProgress(items);
-  const { done, moving, blocked } = sp;
-  const total = sp.total || 1;
-  const stale = staleItems(items, ctx.state.project, ctx.now).length;
-  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
+/** Blocked items, the ones that hold up the most work first, then items that went quiet. */
+function riskCard(ctx, items, stale) {
+  if (ctx.readOnly) return null;
+  const late = (it) => {
+    const d = dueIn(it, ctx.today);
+    return d != null && d < 0;
+  };
+  // Overdue first, then the most work held up, then the oldest block.
+  const blocked = items.filter((i) => i.status === "blocked" && ctx.turn(i) !== "you").sort((a, b) => Number(late(b)) - Number(late(a)) || comparePending(a, b, ctx.state, ctx.now));
+  const overdue = items.filter((i) => OPEN.has(i.status) && i.status !== "blocked" && ctx.turn(i) !== "you" && late(i)).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const shown = new Set([...blocked, ...overdue].map((i) => i.id));
+  const staleOpen = stale.filter((i) => !shown.has(i.id));
+  const hours = itemStaleAfterHours(ctx.state.project);
+  const row = (it, right) => {
+    const owner = ctx.person(it.agent || it.owner);
+    const lane = ctx.state.lanes.find((l) => l.id === it.lane);
+    return h(
+      "div.qrow.rk",
+      { dataset: previewDataset(it) },
+      statusIcon(it.status),
+      h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+      right,
+    );
+  };
+  const blockedRight = (it) => {
+    if (late(it)) return h("span.due.late", { title: it.due }, dueLabel(dueIn(it, ctx.today)));
+    const n = blockImpact(it);
+    if (n) return h("span.pill.red", null, tn("ov.risk.blocking", { n }));
+    const since = it.blockedSince ? relTimeEl(it.blockedSince, ctx) : null;
+    return since ? h("span.sub.nowrap", null, since) : null;
+  };
+  const staleRight = (it) => (it.updatedAt ? h("span.sub.nowrap", null, relTimeEl(it.updatedAt, ctx)) : null);
+  const dueRight = (it) => h("span.due.late", { title: it.due }, dueLabel(dueIn(it, ctx.today)));
+  const empty = !blocked.length && !staleOpen.length && !overdue.length;
   return h(
-    "section.card.c-a",
-    { "aria-labelledby": "h-prog" },
-    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`, stale ? h("span.stale", { dataset: { stale: String(stale) } }, ` · ${stale} stale`) : null)),
-    h(
-      "div.kpis",
-      null,
-      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
-      h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
-      h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
-    ),
-    h(
-      "div.lanes",
-      { style: "margin-top:14px" },
-      ctx.state.lanes.map((lane) => {
-        const li = items.filter((i) => i.lane === lane.id);
-        if (!li.length) return null;
-        const c = (s) => li.filter((i) => i.status === s).length;
-        const lp = sprintProgress(li);
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), lp.total), background: color } }) : null);
-        return h(
-          "a.lrow",
-          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${lp.total} done` },
-          h("span.nm", null, laneDot(lane), lane.name),
-          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${lp.total}`),
-        );
-      }),
-    ),
-    h(
-      "div.legend",
-      { "aria-hidden": "true" },
-      [["Done", "--green"], ["In review", "--violet"], ["In progress", "--blue"], ["Blocked", "--red"]].map(([l, v]) => h("span", null, h("i", { style: { background: `var(${v})` } }), l)),
-    ),
+    mine0(ctx, items) ? "section.card.c-risk.c-w" : "section.card.c-risk",
+    { "aria-labelledby": "h-risk", dataset: { homeSection: "attention" } },
+    h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", null, String(blocked.length + overdue.length + staleOpen.length))),
+    empty ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
+    blocked.length ? h("h4.sub-h", null, tn("ov.risk.blocked"), h("span.mono", null, String(blocked.length))) : null,
+    blocked.slice(0, 4).map((it) => row(it, blockedRight(it))),
+    blocked.length > 4 ? h("a.card-foot", { href: ctx.href("inbox", null, { tab: "waiting" }) }, tn("ov.risk.all", { n: blocked.length })) : null,
+    overdue.length ? h("h4.sub-h", null, tn("ov.risk.overdue"), h("span.mono", null, String(overdue.length))) : null,
+    overdue.slice(0, 3).map((it) => row(it, dueRight(it))),
+    staleOpen.length ? h("h4.sub-h", null, tn("ov.risk.stale", { h: hours }), h("span.mono", null, String(staleOpen.length))) : null,
+    staleOpen.slice(0, 3).map((it) => row(it, staleRight(it))),
   );
 }
 
-function prCard(ctx, items) {
-  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
-  const range = sprintRange(ctx.sprint);
-  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz });
-  const c = (s) => byState[s] || 0;
-  const prs = { length: total };
-  const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
+const OPEN = new Set(["todo", "in_progress", "in_review", "blocked"]);
+const mine0 = (ctx, items) => !items.some((it) => ctx.turn(it) === "you");
+
+const STATUS_COLS = [
+  ["done", "ov.prog.done", "--green"],
+  ["in_review", "ov.prog.review", "--violet"],
+  ["in_progress", "ov.prog.progress", "--blue"],
+  ["blocked", "ov.prog.blocked", "--red"],
+  ["todo", "ov.prog.todo", null],
+];
+
+/** One row per lane: a status bar and the counts behind it, numbers right-aligned. */
+function progressCard(ctx, items, sp, stale) {
+  const staleN = stale.length;
+  const rows = ctx.state.lanes
+    .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
+    .filter((r) => r.list.length);
+  const noLane = items.filter((i) => !ctx.state.lanes.some((l) => l.id === i.lane));
+  const line = (key, label, list, href, total = false, name = key) => {
+    const lp = sprintProgress(list);
+    const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
+    const seg = (s, v) => (c[s] ? h("i", { style: { width: `${(c[s] / (lp.total || 1)) * 100}%`, background: `var(${v})` } }) : null);
+    return h(
+      `tr${total ? ".tot" : ""}`,
+      { dataset: { lane: key } },
+      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label),
+      h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
+      ...STATUS_COLS.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
+      h("td.num.pct", null, `${lp.pct}%`),
+    );
+  };
   return h(
-    "section.card.c-b",
-    { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} in sprint · ${c("closed")} closed` : `${prs.length} in sprint`)),
-    h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
-    h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
+    "section.card.c-w.c-prog",
+    { "aria-labelledby": "h-prog", dataset: { homeSection: "progress" } },
+    h(
+      "h3",
+      { id: "h-prog" },
+      tn("ov.prog"),
+      h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"),
+      h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
+    ),
+    rows.length
+      ? h(
+          "div.tbl-wrap.prog-wrap",
+          null,
+          h(
+            "table.prog",
+            null,
+            h(
+              "thead",
+              null,
+              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...STATUS_COLS.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
+            ),
+            h(
+              "tbody",
+              null,
+              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, ctx.href("inbox", null, { lane: lane.id, tab: null }), false, lane.name)),
+              noLane.length ? line("", h("span.sub", null, "—"), noLane, null) : null,
+            ),
+            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true)),
+          ),
+        )
+      : h("p.empty-card", null, tn("ov.prog.empty")),
   );
+}
+
+function svg(tag, attrs = {}, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
+  for (const kid of kids.flat()) if (kid) el.append(kid);
+  return el;
+}
+
+/** Pull requests merged this sprint, the state mix, and one bar per sprint day. */
+function prCard(ctx) {
+  const range = sprintRange(ctx.sprint);
+  const win = { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz };
+  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
+  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, win);
+  const c = (s) => byState[s] || 0;
+  const perDay = new Map();
+  for (const ev of collectActivity(ctx.state, win)) if (ev.type === "pr" && ev.state === "merged") perDay.set(ev.day, (perDay.get(ev.day) || 0) + 1);
+  const todayIso = isoDay(ctx.today);
+  const days = [];
+  for (let i = 0; i < range.days; i++) {
+    const d = addDays(range.start, i);
+    const iso = isoDay(d);
+    days.push({ iso, d, n: perDay.get(iso) || 0, future: iso > todayIso, today: iso === todayIso });
+  }
+  const max = Math.max(1, ...days.map((d) => d.n));
+  const peak = days.reduce((best, d) => (d.n > (best?.n || 0) ? d : best), null);
+  const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["closed", "Closed"]];
+  return h(
+    "section.card.c-h.c-deliv",
+    { "aria-labelledby": "h-prs", dataset: { homeSection: "delivery" } },
+    h("h3", { id: "h-prs" }, tn("ov.delivery"), h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${total} PRs`)),
+    total
+      ? [
+          h("div.deliv-head", null, h("span.big", null, String(c("merged"))), h("span.sub", null, tn("ov.delivery.merged"))),
+          h(
+            "div.minibars",
+            { role: "img", "aria-label": `${tn("ov.delivery.perDay")}: ${days.filter((d) => !d.future).map((d) => `${dayLabel(d.d)} ${d.n}`).join(", ")}` },
+            days.map((d) =>
+              h(
+                `span${d.future ? ".future" : ""}${d.today ? ".today" : ""}`,
+                { title: tn("ov.delivery.tip", { day: dayLabel(d.d), n: d.n }) },
+                h("i", { style: { height: `${d.future ? 0 : Math.max(d.n ? 6 : 0, (d.n / max) * 100)}%` } }),
+              ),
+            ),
+          ),
+          h("div.minibars-x.sub", null, h("span", null, dayLabel(range.start)), peak?.n ? h("span", null, `${tn("ov.delivery.perDay")} · max ${peak.n} (${dayLabel(peak.d)})`) : h("span"), h("span", null, dayLabel(range.end))),
+          h("dl.statline", null, tiles.map(([k, l]) => h("div", { dataset: { state: k } }, h("dt", null, l), h("dd", null, String(c(k)))))),
+        ]
+      : h("p.empty-card", null, tn("ov.delivery.empty")),
+  );
+}
+
+/** Done against scope from the daily snapshots: the one chart that says whether the sprint will land. */
+function trendCard(ctx, items, range) {
+  const sp = sprintProgress(items);
+  const live = ctx.readOnly ? null : { date: isoDay(ctx.today), total: sp.total, done: sp.done };
+  const bu = burnup(ctx.state, { start: isoDay(range.start), end: isoDay(range.end), live });
+  const pts = bu.points;
+  let body;
+  if (pts.length < 2) {
+    body = h("p.empty-card", null, tn("ov.trend.empty"));
+  } else {
+    const W = 320;
+    const H = 120;
+    const pad = { l: 4, r: 4, t: 8, b: 4 };
+    const x = (p) => pad.l + p.t * (W - pad.l - pad.r);
+    const y = (v) => pad.t + (1 - v / bu.max) * (H - pad.t - pad.b);
+    const path = (key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+    const last = pts[pts.length - 1];
+    const first = pts[0];
+    const chart = svg(
+      "svg",
+      { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", class: "trend-svg", "aria-hidden": "true" },
+      svg("line", { x1: pad.l, x2: W - pad.r, y1: y(0), y2: y(0), class: "ax" }),
+      svg("path", { d: path("total"), class: "scope" }),
+      svg("path", { d: path("done"), class: "done" }),
+      ...pts.map((p) => svg("circle", { cx: x(p), cy: y(p.done), r: 2.5, class: "dot" }, svg("title", {}, document.createTextNode(`${dayLabel(parseDay(p.date))}: ${p.done} / ${p.total}`)))),
+    );
+    const grew = last.total > first.total;
+    body = [
+      h("p.trend-cap", null, h("b", null, tn("ov.trend.caption", { done: last.done, total: last.total, day: dayLabel(parseDay(last.date)) })), grew ? h("span.sub", null, " ", tn("ov.trend.grew", { from: first.total, to: last.total, day: dayLabel(parseDay(first.date)) })) : null),
+      h("div.trend", { role: "img", "aria-label": pts.map((p) => `${dayLabel(parseDay(p.date))}: ${p.done} of ${p.total}`).join("; ") }, chart),
+      h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.ln.done"), tn("ov.trend.done")), h("span", null, h("i.ln.scope"), tn("ov.trend.scope"))),
+    ];
+  }
+  return h("section.card.c-h.c-trend", { "aria-labelledby": "h-trend", dataset: { homeSection: "trend" } }, h("h3", { id: "h-trend" }, tn("ov.trend"), h("span.more", null, `${sp.pct}%`)), body);
 }
 
 function calendarCard(ctx, r) {
@@ -268,19 +437,19 @@ function calendarCard(ctx, r) {
     .slice(0, 4);
 
   return h(
-    "section.card.c-c",
-    { "aria-labelledby": "h-cal" },
-    h("h3", { id: "h-cal" }, "Sprint calendar", h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
+    "section.card.c-h",
+    { "aria-labelledby": "h-cal", dataset: { homeSection: "calendar" } },
+    h("h3", { id: "h-cal" }, tn("ov.cal"), h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
     h("div.strip", { role: "list", "aria-label": "Days of the sprint", style: { gridTemplateColumns: `repeat(${r.days},minmax(0,1fr))` } }, cells),
     h(
       "div.weeks",
       { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
-      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`), " ", h("span", null, sprint.weeks?.[w.index] || ""))),
+      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`))),
     ),
     upcoming.length
       ? h(
           "div",
-          { style: "margin-top:14px;border-top:1px solid var(--edge)" },
+          { style: "margin-top:12px;border-top:1px solid var(--edge)" },
           upcoming.map((m) => {
             const item = ctx.state.items.find((i) => i.milestone === m.id);
             const days = daysBetween(ctx.today, parseDay(m.date));
@@ -301,11 +470,13 @@ function calendarCard(ctx, r) {
 
 function feedCard(ctx, items) {
   const ids = new Set(items.map((i) => i.id));
-  const feed = ctx.state.activity.filter((a) => ids.has(a.item)).slice(0, 7);
+  // Only the last three days: old entries make an active board look abandoned.
+  const since = ctx.now.getTime() - 3 * 86400000;
+  const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
   return h(
-    "section.card.c-d.feed",
-    { "aria-labelledby": "h-latest" },
-    h("h3", { id: "h-latest" }, "Latest", h("a.more", { href: ctx.href("log", null, {}) }, "Log")),
+    "section.card.c-h.feed",
+    { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
+    h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
     feed.length
       ? feed.map((a) => {
           const p = ctx.person(a.actor);
@@ -318,54 +489,71 @@ function feedCard(ctx, items) {
             agoTime(a.at, ctx),
           );
         })
-      : h("p.sub", { style: "margin:0" }, "No activity yet."),
+      : h("p.empty-card", null, ctx.state.activity.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
   );
 }
 
 // ---------- home sections ----------
 
-function kpiStrip(ctx, items, mine) {
-  const n = (status) => items.filter((i) => i.status === status).length;
-  const moving = n("in_progress") + n("in_review");
+function kpiStrip(ctx, items, mine, sp, stale, r) {
   const goals = ctx.state.goals || [];
+  // Done delta against the newest snapshot before today, when there is one.
+  const todayIso = isoDay(ctx.today);
+  const prev = burnup(ctx.state, { start: isoDay(r.start), end: todayIso }).points.filter((p) => p.date < todayIso).pop();
+  const delta = prev ? sp.done - prev.done : null;
+  const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
+  const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
+  const overdueN = items.filter((i) => OPEN.has(i.status) && (dueIn(i, ctx.today) ?? 0) < 0).length;
+  const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
-    ["needs", String(mine.length), "need you", mine.length ? "var(--signal)" : null],
-    ["moving", String(moving), "in progress", null],
-    ["done", `${n("done")}/${items.length - n("cancelled")}`, "done", null],
-    ["blocked", String(n("blocked")), "blocked", n("blocked") ? "var(--red)" : null],
+    { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
+    { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: ctx.href("roadmap", null, {}) },
+    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
+    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: [overdueN && tn("ov.kpi.overdue", { n: overdueN }), stale.length && tn("ov.kpi.stale", { n: stale.length })].filter(Boolean).join(" · ") || null, href: ctx.href("inbox", null, { tab: "waiting" }) },
   ];
-  if (goals.length) tiles.push(["goals", `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, "goals met", null]);
+  if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
   return h(
     "div.hk-row",
     { role: "list", "aria-label": "Summary", dataset: { homeKpis: "true" } },
-    tiles.map(([k, value, label, color]) => h("div.hk", { role: "listitem", dataset: { kpi: k } }, h("b", { style: color ? { color } : null }, value), h("span", null, label))),
+    tiles.map((tile) =>
+      h(
+        "a.hk",
+        { role: "listitem", href: tile.href, dataset: { kpi: tile.k } },
+        h(`b${tile.tone ? `.t-${tile.tone}` : ""}`, null, tile.value),
+        h("span", null, tile.label),
+        tile.sub ? h("small", null, tile.sub) : null,
+      ),
+    ),
   );
 }
 
 const MOVING = new Set(["in_progress", "in_review"]);
 
 function doingCard(ctx, items) {
-  const moving = items.filter((i) => MOVING.has(i.status) && ctx.turn(i) !== "you").sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || a.id.localeCompare(b.id));
+  const moving = items
+    .filter((i) => MOVING.has(i.status))
+    .sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.id.localeCompare(b.id));
   return h(
     "section.card.c-h",
     { "aria-labelledby": "h-doing", dataset: { homeSection: "doing" } },
-    h("h3", { id: "h-doing" }, "In progress", h("span.more", null, String(moving.length))),
+    h("h3", { id: "h-doing" }, tn("ov.doing"), h("span.more", null, String(moving.length))),
     moving.length
-      ? moving.slice(0, 8).map((it) => {
+      ? moving.slice(0, 6).map((it) => {
           const owner = ctx.person(it.agent || it.owner);
+          const lane = ctx.state.lanes.find((l) => l.id === it.lane);
+          const when = it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null;
           return h(
             "div.qrow",
             { dataset: previewDataset(it) },
             statusIcon(it.status),
-            h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, [it.id, owner?.name].filter(Boolean).join(" · "))),
-            it.rigor ? h("span.chip", { title: it.rigorNote || null }, it.rigor) : h("span.pill", null, STATUS_TEXT[it.status] || it.status),
+            h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+            when ? h("span.sub.nowrap", null, when) : h("span.pill", null, tn(`ov.status.${it.status}`)),
           );
         })
-      : h("p.sub", { style: "margin:0" }, "Nothing is in progress right now."),
+      : h("p.empty-card", null, tn("ov.doing.empty")),
+    moving.length > 6 ? h("a.card-foot", { href: ctx.href("roadmap", null, {}) }, `+${moving.length - 6}`) : null,
   );
 }
-
-const STATUS_TEXT = { in_progress: "In progress", in_review: "In review" };
 
 function groupCard(ctx, items) {
   const groups = new Map();
@@ -379,7 +567,7 @@ function groupCard(ctx, items) {
   return h(
     "section.card.c-h",
     { "aria-labelledby": "h-groups", dataset: { homeSection: "groups" } },
-    h("h3", { id: "h-groups" }, "Progress by group", h("span.more", null, String(groups.size))),
+    h("h3", { id: "h-groups" }, tn("ov.groups"), h("span.more", null, String(groups.size))),
     h(
       "div.lanes",
       null,
@@ -399,14 +587,17 @@ function groupCard(ctx, items) {
   );
 }
 
+// Behind and at-risk goals lead; achieved ones go last.
+const GOAL_ORDER = { behind: 0, at_risk: 1, on_track: 2, achieved: 3 };
+
 function goalsCard(ctx) {
   const goals = ctx.state.goals || [];
   if (!goals.length) return null;
   return h(
-    "section.card.c-w",
+    "section.card.c-h",
     { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
-    h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
-    goalsTable(goals.slice(0, 6), ctx),
+    h("h3", { id: "h-home-goals" }, tn("ov.goals"), h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, tn("ov.goals.all", { n: goals.length }))),
+    goalsCompact([...goals].sort((a, b) => (GOAL_ORDER[a.status] ?? 2) - (GOAL_ORDER[b.status] ?? 2)).slice(0, 6)),
   );
 }
 
@@ -415,19 +606,47 @@ function modelsCard(ctx) {
   const sum = modelsSummary(ctx.state, usageWindow(ctx));
   const lines = [];
   if (sum.providers) {
-    lines.push(tr("overview.models.providers", { connected: sum.counts.connected, total: sum.providers }));
+    lines.push(tn("overview.models.providers", { connected: sum.counts.connected, total: sum.providers }));
     const flags = [];
-    if (sum.counts.limited) flags.push(["limited", tr("overview.models.limited", { n: sum.counts.limited })]);
-    if (sum.counts.disabled) flags.push(["disabled", tr("overview.models.disabled", { n: sum.counts.disabled })]);
-    if (sum.counts.not_configured) flags.push(["not_configured", tr("overview.models.notConfigured", { n: sum.counts.not_configured })]);
+    if (sum.counts.limited) flags.push(["limited", tn("overview.models.limited", { n: sum.counts.limited })]);
+    if (sum.counts.disabled) flags.push(["disabled", tn("overview.models.disabled", { n: sum.counts.disabled })]);
+    if (sum.counts.not_configured) flags.push(["not_configured", tn("overview.models.notConfigured", { n: sum.counts.not_configured })]);
     if (flags.length) lines.push(h("span.mdl-flags", null, flags.map(([k, text]) => h(`span.pill.${k === "limited" ? "amb" : k === "disabled" ? "red" : "mut"}`, { dataset: { status: k } }, text))));
   }
-  lines.push(sum.have ? tr("overview.models.runs", { n: sum.runs7 }) : tr("overview.models.noUsage"));
-  if (sum.have && sum.idle) lines.push(h("span.pill.amb", { dataset: { idle: "count" } }, tr("overview.models.idle", { n: sum.idle })));
+  lines.push(sum.have ? tn("overview.models.runs", { n: sum.runs7 }) : tn("overview.models.noUsage"));
+  if (sum.have && sum.idle) lines.push(h("span.pill.amb", { dataset: { idle: "count" } }, tn("overview.models.idle", { n: sum.idle })));
   return h(
-    "section.card.c-w",
+    "section.card.c-h",
     { "aria-labelledby": "h-home-models", dataset: { homeSection: "models" } },
-    h("h3", { id: "h-home-models" }, tr("overview.models"), h("a.more", { href: ctx.href("models", null, { lane: null, tab: null }) }, tr("overview.models.open"))),
+    h("h3", { id: "h-home-models" }, tn("overview.models"), h("a.more", { href: ctx.href("models", null, { lane: null, tab: null }) }, tn("overview.models.open"))),
     h("div.mdl-sum", null, lines.map((line) => h("p", null, line))),
   );
+}
+
+/** A home panel keeps its full text, but long ones start clamped with a Show all toggle. */
+function homePanel(panel, ctx) {
+  const card = panelCard(panel, { ctx });
+  card.classList.add("clamp");
+  const btn = h(
+    "button.textbtn.clamp-btn",
+    {
+      type: "button",
+      "aria-expanded": "false",
+      onclick: () => {
+        const open = card.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.textContent = open ? tn("ov.panel.less") : tn("ov.panel.more");
+      },
+    },
+    tn("ov.panel.more"),
+  );
+  card.append(btn);
+  // Short panels need no toggle: measure once the card is laid out.
+  requestAnimationFrame(() => {
+    if (card.isConnected && card.scrollHeight <= card.clientHeight + 4) {
+      card.classList.remove("clamp");
+      btn.remove();
+    }
+  });
+  return card;
 }
