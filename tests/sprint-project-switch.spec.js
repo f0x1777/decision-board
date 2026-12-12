@@ -100,12 +100,12 @@ test("Add project explains what the coordinator provides and sends a request", a
   await expect(page.locator("[data-projects]")).toContainText("Quarry");
   await expect(page.locator("[data-projects]")).toContainText("Lumen");
   await expect(page.locator(".set-lead", { hasText: "boards.json" })).toBeVisible();
-  await page.locator("#np-name").fill("Salud Pública");
-  await expect(page.locator("#np-id")).toHaveValue("salud-publica");
+  await page.locator("#np-name").fill("Café Norte");
+  await expect(page.locator("#np-id")).toHaveValue("cafe-norte");
   await page.getByRole("button", { name: "Request project" }).click();
-  await expect(page.locator("[data-requests]")).toContainText("Project Salud Pública");
+  await expect(page.locator("[data-requests]")).toContainText("Project Café Norte");
   const payload = JSON.parse(await exportText(page));
-  expect(payload.requests[0]).toMatchObject({ type: "project", project: { id: "salud-publica", name: "Salud Pública" } });
+  expect(payload.requests[0]).toMatchObject({ type: "project", project: { id: "cafe-norte", name: "Café Norte" } });
 });
 
 test("each project keeps its own sprint in view and filters", async ({ page }) => {

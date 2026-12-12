@@ -14,7 +14,7 @@ function months(...ids) {
 function board(extra = {}) {
   return {
     version: 1,
-    project: { id: "licitar", name: "Licitar", operator: "you", timezone: "UTC", asOf: AT },
+    project: { id: "atlas", name: "Atlas", operator: "you", timezone: "UTC", asOf: AT },
     currentSprint: "s-2026-12",
     sprints: months(["s-2026-12", "2026-12-01", "Diciembre 2026"], ["s-2026-11", "2026-11-01", "Noviembre 2026"], ["s-2027-01", "2027-01-01", "Enero 2027"]),
     lanes: [{ id: "a", name: "A" }],
@@ -82,14 +82,14 @@ test("a sprint request must be a valid, new sprint; a project request needs a ne
   assert.match(requestRefusal({ type: "sprint", sprint: { id: "s-2027-01", name: "Enero", start: "2027-01-01", length: "month" } }, b), /already/);
   assert.match(requestRefusal({ type: "sprint", sprint: { id: "x", name: "", start: "2027-01-01", length: "month" } }, b), /Name/);
   assert.match(requestRefusal({ type: "sprint", sprint: { id: "bad id", name: "N", start: "2027-03-01", length: "month" } }, b), /id/i);
-  assert.equal(requestRefusal({ type: "project", project: { id: "salud", name: "Salud" } }, b, ["licitar"]), null);
-  assert.match(requestRefusal({ type: "project", project: { id: "licitar", name: "Again" } }, b, ["licitar"]), /already/);
+  assert.equal(requestRefusal({ type: "project", project: { id: "beacon", name: "Beacon" } }, b, ["atlas"]), null);
+  assert.match(requestRefusal({ type: "project", project: { id: "atlas", name: "Again" } }, b, ["atlas"]), /already/);
   assert.match(requestRefusal({ type: "project", project: { id: "ok", name: " " } }, b, []), /Name/);
   assert.match(requestRefusal({ type: "teleport" }, b), /Unknown/);
 });
 
 test("slug ids are lowercase, ascii and short", () => {
-  assert.equal(slugId("Salud Pública 2027"), "salud-publica-2027");
+  assert.equal(slugId("Café Norte 2027"), "cafe-norte-2027");
   assert.equal(slugId("  "), "");
   assert.equal(slugId("x".repeat(100)).length, 64);
 });
@@ -98,7 +98,7 @@ test("requests are exported and synced as their own kind, never applied to the b
   assert.ok(SYNC_KINDS.includes("requests"));
   assert.deepEqual(parseOverlay(JSON.stringify({ v: 1 })).requests, []);
   const entry = { id: "q1", at: AT, type: "sprint", sprint: { id: "s-2027-02", name: "Febrero 2027", start: "2027-02-01", length: "month" } };
-  const exp = buildExport({ ...emptyOverlay(), requests: [entry] }, { projectId: "licitar", exportedAt: AT });
+  const exp = buildExport({ ...emptyOverlay(), requests: [entry] }, { projectId: "atlas", exportedAt: AT });
   assert.deepEqual(exp.requests, [entry]);
   assert.notEqual(exp.requests[0], entry);
 
@@ -115,9 +115,9 @@ test("a sprint request reads as added once the board carries that sprint", () =>
   const requests = [
     { id: "q1", at: AT, type: "sprint", sprint: { id: "s-2027-01", name: "Enero 2027" } },
     { id: "q2", at: AT, type: "sprint", sprint: { id: "s-2027-02", name: "Febrero 2027" } },
-    { id: "q3", at: AT, type: "project", project: { id: "salud", name: "Salud" } },
+    { id: "q3", at: AT, type: "project", project: { id: "beacon", name: "Beacon" } },
   ];
-  const out = pendingRequests({ ...board(), requests }, ["licitar", "salud"]);
+  const out = pendingRequests({ ...board(), requests }, ["atlas", "beacon"]);
   assert.deepEqual(out.map((r) => [r.id, r.done]), [["q1", true], ["q2", false], ["q3", true]]);
 });
 
@@ -136,12 +136,12 @@ test("store.request records, exports and refuses through the same rules", async 
 });
 
 test("filters and the sprint in view are remembered per project and dropped when stale", () => {
-  writeProjectView("licitar", { sprint: "s-2026-11", lane: "a", agent: null, rigor: null });
-  writeProjectView("salud", { sprint: "s-x", lane: null, agent: "coord", rigor: null });
+  writeProjectView("atlas", { sprint: "s-2026-11", lane: "a", agent: null, rigor: null });
+  writeProjectView("beacon", { sprint: "s-x", lane: null, agent: "coord", rigor: null });
   const views = readProjectViews();
-  assert.deepEqual(views.licitar, { sprint: "s-2026-11", lane: "a" });
-  assert.deepEqual(views.salud, { sprint: "s-x", agent: "coord" });
-  assert.deepEqual(rememberedView(views.licitar, board()), { sprint: "s-2026-11", lane: "a", agent: null, rigor: null });
+  assert.deepEqual(views.atlas, { sprint: "s-2026-11", lane: "a" });
+  assert.deepEqual(views.beacon, { sprint: "s-x", agent: "coord" });
+  assert.deepEqual(rememberedView(views.atlas, board()), { sprint: "s-2026-11", lane: "a", agent: null, rigor: null });
   // A sprint or lane the board no longer has is dropped; the current sprint is never stored.
   assert.deepEqual(rememberedView({ sprint: "gone", lane: "zz" }, board()), { sprint: null, lane: null, agent: null, rigor: null });
   assert.deepEqual(rememberedView({ sprint: "s-2026-12" }, board()), { sprint: null, lane: null, agent: null, rigor: null });
@@ -166,14 +166,14 @@ test("withdrawing a request emits a revocation the inbox schema accepts (no item
   const validate = ajv.compile(JSON.parse(fs.readFileSync(new URL("../schema/inbox-entry.schema.json", import.meta.url), "utf8")));
   const store = localStore();
   await store.load();
-  await store.request({ type: "project", project: { id: "salud", name: "Salud" } });
+  await store.request({ type: "project", project: { id: "beacon", name: "Beacon" } });
   const target = store.lastCommitted();
-  await store.revoke(target, null, "request Salud");
+  await store.revoke(target, null, "request Beacon");
   const exp = store.exportAnswers(AT);
   assert.equal("item" in exp.revocations[0], false);
-  const doc = entryDocument("revocations", exp.revocations[0], { projectId: "licitar", by: null, writtenAt: AT });
+  const doc = entryDocument("revocations", exp.revocations[0], { projectId: "atlas", by: null, writtenAt: AT });
   assert.equal(validate(doc), true, JSON.stringify(validate.errors));
-  assert.equal(validate(entryDocument("requests", exp.requests[0], { projectId: "licitar", by: null, writtenAt: AT })), true, JSON.stringify(validate.errors));
+  assert.equal(validate(entryDocument("requests", exp.requests[0], { projectId: "atlas", by: null, writtenAt: AT })), true, JSON.stringify(validate.errors));
 });
 
 test("items outside the current sprint refuse status changes, confirmations and decisions", async () => {
@@ -201,8 +201,8 @@ test("a next-sprint request must start after the current sprint and not repeat a
   const feb = { type: "sprint", sprint: { id: "s-2027-02", name: "Febrero 2027", start: "2027-02-01", length: "month" } };
   const pending = { ...b, requests: [{ id: "q1", at: AT, ...feb }] };
   assert.match(requestRefusal(feb, pending), /already requested/);
-  const proj = { type: "project", project: { id: "salud", name: "Salud" } };
-  assert.match(requestRefusal(proj, { ...b, requests: [{ id: "q2", at: AT, ...proj }] }, ["licitar"]), /already requested/);
+  const proj = { type: "project", project: { id: "beacon", name: "Beacon" } };
+  assert.match(requestRefusal(proj, { ...b, requests: [{ id: "q2", at: AT, ...proj }] }, ["atlas"]), /already requested/);
 });
 
 test("a sprint starting the same day as the current one is not planned", () => {
@@ -219,7 +219,7 @@ test("request refusals follow the board language", async () => {
   const { setLocale } = await import("../src/i18n.js");
   setLocale("es");
   try {
-    assert.match(requestRefusal({ type: "project", project: { id: "licitar", name: "Otra" } }, board(), ["licitar"]), /ya tiene/);
+    assert.match(requestRefusal({ type: "project", project: { id: "atlas", name: "Otra" } }, board(), ["atlas"]), /ya tiene/);
     assert.match(requestRefusal({ type: "sprint", sprint: { id: "x", name: "", start: "2027-03-01", length: "month" } }, board()), /nombre/i);
   } finally {
     setLocale("en");

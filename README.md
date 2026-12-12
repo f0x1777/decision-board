@@ -198,12 +198,12 @@ A single file with two projects (what a coordinator script emits):
 ```html
 <script type="application/json" id="board-index">
 { "boards": [
-  { "id": "licitar", "name": "Licitar", "src": ["coordinator"], "color": "#c6f24e" },
-  { "id": "salud", "name": "Salud", "src": ["salud"] }
+  { "id": "atlas", "name": "Atlas", "src": ["coordinator"], "color": "#0b7a55" },
+  { "id": "beacon", "name": "Beacon", "src": ["beacon"] }
 ]}
 </script>
-<script type="application/json" id="board-data" data-project="coordinator">{ …board whose project.id is "licitar"… }</script>
-<script type="application/json" data-project="salud">{ …board whose project.id is "salud"… }</script>
+<script type="application/json" id="board-data" data-project="coordinator">{ …board whose project.id is "atlas"… }</script>
+<script type="application/json" data-project="beacon">{ …board whose project.id is "beacon"… }</script>
 ```
 
 **Adding a project.** The page has no backend, so it never creates one. **Add project…** in the switcher (or Sprint settings → Projects) records a `requests` entry `{ "type": "project", "project": { "id", "name" }, "text" }` in the answers export and the inbox. The coordinator then provides the board JSON for that project and adds it: a row in `boards.json` plus the data file (modular page), or an index row plus a `data-project` block (single file), and republishes. Until then the request shows **Waiting for the coordinator** in Sprint settings.

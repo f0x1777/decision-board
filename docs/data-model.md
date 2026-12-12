@@ -49,7 +49,7 @@ The top coordinator writes only the first file. Each group coordinator writes on
 "currentSprint": "s-2026-12",
 "sprints": [
   { "id": "s-2026-11", "name": "Noviembre 2026", "start": "2026-11-01", "length": "month" },
-  { "id": "s-2026-12", "name": "Diciembre 2026", "start": "2026-12-01", "length": "month", "keyDate": { "date": "2026-12-14", "label": "Reunión con inversores" } },
+  { "id": "s-2026-12", "name": "Diciembre 2026", "start": "2026-12-01", "length": "month", "keyDate": { "date": "2026-12-14", "label": "Demo con clientes" } },
   { "id": "s-2027-01", "name": "Enero 2027", "start": "2027-01-01", "length": "month" }
 ]
 ```

@@ -87,7 +87,7 @@ export function nextSprintDraft(state, locale = "en") {
   return { id, name, start, length };
 }
 
-/** Lowercase ascii id from a name: "Salud Pública" -> "salud-publica". */
+/** Lowercase ascii id from a name: "Café Norte" -> "cafe-norte". */
 export function slugId(name) {
   return String(name || "")
     .normalize("NFD")
