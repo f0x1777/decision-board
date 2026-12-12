@@ -31,6 +31,10 @@ test("Decisions: pending first, then answered and executed, and a row opens its 
   await expect(page.locator(".rg-e[data-id='D6'] .rg-choice")).toHaveText("B Ship behind a flag");
   // The detail pane shows the choice, the full text and the items with their status.
   await page.locator(".rg-e[data-id='D6'] .rg-t").click();
+  // The selected row keeps its height (no class collision with other styles).
+  const sel = page.locator(".rg-e[data-id='D6']");
+  await expect(sel).toHaveAttribute("aria-current", "true");
+  expect((await sel.boundingBox()).height).toBeGreaterThan(40);
   const detail = page.locator(".rg-detail [data-detail='D6']");
   await expect(detail).toContainText("Chose B · Ship behind a flag");
   await expect(detail.locator(".rg-d-item")).toContainText("Beta cache");

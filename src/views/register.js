@@ -32,7 +32,7 @@ export function registerEntry(ctx, e, { onSelect = null, selected = false } = {}
   const status = decisionStatus(e, ctx.state);
   const choice = parseChoice(e.text);
   return h(
-    `li.rg-e${selected ? ".sel" : ""}`,
+    `li.rg-e${selected ? ".is-sel" : ""}`,
     {
       dataset: { id: e.id, kind: e.kind, who: e.actor, status },
       tabindex: onSelect ? "0" : null,
