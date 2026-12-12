@@ -12,8 +12,8 @@ is [`schema/board.schema.json`](../schema/board.schema.json); the sample is
 |---|---|
 | `version` | Always `1` for now. |
 | `project` | Name, operator id, timezone, optional `repo` (repository URL), optional `color`, optional `asOf` to freeze "now" for demos. A separate `updatedAt` for liveness is proposed below and is not in the schema yet. |
-| `currentSprint` | The sprint agents write to. Other sprints open read-only. |
-| `sprints` | Start date, length (1–8 weeks or `"month"`), key date, week labels, days off. |
+| `currentSprint` | The sprint agents write to. Other sprints open read-only: an earlier start reads as **past**, a later one as **planned**. |
+| `sprints` | Every sprint the board keeps, past, current and planned: start date, length (1–8 weeks or `"month"`), key date, week labels, days off. See [Sprints and projects](#sprints-and-projects). |
 | `lanes` | Workstreams with a colour. |
 | `people` | The human operator and the agents. `kind` is `human` or `agent`. |
 | `milestones` | Dated markers shown in the calendar. |
@@ -40,6 +40,33 @@ The page merges those files at load. The first file is the project. Later files 
 The top coordinator writes only the first file. Each group coordinator writes only its own file. Executing subagents do not write the board. Prefix ids per writer (`GA-12`) so two files do not collide.
 
 `project.updatedAt`, when several files set it, becomes the oldest of those times, so a quiet writer still shows as stale.
+
+## Sprints and projects
+
+**Sprints.** Keep past sprints in `sprints[]` with their items (`item.sprint`), add the next one when it is planned, and move `currentSprint` when it starts. The page never changes `currentSprint`. The sprint in view is `?sprint=<id>` in the address; with no parameter it is `currentSprint`. A sprint id the board no longer has falls back to `currentSprint`. Example for a monthly board:
+
+```json
+"currentSprint": "s-2026-12",
+"sprints": [
+  { "id": "s-2026-11", "name": "Noviembre 2026", "start": "2026-11-01", "length": "month" },
+  { "id": "s-2026-12", "name": "Diciembre 2026", "start": "2026-12-01", "length": "month", "keyDate": { "date": "2026-12-14", "label": "Reunión con inversores" } },
+  { "id": "s-2027-01", "name": "Enero 2027", "start": "2027-01-01", "length": "month" }
+]
+```
+
+Items, milestones and snapshots of November carry `"sprint": "s-2026-11"` (snapshots are scoped by date). A planned sprint may have no items yet.
+
+**Projects.** One board JSON is one project (`project.id`). Several projects on one page come from `boards.json` (modular page) or `#board-index` plus `data-project` blocks (single file); see the README's *Several projects*. Each project has its own overlay, its own answers export and its own remembered view.
+
+**Requests.** The operator can ask for a new sprint or project. The page records the request; it never writes it into the board. Requests travel with the other answers:
+
+| Export key | Entry |
+|---|---|
+| `requests` | `{ id, at, type: "sprint", sprint: { id, name, start, length, keyDate? }, text? }` or `{ id, at, type: "project", project: { id, name }, text? }` |
+
+A sprint request reads as **Added to the board** once `sprints[]` has that id; a project request once the page lists that project. A `revocations` entry whose `target` is the request id withdraws it. Ack it like any other entry.
+
+**Per-viewer prefs.** The sprint in view and the lane, agent and rigor filters are stored per project in `localStorage` under `decision-board:project-views`, so switching projects returns to where the viewer left each one. Not part of the export.
 
 ## Who filed an item
 
@@ -482,7 +509,8 @@ page only. The shape does not change. See [HOSTS.md](HOSTS.md).
   "attachments":   [{ "id": "f-…", "item": "DAT-7", "at": "…", "name": "screenshot.png", "type": "image/png", "size": 184320, "url": "data:image/png;base64,…" }],
   "statuses":      [{ "id": "s-…", "item": "PLT-18", "at": "…", "status": "done" }],
   "sprints":       [{ "id": "p-…", "at": "…", "sprint": { } }],
-  "revocations":   [{ "id": "r-…", "target": "c-…", "item": "DAT-7", "at": "…", "label": "confirmed the exact object as is" }]
+  "revocations":   [{ "id": "r-…", "target": "c-…", "item": "DAT-7", "at": "…", "label": "confirmed the exact object as is" }],
+  "requests":      [{ "id": "q-…", "at": "…", "type": "sprint", "sprint": { "id": "s-2027-01", "name": "Enero 2027", "start": "2027-01-01", "length": "month" } }]
 }
 ```
 

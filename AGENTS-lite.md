@@ -192,7 +192,7 @@ options.
 When the page is published with `capabilities: {db: {rules: [{path: "", read: "view", write: "admin"}]}, user: {}}`,
 the same entries also land as documents at `inbox/<projectId>/<kind>/<entryId>`
 (`<kind>` = `confirmations`, `answers`, `decisions`, `notes`, `attachments`,
-`revocations`, `routingOverrides`, `statuses`). Each document is the export entry plus
+`revocations`, `routingOverrides`, `statuses`, `requests`). Each document is the export entry plus
 `kind`, `projectId`, `by` and `writtenAt` ([schema](schema/inbox-entry.schema.json)).
 
 1. Read every collection under `inbox/<projectId>/`. Skip documents with `ackAt`.
