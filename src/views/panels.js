@@ -1,6 +1,5 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { fmtDay, parseDay } from "../model.js";
 import { relTimeEl } from "./common.js";
 import { goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
 
@@ -85,14 +84,7 @@ export function referenceView(ctx) {
 
 // ---------- goals ----------
 
-function stamp(value) {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmtDay(parseDay(value));
-  const t = Date.parse(value);
-  return Number.isNaN(t) ? value : fmtDay(new Date(t));
-}
-
-function progressBar(goal) {
+export function progressBar(goal) {
   const p = goalProgress(goal);
   if (!p) return h("span.sub", null, "—");
   return h(
@@ -102,25 +94,6 @@ function progressBar(goal) {
     p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
     h("span.gpct", null, `${p.pct}%`),
   );
-}
-
-/** Values longer than a short figure read as prose: no monospace, normal wrapping. */
-function valueCell(text, cls = "") {
-  const value = text || "—";
-  return h(`td${value.length > 24 ? ".prose" : ".mono"}${cls}`, null, value);
-}
-
-/** A goal's note can be long: show three lines and let the reader open the rest. */
-function goalNote(note) {
-  const el = h("div.sub.gnote", null, note);
-  if (note.length < 180) return el;
-  el.classList.add("clamped");
-  const btn = h("button.textbtn.gmore", { type: "button", "aria-expanded": "false", onclick: () => {
-    const open = el.classList.toggle("clamped") === false;
-    btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.textContent = open ? tn("ov.goals.less") : tn("ov.goals.more");
-  } }, tn("ov.goals.more"));
-  return [el, btn];
 }
 
 /** The home summary: goal and status, where it is against the target, and the bar. No notes. */
@@ -154,41 +127,3 @@ export function goalsCompact(goals) {
 
 /** Behind and at-risk goals lead; achieved ones go last. Stable for equal status. */
 export const GOAL_ORDER = { behind: 0, at_risk: 1, on_track: 2, achieved: 3 };
-
-export function goalsTable(goals, ctx = null) {
-  return h(
-    "div.tbl-wrap",
-    { tabindex: "0", role: "region", "aria-label": "Goals table" },
-    h(
-      "table.tbl.goals",
-      { dataset: { goals: "true" } },
-      h("thead", null, h("tr", null, ["Goal", "Baseline", "Target", "Current", "Progress", "Updated"].map((c) => h("th", { scope: "col" }, c)))),
-      h(
-        "tbody",
-        null,
-        goals.map((g) =>
-          h(
-            "tr",
-            { dataset: { goal: g.id } },
-            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : null, g.note ? goalNote(g.note) : null),
-            valueCell(goalValueText(g.baseline, g.unit)),
-            valueCell(goalTargetText(g)),
-            valueCell(goalValueText(g.current, g.unit), ".cur"),
-            h("td", null, progressBar(g)),
-            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-export function goalsView(ctx) {
-  const goals = ctx.state.goals || [];
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-goals" },
-    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable([...goals].sort((a, b) => (GOAL_ORDER[a.status] ?? 2) - (GOAL_ORDER[b.status] ?? 2)), ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
-  );
-}

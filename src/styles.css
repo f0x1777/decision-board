@@ -1299,3 +1299,41 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent);border:0}
 :root[data-theme="dark"] .bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%))}
 .bar.pending{outline:1.5px dashed color-mix(in srgb,var(--c) 60%,transparent);outline-offset:-1.5px;box-shadow:none}
+/* analytics: merged PRs by lane */
+.an-share-body{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.an-donut{width:150px;height:150px;flex:none}
+.an-donut path{stroke:var(--panel);stroke-width:1.5}
+.an-donut path:hover{opacity:.85}
+.an-donut-n{font:600 18px "Geist Mono",monospace;fill:var(--ink)}
+.an-donut-l{font-size:9px;fill:var(--mute)}
+.an-share-tbl{border-collapse:collapse;font-size:13px;min-width:240px;font-variant-numeric:tabular-nums}
+.an-share-tbl th,.an-share-tbl td{padding:4px 10px 4px 0;text-align:left;font-weight:400}
+.an-share-tbl .num{text-align:right;font-family:"Geist Mono",monospace;font-size:12.5px}
+.an-share-tbl .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:0}
+/* goals view: one card per goal, riskiest first */
+.goals-v{max-width:980px}
+.goal-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.gs{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:var(--r-s);background:var(--wash);font-size:12.5px;color:var(--mute)}
+.gs b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
+.gs-behind b{color:var(--red)}.gs-at_risk b{color:var(--amber)}.gs-achieved b{color:var(--signal)}
+.goal-list{display:flex;flex-direction:column;gap:10px}
+.goal{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:14px 16px;border-left:3px solid var(--edge2)}
+.goal[data-status="behind"]{border-left-color:var(--red)}.goal[data-status="at_risk"]{border-left-color:var(--amber)}.goal[data-status="on_track"]{border-left-color:var(--green)}.goal[data-status="achieved"]{border-left-color:var(--signal)}
+.goal-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.goal-t{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em;flex:1;min-width:200px}
+.goal-lane{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.goal-nums{display:flex;align-items:baseline;gap:6px 22px;flex-wrap:wrap;margin:10px 0 8px}
+.goal-cur,.goal-tgt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.goal-cur .sub,.goal-tgt .sub{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.goal-cur b{font:600 20px/1.2 "Geist Mono",monospace;letter-spacing:-.02em;overflow-wrap:anywhere}
+.goal-tgt span:last-child{font:500 13px "Geist Mono",monospace;overflow-wrap:anywhere}
+.gtrend{font:500 12px "Geist Mono",monospace;color:var(--mute)}
+.gtrend.up{color:var(--green)}.gtrend.down{color:var(--red)}
+.gtrend .sub{font-family:inherit}
+.goal-upd{font-size:12px;margin-left:auto}
+.goal-scale .gbar{height:20px}
+.goal-ends{display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px}
+.goal-noscale{margin:0;font-size:12px}
+.goal-note{margin-top:8px;font-size:12.5px}
+.goal-note summary{cursor:pointer;color:var(--mute);font-weight:500}
+.goal-note p{margin:6px 0 0;color:color-mix(in srgb,var(--ink) 80%,var(--panel));line-height:1.5;max-width:80ch}

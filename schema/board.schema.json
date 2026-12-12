@@ -653,6 +653,38 @@
           ],
           "description": "When current was last measured."
         },
+        "previous": {
+          "type": "object",
+          "required": [
+            "value"
+          ],
+          "description": "Optional. The measurement before current, for the trend in the Goals view.",
+          "properties": {
+            "value": {
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "at": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/day"
+                },
+                {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "lane": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional. The lane that owns the goal; the Goals view shows its name and color."
+        },
         "status": {
           "enum": [
             "on_track",

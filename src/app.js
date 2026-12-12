@@ -28,7 +28,8 @@ import { hasModels } from "./providers.js";
 import { getLocale, setLocale, t } from "./i18n.js";
 import { absTime, refreshRelTimes, relTime } from "./reltime.js";
 import { homeViewFor } from "./panels.js";
-import { referenceView, goalsView } from "./views/panels.js";
+import { referenceView } from "./views/panels.js";
+import { goalsView } from "./views/goals.js";
 import { modelsView } from "./views/models.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 

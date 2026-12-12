@@ -213,3 +213,18 @@ test("prTotals counts repoActivity PRs and linked PRs like Analytics, once per n
   const analytics = summarize(collectActivity(state, RANGE), []);
   assert.equal(analytics.kpis.merged, totals.byState.merged - 1); // the undated linked #2 is the only difference
 });
+
+test("shareSlices keeps at most six named slices, folds the rest into Other, and adds up to the total", async () => {
+  const { shareSlices } = await import("../src/analytics.js");
+  const counts = new Map([["a", 50], ["b", 20], ["c", 10], ["d", 8], ["e", 5], ["f", 4], ["g", 2], ["h", 1]]);
+  const s = shareSlices(counts);
+  assert.equal(s.total, 100);
+  assert.deepEqual(s.slices.map((x) => x.key), ["a", "b", "c", "d", "e", "f", "__other"]);
+  assert.equal(s.slices.at(-1).count, 3);
+  assert.equal(s.slices.reduce((n, x) => n + x.count, 0), 100);
+  assert.equal(s.slices[0].pct, 50);
+  // Seven groups fit without an Other slice; zeros are dropped; ties keep a stable order by key.
+  assert.deepEqual(shareSlices(new Map([["x", 1], ["y", 1], ["z", 0]])).slices.map((x) => x.key), ["x", "y"]);
+  assert.equal(shareSlices(new Map([["a", 1], ["b", 1], ["c", 1], ["d", 1], ["e", 1], ["f", 1], ["g", 1]])).slices.length, 7);
+  assert.deepEqual(shareSlices(new Map()), { total: 0, slices: [] });
+});
