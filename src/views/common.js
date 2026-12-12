@@ -2,6 +2,7 @@ import { h, icon } from "../h.js";
 import { getLocale, t } from "../i18n.js";
 import { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } from "../model.js";
 import { absTime, relTime } from "../reltime.js";
+import { sprintRole } from "../sprints.js";
 
 export function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -100,17 +101,36 @@ export function topbar(title, crumb, ...right) {
   return h("div.top", null, h("h1", null, title), crumb ? h("span.crumb", null, `· ${crumb}`) : null, h("span.sp"), ...right);
 }
 
-/** Read-only banner when a past sprint is in view. */
+/** "Dec 14" in English, "14 dic" in Spanish (calendar days, UTC). */
+export function shortDay(d) {
+  if (getLocale() === "en") return fmtDay(d);
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short" }).format(d).replace(/\.$/, "");
+  } catch {
+    return fmtDay(d);
+  }
+}
+
+/** Banner when a past or planned sprint is in view: both are read-only, agents write to the current one. */
 export function sprintBanner(ctx) {
   if (!ctx.readOnly) return null;
   const r = sprintRange(ctx.sprint);
   const cur = ctx.state.sprints.find((s) => s.id === ctx.state.currentSprint);
+  const planned = sprintRole(ctx.sprint, ctx.state) === "planned";
+  const curName = cur?.name || t("banner.currentSprint");
+  const view = ctx.route.view === "needs" ? "overview" : ctx.route.view;
   return h(
     "div.banner",
-    { role: "status" },
+    { role: "status", dataset: { sprintBanner: planned ? "planned" : "past" } },
     icon("lock"),
-    h("span", null, h("b", null, ctx.sprint.name), ` · ${fmtDay(r.start)} – ${fmtDay(r.end)} · read-only`),
-    h("a", { href: ctx.href(ctx.route.view, null, { sprint: null }) }, `Back to ${cur?.name || "current sprint"}`),
+    h(
+      "span",
+      null,
+      h("b", null, t(planned ? "banner.planned" : "banner.past")),
+      ` · ${ctx.sprint.name} · ${shortDay(r.start)} – ${shortDay(r.end)} · `,
+      planned ? t("banner.plannedNote", { name: curName }) : t("banner.readOnly"),
+    ),
+    h("a", { href: ctx.href(view, null, { sprint: null }) }, t("banner.back", { name: curName })),
   );
 }
 

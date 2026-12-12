@@ -18,9 +18,12 @@ import { registerView } from "./views/register.js";
 import { collectRegister, pendingDecisions } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
-import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } from "./prefs.js";
+import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
+import { rememberedView, sprintRole } from "./sprints.js";
+import { sprintSteps } from "./views/sprintswitch.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
+import { sprintBanner } from "./views/common.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
@@ -59,7 +62,13 @@ let booted = false;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } };
+// Unsent drafts and view state, one set per project: two boards can share item and sprint ids.
+const uiByProject = new Map();
+function uiFor(projectId) {
+  const key = projectId || "";
+  if (!uiByProject.has(key)) uiByProject.set(key, { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } });
+  return uiByProject.get(key);
+}
 
 // ---------- routing ----------
 // One project: #view[/itemId][?sprint=&lane=&tab=]
@@ -128,9 +137,9 @@ function buildCtx() {
   const lanes = new Map(state.lanes.map((l) => [l.id, l]));
   const items = new Map(state.items.map((i) => [i.id, i]));
 
-  // An item link from another sprint switches the sprint in view.
+  // An item link opens that item's sprint, whatever ?sprint= says, so read-only follows the item.
   let sprintId = route.sprint || state.currentSprint;
-  if (route.id && items.get(route.id) && !route.sprint) sprintId = items.get(route.id).sprint || sprintId;
+  if (route.id && items.get(route.id)?.sprint) sprintId = items.get(route.id).sprint;
   const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
 
   const turnCache = new Map();
@@ -145,7 +154,7 @@ function buildCtx() {
     store,
     acks,
     route,
-    ui,
+    ui: uiFor(state.project?.id),
     sprint,
     readOnly: sprint.id !== state.currentSprint,
     now: nowFor(state),
@@ -164,6 +173,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
+    projectEntryHref: (projectId) => projectEntryHash(projects.find((p) => p.id === projectId)),
     itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
@@ -336,7 +346,11 @@ function render() {
   if (issues) banners.push(issues);
   const stale = staleLine();
   if (stale) banners.push(stale);
-  els.main.replaceChildren(...banners, VIEWS[ctx.route.view](ctx));
+  const viewNode = VIEWS[ctx.route.view](ctx);
+  // The sprint in view carries across views; the ones that do not draw its banner themselves get it here.
+  if (ctx.readOnly && !SPRINT_VIEWS.has(ctx.route.view) && !viewNode.querySelector?.("[data-sprint-banner]")) banners.push(sprintBanner(ctx));
+  els.main.replaceChildren(...banners, viewNode);
+  rememberView(ctx);
   if (ctx.route.view === "inbox") noteChecklist("inbox");
   const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
   document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
@@ -359,6 +373,23 @@ function render() {
   if (isTourOpen()) tourAfterRender();
   prevRoute = ctx.route;
   navSource = null;
+}
+
+// Views that place (or deliberately hide) the sprint banner themselves. Needs you spans projects.
+const SPRINT_VIEWS = new Set(["inbox", "overview", "analytics", "roadmap", "team", "settings", "needs"]);
+
+/** Keep this project's sprint in view and filters, so switching back restores them. */
+function rememberView(ctx) {
+  const id = ctx.state.project?.id;
+  if (!id || ctx.route.view === "needs") return;
+  const r = ctx.route;
+  writeProjectView(id, { sprint: r.sprint || null, lane: r.lane || null, agent: r.agent || null, rigor: r.rigor || null });
+}
+
+/** The address that opens a project where the viewer left it: its home view, sprint and filters. */
+function projectEntryHash(project, view = homeViewFor(project?.state)) {
+  const saved = rememberedView(readProjectViews()[project?.id], project?.state);
+  return formatProjectHash({ multi, projectId: project?.id, view, ...saved });
 }
 
 function youCount(st) {
@@ -606,7 +637,7 @@ function renderSide(ctx) {
     h(
       "div.sprintcard",
       null,
-      h("div.row", null, h("b", null, ctx.sprint.name), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
+      h("div.row.sp-head", null, h("b", { title: ctx.sprint.name }, ctx.sprint.name), h("span.sp-nav", { role: "group", "aria-label": t("ui.sprint") }, ...sprintSteps(ctx))),
       h(
         "div.meter",
         { role: "img", "aria-label": t("side.done", { n: done }) },
@@ -617,8 +648,8 @@ function renderSide(ctx) {
       h(
         "div.row.sub",
         null,
-        h("span", null, t("side.done", { n: done })),
-        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t("side.closed")) : null,
+        h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
@@ -1120,7 +1151,7 @@ function choose(i) {
   closePalette(false);
   if (!e) return;
   if (e.type === "project") {
-    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: homeViewFor(projects.find((p) => p.id === e.projectId)?.state) });
+    location.hash = projectEntryHash(projects.find((p) => p.id === e.projectId));
     return;
   }
   if (e.type === "action") {
@@ -1675,14 +1706,14 @@ function openProj(anchor) {
             "aria-current": project.id === state.project.id ? "true" : null,
             onclick: () => {
               closeProj(false);
-              const next = formatProjectHash({ multi: true, projectId: project.id, view: homeViewFor(project.state) });
+              const next = projectEntryHash(project);
               if (location.hash === next) render();
               else location.hash = next;
             },
           },
           h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
           h("span.nm", null, project.name),
-          project.id === mainId ? h("span.main", null, "Main") : null,
+          project.id === mainId ? h("span.main", null, t("proj.main")) : null,
           h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
         ),
         h(
@@ -1704,9 +1735,22 @@ function openProj(anchor) {
     );
   });
   const set = state.project.id === mainId
-    ? h("p.proj-note", null, "This is the main project")
-    : h("button.proj-set", { type: "button", onclick: () => setMain(state.project.id) }, "Set as main");
-  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set);
+    ? h("p.proj-note", null, t("proj.isMain"))
+    : h("button.proj-set", { type: "button", onclick: () => setMain(state.project.id) }, t("proj.setMain"));
+  const add = h(
+    "button.proj-add",
+    {
+      type: "button",
+      dataset: { projAdd: "" },
+      onclick: () => {
+        closeProj(false);
+        pendingFocus = "add-project";
+        location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "settings" });
+      },
+    },
+    t("proj.add"),
+  );
+  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set, add);
   document.body.append(pop);
   const rect = anchor.getBoundingClientRect();
   const maxWidth = Math.max(160, window.innerWidth - 16);

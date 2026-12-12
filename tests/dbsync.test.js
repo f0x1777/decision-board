@@ -82,7 +82,7 @@ test("paths follow the db grammar and mirror the export keys", () => {
   assert.equal(pathSegment("a/b"), "a_b");
   assert.equal(inboxDocPath("p", "answers", "x").split("/").length % 2, 0, "a document path has an even segment count");
   assert.throws(() => inboxDocPath("p", "bogus", "x"));
-  assert.deepEqual(SYNC_KINDS, ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]);
+  assert.deepEqual(SYNC_KINDS, ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"]);
 });
 
 test("entry documents validate against schema/inbox-entry.schema.json", () => {

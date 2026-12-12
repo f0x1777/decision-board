@@ -11,7 +11,7 @@
 // page also reads them back on load (onStatuses) so they survive empty storage.
 // The agent marks an entry handled by merging `ackAt` and `ackBy` into it.
 
-export const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"];
+export const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"];
 
 export const CONNECT_TIMEOUT_MS = 10000;
 

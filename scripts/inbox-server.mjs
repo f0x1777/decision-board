@@ -27,7 +27,7 @@ export const SERVICE = "decision-board-inbox";
 export const VERSION = 1;
 export const DEFAULT_PORT = 4777;
 export const DEFAULT_DIR = ".decision-board/inbox";
-export const KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"];
+export const KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"];
 export const MAX_BODY_BYTES = 256 * 1024;
 
 const ID_RE = /^[A-Za-z0-9_.~:@+-]{1,120}$/;

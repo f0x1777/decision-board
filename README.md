@@ -171,7 +171,8 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 - **Roadmap.** Timeline or Pipeline. The pipeline shows group, item, and pull requests with stage chips (`project.stages`), a funnel, and stage filters. Group by lane, by agent, or not at all, each group with a progress bar by status and an overall progress line. **Everything** shows every sprint, undated items and hidden groups at once. A bar shows Merged, `2/3 merged`, or In review. It does not set the order of work.
 - **Project color.** Optional `project.color`, or a stable color from the id. It marks the switcher, the header, and Needs you. A local override stays in this browser.
 - **Analytics.** Counts from the board and optional `repoActivity`, plus merged per day with a 7-day average, cycle, queue and CI time, throughput per lane, the stage funnel, and a burn-up from `snapshots`. Empty sections name the field they need. No calls to GitHub. A linked pull request without an `updated` time counts in the totals and by group; with `updated` it also lands on the day and hour charts.
-- **Projects.** Several boards on one link. One project hides the switcher. `p` opens the list.
+- **Projects.** Several boards on one link. One project hides the switcher. `p` opens the list. Each project remembers its own sprint in view and filters in this browser. **Add project…** (and Sprint settings → Projects) sends a request to the coordinator; the page does not create boards.
+- **Sprints.** The header switcher shows the previous, current and next sprint; the sidebar card steps through all of them; **All** opens the full history. Every view follows the sprint in view, and a past or planned sprint shows a read-only banner. Sprint settings → Next sprint requests next month's sprint through the answers export. See [Sprints and months](#sprints-and-months).
 - **Attachments.** Links in the JSON, or files you add in this browser. They leave with the answers export.
 - **Search and a short tour.** `⌘K` finds a view or an item. The tour runs once. Light, dark, and 375px.
 
@@ -191,6 +192,31 @@ The one-page contract is [AGENTS-lite.md](AGENTS-lite.md). Longer habits and gua
 The address is `#/p/<id>/<view>`. An old `#inbox` link opens the main project, or the first one in the index. **Set as main** stores that choice in `decision-board:last-project`. Each project keeps its own overlay, `decision-board:overlay:<id>`. **Needs you** lists open items from every current sprint, tagged with the project.
 
 The single file does not fetch. It carries `<script type="application/json" id="board-index">` and one block per source (`data-project`). There each `src` entry is the block id, not a URL. One `#board-data` block and no index is still one project. Host notes: [docs/HOSTS.md](docs/HOSTS.md). Pings and the example webhook are in [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
+
+A single file with two projects (what a coordinator script emits):
+
+```html
+<script type="application/json" id="board-index">
+{ "boards": [
+  { "id": "atlas", "name": "Atlas", "src": ["coordinator"], "color": "#0b7a55" },
+  { "id": "beacon", "name": "Beacon", "src": ["beacon"] }
+]}
+</script>
+<script type="application/json" id="board-data" data-project="coordinator">{ …board whose project.id is "atlas"… }</script>
+<script type="application/json" data-project="beacon">{ …board whose project.id is "beacon"… }</script>
+```
+
+**Adding a project.** The page has no backend, so it never creates one. **Add project…** in the switcher (or Sprint settings → Projects) records a `requests` entry `{ "type": "project", "project": { "id", "name" }, "text" }` in the answers export and the inbox. The coordinator then provides the board JSON for that project and adds it: a row in `boards.json` plus the data file (modular page), or an index row plus a `data-project` block (single file), and republishes. Until then the request shows **Waiting for the coordinator** in Sprint settings.
+
+## Sprints and months
+
+`sprints[]` holds every sprint the board knows; `currentSprint` is the one agents write to. Relative to it, an earlier start is **past** and a later one is **planned**. Both open read-only. The sprint in view lives in the address (`?sprint=<id>`), so every view follows it: the Overview, Inbox, Analytics, Roadmap, Who's doing what, Models, and Sprint settings scope to it, and views that are not per sprint (Log, Goals, Reference, Decisions) keep showing the banner so you know which sprint the rest of the board is on.
+
+- **Header switcher**: the previous, current and next sprint plus the one in view, in date order; a planned sprint carries a *planned* tag; **All (n more)** opens Sprint settings, which lists the full history.
+- **Sidebar card**: ‹ and › step to the previous and next sprint in date order.
+- **Banner**: *Viewing a past sprint · read-only* or *Viewing a planned sprint · agents still write to …*, with a link back to the current one.
+- **Next sprint**: Sprint settings suggests the next one (the day after the last sprint ends, same length; a month is named after its month) and **Request this sprint** records `{ "type": "sprint", "sprint": { "id", "name", "start", "length" }, "text" }` under `requests`. The coordinator adds that sprint to `sprints[]` and republishes. When a planned sprint already exists, Settings links to it instead.
+- **Starting a new month** stays an agent action: the coordinator sets `currentSprint` to the new id (and moves or creates items with `sprint` set to it). Past sprints stay in `sprints[]` with their items, so history keeps working.
 
 The data model is one JSON document, validated by [`schema/board.schema.json`](schema/board.schema.json). Details: [docs/data-model.md](docs/data-model.md). A file with only `project.id`, `project.name`, and items of `id` plus `title` also opens. The page fills a sprint and the other defaults. See [AGENTS-lite.md](AGENTS-lite.md) and [data/lite-example.json](data/lite-example.json).
 

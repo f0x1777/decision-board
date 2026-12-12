@@ -8,7 +8,7 @@
   "properties": {
     "id": { "type": "string", "minLength": 1, "description": "Entry id, also the document id." },
     "at": { "type": "string", "format": "date-time", "description": "When the viewer acted." },
-    "kind": { "enum": ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"], "description": "The export key, also the collection name." },
+    "kind": { "enum": ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"], "description": "The export key, also the collection name." },
     "projectId": { "type": "string", "minLength": 1 },
     "by": { "type": ["string", "null"], "description": "The viewer's user id from the user capability, or null when the host did not give one." },
     "writtenAt": { "type": "string", "format": "date-time" },
@@ -25,7 +25,28 @@
     "name": { "type": "string" },
     "url": { "type": "string", "description": "attachments: an http(s) URL. Inline data: files are not copied to the database." },
     "inline": { "type": "boolean", "description": "attachments: the file was inline in the browser and stays in the export." },
-    "type": { "type": "string" },
+    "type": { "type": "string", "description": "attachments: the MIME type. requests: \"sprint\" or \"project\"." },
+    "sprint": {
+      "type": "object",
+      "description": "requests of type sprint: the sprint the viewer asks the coordinator to add to sprints[] (id, name, start, length, optional keyDate). The page never adds it itself.",
+      "required": ["id", "name", "start", "length"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+        "name": { "type": "string", "maxLength": 60 },
+        "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "length": { "oneOf": [{ "const": "month" }, { "type": "integer", "minimum": 1, "maximum": 8 }] },
+        "keyDate": { "type": "object", "properties": { "date": { "type": "string" }, "label": { "type": "string" } } }
+      }
+    },
+    "project": {
+      "type": "object",
+      "description": "requests of type project: the board the viewer asks the coordinator to add (a boards.json row, or an embedded board in the single file).",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+        "name": { "type": "string", "maxLength": 60 }
+      }
+    },
     "size": { "type": "integer", "minimum": 0 },
     "target": { "type": "string", "description": "revocations: the entry id being undone." },
     "label": { "type": "string" },
@@ -38,7 +59,10 @@
     { "if": { "properties": { "kind": { "const": "notes" } } }, "then": { "required": ["item", "text"] } },
     { "if": { "properties": { "kind": { "const": "attachments" } } }, "then": { "required": ["item", "name"] } },
     { "if": { "properties": { "kind": { "const": "statuses" } } }, "then": { "required": ["item", "status"] } },
-    { "if": { "properties": { "kind": { "const": "revocations" } } }, "then": { "required": ["target"] } }
+    { "if": { "properties": { "kind": { "const": "revocations" } } }, "then": { "required": ["target"] } },
+    { "if": { "properties": { "kind": { "const": "requests" }, "type": { "const": "sprint" } }, "required": ["kind", "type"] }, "then": { "required": ["sprint"] } },
+    { "if": { "properties": { "kind": { "const": "requests" }, "type": { "const": "project" } }, "required": ["kind", "type"] }, "then": { "required": ["project"] } },
+    { "if": { "properties": { "kind": { "const": "requests" } } }, "then": { "required": ["type"], "properties": { "type": { "enum": ["sprint", "project"] } } } }
   ],
   "dependentRequired": { "ackBy": ["ackAt"] },
   "additionalProperties": true

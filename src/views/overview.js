@@ -11,19 +11,14 @@ import { burnup, collectPrRecords } from "../flow.js";
 import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
+import { sprintSwitch } from "./sprintswitch.js";
 import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/** The header sprint switcher (src/views/sprintswitch.js). Kept under this name for the views that import it. */
 export function sprintSeg(ctx, view) {
-  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
-  return h(
-    "nav.seg",
-    { "aria-label": tn("ui.sprint") },
-    sprints.map((s) =>
-      h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
-    ),
-  );
+  return sprintSwitch(ctx, view);
 }
 
 /** "Dec 14" in English, "14 dic" in Spanish. Days are calendar days (UTC). */

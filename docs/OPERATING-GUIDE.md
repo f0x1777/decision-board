@@ -38,8 +38,10 @@ guess.
 On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the-loop):
 
 1. Read the inbox: `answers`, `confirmations`, `decisions`, `notes`,
-   `statuses`, `attachments`, `revocations`, `routingOverrides` under
-   `inbox/<projectId>/`. New means no `ackAt`.
+   `statuses`, `attachments`, `revocations`, `routingOverrides`, `requests` under
+   `inbox/<projectId>/`. New means no `ackAt`. A `requests` entry asks for a
+   new sprint (add it to `sprints[]`) or a new project (add its board to the
+   index and the page); see [Months and projects](#months-and-projects).
 2. Apply `revocations` first: never execute a confirmation the operator has
    revoked, even if its object still matches.
 3. Log each entry in your decisions log, act on it, reply on the item, and
@@ -51,6 +53,19 @@ On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the
    or closed.
 5. Rebuild the board, run `npm run check-refs -- <board file>` until it is
    clean, and **republish**. Until you republish, answered cards come back.
+
+## Months and projects
+
+- **Changing month.** Keep the old sprint and its items in `sprints[]`; the
+  operator can still open it read-only from the header switcher. Add the next
+  month as soon as it is planned, then move `currentSprint` on its first day.
+- **A sprint request** (`requests`, `type: "sprint"`) carries `id`, `name`,
+  `start`, `length`. Add that sprint (keep the id), republish, ack the entry.
+- **A project request** (`type: "project"`) carries `id` and `name`. Create
+  the board JSON for it (`project.id` equal to that id), add it to
+  `boards.json` (modular page) or to `#board-index` plus a `data-project`
+  block (single file), republish, ack. If you cannot, reply on the request
+  with what is missing and ack it.
 
 ## Keeping status true
 

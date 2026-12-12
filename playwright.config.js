@@ -1,5 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
+// PORT picks another port when 8000 is taken (PORT=8123 npx playwright test).
+const port = Number(process.env.PORT) || 8000;
+const origin = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.js",
@@ -10,22 +14,22 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   timeout: 30000,
   use: {
-    baseURL: "http://localhost:8000",
+    baseURL: origin,
     trace: "on-first-retry",
     // Existing smokes assume the first-run tour is already dismissed.
     storageState: {
       cookies: [],
       origins: [
         {
-          origin: "http://localhost:8000",
+          origin,
           localStorage: [{ name: "decision-board:onboarded", value: "1" }],
         },
       ],
     },
   },
   webServer: {
-    command: "python3 -m http.server 8000",
-    port: 8000,
+    command: `python3 -m http.server ${port}`,
+    port,
     reuseExistingServer: !process.env.CI,
   },
   projects: [
