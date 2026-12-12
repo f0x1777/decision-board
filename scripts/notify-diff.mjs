@@ -13,7 +13,7 @@ export function interestingItems(board) {
   const out = new Map();
   const items = Array.isArray(board?.items) ? board.items : [];
   for (const item of items) {
-    if (!item || typeof item.id !== "string" || item.status === "done") continue;
+    if (!item || typeof item.id !== "string" || item.status === "done" || item.status === "cancelled") continue;
     const blocking = blocksOf(item);
     const pending = item.needs === "you" || (item.kind === "confirm" && item.needs !== "agent");
     if (!pending && !blocking) continue;

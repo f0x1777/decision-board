@@ -6,6 +6,7 @@ export const STATUSES = {
   in_review: "In review",
   blocked: "Blocked",
   done: "Done",
+  cancelled: "Cancelled",
 };
 
 export const LINK_STATES = {
@@ -232,10 +233,11 @@ export const questionFor = (item, state) => resolveRef(item, state?.questions, "
 export const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
- * Whose turn is it?  "you" | "waiting" | "resolved"
+ * Whose turn is it?  "you" | "waiting" | "resolved" | "cancelled" (never in the inbox)
  * Drives the inbox tabs and every "needs you" count.
  */
 export function turn(item, state) {
+  if (item.status === "cancelled") return "cancelled";
   if (item.status === "done") return "resolved";
   if (item.kind === "confirm") {
     const cs = confirmation(item, state);
@@ -426,12 +428,13 @@ export function itemsInSprint(state, sprintId) {
 
 /**
  * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
- * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * items by status, with `cancelled` items left out of the numerator and the denominator. Done means `status: "done"`; a missing or unknown status counts as to do.
  * The percentage is done over all items, rounded DOWN, so 100% means every item is done
  * (199 of 200 reads 99%).
  */
 export function sprintProgress(items) {
-  const list = Array.isArray(items) ? items : [];
+  // Cancelled items (descoped or superseded) are out of scope: neither done nor part of the total.
+  const list = (Array.isArray(items) ? items : []).filter((i) => i?.status !== "cancelled");
   const n = (s) => list.filter((i) => i?.status === s).length;
   const total = list.length;
   const done = n("done");
@@ -464,7 +467,7 @@ export function groupProgress(items, lanes) {
     return {
       lane,
       ...sprintProgress(group),
-      remaining: group.filter((i) => i.status !== "done").length,
+      remaining: group.filter((i) => i.status !== "done" && i.status !== "cancelled").length,
       openIssues: links.filter((l) => l?.type === "issue" && l.state === "open").length,
       openPrs: links.filter((l) => l?.type === "pr" && OPEN_PR_STATES.has(l.state)).length,
     };

@@ -73,7 +73,7 @@ export function inboxGroups(ctx) {
 export function currentTab(ctx) {
   if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
-  if (sel) return TAB_OF_TURN[ctx.turn(sel)];
+  if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
 }
 
@@ -91,7 +91,7 @@ export function inboxView(ctx) {
   const groups = inboxGroups(ctx);
   const sel = selectedItem(ctx);
   const counts = { open: 0, waiting: 0, resolved: 0 };
-  for (const it of ctx.visibleItems) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
+  for (const it of ctx.visibleItems) if (TAB_OF_TURN[ctx.turn(it)]) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
 
   const seg = h(
     "nav.seg",
@@ -298,7 +298,7 @@ function readPane(ctx, it) {
       h("span", { "aria-hidden": "true" }, "·"),
       statusPill(it.status),
     ),
-    h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
@@ -373,7 +373,7 @@ function confirmCard(ctx, it) {
   const agent = ctx.person(pkg.requestedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const notYet = lastBy(ctx.state.decisions, it.id);
-  const ro = ctx.readOnly || it.status === "done";
+  const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
 
   const pill = {
     pending: h("span.pill.sig", null, "Needs confirmation"),
@@ -498,7 +498,7 @@ function decisionCard(ctx, it) {
   if (!q) return missingRefNotice(it);
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
-  const ro = ctx.readOnly || it.status === "done";
+  const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
   const rec = recommendationOf(it);
   const recommendedId = rec?.option || q.recommended;
   const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
@@ -616,7 +616,7 @@ function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
-  const ro = ctx.readOnly;
+  const ro = ctx.readOnly || it.status === "cancelled";
   const block = taskBlockers(it, ctx.state);
   const action = actionOf(it);
   const reply = replyOnly(action);

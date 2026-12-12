@@ -652,6 +652,10 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     return next;
   }
 
+  function refuseCancelled(it) {
+    if (it?.status === "cancelled") throw new Error(`${it.id} is cancelled and takes no confirmation, decision or answer`);
+  }
+
   function requireItem(itemId) {
     const it = state.items.find((x) => x.id === itemId);
     if (!it) throw new Error(`Unknown item ${itemId}`);
@@ -703,6 +707,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
     async confirm(itemId, object) {
       const it = requireItem(itemId);
+      refuseCancelled(it);
       const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
       if (!jsonEqual(object, pkg.object)) {
@@ -716,7 +721,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     },
 
     async decide(itemId, decision, note = "") {
-      requireItem(itemId);
+      refuseCancelled(requireItem(itemId));
       const id = eventId("d");
       const entry = { id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) };
       overlay.decisions.push(entry);
@@ -727,6 +732,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     async answer(questionId, choice, text = "") {
       const q = state.questions.find((x) => x.id === questionId);
       if (!q) throw new Error(`Unknown question ${questionId}`);
+      refuseCancelled(state.items.find((x) => x.id === q.item || x.question === q.id));
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
       const id = eventId("a");
       const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };

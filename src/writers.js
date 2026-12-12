@@ -85,7 +85,7 @@ function personName(state, id) {
 }
 
 function tally(item, state, now) {
-  if (!item || item.sprint !== state?.currentSprint || item.status === "done") return { pending: 0, blocked: 0 };
+  if (!item || item.sprint !== state?.currentSprint || item.status === "done" || item.status === "cancelled") return { pending: 0, blocked: 0 };
   return {
     pending: turn(item, state) === "you" ? 1 : 0,
     blocked: item.status === "blocked" || isStuck(item, state?.project, now) ? 1 : 0,
@@ -160,7 +160,7 @@ export function countLabel(node) {
 /** Items on the current sprint that are holding other work up. */
 export function blockingItems(state) {
   return (state?.items || []).filter((item) => {
-    if (!item || item.sprint !== state?.currentSprint || item.status === "done") return false;
+    if (!item || item.sprint !== state?.currentSprint || item.status === "done" || item.status === "cancelled") return false;
     return Array.isArray(item.blocks) && item.blocks.some((entry) => String(entry ?? "").trim());
   });
 }

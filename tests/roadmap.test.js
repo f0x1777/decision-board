@@ -132,3 +132,17 @@ test("issue coverage counts each issue once, in its most advanced bucket, and ig
   assert.deepEqual(issueCoverage({ links: [asUrl, pullUrl] }), { total: 1, counts: { closed: 0, merged: 1, in_pr: 0, no_pr: 0 } });
   assert.deepEqual(issueCoverage([{}, { links: null }]), { total: 0, counts: { closed: 0, merged: 0, in_pr: 0, no_pr: 0 } });
 });
+
+test("sprintProgress leaves cancelled items out of numerator and denominator", async () => {
+  const { sprintProgress, progressOf, turn } = await import("../src/model.js");
+  const items = [{ status: "done" }, { status: "todo" }, { status: "cancelled" }, { status: "cancelled" }];
+  assert.deepEqual(sprintProgress(items), { total: 2, done: 1, review: 0, progress: 0, moving: 0, blocked: 0, todo: 1, pct: 50 });
+  assert.equal(progressOf(items).total, 2);
+  assert.equal(sprintProgress([{ status: "cancelled" }]).pct, 0);
+  assert.equal(turn({ id: "x", kind: "decision", status: "cancelled" }, { decisions: [], questions: [] }), "cancelled");
+});
+
+test("sprintProgress totals match for the lane view: one done plus one cancelled is 1 of 1", async () => {
+  const { sprintProgress } = await import("../src/model.js");
+  assert.equal(sprintProgress([{ status: "done" }, { status: "cancelled" }]).total, 1);
+});

@@ -81,7 +81,7 @@ export function statusIcon(status) {
   return h(`span.ico.s-${status in STATUSES ? status : "todo"}`, null, icon(status in STATUSES ? status : "todo"));
 }
 
-const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn" };
+const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn", cancelled: "cancelled" };
 export function statusPill(status) {
   return h(`span.pill.${STATUS_PILL[status] || "mut"}`, null, STATUSES[status] || status);
 }

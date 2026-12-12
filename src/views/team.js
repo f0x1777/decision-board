@@ -1,7 +1,7 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { ring } from "../h.js";
-import { actionType, dueIn, fmtDay, parseDay, previewDataset } from "../model.js";
+import { actionType, dueIn, fmtDay, parseDay, previewDataset, sprintProgress } from "../model.js";
 import { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 
@@ -62,7 +62,7 @@ function agentColumn(ctx, agent, items) {
       null,
       face(agent),
       h("div.who", null, h("b", null, agent.name), h("span", null, [agent.role, agent.model].filter(Boolean).join(" · "))),
-      ring(c("done") / Math.max(1, own.length), "var(--green)"),
+      ring(c("done") / Math.max(1, sprintProgress(own).total), "var(--green)"),
     ),
     h(
       "div.col-s",

@@ -695,7 +695,7 @@
         "week": { "type": "integer", "minimum": 1 },
         "start": { "$ref": "#/$defs/day" },
         "due": { "$ref": "#/$defs/day" },
-        "status": { "enum": ["todo", "in_progress", "in_review", "blocked", "done"] },
+        "status": { "enum": ["todo", "in_progress", "in_review", "blocked", "done", "cancelled"] },
         "needs": { "enum": ["you", "agent"], "description": "Whose turn it is, for tasks and decisions." },
         "blocks": {
           "type": "array",
