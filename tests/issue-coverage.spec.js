@@ -23,8 +23,8 @@ test("the roadmap shows issue coverage per group, per item, and for everything s
   await expect(page.locator(".rm-iss .rm-legend")).toContainText("no PR");
 
   // An item row: resolved over total. PLT-8 links no issue and shows no bar.
-  await expect(page.locator(".rm-l", { hasText: "PLT-12" }).locator(".iss-prog .rm-ptxt")).toHaveText("1/1");
-  await expect(page.locator(".rm-l", { hasText: "DAT-7" }).locator(".iss-prog .rm-ptxt")).toHaveText("0/1");
+  await expect(page.locator(".rm-l", { hasText: "PLT-12" }).locator(".iss-prog .rm-ptxt")).toHaveText("1/1 resolved");
+  await expect(page.locator(".rm-l", { hasText: "DAT-7" }).locator(".iss-prog .rm-ptxt")).toHaveText("0/1 resolved");
   await expect(page.locator(".rm-l", { hasText: "PLT-8" }).locator(".iss-prog")).toHaveCount(0);
 });
 
@@ -57,7 +57,7 @@ test("the Pipeline shows coverage for items whose pull requests live only on the
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/p/quarry/roadmap?tab=pipeline");
-  await expect(page.locator(".pl-it[data-item='PLT-12'] .iss-prog .rm-ptxt")).toHaveText("1/1");
+  await expect(page.locator(".pl-it[data-item='PLT-12'] .iss-prog .rm-ptxt")).toHaveText("1/1 resolved");
   await expect(page.getByText("No pull requests linked yet")).toHaveCount(0);
 });
 

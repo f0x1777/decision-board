@@ -535,8 +535,6 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .rm-sum .iss-bar{width:180px}
 .iss-prog.compact{gap:6px}
 .iss-prog.compact .iss-bar{width:48px;height:4px}
-.rm-meta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
-.rm-meta .mono{margin-left:0}
 .iss-prs{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;font:500 11px "Geist Mono",monospace;color:var(--mute)}
 .iss-prs [data-state="merged"]{color:var(--green)}
 .rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
@@ -1409,4 +1407,139 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
 .sprintcard .row.sub span{white-space:nowrap}
+/* roadmap: PRs and issues counted apart, merged drawn solid and pending outlined */
+.rm-work{display:inline-flex;align-items:center;gap:8px}
+.wk-pr{display:inline-flex;align-items:center;gap:3px;font:500 11px "Geist Mono",monospace;color:var(--mute);white-space:nowrap}
+.wk-pr.all{color:var(--green)}
+.wk-pr svg,.iss-prog.compact svg{width:12px;height:12px;flex:none}
+.iss-prog.compact .rm-ptxt{white-space:nowrap}
+.bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent);border:0}
+:root[data-theme="dark"] .bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%))}
+.bar.pending{outline:1.5px dashed color-mix(in srgb,var(--c) 60%,transparent);outline-offset:-1.5px;box-shadow:none}
+/* analytics: merged PRs by lane */
+.an-share-body{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.an-donut{width:150px;height:150px;flex:none}
+.an-donut path{stroke:none}
+.an-donut path:hover{opacity:.85}
+.an-donut-n{font:600 18px "Geist Mono",monospace;fill:var(--ink)}
+.an-donut-l{font-size:9px;fill:var(--mute)}
+.an-share-tbl{border-collapse:collapse;font-size:13px;min-width:240px;font-variant-numeric:tabular-nums}
+.an-share-tbl th,.an-share-tbl td{padding:4px 10px 4px 0;text-align:left;font-weight:400}
+.an-share-tbl .num{text-align:right;font-family:"Geist Mono",monospace;font-size:12.5px}
+.an-share-tbl .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:0}
+/* goals view: one card per goal, riskiest first */
+.goals-v{max-width:980px}
+.goal-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.gs{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:var(--r-s);background:var(--wash);font-size:12.5px;color:var(--mute)}
+.gs b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
+.gs-behind b{color:var(--red)}.gs-at_risk b{color:var(--amber)}.gs-achieved b{color:var(--signal)}
+.goal-list{display:flex;flex-direction:column;gap:10px}
+.goal{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:14px 16px;border-left:3px solid var(--edge2)}
+.goal[data-status="behind"]{border-left-color:var(--red)}.goal[data-status="at_risk"]{border-left-color:var(--amber)}.goal[data-status="on_track"]{border-left-color:var(--green)}.goal[data-status="achieved"]{border-left-color:var(--signal)}
+.goal-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.goal-t{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em;flex:1;min-width:200px}
+.goal-lane{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.goal-nums{display:flex;align-items:baseline;gap:6px 22px;flex-wrap:wrap;margin:10px 0 8px}
+.goal-cur,.goal-tgt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.goal-cur .sub,.goal-tgt .sub{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.goal-cur b{font:600 20px/1.2 "Geist Mono",monospace;letter-spacing:-.02em;overflow-wrap:anywhere}
+.goal-tgt span:last-child{font:500 13px "Geist Mono",monospace;overflow-wrap:anywhere}
+.gtrend{font:500 12px "Geist Mono",monospace;color:var(--mute)}
+.gtrend.up{color:var(--green)}.gtrend.down{color:var(--red)}
+.gtrend .sub{font-family:inherit}
+.goal-upd{font-size:12px;margin-left:auto}
+.goal-scale .gbar{height:20px}
+.goal-ends{display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px}
+.goal-noscale{margin:0;font-size:12px}
+.goal-note{margin-top:8px;font-size:12.5px}
+.goal-note summary{cursor:pointer;color:var(--mute);font-weight:500}
+.goal-note p{margin:6px 0 0;color:color-mix(in srgb,var(--ink) 80%,var(--panel));line-height:1.5;max-width:80ch}
+/* log: an audit timeline grouped by day */
+.audit{max-width:1080px}
+.au-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:14px;padding:12px 14px;border-radius:var(--r);background:var(--wash)}
+.au-sum-h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.au-stat{display:inline-flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--mute)}
+.au-stat b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
+.au-tools{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.au-kinds{display:flex;flex-wrap:wrap;gap:6px}
+.au-kinds .n{margin-left:6px;color:var(--mute);font-size:11px}
+.au-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--kc,var(--faint))}
+.au-day{margin-bottom:18px}
+.au-day h3{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding:6px 0;font-size:13px;font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:1px solid var(--edge2)}
+.au-day h3 span{color:var(--mute);font-weight:400;font-size:12px}
+.au-ol{list-style:none;margin:0;padding:0}
+.audit{--k-confirm:var(--signal);--k-decision:var(--violet);--k-note:var(--faint);--k-update:var(--blue);--k-merge:var(--green);--k-release:var(--amber);--k-opened:var(--mute);--k-closed:var(--red);--k-commit:var(--mute)}
+.k-confirm{--kc:var(--k-confirm)}.k-decision{--kc:var(--k-decision)}.k-note{--kc:var(--k-note)}.k-update{--kc:var(--k-update)}.k-merge{--kc:var(--k-merge)}.k-release{--kc:var(--k-release)}.k-opened{--kc:var(--k-opened)}.k-closed{--kc:var(--k-closed)}.k-commit{--kc:var(--k-commit)}
+li.au{display:grid;grid-template-columns:44px 118px 110px minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--edge);font-size:13px}
+li.au:first-child{border-top:0}
+.au-time{color:var(--mute);font-size:12px}
+.au-kind{display:inline-flex;align-items:center;gap:5px;justify-self:start;height:20px;padding:0 8px 0 6px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--kc);background:color-mix(in srgb,var(--kc) 13%,var(--panel))}
+.au-kind svg{width:12px;height:12px}
+.au-who{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-what{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.au-obj{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.au-obj .iid{font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.au-obj a.iid:hover{color:var(--signal)}
+li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
+.au-more{margin:4px 0 24px}
+@media (max-width:900px){
+  li.au{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"t k r" "w w w" "x x x" "o o o"}
+  li.au .au-time{grid-area:t}li.au .au-kind{grid-area:k}li.au time{grid-area:r}
+  li.au .au-what{grid-area:w}li.au .au-who{grid-area:x;font-size:12px}li.au .au-obj{grid-area:o;justify-content:flex-start}
+}
+/* decisions: search first, grouped by status, with a detail pane */
+.dec{max-width:1320px}
+.dec .rg-q{max-width:none;height:40px;font-size:14px}
+.rg-statuses{display:flex;flex-wrap:wrap;gap:6px}
+.rg-statuses .n{margin-left:6px;color:var(--mute);font-size:11px}
+.rg-more{font-size:13px}
+.rg-more summary{cursor:pointer;color:var(--mute);font-weight:500;padding:2px 0}
+.rg-more[open] summary{margin-bottom:10px}
+.rg-more .rg-row + .rg-row{margin-top:10px}
+.rg-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px;align-items:start}
+.rg-detail{position:sticky;top:12px;border-radius:var(--r);background:var(--wash);padding:14px 16px;font-size:13px;max-height:calc(100vh - 140px);overflow:auto}
+.rg-hint b{display:block;margin-bottom:4px}
+.rg-hint{color:var(--mute);line-height:1.5}
+.rg-d-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rg-d-choice{margin:0 0 6px;font-size:14px}
+.rg-d-choice b{font-family:"Geist Mono",monospace}
+.rg-d-who{margin:0 0 10px;color:var(--mute);font-size:12px}
+.rg-d-text{margin:0 0 10px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.rg-d-items h4,.rg-d-rel h4{margin:14px 0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.rg-d-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+.rg-d-item span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg-d-rel p{margin:0 0 6px;color:color-mix(in srgb,var(--ink) 80%,var(--panel));line-height:1.45}
+.rg-status{margin-bottom:8px}
+.rg-status>h2{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid var(--edge2);font-size:15px;font-weight:600}
+.rg-status>h2 span{font:500 12px "Geist Mono",monospace;color:var(--mute)}
+.rg-status:first-child>h2{margin-top:0}
+.rg-e.is-sel{background:color-mix(in srgb,var(--signal) 9%,var(--panel));box-shadow:inset 3px 0 0 var(--signal)}
+.rg-e .rg-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+.rg-item .rg-e .rg-t{-webkit-line-clamp:unset;display:block}
+.rg-e .rg-t.q{font-weight:500}
+.rg-choice{display:inline-flex;align-items:baseline;gap:4px;margin-bottom:4px;padding:1px 8px;border-radius:9px;background:color-mix(in srgb,var(--signal) 12%,var(--panel));color:var(--signal);font-size:12px;font-weight:500}
+.rg-choice b{font-family:"Geist Mono",monospace}
+.rg-st{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:600}
+.st-pending{color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--panel))}
+.st-answered{color:var(--violet);background:color-mix(in srgb,var(--violet) 12%,var(--panel))}
+.st-executed{color:var(--green);background:color-mix(in srgb,var(--green) 13%,var(--panel))}
+.rg-answer{color:var(--signal);font-weight:500}
+@media (max-width:1100px){.rg-split{grid-template-columns:minmax(0,1fr)}.rg-detail{position:static;max-height:none;order:-1}.rg-detail:has(.rg-hint){display:none}}
+.rm-l{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:8px;row-gap:3px}
+.rm-l>a{grid-column:1;grid-row:1}
+.rm-l>.mono{grid-column:2;grid-row:1;margin-left:0}
+.rm-l>.rm-work{grid-column:1 / -1;grid-row:2;padding-left:16px;min-width:0;overflow:hidden}
+.rm-l>.rm-work:empty{display:none}
+.rm-l:has(> .rm-work:empty){grid-template-rows:auto}
+.set.wide.dec{max-width:1320px}
+.set.wide.audit{max-width:1080px}
+.rg-status .rg-st{display:none}
+.goal-cur.prose b{font:500 14px/1.4 Geist,ui-sans-serif,sans-serif;letter-spacing:0}
+.goal-tgt.prose span:last-child{font:400 13px/1.45 Geist,ui-sans-serif,sans-serif;max-width:70ch}
+.rm-work .iss-bar{display:none}.rm-work{gap:12px}
+.rm-grid{grid-template-columns:260px minmax(0,1fr)}.rm-work{font-size:10.5px}.rm-work .wk-pr,.rm-work .rm-ptxt{font-size:10.5px}
+.goal-noscale{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.rg-pick{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;border-radius:4px}
+.rg-pick:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.rg-e:has(.rg-pick):hover{background:var(--wash)}
 .hk small .dest{color:var(--mute)}

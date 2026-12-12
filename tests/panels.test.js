@@ -206,3 +206,29 @@ test("validStamp rejects impossible calendar days", async () => {
   assert.equal(board.goals[0].updatedAt, undefined);
   assert.ok(issues.some((i) => i.path === "/goals/0/updatedAt"));
 });
+
+test("goalTrend compares current with the previous measurement and knows which way is better", async () => {
+  const { goalTrend, cleanGoals } = await import("../src/panels.js");
+  // Higher is better when the target is above the baseline.
+  assert.deepEqual(goalTrend({ baseline: 10, target: 100, current: 40, previous: { value: 30, at: "2026-12-01" } }), { delta: 10, at: "2026-12-01", better: true });
+  // Lower is better when the target is below the baseline (a cost to cut).
+  assert.deepEqual(goalTrend({ baseline: 14, target: 10, current: 12, previous: { value: 13 } }), { delta: -1, at: null, better: true });
+  assert.equal(goalTrend({ baseline: 14, target: 10, current: 13, previous: { value: 12 } }).better, false);
+  assert.equal(goalTrend({ current: 5, previous: { value: 5 } }).delta, 0);
+  // No previous, or values that are not numbers: no trend.
+  assert.equal(goalTrend({ current: 5 }), null);
+  assert.equal(goalTrend({ current: "ok", previous: { value: "meh" } }), null);
+  // cleanGoals keeps a valid previous and lane, drops a bad one with an issue.
+  const board = { goals: [{ id: "a", label: "A", lane: "core", previous: { value: 3, at: "2026-12-01" } }, { id: "b", label: "B", previous: "x" }] };
+  const issues = [];
+  cleanGoals(board, issues);
+  assert.deepEqual(board.goals[0].previous, { value: 3, at: "2026-12-01" });
+  assert.equal(board.goals[0].lane, "core");
+  assert.equal(board.goals[1].previous, undefined);
+  assert.equal(issues.length, 1);
+});
+
+test("goalTrend has no better or worse when baseline and target are the same", async () => {
+  const { goalTrend } = await import("../src/panels.js");
+  assert.equal(goalTrend({ baseline: 100, target: 100, current: 110, previous: { value: 100 } }).better, null);
+});

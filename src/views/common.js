@@ -1,6 +1,6 @@
 import { h, icon } from "../h.js";
 import { getLocale, t } from "../i18n.js";
-import { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange } from "../model.js";
+import { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } from "../model.js";
 import { absTime, relTime } from "../reltime.js";
 
 export function face(person, cls = "face") {
@@ -168,6 +168,17 @@ export function confirmInPlace(btn, { prompt, commit }) {
   commit();
 }
 
+/** A calendar day (YYYY-MM-DD) in the board's language: "Dec 12, 2026" or "12 dic 2026". */
+export function dayHeading(iso, { year = true } = {}) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: "UTC", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(d).replace(/\./g, "");
+  } catch {
+    return iso;
+  }
+}
+
 export function dueLabel(days) {
   if (days == null) return null;
   if (days < 0) return `${-days}d late`;
@@ -202,10 +213,30 @@ export function issueBar(items, name, { compact = false } = {}) {
       { "aria-hidden": "true" },
       ISSUE_ORDER.filter((key) => c[key]).map((key) => h("i", { dataset: { iss: key }, style: { flexGrow: String(c[key]) } })),
     ),
+    compact ? icon("issue") : null,
     h(
       "span.rm-ptxt",
       { "aria-hidden": "true" },
       compact ? t("rm.issuesShort", { done: c.closed + c.merged, total: cov.total }) : t("rm.issuesText", { total: cov.total, no_pr: c.no_pr }),
     ),
   );
+}
+
+/** "7/8 merged" with the PR icon, next to the issue count: pull requests and issues are counted apart. */
+export function prCount(item) {
+  const { merged, total } = workCounts(item).prs;
+  if (!total) return null;
+  const full = t("rm.prsLabel", { merged, total });
+  return h(
+    `span.wk-pr${merged === total ? ".all" : ""}`,
+    { role: "img", "aria-label": full, title: full, dataset: { merged: String(merged), total: String(total) } },
+    icon("pr"),
+    h("span", { "aria-hidden": "true" }, t("rm.prsShort", { merged, total })),
+  );
+}
+
+/** "PRs 7/8 merged · Issues 2/7 resolved" for a detail header. Empty when nothing is linked. */
+export function workLine(item) {
+  const w = workCounts(item);
+  return [w.prs.total ? t("rm.prsLabel", w.prs) : "", w.issues.total ? t("rm.issuesLabel", { done: w.issues.resolved, total: w.issues.total }) : ""].filter(Boolean).join(" · ");
 }
