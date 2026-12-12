@@ -131,3 +131,7 @@ test("check-refs accepts a decision whose question carries askedAt", () => {
   });
   assert.equal(r.status, 0, r.stdout);
 });
+
+test("needsOperator is false for a cancelled decision that was never asked", () => {
+  assert.equal(needsOperator({ id: "D", kind: "decision", status: "cancelled", needs: "you" }, { decisions: [], questions: [], items: [] }), false);
+});

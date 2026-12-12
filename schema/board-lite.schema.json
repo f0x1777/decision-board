@@ -26,7 +26,7 @@
           "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
           "title": { "type": "string", "minLength": 1, "maxLength": 140 },
           "status": {
-            "enum": ["open", "todo", "in_progress", "in_review", "blocked", "done"],
+            "enum": ["open", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"],
             "description": "open is the lite word for todo. The page stores todo."
           }
         }

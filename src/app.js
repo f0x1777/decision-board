@@ -553,7 +553,7 @@ function renderSide(ctx) {
   const cur = ctx.route.view;
   const name = state.project.name || "Board";
   const r = sprintRange(ctx.sprint);
-  const items = ctx.sprintItems;
+  const items = ctx.sprintItems.filter((i) => i.status !== "cancelled");
   const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
   const done = Math.round(pct("done"));
   const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));

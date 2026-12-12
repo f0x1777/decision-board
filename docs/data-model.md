@@ -211,7 +211,7 @@ The chart also adds one **live point** for today (the board's `asOf`, else the c
 { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }
 ```
 
-`counts` maps a status to a count. `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
+`counts` maps a status to a count (leave `cancelled` out of it). `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
 
 ## Pipeline stages
 
@@ -254,7 +254,8 @@ these problems before you publish.
 - **`task`** — work. `needs: "you"` puts it in your inbox; `needs: "agent"`
   puts it under *Waiting on agent*.
 
-`status` is one of `todo`, `in_progress`, `in_review`, `blocked`, `done`.
+`status` is one of `todo`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled`.
+`cancelled` means descoped or superseded: the item stays on the board (muted and struck through, labelled "Cancelled") but is excluded from progress, both the done count and the total, and it never shows in the operator inbox. Keep a one-line reason in `summary` (for example "Replaced by X-12").
 
 `links` lists every issue and pull request tied to the item:
 

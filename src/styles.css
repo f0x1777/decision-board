@@ -186,6 +186,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.red{background:color-mix(in srgb,var(--red) 12%,var(--panel));color:var(--red)}
 .pill.vio{background:color-mix(in srgb,var(--violet) 12%,var(--panel));color:var(--violet)}
 .pill.mut{color:var(--mute)}
+.pill.cancelled{color:var(--mute);text-decoration:line-through}
+h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);text-decoration:line-through}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
