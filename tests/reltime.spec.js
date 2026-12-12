@@ -49,10 +49,12 @@ test("with a frozen board clock an action after it reads just now, and the log k
   );
   await page.goto("/?data=data/rel.json#log");
   await page.waitForSelector(".app");
-  const row = page.locator(".feed li.fe").first();
+  const row = page.locator("li.au").first();
   await expect(row.locator("time[data-rel]")).toHaveText("just now");
   await expect(row).not.toContainText("in 2 days");
-  await expect(row.locator(".abs")).toContainText("2030");
+  // The exact time stays visible on a phone: the clock on the row and the date with its year on the day heading.
+  await expect(row.locator(".au-time")).toHaveText("12:00");
+  await expect(page.locator(".au-day h3").first()).toContainText("2030");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(1);
 });

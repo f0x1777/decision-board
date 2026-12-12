@@ -1337,3 +1337,36 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .goal-note{margin-top:8px;font-size:12.5px}
 .goal-note summary{cursor:pointer;color:var(--mute);font-weight:500}
 .goal-note p{margin:6px 0 0;color:color-mix(in srgb,var(--ink) 80%,var(--panel));line-height:1.5;max-width:80ch}
+/* log: an audit timeline grouped by day */
+.audit{max-width:1080px}
+.au-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:14px;padding:12px 14px;border-radius:var(--r);background:var(--wash)}
+.au-sum-h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.au-stat{display:inline-flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--mute)}
+.au-stat b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
+.au-tools{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.au-kinds{display:flex;flex-wrap:wrap;gap:6px}
+.au-kinds .n{margin-left:6px;color:var(--mute);font-size:11px}
+.au-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--kc,var(--faint))}
+.au-day{margin-bottom:18px}
+.au-day h3{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding:6px 0;font-size:13px;font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:1px solid var(--edge2)}
+.au-day h3 span{color:var(--mute);font-weight:400;font-size:12px}
+.au-ol{list-style:none;margin:0;padding:0}
+.audit{--k-confirm:var(--signal);--k-decision:var(--violet);--k-note:var(--faint);--k-update:var(--blue);--k-merge:var(--green);--k-release:var(--amber);--k-opened:var(--mute);--k-closed:var(--red);--k-commit:var(--mute)}
+.k-confirm{--kc:var(--k-confirm)}.k-decision{--kc:var(--k-decision)}.k-note{--kc:var(--k-note)}.k-update{--kc:var(--k-update)}.k-merge{--kc:var(--k-merge)}.k-release{--kc:var(--k-release)}.k-opened{--kc:var(--k-opened)}.k-closed{--kc:var(--k-closed)}.k-commit{--kc:var(--k-commit)}
+li.au{display:grid;grid-template-columns:44px 118px 110px minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--edge);font-size:13px}
+li.au:first-child{border-top:0}
+.au-time{color:var(--mute);font-size:12px}
+.au-kind{display:inline-flex;align-items:center;gap:5px;justify-self:start;height:20px;padding:0 8px 0 6px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--kc);background:color-mix(in srgb,var(--kc) 13%,var(--panel))}
+.au-kind svg{width:12px;height:12px}
+.au-who{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-what{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.au-obj{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.au-obj .iid{font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.au-obj a.iid:hover{color:var(--signal)}
+li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
+.au-more{margin:4px 0 24px}
+@media (max-width:900px){
+  li.au{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"t k r" "w w w" "x x x" "o o o"}
+  li.au .au-time{grid-area:t}li.au .au-kind{grid-area:k}li.au time{grid-area:r}
+  li.au .au-what{grid-area:w}li.au .au-who{grid-area:x;font-size:12px}li.au .au-obj{grid-area:o;justify-content:flex-start}
+}
