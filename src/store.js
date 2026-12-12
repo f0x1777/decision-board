@@ -24,6 +24,7 @@
 //   removeAttachment(itemId, id)        -> state   deletes that overlay entry
 //   setStatus(itemId, status)           -> state
 //   saveSprint(sprint)                  -> state
+//   request({ type, sprint|project, text }) -> state   a new sprint or project for the coordinator to add
 //   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
 //   reset()                             -> state   optional: drop the overlay
 //   persistence()                       -> "artifact" | "local" | "memory"
@@ -37,6 +38,7 @@ import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, sa
 import { normalizeBoard } from "./lite.js";
 import { annotateAnswers, mergeBoards } from "./writers.js";
 import { routingChange } from "./stack.js";
+import { requestRefusal } from "./sprints.js";
 
 const OVERLAY_VERSION = 1;
 
@@ -52,6 +54,7 @@ export function emptyOverlay() {
     sprints: [],
     revocations: [],
     routingOverrides: [],
+    requests: [],
   };
 }
 
@@ -185,7 +188,7 @@ export function parseOverlay(raw) {
   }
   if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
   const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
-  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides"]) {
+  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides", "requests"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
   return overlay;
@@ -195,6 +198,7 @@ export function parseOverlay(raw) {
  * Compact handoff for an agent. Confirmations carry a deep copy of the object
  * that was confirmed. Attachments are included, data URLs and all.
  * Status marks are included under `statuses`; sprint edits stay in the overlay.
+ * `requests` carries new sprints and projects the viewer asked the coordinator to add.
  */
 export function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
   const ov = overlay && typeof overlay === "object" ? overlay : {};
@@ -202,7 +206,7 @@ export function buildExport(overlay, { projectId = "default", exportedAt = new D
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -498,6 +502,16 @@ export function resolveState(board, overlay) {
     state.routingOverrides.push(copy);
     const who = copy.taskClass || copy.agentId || "routing";
     derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`, human: true });
+  }
+
+  // Requests never change the board: they wait in the export until the coordinator adds them.
+  state.requests = [];
+  for (const r of ov.requests || []) {
+    if (!r || typeof r !== "object" || revokedIds.has(r.id)) continue;
+    const copy = clone(r);
+    state.requests.push(copy);
+    const what = copy.type === "sprint" ? `the sprint ${copy.sprint?.name || copy.sprint?.id}` : `the project ${copy.project?.name || copy.project?.id}`;
+    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `requested ${what}`, human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -803,6 +817,26 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       if (sprint.id !== state.currentSprint) throw new Error("Past sprints are read-only.");
       overlay.sprints.push({ id: eventId("p"), at: nowIso(), sprint: clone(sprint) });
       return commit();
+    },
+
+    /** `projectIds`: the projects this page knows, so a project request is not a duplicate. */
+    async request(input, projectIds = []) {
+      const refusal = requestRefusal(input, state, projectIds);
+      if (refusal) throw new Error(refusal);
+      overlay.requests ||= [];
+      const entry = { id: eventId("q"), at: nowIso(), type: input.type };
+      if (input.type === "sprint") {
+        const { id, name, start, length, keyDate } = input.sprint;
+        entry.sprint = { id, name: String(name).trim(), start, length };
+        if (keyDate?.date) entry.sprint.keyDate = { date: keyDate.date, label: String(keyDate.label || "").slice(0, 60) };
+      } else {
+        entry.project = { id: input.project.id, name: String(input.project.name).trim() };
+      }
+      const text = String(input.text || "").trim().slice(0, 2000);
+      if (text) entry.text = text;
+      overlay.requests.push(entry);
+      lastCommittedId = entry.id;
+      return commitAndSync("requests", entry);
     },
 
     async setRouting(input) {

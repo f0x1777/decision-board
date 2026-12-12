@@ -14,9 +14,10 @@ const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
 const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 const CHART_KEY = "decision-board:delivery-chart";
+const VIEWS_KEY = "decision-board:project-views";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null, views: null };
 
 function readRaw(key) {
   try {
@@ -318,6 +319,46 @@ export function writeSectionsCollapsed(projectId, sectionKeys, collapsed) {
   if (Object.keys(bucket).length) next[projectId] = bucket;
   else delete next[projectId];
   return storeSections(next);
+}
+
+const VIEW_FIELDS = ["sprint", "lane", "agent", "rigor"];
+
+function viewMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, view] of Object.entries(raw)) {
+    if (!SECTION_ID.test(id) || !view || typeof view !== "object" || Array.isArray(view)) continue;
+    const clean = {};
+    for (const field of VIEW_FIELDS) if (typeof view[field] === "string" && SECTION_ID.test(view[field])) clean[field] = view[field];
+    if (Object.keys(clean).length) out[id] = clean;
+  }
+  return out;
+}
+
+/** Per project: the sprint in view and the lane, agent and rigor filters. Local only. */
+export function readProjectViews() {
+  const raw = readRaw(VIEWS_KEY);
+  if (raw.ok && raw.value) {
+    try {
+      return viewMap(JSON.parse(raw.value));
+    } catch {
+      return {};
+    }
+  }
+  return viewMap(memory.views);
+}
+
+/** Null fields are forgotten. Returns true when something changed. */
+export function writeProjectView(projectId, view) {
+  if (!SECTION_ID.test(projectId || "")) return false;
+  const all = readProjectViews();
+  const next = viewMap({ [projectId]: view || {} })[projectId];
+  if (JSON.stringify(all[projectId] || null) === JSON.stringify(next || null)) return false;
+  if (next) all[projectId] = next;
+  else delete all[projectId];
+  memory.views = all;
+  writeRaw(VIEWS_KEY, Object.keys(all).length ? JSON.stringify(all) : null);
+  return true;
 }
 
 /** Per-project color overrides. Local only. Not part of the answers export. */

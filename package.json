@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "python3 -m http.server 8000",
     "bundle": "node scripts/bundle.mjs",
-    "test": "node --test tests/model.test.js tests/store.test.js test/store.test.js tests/analytics.test.js tests/flow.test.js tests/register.test.js tests/schema-analytics.test.js tests/bundle.test.js tests/tour.test.js tests/onboard.test.js tests/catalog.test.js tests/lite.test.js tests/decide.test.js tests/writers.test.js tests/stack.test.js tests/models.test.js tests/visuals.test.js tests/color.test.js tests/roadmap.test.js tests/sections.test.js tests/dbsync.test.js tests/transport.test.js tests/chatgpt.test.js tests/github.test.js tests/localinbox.test.js tests/inbox-server.test.js tests/panels.test.js tests/reltime.test.js tests/detail.test.js tests/refs.test.js tests/action.test.js tests/chartaxis.test.js tests/evidence.test.js",
+    "test": "node --test tests/model.test.js tests/store.test.js test/store.test.js tests/analytics.test.js tests/flow.test.js tests/register.test.js tests/schema-analytics.test.js tests/bundle.test.js tests/tour.test.js tests/onboard.test.js tests/catalog.test.js tests/lite.test.js tests/decide.test.js tests/writers.test.js tests/stack.test.js tests/models.test.js tests/visuals.test.js tests/color.test.js tests/roadmap.test.js tests/sections.test.js tests/dbsync.test.js tests/transport.test.js tests/chatgpt.test.js tests/github.test.js tests/localinbox.test.js tests/inbox-server.test.js tests/panels.test.js tests/reltime.test.js tests/detail.test.js tests/refs.test.js tests/action.test.js tests/chartaxis.test.js tests/evidence.test.js tests/sprints.test.js",
     "inbox": "node scripts/inbox-server.mjs",
     "test:smoke": "playwright test",
     "check-refs": "node scripts/check-refs.mjs",
