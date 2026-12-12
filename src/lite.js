@@ -14,7 +14,7 @@ import { HOME_VIEWS } from "./catalog.js";
 import { cleanGoals, cleanItemExtras, cleanPanels } from "./panels.js";
 
 const KINDS = new Set(["task", "decision", "confirm"]);
-const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done"]);
+const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done", "cancelled"]);
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const LISTS = ["packages", "questions", "confirmations", "decisions", "activity", "milestones"];
 

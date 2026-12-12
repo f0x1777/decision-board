@@ -81,7 +81,7 @@ export function noteAddressee(item, state) {
 
 /** An item that is open and waiting on the operator, by the model's own turn function (decisions and confirmations stay open until resolved). */
 export function needsOperator(item, state) {
-  if (!item || item.status === "done") return false;
+  if (!item || item.status === "done" || item.status === "cancelled") return false;
   const t = turn(item, state);
   if (t === "you") return true;
   return t !== "resolved" && (item.kind === "decision" || item.kind === "confirm");

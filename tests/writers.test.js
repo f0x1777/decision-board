@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseManifest } from "../src/catalog.js";
 import { createLocalStore } from "../src/store.js";
 import { agentTree, annotateAnswers, blockingItems, countLabel, mergeBoards } from "../src/writers.js";
-import { formatNotice, newInteresting, webhookRequest } from "../scripts/notify-diff.mjs";
+import { formatNotice, interestingItems, newInteresting, webhookRequest } from "../scripts/notify-diff.mjs";
 
 test("a source list is kept and a broken list is dropped", () => {
   const rows = parseManifest({
@@ -151,4 +151,18 @@ test("snapshots from every board file are kept, in source order", () => {
   ]);
   assert.deepEqual(board.snapshots.map((s) => s.date), ["2026-12-01", "2026-12-02", "2026-12-01"]);
   assert.equal(mergeBoards([{ src: "a", board: { project: { id: "p" } } }]).board.snapshots, undefined);
+});
+
+test("a cancelled item takes no confirmation, decision or answer, and raises no alerts", async () => {
+  const board = JSON.parse(readFileSync(new URL("../data/sample.json", import.meta.url), "utf8"));
+  for (const id of ["PLT-12", "WEB-9"]) board.items.find((i) => i.id === id).status = "cancelled";
+  const store = createLocalStore({ board, env: { storage: undefined, localStorage: memoryStorage() } });
+  const state = await store.load();
+  const pkg = state.packages.find((p) => p.id === "pkg-plt-12");
+  await assert.rejects(store.confirm("PLT-12", pkg.object), /cancelled/);
+  await assert.rejects(store.decide("PLT-12", "not_yet"), /cancelled/);
+  await assert.rejects(store.answer("q-web-9", "A"), /cancelled/);
+  const pending = { id: "N-1", status: "cancelled", needs: "you", blocks: ["X"], sprint: state.currentSprint, kind: "task" };
+  assert.equal(interestingItems({ items: [pending] }).size, 0);
+  assert.equal(blockingItems({ currentSprint: state.currentSprint, items: [pending] }).length, 0);
 });
