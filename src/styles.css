@@ -1290,3 +1290,4 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
 .sprintcard .row.sub span{white-space:nowrap}
+.hk small .dest{color:var(--mute)}
