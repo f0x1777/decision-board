@@ -660,6 +660,30 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .an-row .nm{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .an-row .meta{color:var(--mute);font-size:12px;white-space:nowrap}
 @media (max-width:600px){.an-row{grid-template-columns:minmax(0,7em) minmax(0,1fr)}.an-row .meta{grid-column:1 / -1;white-space:normal}}
+/* delivery charts: series slots 1-3 of the validated categorical palette, fixed so a project color never repaints them */
+:root{--s-pr:#257de0;--s-cm:#f47230;--s-you:#00b894}
+:root[data-theme="dark"]{--s-pr:#338ced;--s-cm:#e76624;--s-you:#00a888}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--s-pr:#338ced;--s-cm:#e76624;--s-you:#00a888}}
+.an-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.an-sec + .an-ctl,.an-ctl[data-chart-controls]{margin-top:26px}
+.an-keys{display:flex;flex-wrap:wrap;gap:4px}
+.an-key{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--edge);color:var(--mute);font-size:12px;font-weight:500}
+.an-key[aria-pressed="true"]{color:var(--ink);background:var(--panel);box-shadow:var(--shadow)}
+.an-key[aria-pressed="false"] i{opacity:.25}
+.an-key i{width:10px;height:10px;border-radius:2px}
+.an-key i.pr,.an-tip i.pr{background:var(--s-pr)}
+.an-key i.commit,.an-tip i.commit{background:var(--s-cm)}
+.an-key i.you,.an-tip i.you{background:var(--s-you)}
+.an-pick{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+.an-pick select{height:28px;border-radius:6px;border:1px solid var(--edge2);background:var(--panel);color:var(--ink);padding:0 6px;font:inherit;font-size:12px}
+.an-pick select:disabled{opacity:.5}
+.an-chart{--gut:34px;position:relative}
+.an-ytitle,.an-xtitle{margin:0 0 6px;color:var(--mute);font-size:11px}
+.an-xtitle{margin:4px 0 0 var(--gut)}
+.an-plot{position:relative;height:150px;margin-left:var(--gut)}
+.an-tick{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--edge);pointer-events:none}
+.an-tick[data-tick="0"]{border-top-color:var(--edge2)}
+.an-tick span{position:absolute;right:calc(100% + 6px);top:0;transform:translateY(-50%);color:var(--mute);font-size:11px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .an-bars{display:flex;align-items:flex-end;gap:2px;height:88px;width:100%}
 .an-col{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;border-radius:3px;background:linear-gradient(to top,var(--wash) 1px,transparent 1px)}
 .an-col[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--signal)}
@@ -669,6 +693,41 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .an-bar i.pr{background:var(--signal)}
 .an-bar i.cm{background:var(--violet)}
 .an-bar i.you{background:color-mix(in srgb,var(--ink) 55%,var(--panel))}
+.an-plot .an-bars{position:absolute;inset:0;height:auto}
+.an-plot .an-col{position:relative;justify-content:center;border-radius:4px;background:none;cursor:pointer}
+.an-plot .an-col.off{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.an-plot .an-col.today{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 45%,transparent)}
+.an-plot .an-col[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--signal)}
+.an-plot .an-col:hover .an-bar,.an-plot .an-col:focus-visible .an-bar{filter:brightness(1.12)}
+.an-plot .an-bar{width:min(24px,72%);border-radius:4px 4px 0 0}
+.an-plot .an-bar i + i{border-top:2px solid var(--panel)}
+.an-plot .an-bar i.pr{background:var(--s-pr)}
+.an-plot .an-bar i.cm{background:var(--s-cm)}
+.an-plot .an-bar i.you{background:var(--s-you)}
+.an-val{position:absolute;z-index:1;left:-8px;right:-8px;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel);margin-bottom:3px;text-align:center;color:var(--ink);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
+.an-x{display:flex;gap:2px;margin:6px 0 0 var(--gut)}
+.an-x span{flex:1 1 0;min-width:0;text-align:center;color:var(--mute);font-size:11px;white-space:nowrap;overflow:visible;display:flex;justify-content:center;font-variant-numeric:tabular-nums}
+.an-x span.today{color:var(--ink);font-weight:600}
+.an-tip{position:absolute;z-index:3;transform:translateX(-50%);min-width:128px;padding:8px 10px;border-radius:8px;background:var(--panel);box-shadow:var(--lift);font-size:12px;pointer-events:none;display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center}
+.an-tip[hidden]{display:none}
+.an-tip[data-edge="start"]{transform:translateX(-12%)}
+.an-tip[data-edge="end"]{transform:translateX(-88%)}
+.an-tip > b{grid-column:1 / -1;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.an-tip .when{grid-column:1 / -1;color:var(--mute);margin-bottom:2px;white-space:nowrap}
+.an-tip .row{display:contents}
+.an-tip .row i{width:10px;height:2px;border-radius:1px}
+.an-tip .row span{color:var(--mute)}
+.an-tip .row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.an-legend{margin-top:8px}
+.an-legend i.off-key{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.an-legend i.today-key{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 45%,transparent)}
+.an-table{width:100%;margin-top:10px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.an-table caption{text-align:left;color:var(--mute);padding-bottom:4px}
+.an-table th,.an-table td{padding:4px 8px;border-top:1px solid var(--edge);text-align:right;font-weight:400}
+.an-table th[scope="row"],.an-table thead th:first-child{text-align:left}
+.an-table thead th{color:var(--mute)}
+@media (max-width:600px){.an-chart{--gut:28px}.an-plot{height:130px}}
+@media (forced-colors:active){.an-plot .an-bar i{border-top-color:Canvas}.an-plot .an-col[aria-pressed="true"]{outline:2px solid Highlight}}
 .an-hot{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:16px;align-items:start}
 .heat{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px}
 .heat .day{width:2.5em}
@@ -4734,6 +4793,28 @@ const EN = {
   "an.deliveries.note": "Pull request activity. Green here is delivery throughput, not sprint progress.",
   "an.deliveries.day": "Deliveries by day",
   "an.deliveries.hour": "Deliveries by hour",
+  "an.chart.range": "Range",
+  "an.chart.range.sprint": "Sprint",
+  "an.chart.range.14": "Last 14 days",
+  "an.chart.range.7": "Last 7 days",
+  "an.chart.series": "Series",
+  "an.chart.pr": "PRs",
+  "an.chart.commit": "Commits",
+  "an.chart.you": "Your decisions",
+  "an.chart.table": "Table",
+  "an.chart.yDay": "Events per day (PRs, commits, decisions)",
+  "an.chart.yHour": "Events per hour",
+  "an.chart.yAvg": "Average events per hour",
+  "an.chart.xHour": "Hour of day ({tz})",
+  "an.chart.hourMode": "Hours shown",
+  "an.chart.oneDay": "One day",
+  "an.chart.average": "Average over range",
+  "an.chart.avgOver": "average over {n} days",
+  "an.chart.perDayAvg": "per day on average",
+  "an.chart.day": "Day",
+  "an.chart.today": "Today",
+  "an.chart.upcoming": "upcoming",
+  "an.chart.off": "Weekend or day off",
 };
 
 const ES = {
@@ -4755,6 +4836,28 @@ const ES = {
   "an.deliveries.note": "Actividad de pull requests. El verde acá es ritmo de entrega, no avance del sprint.",
   "an.deliveries.day": "Entregas por día",
   "an.deliveries.hour": "Entregas por hora",
+  "an.chart.range": "Rango",
+  "an.chart.range.sprint": "Sprint",
+  "an.chart.range.14": "Últimos 14 días",
+  "an.chart.range.7": "Últimos 7 días",
+  "an.chart.series": "Series",
+  "an.chart.pr": "PRs",
+  "an.chart.commit": "Commits",
+  "an.chart.you": "Tus decisiones",
+  "an.chart.table": "Tabla",
+  "an.chart.yDay": "Eventos por día (PRs, commits, decisiones)",
+  "an.chart.yHour": "Eventos por hora",
+  "an.chart.yAvg": "Promedio de eventos por hora",
+  "an.chart.xHour": "Hora del día ({tz})",
+  "an.chart.hourMode": "Horas que se muestran",
+  "an.chart.oneDay": "Un día",
+  "an.chart.average": "Promedio del rango",
+  "an.chart.avgOver": "promedio de {n} días",
+  "an.chart.perDayAvg": "por día en promedio",
+  "an.chart.day": "Día",
+  "an.chart.today": "Hoy",
+  "an.chart.upcoming": "por venir",
+  "an.chart.off": "Fin de semana o día libre",
   "ui.views": "Vistas",
   "ui.lanes": "Carriles",
   "ui.sprint": "Sprint",
@@ -9113,9 +9216,133 @@ function chainSyncs(list) {
 return { DEFAULT_LOCAL_PORT, PROBE_TIMEOUT_MS, REQUEST_TIMEOUT_MS, POLL_MS, TOKEN_KEY_PREFIX, localInboxConfig, shouldProbe, localInboxUrl, isLocalPage, probeLocalInbox, readLocalToken, writeLocalToken, createLocalInboxSync, chainSyncs };
 })();
 
+// src/chartaxis.js
+__mods["src/chartaxis.js"] = (() => {
+const { addDays, isoDay, parseDay } = __mods["src/model.js"];
+// Pure helpers for the delivery charts: round axis ticks, the date window a
+// range control picks, how many x labels fit, and the per-hour average. No DOM.
+
+
+const CHART_RANGES = ["sprint", "14", "7"];
+const CHART_SERIES = ["pr", "commit", "you"];
+
+/**
+ * Round y-axis ticks from 0 to at least `max`, about `count` steps, each step
+ * 1, 2 or 5 times a power of ten. Integer data (`integer: true`) never gets a
+ * fractional step. An empty or zero max still gives a 0..1 axis.
+ */
+function niceTicks(max, { count = 4, integer = true } = {}) {
+  const top = Number.isFinite(max) && max > 0 ? max : 0;
+  if (!top) return { top: 1, step: 1, ticks: [0, 1] };
+  const raw = top / Math.max(1, count);
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  let step = pow;
+  for (const m of [1, 2, 5, 10]) {
+    step = m * pow;
+    if (step >= raw) break;
+  }
+  if (integer) step = Math.max(1, Math.round(step));
+  const steps = Math.ceil(top / step - 1e-9);
+  const ticks = [];
+  for (let i = 0; i <= steps; i += 1) ticks.push(roundTick(i * step));
+  return { top: ticks.at(-1), step, ticks };
+}
+
+function roundTick(v) {
+  return Math.round(v * 1000) / 1000;
+}
+
+/** Axis text: whole numbers in full, fractions with at most two decimals. */
+function fmtTick(v) {
+  if (Number.isInteger(v)) return v >= 10000 ? `${Math.round(v / 1000)}K` : String(v);
+  return String(Math.round(v * 100) / 100);
+}
+
+/**
+ * The calendar days a range shows. `sprint` is every sprint day, future ones
+ * included as empty slots. `14` and `7` are the last N days up to today,
+ * where today is clamped into the sprint, so a past sprint shows its last N
+ * days and a future one its first.
+ */
+function chartWindow({ start, end, today, range = "sprint" }) {
+  const s = parseDay(start);
+  const e = parseDay(end);
+  const n = Number(range);
+  if (!CHART_RANGES.includes(String(range)) || range === "sprint" || !Number.isInteger(n)) {
+    return { start, end, days: daysBetweenIso(s, e) };
+  }
+  let anchor = parseDay(today || end);
+  if (anchor < s) anchor = addDays(s, n - 1) < e ? addDays(s, n - 1) : e;
+  if (anchor > e) anchor = e;
+  const from = addDays(anchor, -(n - 1));
+  return { start: isoDay(from), end: isoDay(anchor), days: daysBetweenIso(from, anchor) };
+}
+
+function daysBetweenIso(from, to) {
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(isoDay(d));
+  return out;
+}
+
+/** Keep only the days a window covers, in order. */
+function filterDays(days, window) {
+  return days.filter((d) => d >= window.start && d <= window.end);
+}
+
+/**
+ * Show every `stride`-th x label so labels of about `labelPx` never touch at
+ * `width` pixels. Strides are 1, 2, 3, 7 or 14 for days and 1, 2, 3, 4, 6 or
+ * 12 for hours.
+ */
+function labelStride(count, width, labelPx = 44, steps = [1, 2, 3, 7, 14]) {
+  if (!count || !width || width <= 0) return steps.at(-1);
+  const slot = width / count;
+  for (const s of steps) if (slot * s >= labelPx) return s;
+  return steps.at(-1);
+}
+
+/**
+ * Events per hour of the day, averaged over `days` (calendar dates). Future
+ * days are the caller's to drop. Each slot keeps the per-series averages.
+ */
+function averageHours(events, days) {
+  const n = days.length;
+  const set = new Set(days);
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, prs: 0, commits: 0, yours: 0, total: 0 }));
+  for (const ev of events) {
+    if (!set.has(ev.day) || !(ev.hour >= 0 && ev.hour < 24)) continue;
+    const slot = hours[ev.hour];
+    if (ev.type === "pr") slot.prs += 1;
+    else if (ev.type === "commit") slot.commits += 1;
+    else slot.yours += 1;
+    slot.total += 1;
+  }
+  if (!n) return hours;
+  return hours.map((s) => ({ hour: s.hour, prs: s.prs / n, commits: s.commits / n, yours: s.yours / n, total: s.total / n }));
+}
+
+/** The total of the series that are switched on. */
+function visibleTotal(cell, series) {
+  return (series.pr ? cell.prs : 0) + (series.commit ? cell.commits : 0) + (series.you ? cell.yours : 0);
+}
+
+/** Stored chart settings, cleaned: unknown keys and values fall back to defaults. */
+function normalizeChartPrefs(raw) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const range = CHART_RANGES.includes(String(src.range)) ? String(src.range) : "sprint";
+  const series = {};
+  for (const key of CHART_SERIES) series[key] = src.series && typeof src.series[key] === "boolean" ? src.series[key] : true;
+  if (!CHART_SERIES.some((key) => series[key])) for (const key of CHART_SERIES) series[key] = true;
+  return { range, series, avg: src.avg === true, table: src.table === true };
+}
+
+return { CHART_RANGES, CHART_SERIES, niceTicks, fmtTick, chartWindow, filterDays, labelStride, averageHours, visibleTotal, normalizeChartPrefs };
+})();
+
 // src/prefs.js
 __mods["src/prefs.js"] = (() => {
 const { sanitizeColor } = __mods["src/model.js"];
+const { normalizeChartPrefs } = __mods["src/chartaxis.js"];
 // Browser-only flags. The board JSON is never written.
 // A thrown storage (private mode, some canvases) falls back to this session.
 
@@ -9129,9 +9356,10 @@ const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
 const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
+const CHART_KEY = "decision-board:delivery-chart";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null };
 
 function readRaw(key) {
   try {
@@ -9343,6 +9571,26 @@ function writeRoadmapScope(value) {
   return next;
 }
 
+/** Delivery chart settings: range, series shown, hour average, table. Local only. */
+function readChartPrefs() {
+  const raw = readRaw(CHART_KEY);
+  if (raw.ok && raw.value) {
+    try {
+      return normalizeChartPrefs(JSON.parse(raw.value));
+    } catch {
+      // A broken value falls through to the defaults.
+    }
+  }
+  return normalizeChartPrefs(memory.chart);
+}
+
+function writeChartPrefs(value) {
+  const next = normalizeChartPrefs(value);
+  memory.chart = next;
+  writeRaw(CHART_KEY, JSON.stringify(next));
+  return next;
+}
+
 const SECTION_ID = /^[A-Za-z0-9._-]{1,128}$/;
 
 function sectionMap(raw) {
@@ -9464,7 +9712,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readChartPrefs, writeChartPrefs, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
 })();
 
 // src/mermaid.js
@@ -14888,7 +15136,7 @@ return { flowSections };
 
 // src/views/analytics.js
 __mods["src/views/analytics.js"] = (() => {
-const { h } = __mods["src/h.js"];
+const { append, h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
 const { addDays, fmtDay, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } = __mods["src/model.js"];
@@ -14896,6 +15144,8 @@ const { laneDot, linkPill, relTimeEl, sprintBanner, topbar } = __mods["src/views
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const { flowSections } = __mods["src/views/flow.js"];
+const { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, labelStride, niceTicks, visibleTotal } = __mods["src/chartaxis.js"];
+const { readChartPrefs, writeChartPrefs } = __mods["src/prefs.js"];
 const TYPES = [
   ["both", "Both"],
   ["pr", "PRs"],
@@ -14907,20 +15157,22 @@ function analyticsView(ctx) {
   const range = sprintRange(ctx.sprint);
   const start = isoDay(range.start);
   const end = isoDay(range.end);
-  const days = [];
-  for (let i = 0; i < range.days; i += 1) days.push(isoDay(addDays(range.start, i)));
 
   const type = TYPES.some(([id]) => id === ctx.route.tab) ? ctx.route.tab : "both";
   const laneId = ctx.route.lane && ctx.lane(ctx.route.lane) ? ctx.route.lane : null;
   const ui = ctx.ui.analytics || (ctx.ui.analytics = { day: null, slot: null });
+  if (!ui.chart) ui.chart = readChartPrefs();
 
   const all = collectActivity(ctx.state, { start, end, tz: ctx.tz });
   const events = filterEvents(all, { type, group: laneId });
   // Linked PRs with no `updated` time still count in the totals.
   const undated = filterEvents(collectUndated(ctx.state, ctx.sprint.id, all), { type, group: laneId });
   const summary = summarize(events, undated);
-  const day = selectedDay(ui, days, events, isoDay(ctx.today));
-  const hours = hoursFor(events, day);
+  const todayIso = isoDay(ctx.today);
+  // The delivery charts can look past the sprint start (last 7 or 14 days).
+  const win = chartWindow({ start, end, today: todayIso, range: ui.chart.range });
+  const chartEvents = ui.chart.range === "sprint" ? events : filterEvents(collectActivity(ctx.state, { start: win.start, end: win.end, tz: ctx.tz }), { type, group: laneId });
+  const chart = { events: chartEvents, byDay: summarize(chartEvents).days, days: win.days, day: selectedDay(ui, win.days, todayIso), prefs: ui.chart, todayIso };
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
 
   const windowLabel = ctx.readOnly ? `${fmtDay(range.start)} – ${fmtDay(range.end)}` : "this sprint";
@@ -14940,7 +15192,7 @@ function analyticsView(ctx) {
         filters(ctx, type, laneId),
         sprintLine(ctx, laneId),
         progressSection(ctx, laneId),
-        events.length || undated.length ? body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        events.length || undated.length ? body(ctx, { summary, events, chart, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
         type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
       ),
@@ -15018,15 +15270,16 @@ function emptyState(total, type) {
   );
 }
 
-function body(ctx, { summary, events, days, day, hours, windowLabel, maxHeat, ui, type }) {
+function body(ctx, { summary, events, chart, windowLabel, maxHeat, ui, type }) {
   const listed = listFor(events, ui.slot);
   return h(
     "div",
     null,
     kpiRow(summary.kpis, windowLabel, summary.undated),
     groupSection(ctx, summary),
-    daySection(ctx, summary, days, day, ui),
-    hourSection(ctx, hours, day, ui),
+    chartControls(ctx, chart.prefs),
+    daySection(ctx, chart.byDay, chart.days, chart.day, chart.prefs, chart.todayIso),
+    hourSection(ctx, chart),
     hotSection(ctx, summary, maxHeat, ui),
     listSection(ctx, listed, events, ui, type),
   );
@@ -15166,65 +15419,233 @@ function groupRow(lane, stats) {
   );
 }
 
-function daySection(ctx, summary, days, day, ui) {
-  const infos = days.map((d) => summary.days.get(d) || { day: d, weekday: weekdayOf(d), prs: 0, commits: 0, yours: 0, total: 0 });
-  const max = Math.max(1, ...infos.map((info) => info.total));
-  const current = infos.find((info) => info.day === day) || infos[0];
-  const cap = h("p.an-cap", { id: "an-day-cap" }, dayCaption(current));
-  const show = (text) => {
-    cap.textContent = text;
-  };
+// ---------- delivery charts (by day, by hour) ----------
+
+const SERIES = [
+  ["pr", "prs", "an.chart.pr"],
+  ["commit", "commits", "an.chart.commit"],
+  ["you", "yours", "an.chart.you"],
+];
+
+function savePrefs(ctx, patch, focus) {
+  const next = writeChartPrefs({ ...ctx.ui.analytics.chart, ...patch });
+  ctx.ui.analytics.chart = next;
+  if (focus) ctx.setPendingFocus(focus);
+  ctx.redraw();
+}
+
+/** One row above both charts: range, the series (also the legend), and the table view. */
+function chartControls(ctx, prefs) {
   return h(
-    "section.an-sec",
-    { "aria-labelledby": "an-days" },
-    h("h2", { id: "an-days" }, tn("an.deliveries.day")),
-    cap,
+    "div.an-ctl",
+    { dataset: { chartControls: "" } },
     h(
-      "div.an-bars",
-      { role: "group", "aria-label": "Events by day" },
-      infos.map((info) => dayButton(ctx, info, max, info.day === day, ui, show, dayCaption(current))),
+      "div.seg",
+      { role: "group", "aria-label": tn("an.chart.range") },
+      CHART_RANGES.map((id) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": prefs.range === id ? "true" : "false",
+            dataset: { fk: `range-${id}`, range: id },
+            onclick: () => savePrefs(ctx, { range: id }, `range-${id}`),
+          },
+          tn(`an.chart.range.${id}`),
+        ),
+      ),
     ),
     h(
-      "div.legend",
-      { "aria-hidden": "true" },
-      [
-        ["PRs", "var(--signal)"],
-        ["Commits", "var(--violet)"],
-        ["Your decisions", "color-mix(in srgb, var(--ink) 55%, var(--panel))"],
-      ].map(([label, background]) => h("span", null, h("i", { style: { background } }), label)),
+      "div.an-keys",
+      { role: "group", "aria-label": tn("an.chart.series") },
+      SERIES.map(([id, , label]) =>
+        h(
+          "button.an-key",
+          {
+            type: "button",
+            "aria-pressed": prefs.series[id] ? "true" : "false",
+            dataset: { fk: `series-${id}`, series: id },
+            onclick: () => {
+              const series = { ...prefs.series, [id]: !prefs.series[id] };
+              if (!CHART_SERIES.some((k) => series[k])) return;
+              savePrefs(ctx, { series }, `series-${id}`);
+            },
+          },
+          h(`i.${id}`, { "aria-hidden": "true" }),
+          tn(label),
+        ),
+      ),
     ),
-    dayTable(infos),
+    h(
+      "button.an-key.an-tbl",
+      {
+        type: "button",
+        "aria-pressed": prefs.table ? "true" : "false",
+        dataset: { fk: "chart-table" },
+        onclick: () => savePrefs(ctx, { table: !prefs.table }, "chart-table"),
+      },
+      tn("an.chart.table"),
+    ),
   );
 }
 
-function dayButton(ctx, info, max, pressed, ui, show, fallback) {
-  const label = dayCaption(info);
-  const pct = Math.round((info.total / max) * 100);
+const fmtValue = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10));
+
+/**
+ * A stacked column chart with a y axis (round ticks and hairline grid), x
+ * labels thinned to fit, a tooltip on hover and keyboard focus, and the max
+ * value printed on its column. Every string goes in as text.
+ */
+function barChart({ id, slots, series, integer = true, yTitle, xTitle, groupLabel, labelPx, steps, onShow, onHide }) {
+  const totals = slots.map((s) => visibleTotal(s.cell, series));
+  const max = Math.max(0, ...totals);
+  const axis = niceTicks(max, { integer });
+  const maxIdx = max > 0 ? totals.indexOf(max) : -1;
+  const n = slots.length;
+  const tip = h("div.an-tip", { hidden: true, "aria-hidden": "true" });
+
+  const show = (i) => {
+    const s = slots[i];
+    const total = totals[i];
+    tip.replaceChildren();
+    append(tip, [
+      h("b", null, fmtValue(total)),
+      h("span.when", null, s.tipTitle),
+      SERIES.filter(([key]) => series[key]).map(([key, field, label]) => h("span.row", null, h(`i.${key}`), h("span", null, tn(label)), h("b", null, fmtValue(s.cell[field])))),
+    ]);
+    const left = ((i + 0.5) / n) * 100;
+    tip.style.left = `${left}%`;
+    tip.style.bottom = `calc(${Math.min(100, (total / axis.top) * 100)}% + 8px)`;
+    tip.dataset.edge = left < 18 ? "start" : left > 82 ? "end" : "";
+    tip.hidden = false;
+    onShow?.(s.aria);
+  };
+  const hide = () => {
+    tip.hidden = true;
+    onHide?.();
+  };
+
+  const bars = slots.map((s, i) => {
+    const pct = axis.top ? (totals[i] / axis.top) * 100 : 0;
+    const cls = ["", s.today ? "today" : "", s.off ? "off" : "", s.future ? "future" : ""].filter(Boolean).join(".");
+    return h(
+      `button.an-col${cls ? "." + cls : ""}`,
+      {
+        type: "button",
+        "aria-label": s.aria,
+        "aria-pressed": s.pressed == null ? null : s.pressed ? "true" : "false",
+        dataset: { fk: s.fk, slot: s.key },
+        onclick: s.onclick || null,
+        onfocus: () => show(i),
+        onblur: hide,
+        onpointerenter: () => show(i),
+        onpointerleave: hide,
+      },
+      h(
+        "span.an-bar",
+        { style: { height: `${pct}%` }, "aria-hidden": "true" },
+        SERIES.map(([key, field]) => (series[key] && s.cell[field] ? h(`i.${key === "commit" ? "cm" : key}`, { style: { flex: String(s.cell[field]) } }) : null)),
+      ),
+      i === maxIdx ? h("span.an-val", { style: { bottom: `${pct}%` }, "aria-hidden": "true" }, fmtValue(max)) : null,
+    );
+  });
+
+  const labels = slots.map((s) => h(`span${s.today ? ".today" : ""}${s.off ? ".off" : ""}`, null, s.xLabel));
+  const xs = h("div.an-x", { "aria-hidden": "true" }, labels);
+  const todayIdx = slots.findIndex((s) => s.today);
+  const fit = () => {
+    const width = xs.clientWidth;
+    const stride = labelStride(n, width, labelPx, steps);
+    // Slots a label needs so it does not touch today's label, which always shows.
+    const gap = width > 0 ? Math.ceil(labelPx / (width / n)) : stride;
+    labels.forEach((el, i) => {
+      const near = todayIdx >= 0 && i !== todayIdx && Math.abs(i - todayIdx) < gap;
+      el.style.visibility = i === todayIdx || (i % stride === 0 && !near) ? "" : "hidden";
+    });
+  };
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => {
+      if (!xs.isConnected) return ro.disconnect();
+      fit();
+    });
+    ro.observe(xs);
+  } else requestAnimationFrame(fit);
+
   return h(
-    "button.an-col",
-    {
-      type: "button",
-      "aria-label": label,
-      "aria-pressed": pressed ? "true" : "false",
-      dataset: { fk: `day-${info.day}` },
+    "div.an-chart",
+    { dataset: { chart: id } },
+    h("p.an-ytitle", null, yTitle),
+    h(
+      "div.an-plot",
+      null,
+      axis.ticks.map((v) => h("div.an-tick", { style: { bottom: `${(v / axis.top) * 100}%` }, dataset: { tick: String(v) } }, h("span", null, fmtTick(v)))),
+      h("div.an-bars", { role: "group", "aria-label": groupLabel }, bars),
+      tip,
+    ),
+    xs,
+    xTitle ? h("p.an-xtitle", null, xTitle) : null,
+  );
+}
+
+function offDays(ctx) {
+  return new Set(Array.isArray(ctx.sprint?.offDays) ? ctx.sprint.offDays : []);
+}
+
+function chartLegend() {
+  return h(
+    "div.legend.an-legend",
+    { "aria-hidden": "true" },
+    h("span", null, h("i.off-key"), tn("an.chart.off")),
+    h("span", null, h("i.today-key"), tn("an.chart.today")),
+  );
+}
+
+function daySection(ctx, byDay, days, day, prefs, todayIso) {
+  const infos = days.map((d) => byDay.get(d) || { day: d, weekday: weekdayOf(d), prs: 0, commits: 0, yours: 0, total: 0 });
+  const current = infos.find((info) => info.day === day) || infos[0];
+  const fallback = dayCaption(current);
+  const cap = h("p.an-cap", { id: "an-day-cap" }, fallback);
+  const off = offDays(ctx);
+  const slots = infos.map((info) => {
+    const flags = [info.day === todayIso ? tn("an.chart.today") : "", info.day > todayIso ? tn("an.chart.upcoming") : "", off.has(info.day) || info.weekday >= 5 ? tn("an.chart.off") : ""].filter(Boolean);
+    const caption = dayCaption(info);
+    return {
+      key: info.day,
+      cell: info,
+      xLabel: fmtDay(parseDay(info.day)),
+      tipTitle: `${WEEKDAYS[info.weekday] || ""} ${fmtDay(parseDay(info.day))}${flags.length ? ` · ${flags.join(" · ")}` : ""}`.trim(),
+      aria: flags.length ? `${caption} · ${flags.join(" · ")}` : caption,
+      today: info.day === todayIso,
+      off: off.has(info.day) || info.weekday >= 5,
+      future: info.day > todayIso,
+      pressed: info.day === day,
+      fk: `day-${info.day}`,
       onclick: () => {
         ctx.ui.analytics.day = info.day;
         ctx.ui.analytics.slot = null;
         ctx.setPendingFocus(`day-${info.day}`);
         ctx.redraw();
       },
-      onfocus: () => show(label),
-      onblur: () => show(fallback),
-      onmouseenter: () => show(label),
-      onmouseleave: () => show(fallback),
-    },
-    h(
-      "span.an-bar",
-      { style: { height: `${pct}%` }, "aria-hidden": "true" },
-      info.prs ? h("i.pr", { style: { flex: String(info.prs) } }) : null,
-      info.commits ? h("i.cm", { style: { flex: String(info.commits) } }) : null,
-      info.yours ? h("i.you", { style: { flex: String(info.yours) } }) : null,
-    ),
+    };
+  });
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-days" },
+    h("h2", { id: "an-days" }, tn("an.deliveries.day"), h("span", null, `${fmtDay(parseDay(days[0]))} – ${fmtDay(parseDay(days.at(-1)))}`)),
+    cap,
+    barChart({
+      id: "day",
+      slots,
+      series: prefs.series,
+      yTitle: tn("an.chart.yDay"),
+      groupLabel: "Events by day",
+      labelPx: 46,
+      steps: [1, 2, 3, 7, 14],
+      onShow: (text) => (cap.textContent = text),
+      onHide: () => (cap.textContent = fallback),
+    }),
+    chartLegend(),
+    dayTable(infos, prefs.table),
   );
 }
 
@@ -15233,9 +15654,9 @@ function dayCaption(info) {
   return `${when} · ${countPhrase(info.prs, "pull request")} · ${countPhrase(info.commits, "commit")}${info.yours ? ` · ${countPhrase(info.yours, "decision")}` : ""}`;
 }
 
-function dayTable(infos) {
+function dayTable(infos, visible) {
   return h(
-    "table.sr-only",
+    visible ? "table.an-table" : "table.sr-only",
     null,
     h("caption", null, "Events by day"),
     h("thead", null, h("tr", null, ["Day", "Pull requests", "Commits", "Decisions"].map((name) => h("th", { scope: "col" }, name)))),
@@ -15249,81 +15670,115 @@ function dayTable(infos) {
   );
 }
 
-function hourSection(ctx, hours, day, ui) {
-  const info = { day, weekday: weekdayOf(day), prs: hours.reduce((n, slot) => n + slot.prs, 0), commits: hours.reduce((n, slot) => n + slot.commits, 0), yours: hours.reduce((n, slot) => n + slot.yours, 0), total: hours.reduce((n, slot) => n + slot.total, 0) };
-  const max = Math.max(1, ...hours.map((slot) => slot.total));
-  const cap = h("p.an-cap", { id: "an-hour-cap" }, hourCaption(info, null));
-  const show = (text) => {
-    cap.textContent = text;
-  };
-  const fallback = hourCaption(info, null);
+function hourSection(ctx, { events, days, day, prefs, todayIso }) {
+  const elapsed = days.filter((d) => d <= todayIso);
+  const avg = prefs.avg;
+  const hours = avg ? averageHours(events, elapsed) : hoursFor(events, day);
+  const sum = (field) => hours.reduce((n, slot) => n + slot[field], 0);
+  const info = { day, weekday: weekdayOf(day), prs: sum("prs"), commits: sum("commits"), yours: sum("yours"), total: sum("total") };
+  const fallback = avg ? tn("an.chart.avgOver", { n: elapsed.length }) : dayCaption(info);
+  const cap = h("p.an-cap", { id: "an-hour-cap" }, fallback);
+  const hh = (hour) => String(hour).padStart(2, "0");
+  const slots = hours.map((slot) => {
+    const label = `${hh(slot.hour)}:00 · ${avg ? `${fmtValue(slot.total)} ${tn("an.chart.perDayAvg")}` : `${countPhrase(slot.prs, "pull request")} · ${countPhrase(slot.commits, "commit")}${slot.yours ? ` · ${countPhrase(slot.yours, "decision")}` : ""}`}`;
+    const pressed = !avg && Boolean(ctx.ui.analytics.slot && ctx.ui.analytics.slot.hour === slot.hour && (ctx.ui.analytics.slot.day ? ctx.ui.analytics.slot.day === day : weekdayOf(day) === ctx.ui.analytics.slot.weekday));
+    return {
+      key: String(slot.hour),
+      cell: slot,
+      xLabel: hh(slot.hour),
+      tipTitle: avg ? `${hh(slot.hour)}:00 · ${tn("an.chart.avgOver", { n: elapsed.length })}` : `${hh(slot.hour)}:00 · ${fmtDay(parseDay(day))}`,
+      aria: label,
+      pressed: avg ? null : pressed,
+      fk: `hour-${day}-${slot.hour}`,
+      onclick: avg
+        ? null
+        : () => {
+            ctx.ui.analytics.day = day;
+            ctx.ui.analytics.slot = { weekday: weekdayOf(day), hour: slot.hour, day };
+            ctx.setPendingFocus(`hour-${day}-${slot.hour}`);
+            ctx.redraw();
+          },
+    };
+  });
+  const tz = ctx.tz || "UTC";
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-hours" },
-    h("h2", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, fmtDay(parseDay(day)))),
-    cap,
+    h("h2", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, avg ? tn("an.chart.avgOver", { n: elapsed.length }) : fmtDay(parseDay(day)))),
     h(
-      "div.an-bars.an-hours",
-      { role: "group", "aria-label": `Events by hour on ${day}` },
-      hours.map((slot) => hourButton(ctx, slot, day, max, ui, show, fallback)),
+      "div.an-ctl",
+      { dataset: { hourControls: "" } },
+      h(
+        "div.seg",
+        { role: "group", "aria-label": tn("an.chart.hourMode") },
+        [
+          [false, "an.chart.oneDay"],
+          [true, "an.chart.average"],
+        ].map(([value, label]) =>
+          h(
+            "button",
+            {
+              type: "button",
+              "aria-pressed": avg === value ? "true" : "false",
+              dataset: { fk: `hour-mode-${value}` },
+              onclick: () => savePrefs(ctx, { avg: value }, `hour-mode-${value}`),
+            },
+            tn(label),
+          ),
+        ),
+      ),
+      h(
+        "label.an-pick",
+        null,
+        h("span", null, tn("an.chart.day")),
+        h(
+          "select",
+          {
+            disabled: avg,
+            dataset: { fk: "hour-day" },
+            onchange: (e) => {
+              ctx.ui.analytics.day = e.target.value;
+              ctx.ui.analytics.slot = null;
+              ctx.setPendingFocus("hour-day");
+              ctx.redraw();
+            },
+          },
+          days.map((d) => {
+            const opt = h("option", { value: d }, `${WEEKDAYS[weekdayOf(d)]} ${fmtDay(parseDay(d))}${d === todayIso ? ` · ${tn("an.chart.today")}` : ""}`);
+            opt.selected = d === day;
+            return opt;
+          }),
+        ),
+      ),
     ),
+    cap,
+    barChart({
+      id: "hour",
+      slots,
+      series: prefs.series,
+      integer: !avg,
+      yTitle: tn(avg ? "an.chart.yAvg" : "an.chart.yHour"),
+      xTitle: tn("an.chart.xHour", { tz }),
+      groupLabel: avg ? "Average events by hour" : `Events by hour on ${day}`,
+      labelPx: 24,
+      steps: [1, 2, 3, 4, 6, 12],
+      onShow: (text) => (cap.textContent = text),
+      onHide: () => (cap.textContent = fallback),
+    }),
     h(
-      "table.sr-only",
+      prefs.table ? "table.an-table" : "table.sr-only",
       null,
-      h("caption", null, `Events by hour on ${day}`),
+      h("caption", null, avg ? "Average events by hour" : `Events by hour on ${day}`),
       h("thead", null, h("tr", null, ["Hour", "Pull requests", "Commits", "Decisions"].map((name) => h("th", { scope: "col" }, name)))),
       h(
         "tbody",
         null,
         hours.map((slot) =>
-          h(
-            "tr",
-            null,
-            h("th", { scope: "row" }, `${String(slot.hour).padStart(2, "0")}:00`),
-            h("td", null, String(slot.prs)),
-            h("td", null, String(slot.commits)),
-            h("td", null, String(slot.yours)),
-          ),
+          h("tr", null, h("th", { scope: "row" }, `${hh(slot.hour)}:00`), h("td", null, fmtValue(slot.prs)), h("td", null, fmtValue(slot.commits)), h("td", null, fmtValue(slot.yours))),
         ),
       ),
     ),
   );
-}
-
-function hourButton(ctx, slot, day, max, ui, show, fallback) {
-  const label = `${String(slot.hour).padStart(2, "0")}:00 · ${countPhrase(slot.prs, "pull request")} · ${countPhrase(slot.commits, "commit")}${slot.yours ? ` · ${countPhrase(slot.yours, "decision")}` : ""}`;
-  const pct = Math.round((slot.total / max) * 100);
-  const pressed = Boolean(ui.slot && ui.slot.hour === slot.hour && (ui.slot.day ? ui.slot.day === day : weekdayOf(day) === ui.slot.weekday));
-  return h(
-    "button.an-col",
-    {
-      type: "button",
-      "aria-label": label,
-      "aria-pressed": pressed ? "true" : "false",
-      dataset: { fk: `hour-${day}-${slot.hour}` },
-      onclick: () => {
-        ctx.ui.analytics.day = day;
-        ctx.ui.analytics.slot = { weekday: weekdayOf(day), hour: slot.hour, day };
-        ctx.setPendingFocus(`hour-${day}-${slot.hour}`);
-        ctx.redraw();
-      },
-      onfocus: () => show(label),
-      onblur: () => show(fallback),
-      onmouseenter: () => show(label),
-      onmouseleave: () => show(fallback),
-    },
-    h(
-      "span.an-bar",
-      { style: { height: `${pct}%` }, "aria-hidden": "true" },
-      slot.prs ? h("i.pr", { style: { flex: String(slot.prs) } }) : null,
-      slot.commits ? h("i.cm", { style: { flex: String(slot.commits) } }) : null,
-      slot.yours ? h("i.you", { style: { flex: String(slot.yours) } }) : null,
-    ),
-  );
-}
-
-function hourCaption(info) {
-  return dayCaption(info);
 }
 
 function hotSection(ctx, summary, maxHeat, ui) {
@@ -15451,11 +15906,11 @@ function eventRow(ctx, ev) {
   );
 }
 
-function selectedDay(ui, days, events, today) {
+/** The day the hour chart shows: the one picked, else today, else the window's last day. */
+function selectedDay(ui, days, today) {
   if (ui.day && days.includes(ui.day)) return ui.day;
-  const active = days.filter((day) => events.some((ev) => ev.day === day));
-  const untilToday = active.filter((day) => day <= today);
-  return untilToday.at(-1) || active.at(-1) || (days.includes(today) ? today : days.at(-1)) || today;
+  if (days.includes(today)) return today;
+  return days.filter((day) => day <= today).at(-1) || days.at(-1) || today;
 }
 
 return { analyticsView };
