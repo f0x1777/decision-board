@@ -181,4 +181,6 @@ test("review: a 999-to-1 donut still draws the small slice", async ({ page }) =>
   const boxes = await page.locator("[data-share] svg path").evaluateAll((els) => els.map((el) => el.getBBox().width));
   expect(boxes.length).toBe(2);
   for (const w of boxes) expect(w).toBeGreaterThan(0);
+  // No surface-colored stroke over the fill: the gaps are geometric, so a thin slice keeps its color.
+  expect(await page.locator("[data-share] svg path").first().evaluate((el) => getComputedStyle(el).stroke)).toBe("none");
 });

@@ -7,18 +7,16 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await page.waitForSelector(".app");
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
   expect(height).toBeGreaterThan(200);
+  await page.locator(".mg-adjust > summary").click();
   const code = page.locator("article[data-task='code']");
   await expect(code.getByRole("heading", { name: "Code" })).toBeVisible();
   await expect(code.getByText(/using Sonnet, medium effort/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Opus" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sonnet" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Grok" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Builder agent" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Auditor agent" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Audit", exact: true })).toBeVisible();
+  for (const name of ["Opus", "Sonnet", "Grok", "Codex"]) await expect(page.locator(".mg-tier h3", { hasText: name }).first()).toBeVisible();
+  await expect(page.locator(".mg-others")).toContainText("Builder agent");
+  await expect(page.locator(".mg-others")).toContainText("Auditor agent");
+  await expect(page.locator("table.when").getByRole("rowheader", { name: "Audit", exact: true })).toBeVisible();
   await code.locator("select").selectOption("opus");
-  await expect(code.locator("[data-state='pending']")).toHaveText("Pending · sent to coordinator");
+  await expect(code.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator");
   await code.getByRole("button", { name: "High" }).click();
   await expect(code.locator("[data-state='pending']")).toBeVisible();
   await page.getByRole("button", { name: "Send answers to agent" }).first().click();
@@ -38,6 +36,8 @@ test("search opens the stack and a board without a roster explains the fields", 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#inbox");
   await page.waitForSelector(".app");
+  // Ctrl+K before the board has loaded is lost (a race on main too): wait for the first render.
+  await page.waitForSelector("a.item");
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search items, issues and pull requests" }).fill("stack");
   await page.getByRole("option", { name: /Open the models view/ }).click();
@@ -57,7 +57,7 @@ test("lumen stack shows its roster", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/p/lumen/stack");
   await page.waitForSelector(".stack-view");
-  await expect(page.getByRole("heading", { name: "Sonnet" })).toBeVisible();
+  await expect(page.locator(".mg-tier h3", { hasText: "Sonnet" })).toBeVisible();
   await expect(page.locator("table.when").getByRole("rowheader", { name: "Code" })).toBeVisible();
   await expect(page.locator("table.when").getByRole("rowheader", { name: "Research" })).toBeVisible();
   const height = await page.locator(".stack-view").evaluate((el) => el.clientHeight);
@@ -68,6 +68,7 @@ test("stack fits a phone and stays readable in the dark", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/#stack");
+  await page.locator(".mg-adjust > summary").click();
   await page.waitForSelector("article[data-task='code']");
   const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(docWidth).toBeLessThanOrEqual(375);

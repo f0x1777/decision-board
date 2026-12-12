@@ -129,3 +129,30 @@ test("at 400px the per-lane blocked count stays visible", async ({ page }) => {
   await open(page, { width: 400, height: 900 });
   await expect(page.locator("table.prog tbody [data-col='blocked']").first()).toBeVisible();
 });
+
+test("when every blocked item is the operator's, the blocked tile opens the operator's tab and says so", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.items.find((i) => i.id === "H-5").status = "todo"; b.items.find((i) => i.id === "H-1").status = "blocked"; } });
+  const tile = page.locator("[data-kpi='blocked']");
+  await expect(tile).toHaveText(/1/);
+  expect(await tile.getAttribute("href")).not.toMatch(/tab=waiting/);
+  await expect(tile.locator("[data-dest]")).toHaveText("→ Open");
+  // With an agent-side blocker the tile opens Waiting on agent, named in text too.
+  await open(page);
+  await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=waiting/);
+  await expect(page.locator("[data-kpi='blocked'] [data-dest]")).toHaveText("→ Waiting on agent");
+});
+
+test("Delivery dates a merge by mergedAt, like Analytics, for both the headline and the bars", async ({ page }) => {
+  await open(page, {
+    mutate: (b) => {
+      // A merged link with only mergedAt, and an event whose mergedAt and at fall on different days.
+      b.items[1].links = [{ type: "pr", number: 7, state: "merged", mergedAt: "2026-12-05T10:00:00Z" }];
+      b.repoActivity = [{ type: "pr_merged", number: 8, title: "Late write", at: "2026-12-08T09:00:00Z", mergedAt: "2026-12-04T09:00:00Z" }];
+    },
+  });
+  const card = page.locator("[data-home-section='delivery']");
+  await expect(card.locator(".big")).toHaveText("2");
+  await expect(card.locator(".minibars span[data-day='2026-12-05']")).toHaveAttribute("data-n", "1");
+  await expect(card.locator(".minibars span[data-day='2026-12-04']")).toHaveAttribute("data-n", "1");
+  await expect(card.locator(".minibars span[data-day='2026-12-08']")).toHaveAttribute("data-n", "0");
+});

@@ -131,7 +131,7 @@
           "kind": { "enum": ["human", "agent"] },
           "role": { "type": "string" },
           "lane": { "type": "string" },
-          "model": { "type": "string" },
+          "model": { "type": "string", "description": "The model this agent or coordinator runs on: a roster id (shown by its roster name) or free text. Who's doing what lists each coordinator with it." },
           "initials": { "type": "string", "maxLength": 3 },
           "color": { "type": "string", "description": "#rrggbb, or \"ink\" to follow the theme." }
         }
@@ -240,6 +240,41 @@
       "maxItems": 5000,
       "description": "Optional real usage: runs per day per roster member. Models shows runs in the last 7 days and in the sprint, a per-day series, share of sprint runs and last used, and flags connected members with no runs in 7 days as idle. Absent means no usage is shown and nothing is flagged idle.",
       "items": { "$ref": "#/$defs/usageRow" }
+    },
+    "usageMeta": {
+      "type": "object",
+      "description": "Optional facts about the usage feed. Models shows generatedAt as the freshness of the usage figures and note as how runs and tokens are counted.",
+      "properties": {
+        "generatedAt": { "type": "string", "format": "date-time", "description": "When the usage feed was produced." },
+        "days": { "type": "integer", "minimum": 1, "description": "How many days the feed covers." },
+        "note": { "type": "string", "maxLength": 300, "description": "How runs and tokens are counted." }
+      }
+    },
+    "modelGuide": {
+      "type": "object",
+      "description": "Optional guide for choosing a model. Models shows one column per tier (summary, guard, typical uses, and the roster models whose tier matches), and the escalation rules and anti-patterns beside the task matrix.",
+      "properties": {
+        "lead": { "type": "string", "maxLength": 400, "description": "The base rule, one or two sentences." },
+        "note": { "type": "string", "maxLength": 400, "description": "The operator's current policy, shown as a callout." },
+        "tiers": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["key"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "maxLength": 40, "description": "A, B, C or another short id. roster[].tier names it." },
+              "label": { "type": "string", "maxLength": 80 },
+              "models": { "type": "string", "maxLength": 160, "description": "The tier's models as text, for reference." },
+              "summary": { "type": "string", "maxLength": 400, "description": "Who does what in this tier." },
+              "guard": { "type": "string", "maxLength": 400, "description": "The rule that keeps the tier honest." },
+              "use": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 400 }, "description": "Typical uses." }
+            }
+          }
+        },
+        "escalation": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 400 }, "description": "When to move up or down a tier." },
+        "anti": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 400 }, "description": "What to avoid." }
+      }
     }
   },
   "$defs": {
@@ -900,6 +935,12 @@
         "fallback": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "costTier": { "enum": ["low", "mid", "high"] },
         "status": { "enum": ["active", "trial", "retired"] },
+        "tier": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "maxLength": 40, "description": "A key from modelGuide.tiers (for example A, B or C). Models groups models by tier; a model without one goes under No tier." },
+        "version": { "type": "string", "maxLength": 60, "description": "The version this alias runs today, for example 5.5 or gpt-6.2-sol." },
+        "versionPolicy": { "enum": ["latest", "pinned"], "description": "latest: always the newest version available. pinned: stay on version. An operator change is a routingOverride { agentId, versionPolicy, version? }." },
+        "bestFor": { "type": "string", "maxLength": 200, "description": "What this model is best at. Models falls back to role." },
+        "whenToUse": { "type": "string", "maxLength": 240, "description": "When to pick it. Models falls back to usedFor." },
+        "preferOver": { "type": "string", "maxLength": 240, "description": "When to prefer it over another model, and when not to. Models falls back to fallback." },
         "model": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "auto, or a roster id. Independent of effort. Omitted displays as auto." },
         "effort": { "enum": ["auto", "low", "medium", "high", "max"] },
         "resolved": {
