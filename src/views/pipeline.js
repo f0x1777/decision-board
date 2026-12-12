@@ -4,7 +4,7 @@ import { countPhrase } from "../analytics.js";
 import { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
 import { explicitUrl, safeColor } from "../model.js";
 import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
-import { laneDot, sprintBanner, statusPill } from "./common.js";
+import { issueBar, laneDot, sprintBanner, statusPill } from "./common.js";
 import { sprintSeg } from "./overview.js";
 
 /** Timeline | Pipeline switch for the Roadmap. Pipeline is `?tab=pipeline`. */
@@ -163,6 +163,7 @@ export function pipelineView(ctx) {
             h("a.pl-it-t", { href: ctx.itemHref(item) }, item.title),
             statusPill(item.status),
             h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
+            issueBar(item, item.id, { compact: true }),
           ),
           h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))),
         ),

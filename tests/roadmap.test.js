@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prMergeStatus, progressOf, spanRange } from "../src/model.js";
+import { issueCoverage, issueStatus, prMergeStatus, progressOf, spanRange } from "../src/model.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../src/prefs.js";
 
 test("a roadmap merge mark comes only from pull requests", () => {
@@ -93,4 +93,31 @@ test("sprintProgress rounds down: 199 of 200 is not 100%, and progressOf agrees"
   assert.equal(progressOf(items).pct, 99);
   assert.equal(sprintProgress(items.map(() => ({ status: "done" }))).pct, 100);
   assert.equal(sprintProgress([{ status: "weird" }, {}]).todo, 2);
+});
+
+test("an issue's bucket comes from its own state, then its pull requests", () => {
+  assert.equal(issueStatus({ type: "issue", state: "closed", prs: [{ number: 1, state: "open" }] }), "closed");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [{ number: 1, state: "review" }, { number: 2, state: "merged" }] }), "merged");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [{ number: 1, state: "draft" }, { number: 2, state: "closed" }] }), "in_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [{ number: 2, state: "closed" }] }), "no_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [] }), "no_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open" }), "no_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: "nope" }), "no_pr");
+});
+
+test("issue coverage counts each issue once, in its most advanced bucket, and ignores other links", () => {
+  const a = {
+    links: [
+      { type: "issue", number: 1, state: "closed" },
+      { type: "issue", number: 2, state: "open", prs: [{ number: 10, state: "merged" }] },
+      { type: "issue", number: 3, state: "open", prs: [{ number: 11, state: "queued" }] },
+      { type: "issue", number: 4, state: "open" },
+      { type: "pr", number: 10, state: "merged" },
+      { type: "url", url: "https://example.org" },
+    ],
+  };
+  const b = { links: [{ type: "issue", number: 4, state: "open", prs: [{ number: 12, state: "open" }] }, { type: "issue", number: 5, state: "open" }] };
+  assert.deepEqual(issueCoverage(a), { total: 4, counts: { closed: 1, merged: 1, in_pr: 1, no_pr: 1 } });
+  assert.deepEqual(issueCoverage([a, b]), { total: 5, counts: { closed: 1, merged: 1, in_pr: 2, no_pr: 1 } });
+  assert.deepEqual(issueCoverage([{}, { links: null }]), { total: 0, counts: { closed: 0, merged: 0, in_pr: 0, no_pr: 0 } });
 });

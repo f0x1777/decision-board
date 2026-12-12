@@ -2,7 +2,7 @@
 // Every string from the board becomes a text node.
 
 import { h, icon } from "../h.js";
-import { safeUrl } from "../model.js";
+import { LINK_STATES, safeUrl } from "../model.js";
 import { linkPill, relTimeEl } from "./common.js";
 import { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } from "../decide.js";
 
@@ -100,6 +100,21 @@ function chipIcon(kind) {
   return "link";
 }
 
+/** An issue's pull requests, "PR #131 #133", each with its state as a tooltip. Null when it lists none. */
+function issuePrs(link) {
+  const prs = (Array.isArray(link?.prs) ? link.prs : []).filter((pr) => Number.isInteger(pr?.number));
+  if (!prs.length) return null;
+  return h(
+    "span.iss-prs",
+    { dataset: { issuePrs: "" } },
+    "PR",
+    prs.map((pr) => {
+      const known = typeof pr.state === "string" && Object.hasOwn(LINK_STATES, pr.state);
+      return h("span", { title: known ? LINK_STATES[pr.state] : "", dataset: { state: known ? pr.state : "" } }, `#${pr.number}`);
+    }),
+  );
+}
+
 export function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
@@ -117,6 +132,7 @@ export function workChips(links, ctx = null) {
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
+        kind === "issue" ? issuePrs(link) : null,
         ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
       if (!href) return h("span.wchip", { title: tip }, ...body);

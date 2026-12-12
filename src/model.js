@@ -324,6 +324,49 @@ export function prMergeStatus(item) {
   return null;
 }
 
+/** Issue coverage buckets, most advanced first. */
+export const ISSUE_ORDER = ["closed", "merged", "in_pr", "no_pr"];
+const MOVING_PR = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * Where one issue link stands: `closed` when the issue is closed; else `merged` when one of its
+ * pull requests (`link.prs`) merged; else `in_pr` when one is still open; else `no_pr`
+ * (no pull request, only closed ones, or `prs` absent).
+ */
+export function issueStatus(link) {
+  if (link?.state === "closed") return "closed";
+  const prs = Array.isArray(link?.prs) ? link.prs : [];
+  if (prs.some((pr) => pr?.state === "merged")) return "merged";
+  if (prs.some((pr) => MOVING_PR.has(pr?.state))) return "in_pr";
+  return "no_pr";
+}
+
+/**
+ * Issue coverage over one item or many: how many issue links, and how many are closed,
+ * have a merged pull request, have only open ones, or have none. An issue linked from two
+ * items counts once, at its most advanced bucket.
+ */
+export function issueCoverage(items) {
+  const list = Array.isArray(items) ? items : [items];
+  const best = new Map();
+  for (const item of list) {
+    for (const link of item?.links || []) {
+      if (!link || link.type !== "issue") continue;
+      const key = link.url || (Number.isInteger(link.number) ? `#${link.number}` : null);
+      const status = issueStatus(link);
+      if (!key) {
+        best.set(Symbol("issue"), status);
+        continue;
+      }
+      const prev = best.get(key);
+      if (!prev || ISSUE_ORDER.indexOf(status) < ISSUE_ORDER.indexOf(prev)) best.set(key, status);
+    }
+  }
+  const counts = { closed: 0, merged: 0, in_pr: 0, no_pr: 0 };
+  for (const status of best.values()) counts[status] += 1;
+  return { total: best.size, counts };
+}
+
 /** "2 merged / 1 in review" */
 export function linkStateSummary(item) {
   const counts = {};

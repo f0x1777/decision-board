@@ -288,6 +288,37 @@ A merge mark on the bar, and the same words on the hover card, come from links w
 
 Issues and other link types do not count. The page does not fetch GitHub.
 
+#### Issue coverage
+
+An issue link may list its pull requests in `prs` (optional): the pull
+requests that close or reference it, each with its `number` and `state`
+(the link states above). The page puts each issue in one bucket:
+
+| Bucket | When |
+|---|---|
+| Closed | the issue's `state` is `closed` |
+| Merged PR | open, and one of its `prs` is `merged` |
+| Open PR | open, none merged, and one is `open`, `draft`, `review`, or `queued` |
+| No PR | anything else: no `prs`, an empty list, or only `closed` ones |
+
+```json
+{ "type": "issue", "number": 118, "title": "Protect main", "state": "open",
+  "url": "https://git.example.org/quarry/quarry/issues/118",
+  "prs": [{ "number": 131, "state": "merged" }, { "number": 133, "state": "review" }] }
+```
+
+The roadmap shows the result as a second bar next to each group's status
+bar, an **Issues** line under **Progress** for everything shown, and a short
+bar with `resolved/total` under each item's id (resolved is closed or with a
+merged PR). The bar is stacked closed (green), merged PR (blue), open PR
+(amber); the empty rest is issues with no PR yet. The words read
+`12 issues · 4 no PR`, and the hover title and the accessible label list
+every bucket. An issue linked from several items counts once in a group, in
+its most advanced bucket. The Pipeline repeats the short bar per item, and an
+item's **Linked work** shows the full line and, on each issue chip, its
+pull request numbers (`PR #131 #133`, state in the tooltip). Nothing is shown
+for items without issue links. Every string is rendered as text.
+
 `type` may also be `linear` or `url`. `number` and `title` are optional when
 `url` is set. A `github.com` issue or pull URL is labeled `repo#123`. A
 `linear.app` URL is labeled `LIN-123` when that id is in the path. Anything
