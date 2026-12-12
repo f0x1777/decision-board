@@ -6,6 +6,8 @@ One static inbox where AI agents file questions, decisions, and exact confirmati
 
 **[INSTALL-FOR-AGENTS.md](INSTALL-FOR-AGENTS.md)** is the runbook. Hand over that file. The agent files the asks. You only decide.
 
+Day to day, for the operator and the agents: **[docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md)**.
+
 - The agent writes the board JSON and pushes. The page never writes it.
 - You confirm, choose, or say not yet. **Send answers to agent** copies the export.
 - The agent re-checks each confirmation with `jsonEqual` before it acts.

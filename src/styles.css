@@ -169,6 +169,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .item .w{color:var(--mute);font-size:12px}
 .item .lc{grid-column:2/4;color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .item .lc .exp{color:var(--red)}
+.item .lc .stale{color:var(--ink);background:color-mix(in srgb,var(--amber) 18%,var(--panel));border-radius:8px;padding:0 6px}
 .ico{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;margin-top:1px;flex:none}
 .ico.exact{color:var(--signal)} .ico.dec{color:var(--amber)} .ico.op{color:var(--violet)} .ico.wait{color:var(--faint)}
 .ico.s-todo{color:var(--faint)} .ico.s-in_progress{color:var(--blue)} .ico.s-in_review{color:var(--violet)} .ico.s-blocked{color:var(--red)} .ico.s-done{color:var(--green)}

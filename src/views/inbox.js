@@ -12,6 +12,7 @@ import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
+import { isStaleItem, itemStaleAfterHours } from "../evidence.js";
 import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 import { modelLabel } from "../providers.js";
@@ -249,6 +250,9 @@ function listRow(ctx, it, sel) {
   const blocking = blockingMark(it, ctx.state, ctx.now);
   const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
+  const stale = isStaleItem(it, ctx.state.project, ctx.now)
+    ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
+    : null;
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
@@ -261,7 +265,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    lc || asked || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
+    lc || asked || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -273,6 +277,7 @@ function listRow(ctx, it, sel) {
           asked,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+          stale,
           it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
         )
       : null,
