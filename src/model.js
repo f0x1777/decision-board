@@ -354,12 +354,12 @@ export function linkKind(link) {
   return detectWorkUrl(link?.url)?.type || "url";
 }
 
-/** One key per issue: a URL without its query, fragment or trailing slash (a comment link is its issue), else `#number`. */
+/** One key per issue: a URL without its fragment or trailing slash (a comment link is its issue; the query stays, as some trackers put the id there), else `#number`. */
 function issueKey(link) {
   if (typeof link.url === "string" && link.url.trim()) {
     try {
       const url = new URL(link.url.trim());
-      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}${url.search}`;
     } catch {
       return link.url.trim();
     }

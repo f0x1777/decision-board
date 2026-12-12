@@ -123,6 +123,9 @@ test("issue coverage counts each issue once, in its most advanced bucket, and ig
   const issue = { type: "issue", state: "closed", url: "https://github.com/acme/app/issues/7" };
   const comment = { type: "issue", state: "open", url: "https://github.com/acme/app/issues/7/#issuecomment-1" };
   assert.deepEqual(issueCoverage([{ links: [issue] }, { links: [comment] }]), { total: 1, counts: { closed: 1, merged: 0, in_pr: 0, no_pr: 0 } });
+  // The query stays part of the key: trackers such as Bugzilla put the id there.
+  const bug = (id) => ({ type: "issue", state: "open", url: `https://bugs.example.org/show_bug.cgi?id=${id}` });
+  assert.equal(issueCoverage({ links: [bug(123), bug(456)] }).total, 2);
   // A GitHub issue stored as a plain URL link counts, as its chip shows it as an issue; a pull URL does not.
   const asUrl = { type: "url", url: "https://github.com/acme/app/issues/9", prs: [{ number: 10, state: "merged" }] };
   const pullUrl = { type: "url", url: "https://github.com/acme/app/pull/10" };
