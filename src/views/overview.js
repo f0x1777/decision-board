@@ -478,7 +478,7 @@ function feedCard(ctx, items) {
   const since = ctx.now.getTime() - 3 * 86400000;
   const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
   return h(
-    "section.card.c-h.feed",
+    feed.length ? "section.card.c-h.feed" : "section.card.c-w.slim.feed",
     { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
     h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
     feed.length

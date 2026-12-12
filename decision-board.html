@@ -1316,6 +1316,7 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done{border-top:1px solid var(--edge)}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
+.sprintcard .row.sub span{white-space:nowrap}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -15630,7 +15631,7 @@ function feedCard(ctx, items) {
   const since = ctx.now.getTime() - 3 * 86400000;
   const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
   return h(
-    "section.card.c-h.feed",
+    feed.length ? "section.card.c-h.feed" : "section.card.c-w.slim.feed",
     { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
     h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
     feed.length
