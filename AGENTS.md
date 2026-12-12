@@ -430,9 +430,9 @@ When `project.routingEditable` is true, the operator can change `model` and `eff
 { "taskClass": "code", "model": "opus", "effort": "high", "at": "2026-12-06T16:00:00.000Z" }
 ```
 
-A roster member uses `agentId` instead of `taskClass`. `model: "auto"` and `effort: "auto"` means reset that choice to auto.
+A roster member uses `agentId` instead of `taskClass`. `model: "auto"` and `effort: "auto"` means reset that choice to auto. A version-policy request for a model alias looks like `{ "agentId": "opus", "versionPolicy": "pinned", "version": "5.4" }` (`version` only when pinned; `latest` means always the newest available).
 
-On each loop, read `routingOverrides`. The latest entry for a task class or roster member wins. Write that `model` and `effort` onto the matching `routing` row or `roster` member, add an activity line that names the change, and publish. Until the board shows the same pair, Models says pending. When it matches, Models says applied. A missing `model` or `effort` on the board counts as `auto`.
+On each loop, read `routingOverrides`. There are two kinds of entry, and they never replace each other: a model/effort entry (`model` and `effort`) and a version-policy entry (`agentId`, `versionPolicy`, `version?`). For each task class or roster member, apply the latest model/effort entry and the latest version-policy entry independently, and write only that entry's fields: `model` and `effort` onto the matching `routing` row or `roster` member, or `versionPolicy` (and `version` when pinned) onto the roster member. Add an activity line that names the change, and publish. Until the board shows the same values, Models says the request is pending. When it matches, Models says applied. A missing `model` or `effort` on the board counts as `auto`.
 
 If `routingEditable` is absent or false, do not expect overrides. Models is read-only. A board with no `roster`, `routing` or `providers` has no Models view.
 

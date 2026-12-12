@@ -6,8 +6,8 @@ import { itemStaleAfterHours, staleItems } from "../evidence.js";
 import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { panelsFor } from "../panels.js";
-import { collectActivity, prTotals } from "../analytics.js";
-import { burnup } from "../flow.js";
+import { prTotals, zonedParts } from "../analytics.js";
+import { burnup, collectPrRecords } from "../flow.js";
 import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
@@ -347,8 +347,12 @@ function prCard(ctx) {
   // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
   const { byState, total } = prTotals(ctx.state, ctx.sprint.id, win);
   const c = (s) => byState[s] || 0;
+  // The merge date rule Analytics uses (collectPrRecords): mergedAt, else a pr_merged event's time, else a merged link's updated.
   const perDay = new Map();
-  for (const ev of collectActivity(ctx.state, win)) if (ev.type === "pr" && ev.state === "merged") perDay.set(ev.day, (perDay.get(ev.day) || 0) + 1);
+  for (const r of collectPrRecords(ctx.state)) {
+    const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
+    if (day && day >= win.start && day <= win.end) perDay.set(day, (perDay.get(day) || 0) + 1);
+  }
   const todayIso = isoDay(ctx.today);
   const days = [];
   for (let i = 0; i < range.days; i++) {
@@ -356,10 +360,11 @@ function prCard(ctx) {
     const iso = isoDay(d);
     days.push({ iso, d, n: perDay.get(iso) || 0, future: iso > todayIso, today: iso === todayIso });
   }
-  const max = Math.max(1, ...days.map((d) => d.n));
-  const peak = days.reduce((best, d) => (d.n > (best?.n || 0) ? d : best), null);
-  // The headline counts the dated merges the bars draw; undated linked PRs stay in the state line.
-  const mergedDated = [...perDay.values()].reduce((n, v) => n + v, 0);
+  // Headline, peak and scale use the elapsed days only; undated linked PRs stay in the state line.
+  const elapsed = days.filter((d) => !d.future);
+  const max = Math.max(1, ...elapsed.map((d) => d.n));
+  const peak = elapsed.reduce((best, d) => (d.n > (best?.n || 0) ? d : best), null);
+  const mergedDated = elapsed.reduce((n, d) => n + d.n, 0);
   const tiles = ["draft", "open", "review", "queued", "merged", "closed"];
   return h(
     "section.card.c-h.c-deliv",
@@ -374,7 +379,7 @@ function prCard(ctx) {
             days.map((d) =>
               h(
                 `span${d.future ? ".future" : ""}${d.today ? ".today" : ""}`,
-                { title: tn("ov.delivery.tip", { day: dayLabel(d.d), n: d.n }), dataset: { n: String(d.n) } },
+                { title: tn("ov.delivery.tip", { day: dayLabel(d.d), n: d.n }), dataset: { n: String(d.future ? 0 : d.n), day: d.iso } },
                 h("i", { style: { height: `${d.future ? 0 : Math.max(d.n ? 6 : 0, (d.n / max) * 100)}%` } }),
               ),
             ),
@@ -421,7 +426,7 @@ function trendCard(ctx, items, range) {
       h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.ln.done"), tn("ov.trend.done")), h("span", null, h("i.ln.scope"), tn("ov.trend.scope"))),
     ];
   }
-  return h("section.card.c-h.c-trend", { "aria-labelledby": "h-trend", dataset: { homeSection: "trend" } }, h("h3", { id: "h-trend" }, tn("ov.trend"), h("span.more", null, `${sp.pct}%`)), body);
+  return h("section.card.c-h.c-trend", { "aria-labelledby": "h-trend", dataset: { homeSection: "trend" } }, h("h3", { id: "h-trend" }, tn("ov.trend")), body);
 }
 
 function calendarCard(ctx, r) {
@@ -519,12 +524,15 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
+  // Agent-side blockers live in Waiting on agent; when every blocker is the operator's, they are in Open.
+  const agentBlocked = risk.blocked.some((i) => ctx.turn(i) !== "you");
+  const blockedDest = agentBlocked || !risk.blocked.length ? { href: ctx.href("inbox", null, { tab: "waiting" }), label: tn("inbox.tab.waiting") } : { href: ctx.href("inbox", null, {}), label: tn("inbox.tab.open") };
   const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
     { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
     { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: ctx.href("roadmap", null, {}) },
     { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
-    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: ctx.href("inbox", null, { tab: "waiting" }), title: tn("ov.kpi.blockedLink", { n: risk.blocked.filter((i) => ctx.turn(i) !== "you").length, total: risk.blocked.length }) },
+    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: blockedDest.href, dest: blockedDest.label },
   ];
   if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
   return h(
@@ -533,10 +541,10 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
     tiles.map((tile) =>
       h(
         "a.hk",
-        { href: tile.href, title: tile.title || null, dataset: { kpi: tile.k } },
+        { href: tile.href, dataset: { kpi: tile.k } },
         h(`b${tile.tone ? `.t-${tile.tone}` : ""}`, null, tile.value),
         h("span", null, tile.label),
-        tile.sub ? h("small", null, tile.sub) : null,
+        tile.sub || tile.dest ? h("small", null, tile.sub || "", tile.sub && tile.dest ? " " : "", tile.dest ? h("span.dest", { dataset: { dest: "" } }, `→ ${tile.dest}`) : null) : null,
       ),
     ),
   );
