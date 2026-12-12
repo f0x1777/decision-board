@@ -282,6 +282,23 @@ export function tokenSlices(rows, key = "tokensSprint", max = 6) {
   return { slices: head, total };
 }
 
+/**
+ * What a token chart can honestly claim. total and slices cover reported tokens
+ * only; partial names models with some runs lacking a count, missing names models
+ * whose runs have no count at all. state: "counted" (some tokens), "zero" (counts
+ * reported and all zero), "missing" (runs but no counts), "none" (no runs).
+ */
+export function tokenReport(rows, key = "tokensSprint", max = 6) {
+  const runsKey = key === "tokens7" ? "runs7" : "runsSprint";
+  const partialKey = key === "tokens7" ? "partial7" : "partialSprint";
+  const list = rows || [];
+  const { slices, total } = tokenSlices(list, key, max);
+  const partial = list.filter((r) => r[key] != null && r[partialKey]).map((r) => r.name || r.id);
+  const missing = list.filter((r) => r[runsKey] > 0 && r[key] == null).map((r) => r.name || r.id);
+  const state = total > 0 ? "counted" : list.some((r) => r[key] === 0) ? "zero" : missing.length ? "missing" : "none";
+  return { slices, total, partial, missing, state };
+}
+
 /** The categorical colour slot (1-8) of a model: its place among the roster's models. 0 for anything else. */
 export function modelSlot(state, id) {
   const i = models(state).findIndex((m) => m.id === id);

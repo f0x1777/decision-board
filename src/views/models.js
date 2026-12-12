@@ -5,8 +5,8 @@
 
 import { h } from "../h.js";
 import { topbar, relTimeEl } from "./common.js";
-import { fmtDay, isoDay, parseDay, sprintRange } from "../model.js";
-import { t } from "../i18n.js";
+import { isoDay, parseDay, sprintRange } from "../model.js";
+import { getLocale, t } from "../i18n.js";
 import { hasModels, providerFor, usageSummary } from "../providers.js";
 import { panelsFor } from "../panels.js";
 import { panelCard } from "./panels.js";
@@ -22,15 +22,25 @@ export function usageWindow(ctx) {
   return { today: isoDay(ctx.today), sprintStart: r ? isoDay(r.start) : null, sprintEnd: r ? isoDay(r.end) : null };
 }
 
-function day(value) {
-  return fmtDay(parseDay(value));
+const lang = () => (getLocale() === "es" ? "es" : "en-US");
+
+/** A day in the board's language: "Dec 12" or "12 dic". */
+export function day(value) {
+  const d = parseDay(value);
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat(lang(), { timeZone: "UTC", month: "short", day: "numeric" }).format(d).replace(".", "");
 }
 
-/** "12.4M" with the exact count on hover; "not reported" when unknown; "≥" when some days lack a count. */
+/** A whole number in the board's language: 520,000 or 520.000. */
+export function count(n) {
+  return Number(n).toLocaleString(lang());
+}
+
+/** "12.4M" with the exact count on hover; "not reported" when unknown; a partial figure is a lower bound, shown exactly. */
 export function tokenCell(value, partial) {
   if (value == null) return h("span.mg-unknown", { title: t("mg.tokens.unknownWhy") }, t("mg.tokens.unknown"));
-  const text = `${partial ? "≥ " : ""}${compactNumber(value)}`;
-  return h("span.mono", { title: partial ? t("mg.tokens.partialWhy", { n: value.toLocaleString("en-US") }) : value.toLocaleString("en-US") }, text);
+  if (partial) return h("span.mono", { title: t("mg.tokens.partialWhy", { n: count(value) }) }, `≥ ${count(value)}`);
+  return h("span.mono", { title: count(value) }, compactNumber(value));
 }
 
 /** A model name with its colour swatch. */
@@ -68,7 +78,7 @@ export function modelsView(ctx) {
         usageSection(ctx),
         roster.some((m) => m.kind === "model") ? versionSection(ctx, editable) : null,
         any ? othersSection(ctx, roster) : null,
-        routing.length && editable ? adjustSection(ctx, routing) : null,
+        (routing.length || roster.length) && editable ? adjustSection(ctx, routing, roster) : null,
         notes.length ? notesSection(ctx, notes) : null,
         !any && !notes.length ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body")) : null,
       ),
@@ -121,6 +131,8 @@ function modelCard(ctx, m, today, usage) {
   const p = providerFor(state, m);
   const av = availability(state, m, today);
   const vp = versionPolicy(state, m);
+  // The tier card shows what the board publishes; a local request is marked, not applied.
+  const published = vp.board || vp;
   const meta = [p?.name || m.provider, m.version ? t("mg.version", { v: m.version }) : null].filter(Boolean).join(" · ");
   const pillText = av.status === "limited" && av.until ? t("mg.avail.limitedUntil", { date: day(av.until) }) : t(`mg.avail.${av.status}`);
   const used = Array.isArray(m.usedFor) && m.usedFor.length ? m.usedFor.map(classLabel).join(", ") : "";
@@ -143,12 +155,17 @@ function modelCard(ctx, m, today, usage) {
       "p.chips",
       null,
       m.costTier ? h("span.chip", { title: t("models.cost") }, t(`mg.cost.${m.costTier}`)) : null,
-      vp.policy ? h("span.chip", { dataset: { policy: vp.policy } }, vp.policy === "pinned" ? t("mg.pinnedTo", { v: vp.version || "?" }) : t("mg.latest")) : null,
+      published.policy ? h("span.chip", { dataset: { policy: published.policy } }, policyText(published)) : null,
+      vp.status === "pending" ? h("span.pill.amb", { dataset: { requested: vp.policy }, title: t("models.pending") }, t("mg.requested", { what: policyText(vp) })) : null,
       m.status === "trial" ? h("span.chip", null, t("mg.trial")) : null,
       usage.idle.has(m.id) ? h("span.pill.amb", { title: t("usage.idleWhy"), dataset: { idle: "true" } }, t("usage.idle")) : null,
     ),
     facts.length ? h("dl.mg-facts", null, facts.map(([k, v]) => [h("dt", null, k), h("dd", null, v)])) : null,
   );
+}
+
+function policyText(p) {
+  return p.policy === "pinned" ? t("mg.pinnedTo", { v: p.version || "?" }) : t("mg.latest");
 }
 
 // ---------- which model for which task ----------
@@ -234,6 +251,9 @@ function usageSection(ctx) {
     return Array.isArray(state.roster) && state.roster.length ? h("section", { "aria-labelledby": "mg-usage" }, h("h2", { id: "mg-usage" }, t("mg.usage")), h("p.stack-meta", null, t("usage.none"))) : null;
   }
   const rows = usageByModel(state, usageWindow(ctx));
+  const summary = usageSummary(state, usageWindow(ctx));
+  const withCost = rows.some((r) => (summary.members.get(r.id)?.costUsd || 0) > 0);
+  const cols = ["model", "runs7", "tokens7", "runsSprint", "tokensSprint", "share", "last", "trend", ...(withCost ? ["cost"] : [])];
   const meta = state.usageMeta || {};
   const max = Math.max(1, ...rows.map((r) => r.tokensSprint || 0));
   const fresh = meta.generatedAt ? relTimeEl(meta.generatedAt, ctx, { abs: true }) : null;
@@ -259,7 +279,7 @@ function usageSection(ctx) {
               rows.map((r) =>
                 h(
                   "div.mg-bar",
-                  { dataset: { member: r.id }, title: r.tokensSprint == null ? t("mg.tokens.unknownWhy") : `${r.name} · ${r.tokensSprint.toLocaleString("en-US")}` },
+                  { dataset: { member: r.id }, title: r.tokensSprint == null ? t("mg.tokens.unknownWhy") : `${r.name} · ${count(r.tokensSprint)}` },
                   h("span.mg-bar-n", null, r.name),
                   h("span.mg-bar-track", null, r.tokensSprint ? h("i", { style: { width: `${Math.max(1.5, (r.tokensSprint / max) * 100)}%` } }) : null),
                   h("span.mg-bar-v", null, tokenCell(r.tokensSprint, r.partialSprint)),
@@ -272,12 +292,13 @@ function usageSection(ctx) {
               h(
                 "table.tbl.mg-utbl",
                 { dataset: { table: "usage" } },
-                h("thead", null, h("tr", null, ["model", "runs7", "tokens7", "runsSprint", "tokensSprint"].map((k) => h("th", { scope: "col" }, t(`mg.col.${k}`))))),
+                h("thead", null, h("tr", null, cols.map((k) => h("th", { scope: "col" }, t(`mg.col.${k}`))))),
                 h(
                   "tbody",
                   null,
-                  rows.map((r) =>
-                    h(
+                  rows.map((r) => {
+                    const acc = summary.members.get(r.id);
+                    return h(
                       "tr",
                       { dataset: { member: r.id } },
                       h("th", { scope: "row" }, modelName(state, r.id, r.name)),
@@ -285,8 +306,12 @@ function usageSection(ctx) {
                       h("td", { "data-label": t("mg.col.tokens7") }, tokenCell(r.tokens7, r.partial7)),
                       h("td.mono", { "data-label": t("mg.col.runsSprint") }, String(r.runsSprint)),
                       h("td", { "data-label": t("mg.col.tokensSprint") }, tokenCell(r.tokensSprint, r.partialSprint)),
-                    ),
-                  ),
+                      h("td.mono", { "data-label": t("mg.col.share"), dataset: { col: "share" } }, acc && acc.share > 0 ? `${Math.round(acc.share * 100)}%` : "–"),
+                      h("td", { "data-label": t("mg.col.last"), dataset: { col: "last" } }, acc?.lastUsed ? day(acc.lastUsed) : t("usage.never")),
+                      h("td.mg-trend", { "data-label": t("mg.col.trend"), dataset: { col: "trend" } }, acc ? bars(acc.series) : null),
+                      withCost ? h("td.mono", { "data-label": t("mg.col.cost"), dataset: { col: "cost" } }, acc?.costUsd > 0 ? t("usage.cost", { n: acc.costUsd.toFixed(2) }) : "–") : null,
+                    );
+                  }),
                 ),
               ),
             ),
@@ -294,6 +319,24 @@ function usageSection(ctx) {
         : h("p.stack-meta", null, t("mg.noRecent")),
     ),
   );
+}
+
+/** Seven bars of runs per day, ending today. */
+function bars(series) {
+  const max = Math.max(1, ...series.map((x) => x.runs));
+  return h(
+    "div.usage-bars",
+    { role: "img", "aria-label": `${t("usage.perDay")}: ${series.map((x) => x.runs).join(", ")}` },
+    series.map((x) => h("span.usage-bar", { title: `${day(x.date)} · ${x.runs}`, style: { height: `${x.runs ? Math.max(12, Math.round((x.runs / max) * 100)) : 4}%` }, dataset: { runs: String(x.runs) } })),
+  );
+}
+
+function usageLine(acc) {
+  const runs = acc.runs7 === 1 ? t("usage.run7") : t("usage.runs7", { n: acc.runs7 });
+  const parts = [runs, t("usage.runsSprint", { n: acc.runsSprint })];
+  if (acc.share > 0) parts.push(t("usage.share", { n: Math.round(acc.share * 100) }));
+  parts.push(acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never"));
+  return parts.join(" · ");
 }
 
 // ---------- version policy ----------
@@ -317,9 +360,9 @@ function versionSection(ctx, editable) {
 function versionRow(ctx, m, editable) {
   const vp = versionPolicy(ctx.state, m);
   const current = vp.board || { policy: vp.policy, version: vp.version };
-  const boardText = current.policy === "pinned" ? t("mg.pinnedTo", { v: current.version || "?" }) : current.policy === "latest" ? t("mg.latest") : t("mg.policyUnset");
+  const boardText = current.policy ? policyText(current) : t("mg.policyUnset");
   const group = `${t("mg.versionPolicy")} · ${m.name}`;
-  const set = (policy, version) => ctx.act(() => ctx.store.setRouting({ agentId: m.id, versionPolicy: policy, ...(version ? { version } : {}) }), "Asked the coordinator to change a version policy");
+  const set = (policy, version) => ctx.act(() => ctx.store.setRouting({ agentId: m.id, versionPolicy: policy, ...(version != null ? { version } : {}) }), t("mg.act.version"));
   const input = h("input.mg-vin", {
     type: "text",
     value: vp.policy === "pinned" ? vp.version || "" : m.version || "",
@@ -327,36 +370,39 @@ function versionRow(ctx, m, editable) {
     placeholder: m.version || t("mg.versionPh"),
     maxlength: "60",
     disabled: !editable || vp.policy !== "pinned",
+    dataset: { fk: `ver-${m.id}-input` },
     onchange: (e) => {
       const v = e.target.value.trim();
-      if (v && v !== vp.version) set("pinned", v);
+      if (v && !(vp.policy === "pinned" && v === vp.version)) set("pinned", v);
     },
   });
+  const buttons = ["latest", "pinned"].map((policy) =>
+    h(
+      "button",
+      {
+        type: "button",
+        "aria-pressed": vp.policy === policy ? "true" : "false",
+        disabled: !editable,
+        dataset: { fk: `ver-${m.id}-${policy}` },
+        onclick: (e) => {
+          if (policy === vp.policy) return;
+          if (policy === "latest") return set("latest");
+          const known = vp.version || m.version;
+          if (known) return set("pinned", known);
+          // No version to pin yet: open the field; the request is sent when the operator names one.
+          buttons.forEach((b) => b.setAttribute("aria-pressed", b === e.currentTarget ? "true" : "false"));
+          input.disabled = false;
+          input.focus();
+        },
+      },
+      t(`mg.policy.${policy}`),
+    ),
+  );
   return h(
     "div.mg-vrow",
     { dataset: { agent: m.id, policy: vp.policy || "unset" } },
     h("div.mg-vname", null, modelName(ctx.state, m.id, m.name), h("span.stack-meta", null, `${t("mg.onBoard")} · ${boardText}${current.policy === "latest" && current.version ? ` (${current.version})` : ""}`)),
-    h(
-      "div.seg",
-      { role: "group", "aria-label": group },
-      ["latest", "pinned"].map((policy) =>
-        h(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": vp.policy === policy ? "true" : "false",
-            disabled: !editable,
-            onclick: () => {
-              if (policy === vp.policy) return;
-              if (policy === "latest") set("latest");
-              else if (m.version || vp.version) set("pinned", vp.version || m.version);
-              else input.focus();
-            },
-          },
-          t(`mg.policy.${policy}`),
-        ),
-      ),
-    ),
+    h("div.seg", { role: "group", "aria-label": group }, buttons),
     input,
     vp.status ? h("p.stack-state", { dataset: { state: vp.status } }, t(`models.${vp.status}`)) : h("span"),
   );
@@ -366,6 +412,7 @@ function versionRow(ctx, m, editable) {
 
 function othersSection(ctx, roster) {
   const providers = Array.isArray(ctx.state.providers) ? ctx.state.providers : [];
+  const usage = usageSummary(ctx.state, usageWindow(ctx));
   const others = roster.filter((m) => m.kind !== "model");
   if (!providers.length && !others.length) return null;
   return h(
@@ -394,6 +441,9 @@ function othersSection(ctx, roster) {
                   p.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
                 ),
                 p.note ? h("p.prov-note", null, p.note) : null,
+                usage.have && usage.providers.get(p.id)
+                  ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(usage.providers.get(p.id).series), h("p.stack-meta", null, usageLine(usage.providers.get(p.id))))
+                  : null,
               ),
             ),
           ),
@@ -426,12 +476,16 @@ function othersSection(ctx, roster) {
 // Re-renders rebuild the page: remember whether the operator opened the section.
 let adjustOpen = false;
 
-function adjustSection(ctx, routing) {
+function adjustSection(ctx, routing, roster) {
   return h(
     "details.mg-adjust",
     { open: adjustOpen, ontoggle: (e) => (adjustOpen = e.currentTarget.open) },
-    h("summary", null, h("h2", null, t("models.adjust"))),
+    // Set on click too: a re-render can land before the toggle event fires.
+    h("summary", { onclick: (e) => (adjustOpen = !e.currentTarget.parentElement.open) }, h("h2", null, t("models.adjust"))),
+    routing.length ? h("h3.mg-adjust-h", null, t("mg.adjust.tasks")) : null,
     h("div.stack-rows", null, routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, classLabel(row.taskClass)))),
+    roster.length ? h("h3.mg-adjust-h", null, t("mg.adjust.members")) : null,
+    h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m, { agentId: m.id }, m.name))),
   );
 }
 
@@ -443,9 +497,9 @@ function rowCard(ctx, row, target, title) {
   const status = overrideStatus(row, override);
   return h(
     "article.card",
-    { dataset: { task: target.taskClass } },
+    { dataset: target.taskClass ? { task: target.taskClass } : { agent: target.agentId } },
     h("h3", null, title),
-    h("p.stack-meta", null, `${t("models.primary")} · ${rosterName(ctx.state, row.primary)}`),
+    target.taskClass ? h("p.stack-meta", null, `${t("models.primary")} · ${rosterName(ctx.state, row.primary)}`) : row.role ? h("p.stack-meta", null, row.role) : null,
     controls(ctx, target, model, effort),
     hint ? h("p.stack-hint", null, hint) : null,
     status ? h("p.stack-state", { dataset: { state: status } }, t(`models.${status}`)) : null,
@@ -455,7 +509,7 @@ function rowCard(ctx, row, target, title) {
 function controls(ctx, target, model, effort) {
   const ids = (ctx.state.roster || []).map((member) => member.id);
   if (model !== "auto" && !ids.includes(model)) ids.push(model);
-  const selectId = `model-${target.taskClass}`;
+  const selectId = `model-${target.taskClass || `m-${target.agentId}`}`;
   return h(
     "div.stack-knobs",
     null,
@@ -467,7 +521,7 @@ function controls(ctx, target, model, effort) {
         onchange: (e) => {
           const next = e.target.value;
           if (next === model) return;
-          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), "Asked the coordinator to update routing");
+          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), t("mg.act.routing"));
         },
       },
       h("option", { value: "auto", selected: model === "auto" }, t("models.auto")),
@@ -475,7 +529,7 @@ function controls(ctx, target, model, effort) {
     ),
     h(
       "div.seg",
-      { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass}` },
+      { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass || target.agentId}` },
       EFFORTS.map((next) =>
         h(
           "button",
@@ -484,7 +538,7 @@ function controls(ctx, target, model, effort) {
             "aria-pressed": effort === next ? "true" : "false",
             onclick: () => {
               if (next === effort) return;
-              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), "Asked the coordinator to update routing");
+              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), t("mg.act.routing"));
             },
           },
           effortLabel(next),
@@ -492,7 +546,7 @@ function controls(ctx, target, model, effort) {
       ),
     ),
     model !== "auto" || effort !== "auto"
-      ? h("button.btn", { type: "button", onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), "Asked the coordinator to use auto") }, t("models.reset"))
+      ? h("button.btn", { type: "button", onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), t("mg.act.auto")) }, t("models.reset"))
       : null,
   );
 }

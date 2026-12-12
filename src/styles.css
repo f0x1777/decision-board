@@ -1257,6 +1257,10 @@ body.focus-on{overflow:hidden}
 .tm-lv,.tm-lp{text-align:right}
 .tm-lp{color:var(--mute)}
 .tm-unknown{margin:10px 0 0}
+.tm-partial{margin-left:6px;font-size:10px;font-weight:500;color:var(--amber);text-transform:uppercase;letter-spacing:.04em}
+.mg-adjust-h{font-size:12px;font-weight:500;color:var(--mute);margin:14px 0 0}
+.mg-trend .usage-bars{height:18px;width:70px}
+.mg-pusage{margin-top:4px}
 @media (max-width:1000px){.team-band{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.team-band{padding:16px 16px 0}}
 @media (max-width:480px){

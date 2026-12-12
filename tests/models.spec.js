@@ -103,10 +103,10 @@ test("usage shows tokens and runs per model, the feed's freshness, and unknown t
   const rows = usage.locator("table[data-table='usage'] tbody tr");
   const sonnet = usage.locator("tr[data-member='sonnet'] td");
   await expect(rows).toHaveCount(4);
-  await expect(sonnet).toHaveText(["20", "2M", "20", "2M"]);
+  await expect(sonnet).toHaveText(["20", "2M", "20", "2M", "63%", "Dec 9", ""]);
   // GPT has a day without a token count: the figure is a lower bound.
-  await expect(usage.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520K");
-  await expect(usage.locator("tr[data-member='grok'] td")).toHaveText(["0", "not reported", "4", "not reported"]);
+  await expect(usage.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520,000");
+  await expect(usage.locator("tr[data-member='grok'] td")).toHaveText(["0", "not reported", "4", "not reported", "13%", "Dec 2", ""]);
 });
 
 test("a feed without a timestamp says its freshness is unknown; no usage says so", async ({ page }) => {
@@ -130,10 +130,11 @@ test("version policy is read-only unless routing is editable, then writes an ove
   await open(page, { hash: "#models", mutate: (b) => { english(b); b.project.routingEditable = true; } });
   const row = page.locator(".mg-vrow[data-agent='sonnet']");
   await row.getByRole("button", { name: "Latest" }).click();
-  await expect(row.locator("[data-state='pending']")).toHaveText("Pending · sent to coordinator");
+  await expect(row.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator");
   await expect(row.getByRole("button", { name: "Latest" })).toHaveAttribute("aria-pressed", "true");
-  // The tier card shows the policy the operator asked for.
-  await expect(page.locator(".mg-tier [data-agent='sonnet'] [data-policy]")).toHaveText("Latest");
+  // The tier card keeps the published policy and marks the request.
+  await expect(page.locator(".mg-tier [data-agent='sonnet'] [data-policy]")).toHaveText("Pinned 4.6");
+  await expect(page.locator(".mg-tier [data-agent='sonnet'] [data-requested]")).toHaveText("Requested: Latest");
   const opus = page.locator(".mg-vrow[data-agent='opus']");
   await opus.getByRole("button", { name: "Pinned" }).click();
   await expect(opus.getByRole("textbox")).toHaveValue("4.1");
@@ -202,7 +203,7 @@ test("project.locale es translates the models screen", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Modelos por tier" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Qué modelo para qué tarea" })).toBeVisible();
   await expect(page.locator("table.when").getByRole("columnheader")).toHaveText(["Tarea", "Principal", "Alternativo", "Revisor", "Modelo y esfuerzo", "Rigor"]);
-  await expect(page.locator("[data-agent='gpt'] [data-status]").first()).toHaveText("Limitado hasta Dec 12");
+  await expect(page.locator("[data-agent='gpt'] [data-status]").first()).toHaveText("Limitado hasta 12 dic");
   await expect(page.locator("tr[data-member='grok'] td").nth(1)).toHaveText("sin datos");
   await expect(page.getByRole("heading", { name: "Política de versión" })).toBeVisible();
   await expect(page.locator("[data-provider='openai'] .pill")).toHaveText("Limitado");
@@ -241,3 +242,91 @@ for (const dark of [false, true]) {
     expect(await pill.evaluate((el) => getComputedStyle(el).color)).not.toBe(await pill.evaluate((el) => getComputedStyle(el).backgroundColor));
   });
 }
+
+// ---------- review fixes (#53, Codex round 1) ----------
+
+async function exported(page) {
+  await page.getByRole("button", { name: "Send answers to agent" }).first().click();
+  const copied = page.getByText("Answers copied").first();
+  const dialog = page.getByRole("dialog", { name: "Send answers to agent" });
+  await expect(copied.or(dialog)).toBeVisible();
+  const text = (await copied.isVisible()) ? await page.evaluate(() => navigator.clipboard.readText()) : await page.getByRole("textbox", { name: "Answers for the agent" }).inputValue();
+  return JSON.parse(text);
+}
+const editable = (b) => { english(b); b.project.routingEditable = true; };
+
+test("roster members keep their own model and effort controls", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, { hash: "#models", mutate: editable });
+  await page.locator(".mg-adjust > summary").click();
+  const member = page.locator(".mg-adjust article[data-agent='sonnet']");
+  await member.locator("select").selectOption("opus");
+  await expect(member.locator("[data-state='pending']")).toBeVisible();
+  await member.getByRole("button", { name: "High" }).click();
+  const exp = await exported(page);
+  expect(exp.routingOverrides.at(-1)).toMatchObject({ agentId: "sonnet", model: "opus", effort: "high" });
+});
+
+test("Pinned works for a model with no published version once the operator names one", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, { hash: "#models", mutate: editable });
+  const grok = page.locator(".mg-vrow[data-agent='grok']");
+  await grok.getByRole("button", { name: "Pinned" }).click();
+  const input = grok.getByRole("textbox");
+  await expect(input).toBeEnabled();
+  await expect(input).toBeFocused();
+  await input.fill("3.1");
+  await input.press("Enter");
+  await expect(grok.locator("[data-state='pending']")).toBeVisible();
+  const exp = await exported(page);
+  expect(exp.routingOverrides.at(-1)).toMatchObject({ agentId: "grok", versionPolicy: "pinned", version: "3.1" });
+});
+
+test("an invalid pin is refused with a message and nothing is exported", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: editable });
+  const sonnet = page.locator(".mg-vrow[data-agent='sonnet']");
+  await sonnet.getByRole("textbox").fill("4.7?");
+  await sonnet.getByRole("textbox").press("Enter");
+  await expect(page.getByText(/not a valid version/).first()).toBeVisible();
+  await expect(sonnet.locator("[data-state]")).toHaveCount(0);
+});
+
+test("a local version click is a pending request: the published tier badge does not change", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: editable });
+  const row = page.locator(".mg-vrow[data-agent='sonnet']");
+  await row.getByRole("button", { name: "Latest" }).click();
+  await expect(row.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator");
+  const card = page.locator(".mg-tier [data-agent='sonnet']");
+  await expect(card.locator("[data-policy]")).toHaveText("Pinned 4.6");
+  await expect(card.locator("[data-requested]")).toHaveText("Requested: Latest");
+  await expect(page.getByText("Asked the coordinator to change a version policy").first()).toBeVisible();
+});
+
+test("keyboard focus stays on the version control after a change", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: editable });
+  const btn = page.locator(".mg-vrow[data-agent='opus']").getByRole("button", { name: "Pinned" });
+  await btn.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".mg-vrow[data-agent='opus'] [data-state='pending']")).toBeVisible();
+  await expect(page.locator(".mg-vrow[data-agent='opus']").getByRole("button", { name: "Pinned" })).toBeFocused();
+});
+
+test("a partial token count shows the exact reported figure; usage keeps share, last used, cost and the 7-day trend", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { english(b); b.usage.find((u) => u.member === "opus" && u.date === "2026-12-07").costUsd = 2.5; } });
+  await expect(page.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520,000");
+  const sonnet = page.locator("tr[data-member='sonnet']");
+  await expect(sonnet.locator("[data-col='share']")).toHaveText("63%");
+  await expect(sonnet.locator("[data-col='last']")).toHaveText("Dec 9");
+  await expect(sonnet.getByRole("img", { name: /Runs per day, last 7 days: 4, 6, 3, 0, 0, 5, 2/ })).toBeVisible();
+  await expect(page.locator("tr[data-member='opus'] [data-col='cost']")).toHaveText("$2.50");
+  // Per-provider run totals.
+  await expect(page.locator("[data-provider='anthropic'] [data-usage='provider']")).toContainText("23 runs in 7 days");
+});
+
+test("Spanish dates, numbers and the request message", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { b.project.routingEditable = true; } });
+  await expect(page.locator(".mg-tier [data-agent='gpt'] [data-status]")).toHaveText("Limitado hasta 12 dic");
+  await expect(page.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520.000");
+  await page.locator(".mg-vrow[data-agent='sonnet']").getByRole("button", { name: "Última" }).click();
+  await expect(page.getByText("Se pidió al coordinador cambiar la política de versión").first()).toBeVisible();
+});

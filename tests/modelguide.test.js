@@ -6,6 +6,7 @@ import {
   compactNumber,
   coordinatorModels,
   modelSlot,
+  tokenReport,
   tierGroups,
   tokenSlices,
   usageByModel,
@@ -233,5 +234,44 @@ test("a version override exports with the answers and reads as a log line", asyn
   assert.equal(exp.routingOverrides[0].versionPolicy, "latest");
   assert.equal(exp.routingOverrides[0].model, undefined);
   const state = resolveState(board(), { ...emptyOverlay(), routingOverrides: [{ id: "o1", at: "2026-12-09T12:00:00Z", agentId: "opus", versionPolicy: "pinned", version: "5.4" }] });
-  assert.ok(state.activity.some((e) => e.text === "pinned opus to version 5.4"));
+  assert.ok(state.activity.some((e) => e.text === "requested opus pinned to version 5.4"));
+});
+
+// ---------- review fixes (#53, Codex round 1) ----------
+
+test("an explicit pin that is not a valid version is rejected, never swapped for the published one", () => {
+  const b = board();
+  assert.throws(() => routingChange(b, { agentId: "sonnet", versionPolicy: "pinned", version: "4.7?" }), /not a valid version/);
+  assert.throws(() => routingChange(b, { agentId: "sonnet", versionPolicy: "pinned", version: "   " }), /not a valid version/);
+  // A model with no published version can be pinned when the operator names one.
+  assert.deepEqual(routingChange(b, { agentId: "gpt", versionPolicy: "pinned", version: "5.3" }), { agentId: "gpt", versionPolicy: "pinned", version: "5.3" });
+});
+
+test("a version request logs as a request, not as done", () => {
+  const pinned = resolveState(board(), { ...emptyOverlay(), routingOverrides: [{ id: "o1", at: "2026-12-09T12:00:00Z", agentId: "opus", versionPolicy: "pinned", version: "5.4" }] });
+  assert.ok(pinned.activity.some((e) => e.text === "requested opus pinned to version 5.4"));
+  const latest = resolveState(board(), { ...emptyOverlay(), routingOverrides: [{ id: "o2", at: "2026-12-09T12:00:00Z", agentId: "sonnet", versionPolicy: "latest" }] });
+  assert.ok(latest.activity.some((e) => e.text === "requested sonnet on the latest version"));
+});
+
+test("tokenReport names partial and missing counts and tells explicit zeros from no counts", () => {
+  const rows = usageByModel(board(), WINDOW);
+  const r = tokenReport(rows, "tokensSprint");
+  assert.equal(r.total, 3800);
+  assert.deepEqual(r.partial, ["GPT"]);
+  assert.deepEqual(r.missing, ["Sonnet"]);
+  assert.equal(r.state, "counted");
+  const zero = tokenReport([{ id: "a", name: "A", runsSprint: 2, tokensSprint: 0, partialSprint: false }], "tokensSprint");
+  assert.equal(zero.state, "zero");
+  const none = tokenReport([{ id: "a", name: "A", runsSprint: 2, tokensSprint: null, partialSprint: false }], "tokensSprint");
+  assert.equal(none.state, "missing");
+});
+
+test("the coordinator instructions apply the latest model/effort entry and the latest version entry independently", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const file of ["AGENTS.md", "INSTALL-FOR-AGENTS.md", "docs/data-model.md"]) {
+    const text = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.match(text, /latest model\/effort entry and the latest version-policy entry/i, file);
+    assert.match(text, /writes? only (?:that entry's|its) fields/i, file);
+  }
 });

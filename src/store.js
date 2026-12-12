@@ -499,9 +499,9 @@ export function resolveState(board, overlay) {
     const who = copy.taskClass || copy.agentId || "routing";
     const text =
       copy.versionPolicy === "pinned"
-        ? `pinned ${who} to version ${copy.version}`
+        ? `requested ${who} pinned to version ${copy.version}`
         : copy.versionPolicy === "latest"
-          ? `set ${who} to always use the latest version`
+          ? `requested ${who} on the latest version`
           : `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`;
     derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text, human: true });
   }

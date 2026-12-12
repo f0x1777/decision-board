@@ -16,7 +16,7 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await expect(page.locator(".mg-others")).toContainText("Auditor agent");
   await expect(page.locator("table.when").getByRole("rowheader", { name: "Audit", exact: true })).toBeVisible();
   await code.locator("select").selectOption("opus");
-  await expect(code.locator("[data-state='pending']")).toHaveText("Pending · sent to coordinator");
+  await expect(code.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator");
   await code.getByRole("button", { name: "High" }).click();
   await expect(code.locator("[data-state='pending']")).toBeVisible();
   await page.getByRole("button", { name: "Send answers to agent" }).first().click();
@@ -36,6 +36,8 @@ test("search opens the stack and a board without a roster explains the fields", 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#inbox");
   await page.waitForSelector(".app");
+  // Ctrl+K before the board has loaded is lost (a race on main too): wait for the first render.
+  await page.waitForSelector("a.item");
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search items, issues and pull requests" }).fill("stack");
   await page.getByRole("option", { name: /Open the models view/ }).click();

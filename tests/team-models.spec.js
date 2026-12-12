@@ -40,14 +40,14 @@ test("an agent without a model says so; free text is shown as written", async ({
 test("the donut shows tokens by model with counts and shares, and names models without tokens", async ({ page }) => {
   await open(page);
   const card = page.locator(".tm-tokens");
-  await expect(card.getByRole("heading", { name: "Tokens by model · sprint" })).toBeVisible();
-  await expect(card.locator(".tm-legend li .tm-ln")).toHaveText(["Opus", "Sonnet", "GPT"]);
+  await expect(card.getByRole("heading", { name: "Reported tokens by model · sprint" })).toBeVisible();
+  await expect(card.locator(".tm-legend li .tm-ln")).toHaveText(["Opus", "Sonnet", "GPTpartial"]);
   await expect(card.locator(".tm-legend li[data-slice='opus'] .tm-lv")).toHaveText("3.7M");
   await expect(card.locator(".tm-legend li[data-slice='opus'] .tm-lp")).toHaveText("59%");
   await expect(card.locator(".tm-total")).toHaveText("6.3M");
   await expect(card.locator("circle.tm-arc")).toHaveCount(3);
   await expect(card.getByRole("img")).toHaveAttribute("aria-label", /Opus 3\.7M \(59%\)/);
-  await expect(card.locator(".tm-unknown")).toHaveText("Grok: runs without a token count.");
+  await expect(card.locator(".tm-unknown")).toContainText("Grok (none)");
   // Hover a legend row: its arc stays lit and the others dim; the arc's own hover does the same.
   await card.locator(".tm-legend li[data-slice='sonnet']").hover();
   await expect(card.locator("circle.tm-arc[data-slice='sonnet']")).toHaveClass(/on/);
@@ -78,3 +78,19 @@ for (const dark of [false, true]) {
     await expect(page.locator(".tm-donut svg")).toBeVisible();
   });
 }
+
+test("Team labels reported tokens and marks partial and missing counts", async ({ page }) => {
+  await open(page);
+  const card = page.locator(".tm-tokens");
+  await expect(card.getByRole("heading", { name: "Reported tokens by model · sprint" })).toBeVisible();
+  await expect(card.locator(".tm-total-l")).toHaveText("reported");
+  await expect(card.locator(".tm-legend li[data-slice='gpt']")).toContainText("partial");
+  await expect(card.locator(".tm-unknown")).toHaveText("Not every run has a token count: GPT (some days), Grok (none). Shares cover reported tokens only.");
+});
+
+test("explicit zero counts and missing counts read differently", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.usage = [{ date: "2026-12-08", member: "opus", runs: 2, tokens: 0 }]; } });
+  await expect(page.locator(".tm-tokens .none")).toHaveText("Zero tokens reported this sprint.");
+  await open(page, { mutate: (b) => { b.usage = [{ date: "2026-12-08", member: "opus", runs: 2 }]; } });
+  await expect(page.locator(".tm-tokens .none")).toHaveText("No token counts reported this sprint.");
+});

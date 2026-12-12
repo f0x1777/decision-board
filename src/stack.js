@@ -418,7 +418,10 @@ function versionChange(board, input) {
   if (!member || input?.taskClass) throw new Error("A version policy names one roster member.");
   if (!VERSION_POLICIES.includes(input.versionPolicy)) throw new Error("Pick latest or pinned.");
   if (input.versionPolicy === "latest") return { agentId, versionPolicy: "latest" };
-  const version = cleanVersion(input.version) || cleanVersion(member.version);
+  // The published version stands in only when the request names none; a bad explicit value is refused.
+  const named = input.version != null;
+  const version = named ? cleanVersion(input.version) : cleanVersion(member.version);
+  if (named && !version) throw new Error(`"${String(input.version).trim().slice(0, 60)}" is not a valid version. Use letters, digits, dots and dashes, for example 5.5 or gpt-6.2-sol.`);
   if (!version) throw new Error("Name the version to pin.");
   return { agentId, versionPolicy: "pinned", version };
 }

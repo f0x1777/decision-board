@@ -4,9 +4,9 @@ import { ring } from "../h.js";
 import { actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintProgress } from "../model.js";
 import { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
-import { availability, compactNumber, coordinatorModels, modelSlot, tokenSlices, usageByModel } from "../modelguide.js";
+import { availability, compactNumber, coordinatorModels, modelSlot, tokenReport, usageByModel } from "../modelguide.js";
 import { providerFor } from "../providers.js";
-import { modelName, usageWindow } from "./models.js";
+import { count, modelName, usageWindow } from "./models.js";
 
 export function teamView(ctx) {
   const items = ctx.sprintItems;
@@ -163,9 +163,11 @@ function pct(share) {
 
 function tokensCard(ctx) {
   const rows = usageByModel(ctx.state, usageWindow(ctx));
-  const { slices, total } = tokenSlices(rows, "tokensSprint", 6);
-  const unknown = rows.filter((r) => r.runsSprint > 0 && r.tokensSprint == null).map((r) => r.name);
+  const report = tokenReport(rows, "tokensSprint", 6);
+  const { slices, total } = report;
+  const partial = new Set(rows.filter((r) => r.tokensSprint != null && r.partialSprint).map((r) => r.id));
   const label = (s) => (s.other ? tn("team.other") : s.label);
+  const gaps = [...report.partial.map((n) => `${n} (${tn("team.someDays")})`), ...report.missing.map((n) => `${n} (${tn("team.noneCounted")})`)];
   return h(
     "section.card.tm-tokens",
     { "aria-labelledby": "tm-tok-h" },
@@ -183,15 +185,15 @@ function tokensCard(ctx) {
                 "li",
                 { dataset: { slice: s.id }, title: s.other ? s.members.join(", ") : "" },
                 h("i.mg-sw", { style: { background: sliceColor(ctx, s) }, "aria-hidden": "true" }),
-                h("span.tm-ln", null, label(s), s.other ? h("span.tm-meta", null, ` (${s.members.length})`) : null),
-                h("span.mono.tm-lv", { title: s.value.toLocaleString("en-US") }, compactNumber(s.value)),
+                h("span.tm-ln", null, label(s), s.other ? h("span.tm-meta", null, ` (${s.members.length})`) : null, partial.has(s.id) ? h("span.tm-partial", null, tn("team.partial")) : null),
+                h("span.mono.tm-lv", { title: count(s.value) }, compactNumber(s.value)),
                 h("span.mono.tm-lp", null, pct(s.share)),
               ),
             ),
           ),
         )
-      : h("p.none", null, tn("team.tokensNone")),
-    unknown.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { names: unknown.join(", ") })) : null,
+      : h("p.none", null, report.state === "zero" ? tn("team.tokensZero") : tn("team.tokensNone")),
+    gaps.length && slices.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { list: gaps.join(", ") })) : null,
   );
 }
 
@@ -224,7 +226,7 @@ function donut(ctx, slices, total, label) {
         transform: "rotate(-90 60 60)",
         "data-slice": s.id,
       },
-      svg("title", null, `${label(s)}: ${s.value.toLocaleString("en-US")} ${tn("team.tokensTotal")} (${pct(s.share)})`),
+      svg("title", null, `${label(s)}: ${count(s.value)} ${tn("team.tokensTotal")} (${pct(s.share)})`),
     );
     at += len;
     return el;
