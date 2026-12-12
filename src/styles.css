@@ -1290,3 +1290,12 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
 .sprintcard .row.sub span{white-space:nowrap}
+/* roadmap: PRs and issues counted apart, merged drawn solid and pending outlined */
+.rm-work{display:inline-flex;align-items:center;gap:8px}
+.wk-pr{display:inline-flex;align-items:center;gap:3px;font:500 11px "Geist Mono",monospace;color:var(--mute);white-space:nowrap}
+.wk-pr.all{color:var(--green)}
+.wk-pr svg,.iss-prog.compact svg{width:12px;height:12px;flex:none}
+.iss-prog.compact .rm-ptxt{white-space:nowrap}
+.bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent);border:0}
+:root[data-theme="dark"] .bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%))}
+.bar.pending{outline:1.5px dashed color-mix(in srgb,var(--c) 60%,transparent);outline-offset:-1.5px;box-shadow:none}

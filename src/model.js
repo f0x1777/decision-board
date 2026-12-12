@@ -296,9 +296,30 @@ export function actionCounts(items, state) {
 }
 
 export function linkCounts(item) {
-  const prs = (item.links || []).filter((l) => l.type === "pr").length;
-  const issues = (item.links || []).filter((l) => l.type === "issue").length;
-  return { prs, issues };
+  const w = workCounts(item);
+  return { prs: w.prs.total, issues: w.issues.total };
+}
+
+/**
+ * Linked work, one definition for the roadmap list, its bars and the detail:
+ * pull requests merged of all pull requests (one per number), and issues
+ * resolved (closed, or with a merged PR) of all issues (a comment link is its issue).
+ */
+export function workCounts(items) {
+  const list = Array.isArray(items) ? items : [items];
+  const prs = new Map();
+  for (const item of list) {
+    for (const link of item?.links || []) {
+      if (!link || linkKind(link) !== "pr") continue;
+      const key = Number.isInteger(link.number) ? `#${link.number}` : link.url || Symbol("pr");
+      if (!prs.has(key) || link.state === "merged") prs.set(key, link.state);
+    }
+  }
+  const cov = issueCoverage(list);
+  return {
+    prs: { merged: [...prs.values()].filter((st) => st === "merged").length, total: prs.size },
+    issues: { resolved: cov.counts.closed + cov.counts.merged, total: cov.total },
+  };
 }
 
 export function linkCountLabel(item) {
@@ -316,13 +337,14 @@ export function linkCountLabel(item) {
  * No pull requests, or only closed ones → nothing.
  */
 export function prMergeStatus(item) {
-  const prs = (item?.links || []).filter((link) => link && link.type === "pr");
+  const prs = (item?.links || []).filter((link) => link && linkKind(link) === "pr");
   if (!prs.length) return null;
-  const merged = prs.filter((link) => link.state === "merged").length;
-  if (merged === prs.length) return { kind: "merged", label: "Merged" };
-  if (merged > 0) return { kind: "partial", label: `${merged}/${prs.length} merged` };
+  const { merged, total } = workCounts(item).prs;
+  const label = `PRs ${merged}/${total} merged`;
+  if (merged === total) return { kind: "merged", label, merged, total };
+  if (merged > 0) return { kind: "partial", label, merged, total };
   const moving = prs.some((link) => link.state === "open" || link.state === "draft" || link.state === "review" || link.state === "queued");
-  if (moving) return { kind: "review", label: "In review" };
+  if (moving) return { kind: "review", label, merged, total };
   return null;
 }
 

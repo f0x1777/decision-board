@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { issueCoverage, issueStatus, prMergeStatus, progressOf, spanRange } from "../src/model.js";
+import { issueCoverage, issueStatus, linkCountLabel, prMergeStatus, progressOf, spanRange, workCounts } from "../src/model.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../src/prefs.js";
 
 test("a roadmap merge mark comes only from pull requests", () => {
   assert.deepEqual(
     prMergeStatus({ links: [{ type: "pr", state: "merged" }, { type: "pr", state: "merged" }] }),
-    { kind: "merged", label: "Merged" },
+    { kind: "merged", label: "PRs 2/2 merged", merged: 2, total: 2 },
   );
   assert.deepEqual(
     prMergeStatus({
@@ -16,14 +16,14 @@ test("a roadmap merge mark comes only from pull requests", () => {
         { type: "pr", state: "review" },
       ],
     }),
-    { kind: "partial", label: "1/2 merged" },
+    { kind: "partial", label: "PRs 1/2 merged", merged: 1, total: 2 },
   );
   assert.deepEqual(
     prMergeStatus({ links: [{ type: "pr", state: "open" }, { type: "pr", state: "review" }] }),
-    { kind: "review", label: "In review" },
+    { kind: "review", label: "PRs 0/2 merged", merged: 0, total: 2 },
   );
-  assert.equal(prMergeStatus({ links: [{ type: "pr", state: "draft" }] }).label, "In review");
-  assert.equal(prMergeStatus({ links: [{ type: "pr", state: "queued" }] }).label, "In review");
+  assert.equal(prMergeStatus({ links: [{ type: "pr", state: "draft" }] }).label, "PRs 0/1 merged");
+  assert.equal(prMergeStatus({ links: [{ type: "pr", state: "queued" }] }).kind, "review");
   assert.equal(prMergeStatus({ links: [{ type: "pr", state: "closed" }] }), null);
   assert.equal(prMergeStatus({ links: [{ type: "issue", state: "merged" }] }), null);
   assert.equal(prMergeStatus({}), null);
@@ -145,4 +145,24 @@ test("sprintProgress leaves cancelled items out of numerator and denominator", a
 test("sprintProgress totals match for the lane view: one done plus one cancelled is 1 of 1", async () => {
   const { sprintProgress } = await import("../src/model.js");
   assert.equal(sprintProgress([{ status: "done" }, { status: "cancelled" }]).total, 1);
+});
+
+test("one definition of linked work: PRs merged of PRs, issues resolved of issues", () => {
+  const item = {
+    links: [
+      { type: "pr", number: 1, state: "merged" },
+      { type: "pr", number: 1, state: "merged" }, // the same PR twice counts once
+      { type: "pr", number: 2, state: "review" },
+      { type: "issue", number: 10, state: "closed" },
+      { type: "issue", number: 11, state: "open", prs: [{ number: 1, state: "merged" }] },
+      { type: "issue", number: 12, state: "open" },
+      { url: "https://github.com/o/r/issues/13#issuecomment-1" }, // a comment link is its issue
+    ],
+  };
+  assert.deepEqual(workCounts(item), { prs: { merged: 1, total: 2 }, issues: { resolved: 2, total: 4 } });
+  assert.deepEqual(workCounts([item, { links: [{ type: "pr", number: 3, state: "merged" }] }]).prs, { merged: 2, total: 3 });
+  assert.deepEqual(workCounts({}), { prs: { merged: 0, total: 0 }, issues: { resolved: 0, total: 0 } });
+  // The detail's link count uses the same totals as the roadmap.
+  assert.equal(linkCountLabel(item), "2 PRs · 4 issues");
+  assert.equal(prMergeStatus(item).label, "PRs 1/2 merged");
 });

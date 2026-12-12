@@ -38,21 +38,25 @@ test("roadmap groups by lane, agent, or none, and the choice persists", async ({
 test("a roadmap bar shows the merge mark, and the hover card repeats it", async ({ page }) => {
   await openRoadmap(page);
   const merged = page.getByRole("link", { name: /^PLT-8 / });
-  await expect(merged).toContainText("Merged");
+  await expect(merged).toContainText("PRs 2/2 merged");
   await expect(merged.locator("svg")).toBeVisible();
   await expect(merged).toHaveClass(/merged/);
-  await expect(page.getByRole("link", { name: /^DAT-7 / })).toContainText("1/2 merged");
-  await expect(page.getByRole("link", { name: /^WEB-9 / })).toContainText("In review");
-  await expect(page.getByRole("link", { name: /^PLT-18 / })).not.toContainText("Merged");
+  // Pending PRs: the merged share is solid and the bar is outlined.
+  const partial = page.getByRole("link", { name: /^DAT-7 / });
+  await expect(partial).toContainText("PRs 1/2 merged");
+  await expect(partial).toHaveClass(/pending/);
+  expect(await partial.evaluate((el) => el.style.getPropertyValue("--m"))).toBe("50%");
+  await expect(page.getByRole("link", { name: /^WEB-9 / })).toContainText("PRs 0/2 merged");
+  await expect(page.getByRole("link", { name: /^PLT-18 / })).not.toContainText("merged");
   await expect(page.getByRole("link", { name: /^PLT-18 / }).locator(".bar-m")).toHaveCount(0);
 
   await merged.focus();
   const card = page.locator(".hover-card");
   await expect(card).toBeVisible();
-  await expect(card.locator(".hover-merge")).toHaveText("Merged");
+  await expect(card.locator(".hover-merge")).toHaveText("PRs 2/2 merged");
 
   await page.getByRole("link", { name: /^DAT-7 / }).focus();
-  await expect(card.locator(".hover-merge")).toHaveText("1/2 merged");
+  await expect(card.locator(".hover-merge")).toHaveText("PRs 1/2 merged");
 });
 
 test("each roadmap group shows its progress, and the overall line sums what is shown", async ({ page }) => {

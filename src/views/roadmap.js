@@ -1,7 +1,7 @@
 import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
-import { issueBar, issueDetail, laneDot, sprintBanner } from "./common.js";
+import { issueBar, issueDetail, laneDot, prCount, sprintBanner } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../prefs.js";
 import { pipelineView, roadmapModeSeg } from "./pipeline.js";
@@ -98,7 +98,7 @@ function cardData(item) {
   const data = previewDataset(item);
   const merge = prMergeStatus(item);
   if (merge) {
-    data.previewMerge = merge.label;
+    data.previewMerge = tn("rm.prsLabel", merge);
     data.previewMergeKind = merge.kind;
   }
   return data;
@@ -162,9 +162,9 @@ export function roadmapView(ctx) {
       const href = ctx.itemHref(it);
       const merge = prMergeStatus(it);
       const data = cardData(it);
-      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : ""].filter(Boolean).join(".");
+      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : "", merge && merge.kind !== "merged" ? "pending" : ""].filter(Boolean).join(".");
       cells.push(
-        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("div.rm-meta", null, h("span.mono", null, it.id), issueBar(it, it.id, { compact: true }))),
+        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("div.rm-meta", null, h("span.mono", null, it.id), h("span.rm-work", null, prCount(it), issueBar(it, it.id, { compact: true })))),
         h(
           "div.rm-r",
           null,
@@ -176,13 +176,14 @@ export function roadmapView(ctx) {
                 `a.${barClass}`,
                 {
                   href,
-                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color) },
+                  // Merged share drawn solid, the rest outlined: merged vs pending reads at a glance.
+                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
                   dataset: data,
-                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${merge.label}` : ""}`,
+                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${tn("rm.prsLabel", merge)}` : ""}`,
                 },
                 h("span.bar-t", null, it.summary || it.title),
                 merge
-                  ? h("span.bar-m", null, merge.kind === "merged" ? icon("check") : null, merge.label)
+                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : "pr"), tn("rm.prsLabel", merge))
                   : null,
               )
             : null,
