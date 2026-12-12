@@ -290,7 +290,7 @@ you build the board instead of editing it by hand.
 
 An open item whose `updatedAt` is older than `project.itemStaleAfterHours`
 (default 24) shows a **Stale** chip in the list, and the Overview's Sprint
-progress card counts them. Both update on the page's minute tick. `check-refs` lists them as warnings without
+progress card counts them. `check-refs` lists them as warnings without
 failing. An item without `updatedAt` is never marked stale.
 
 ### Roadmap
