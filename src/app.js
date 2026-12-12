@@ -15,7 +15,7 @@ import { analyticsView } from "./views/analytics.js";
 import { teamView } from "./views/team.js";
 import { roadmapView } from "./views/roadmap.js";
 import { registerView } from "./views/register.js";
-import { collectRegister } from "./register.js";
+import { collectRegister, pendingDecisions } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
 import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
@@ -31,7 +31,8 @@ import { hasModels } from "./providers.js";
 import { getLocale, setLocale, t } from "./i18n.js";
 import { absTime, refreshRelTimes, relTime } from "./reltime.js";
 import { homeViewFor } from "./panels.js";
-import { referenceView, goalsView } from "./views/panels.js";
+import { referenceView } from "./views/panels.js";
+import { goalsView } from "./views/goals.js";
 import { modelsView } from "./views/models.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
 
@@ -568,7 +569,8 @@ function navEntries() {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["models", "Models", "layers"]);
   }
-  if (collectRegister(state).length) {
+  // Decisions shows when there is history or a current-sprint ask waiting on the operator.
+  if (collectRegister(state).length || pendingDecisions(state, (it) => turn(it, state)).length) {
     const at = base.findIndex((entry) => entry[0] === "roadmap");
     base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }

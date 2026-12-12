@@ -268,6 +268,19 @@ export function cleanGoals(board, issues) {
       if (v) goal[key] = v;
       else delete goal[key];
     }
+    if (goal.lane != null) {
+      const lane = str(goal.lane, 80);
+      if (lane) goal.lane = lane;
+      else delete goal.lane;
+    }
+    if (goal.previous != null) {
+      const prev = goal.previous;
+      const value = prev && typeof prev === "object" && !Array.isArray(prev) ? goalValue(prev.value) : null;
+      if (value == null) {
+        issue(issues, `${path}/previous`, "previous must be an object with a value (a number or a short string) and an optional at.");
+        delete goal.previous;
+      } else goal.previous = validStamp(prev.at) ? { value, at: prev.at } : { value };
+    }
     if (goal.updatedAt != null && goal.updatedAt !== "" && !validStamp(goal.updatedAt)) {
       issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
       delete goal.updatedAt;
@@ -316,6 +329,24 @@ export function goalProgress(goal) {
   const pct = clamp(((cur - base) / (target - base)) * 100);
   const mark = typeof goal.milestone === "number" && goal.final != null ? clamp(((goal.milestone - base) / (target - base)) * 100) : null;
   return { pct: Math.round(pct), mark: mark == null ? null : Math.round(mark) };
+}
+
+/**
+ * Change since the previous measurement, when both are numbers. `better` is
+ * true when the change moves toward the target (down for a target below the
+ * baseline). Null without a previous number.
+ */
+export function goalTrend(goal) {
+  const cur = goal?.current;
+  const prev = goal?.previous?.value;
+  if (typeof cur !== "number" || typeof prev !== "number") return null;
+  const delta = Math.round((cur - prev) * 1000) / 1000;
+  const target = goalTarget(goal);
+  const at = goal.previous.at || null;
+  // With no distance between baseline and target there is no better direction.
+  if (typeof target === "number" && typeof goal.baseline === "number" && target === goal.baseline) return { delta, at, better: null };
+  const down = typeof target === "number" && typeof goal.baseline === "number" && target < goal.baseline;
+  return { delta, at, better: down ? delta < 0 : delta > 0 };
 }
 
 // ---------- item fields ----------

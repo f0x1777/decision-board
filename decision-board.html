@@ -562,8 +562,6 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .rm-sum .iss-bar{width:180px}
 .iss-prog.compact{gap:6px}
 .iss-prog.compact .iss-bar{width:48px;height:4px}
-.rm-meta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
-.rm-meta .mono{margin-left:0}
 .iss-prs{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;font:500 11px "Geist Mono",monospace;color:var(--mute)}
 .iss-prs [data-state="merged"]{color:var(--green)}
 .rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
@@ -1452,6 +1450,141 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
 .sprintcard .row.sub span{white-space:nowrap}
+/* roadmap: PRs and issues counted apart, merged drawn solid and pending outlined */
+.rm-work{display:inline-flex;align-items:center;gap:8px}
+.wk-pr{display:inline-flex;align-items:center;gap:3px;font:500 11px "Geist Mono",monospace;color:var(--mute);white-space:nowrap}
+.wk-pr.all{color:var(--green)}
+.wk-pr svg,.iss-prog.compact svg{width:12px;height:12px;flex:none}
+.iss-prog.compact .rm-ptxt{white-space:nowrap}
+.bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent);border:0}
+:root[data-theme="dark"] .bar.pending{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,var(--panel)) 0 var(--m,0%),transparent var(--m,0%))}
+.bar.pending{outline:1.5px dashed color-mix(in srgb,var(--c) 60%,transparent);outline-offset:-1.5px;box-shadow:none}
+/* analytics: merged PRs by lane */
+.an-share-body{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.an-donut{width:150px;height:150px;flex:none}
+.an-donut path{stroke:none}
+.an-donut path:hover{opacity:.85}
+.an-donut-n{font:600 18px "Geist Mono",monospace;fill:var(--ink)}
+.an-donut-l{font-size:9px;fill:var(--mute)}
+.an-share-tbl{border-collapse:collapse;font-size:13px;min-width:240px;font-variant-numeric:tabular-nums}
+.an-share-tbl th,.an-share-tbl td{padding:4px 10px 4px 0;text-align:left;font-weight:400}
+.an-share-tbl .num{text-align:right;font-family:"Geist Mono",monospace;font-size:12.5px}
+.an-share-tbl .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:0}
+/* goals view: one card per goal, riskiest first */
+.goals-v{max-width:980px}
+.goal-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.gs{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:var(--r-s);background:var(--wash);font-size:12.5px;color:var(--mute)}
+.gs b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
+.gs-behind b{color:var(--red)}.gs-at_risk b{color:var(--amber)}.gs-achieved b{color:var(--signal)}
+.goal-list{display:flex;flex-direction:column;gap:10px}
+.goal{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:14px 16px;border-left:3px solid var(--edge2)}
+.goal[data-status="behind"]{border-left-color:var(--red)}.goal[data-status="at_risk"]{border-left-color:var(--amber)}.goal[data-status="on_track"]{border-left-color:var(--green)}.goal[data-status="achieved"]{border-left-color:var(--signal)}
+.goal-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.goal-t{margin:0;font-size:14px;font-weight:600;letter-spacing:-.005em;flex:1;min-width:200px}
+.goal-lane{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.goal-nums{display:flex;align-items:baseline;gap:6px 22px;flex-wrap:wrap;margin:10px 0 8px}
+.goal-cur,.goal-tgt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.goal-cur .sub,.goal-tgt .sub{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.goal-cur b{font:600 20px/1.2 "Geist Mono",monospace;letter-spacing:-.02em;overflow-wrap:anywhere}
+.goal-tgt span:last-child{font:500 13px "Geist Mono",monospace;overflow-wrap:anywhere}
+.gtrend{font:500 12px "Geist Mono",monospace;color:var(--mute)}
+.gtrend.up{color:var(--green)}.gtrend.down{color:var(--red)}
+.gtrend .sub{font-family:inherit}
+.goal-upd{font-size:12px;margin-left:auto}
+.goal-scale .gbar{height:20px}
+.goal-ends{display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px}
+.goal-noscale{margin:0;font-size:12px}
+.goal-note{margin-top:8px;font-size:12.5px}
+.goal-note summary{cursor:pointer;color:var(--mute);font-weight:500}
+.goal-note p{margin:6px 0 0;color:color-mix(in srgb,var(--ink) 80%,var(--panel));line-height:1.5;max-width:80ch}
+/* log: an audit timeline grouped by day */
+.audit{max-width:1080px}
+.au-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:14px;padding:12px 14px;border-radius:var(--r);background:var(--wash)}
+.au-sum-h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.au-stat{display:inline-flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--mute)}
+.au-stat b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
+.au-tools{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.au-kinds{display:flex;flex-wrap:wrap;gap:6px}
+.au-kinds .n{margin-left:6px;color:var(--mute);font-size:11px}
+.au-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--kc,var(--faint))}
+.au-day{margin-bottom:18px}
+.au-day h3{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding:6px 0;font-size:13px;font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:1px solid var(--edge2)}
+.au-day h3 span{color:var(--mute);font-weight:400;font-size:12px}
+.au-ol{list-style:none;margin:0;padding:0}
+.audit{--k-confirm:var(--signal);--k-decision:var(--violet);--k-note:var(--faint);--k-update:var(--blue);--k-merge:var(--green);--k-release:var(--amber);--k-opened:var(--mute);--k-closed:var(--red);--k-commit:var(--mute)}
+.k-confirm{--kc:var(--k-confirm)}.k-decision{--kc:var(--k-decision)}.k-note{--kc:var(--k-note)}.k-update{--kc:var(--k-update)}.k-merge{--kc:var(--k-merge)}.k-release{--kc:var(--k-release)}.k-opened{--kc:var(--k-opened)}.k-closed{--kc:var(--k-closed)}.k-commit{--kc:var(--k-commit)}
+li.au{display:grid;grid-template-columns:44px 118px 110px minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--edge);font-size:13px}
+li.au:first-child{border-top:0}
+.au-time{color:var(--mute);font-size:12px}
+.au-kind{display:inline-flex;align-items:center;gap:5px;justify-self:start;height:20px;padding:0 8px 0 6px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--kc);background:color-mix(in srgb,var(--kc) 13%,var(--panel))}
+.au-kind svg{width:12px;height:12px}
+.au-who{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-what{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.au-obj{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.au-obj .iid{font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.au-obj a.iid:hover{color:var(--signal)}
+li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
+.au-more{margin:4px 0 24px}
+@media (max-width:900px){
+  li.au{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"t k r" "w w w" "x x x" "o o o"}
+  li.au .au-time{grid-area:t}li.au .au-kind{grid-area:k}li.au time{grid-area:r}
+  li.au .au-what{grid-area:w}li.au .au-who{grid-area:x;font-size:12px}li.au .au-obj{grid-area:o;justify-content:flex-start}
+}
+/* decisions: search first, grouped by status, with a detail pane */
+.dec{max-width:1320px}
+.dec .rg-q{max-width:none;height:40px;font-size:14px}
+.rg-statuses{display:flex;flex-wrap:wrap;gap:6px}
+.rg-statuses .n{margin-left:6px;color:var(--mute);font-size:11px}
+.rg-more{font-size:13px}
+.rg-more summary{cursor:pointer;color:var(--mute);font-weight:500;padding:2px 0}
+.rg-more[open] summary{margin-bottom:10px}
+.rg-more .rg-row + .rg-row{margin-top:10px}
+.rg-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px;align-items:start}
+.rg-detail{position:sticky;top:12px;border-radius:var(--r);background:var(--wash);padding:14px 16px;font-size:13px;max-height:calc(100vh - 140px);overflow:auto}
+.rg-hint b{display:block;margin-bottom:4px}
+.rg-hint{color:var(--mute);line-height:1.5}
+.rg-d-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rg-d-choice{margin:0 0 6px;font-size:14px}
+.rg-d-choice b{font-family:"Geist Mono",monospace}
+.rg-d-who{margin:0 0 10px;color:var(--mute);font-size:12px}
+.rg-d-text{margin:0 0 10px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.rg-d-items h4,.rg-d-rel h4{margin:14px 0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.rg-d-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+.rg-d-item span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg-d-rel p{margin:0 0 6px;color:color-mix(in srgb,var(--ink) 80%,var(--panel));line-height:1.45}
+.rg-status{margin-bottom:8px}
+.rg-status>h2{display:flex;align-items:baseline;gap:8px;margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid var(--edge2);font-size:15px;font-weight:600}
+.rg-status>h2 span{font:500 12px "Geist Mono",monospace;color:var(--mute)}
+.rg-status:first-child>h2{margin-top:0}
+.rg-e.is-sel{background:color-mix(in srgb,var(--signal) 9%,var(--panel));box-shadow:inset 3px 0 0 var(--signal)}
+.rg-e .rg-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+.rg-item .rg-e .rg-t{-webkit-line-clamp:unset;display:block}
+.rg-e .rg-t.q{font-weight:500}
+.rg-choice{display:inline-flex;align-items:baseline;gap:4px;margin-bottom:4px;padding:1px 8px;border-radius:9px;background:color-mix(in srgb,var(--signal) 12%,var(--panel));color:var(--signal);font-size:12px;font-weight:500}
+.rg-choice b{font-family:"Geist Mono",monospace}
+.rg-st{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:600}
+.st-pending{color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--panel))}
+.st-answered{color:var(--violet);background:color-mix(in srgb,var(--violet) 12%,var(--panel))}
+.st-executed{color:var(--green);background:color-mix(in srgb,var(--green) 13%,var(--panel))}
+.rg-answer{color:var(--signal);font-weight:500}
+@media (max-width:1100px){.rg-split{grid-template-columns:minmax(0,1fr)}.rg-detail{position:static;max-height:none;order:-1}.rg-detail:has(.rg-hint){display:none}}
+.rm-l{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:8px;row-gap:3px}
+.rm-l>a{grid-column:1;grid-row:1}
+.rm-l>.mono{grid-column:2;grid-row:1;margin-left:0}
+.rm-l>.rm-work{grid-column:1 / -1;grid-row:2;padding-left:16px;min-width:0;overflow:hidden}
+.rm-l>.rm-work:empty{display:none}
+.rm-l:has(> .rm-work:empty){grid-template-rows:auto}
+.set.wide.dec{max-width:1320px}
+.set.wide.audit{max-width:1080px}
+.rg-status .rg-st{display:none}
+.goal-cur.prose b{font:500 14px/1.4 Geist,ui-sans-serif,sans-serif;letter-spacing:0}
+.goal-tgt.prose span:last-child{font:400 13px/1.45 Geist,ui-sans-serif,sans-serif;max-width:70ch}
+.rm-work .iss-bar{display:none}.rm-work{gap:12px}
+.rm-grid{grid-template-columns:260px minmax(0,1fr)}.rm-work{font-size:10.5px}.rm-work .wk-pr,.rm-work .rm-ptxt{font-size:10.5px}
+.goal-noscale{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.rg-pick{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;border-radius:4px}
+.rg-pick:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.rg-e:has(.rg-pick):hover{background:var(--wash)}
 .hk small .dest{color:var(--mute)}
 
 </style>
@@ -4587,9 +4720,43 @@ function actionCounts(items, state) {
 }
 
 function linkCounts(item) {
-  const prs = (item.links || []).filter((l) => l.type === "pr").length;
-  const issues = (item.links || []).filter((l) => l.type === "issue").length;
-  return { prs, issues };
+  const w = workCounts(item);
+  return { prs: w.prs.total, issues: w.issues.total };
+}
+
+/** One key per pull request: its URL without fragment, query or trailing slash (origin lowercased), else `#number`. */
+function prKeyOf(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : Symbol("pr");
+}
+
+/**
+ * Linked work, one definition for the roadmap list, its bars and the detail:
+ * pull requests merged of all pull requests (one per number), and issues
+ * resolved (closed, or with a merged PR) of all issues (a comment link is its issue).
+ */
+function workCounts(items) {
+  const list = Array.isArray(items) ? items : [items];
+  const prs = new Map();
+  for (const item of list) {
+    for (const link of item?.links || []) {
+      if (!link || linkKind(link) !== "pr") continue;
+      const key = prKeyOf(link);
+      if (!prs.has(key) || link.state === "merged") prs.set(key, link.state);
+    }
+  }
+  const cov = issueCoverage(list);
+  return {
+    prs: { merged: [...prs.values()].filter((st) => st === "merged").length, total: prs.size },
+    issues: { resolved: cov.counts.closed + cov.counts.merged, total: cov.total },
+  };
 }
 
 function linkCountLabel(item) {
@@ -4607,13 +4774,14 @@ function linkCountLabel(item) {
  * No pull requests, or only closed ones → nothing.
  */
 function prMergeStatus(item) {
-  const prs = (item?.links || []).filter((link) => link && link.type === "pr");
+  const prs = (item?.links || []).filter((link) => link && linkKind(link) === "pr");
   if (!prs.length) return null;
-  const merged = prs.filter((link) => link.state === "merged").length;
-  if (merged === prs.length) return { kind: "merged", label: "Merged" };
-  if (merged > 0) return { kind: "partial", label: `${merged}/${prs.length} merged` };
+  const { merged, total } = workCounts(item).prs;
+  const label = `PRs ${merged}/${total} merged`;
+  if (merged === total) return { kind: "merged", label, merged, total };
+  if (merged > 0) return { kind: "partial", label, merged, total };
   const moving = prs.some((link) => link.state === "open" || link.state === "draft" || link.state === "review" || link.state === "queued");
-  if (moving) return { kind: "review", label: "In review" };
+  if (moving) return { kind: "review", label, merged, total };
   return null;
 }
 
@@ -4948,7 +5116,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/action.js
@@ -5333,11 +5501,95 @@ const EN = {
   "inbox.tab.open": "Open",
   "inbox.tab.waiting": "Waiting on agent",
   "inbox.tab.resolved": "Resolved",
+  "dec.pendingCount": "{n} pending",
+  "dec.source": "Source",
+  "dec.empty.title": "No decisions recorded yet",
+  "dec.empty.body": "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
+  "dec.f.all": "All",
+  "dec.f.item": "Item",
+  "dec.f.who": "Who",
+  "dec.f.kind": "Kind",
+  "dec.f.range": "Date range",
+  "dec.f.from": "From",
+  "dec.f.to": "To",
+  "dec.range.all": "All",
+  "dec.range.today": "Today",
+  "dec.range.7d": "7 days",
+  "dec.range.30d": "30 days",
+  "dec.range.custom": "Custom",
+  "log.kind.review": "Review",
+  "goal.barAria": "{label}: {pct}% of the way to target",
+  "goal.sameEnds": "Baseline and target are the same: no scale to draw.",
+  "dec.status.pending": "Pending",
+  "dec.count": "{n} decisions",
+  "dec.count.one": "1 decision",
+  "dec.countOf": "{n} of {total}",
+  "dec.search": "Search decisions",
+  "dec.none": "Nothing matches these filters",
+  "dec.status.answered": "Answered",
+  "dec.status.executed": "Executed",
+  "dec.status.all": "All",
+  "dec.status.filter": "Filter by status",
+  "dec.filters": "Filters",
+  "dec.options": "{n} options",
+  "dec.recommends": "recommends {label}",
+  "dec.answer": "Answer in the inbox",
+  "dec.chose": "Chose",
+  "dec.detail.title": "Decision detail",
+  "dec.detail.none": "No decision selected",
+  "dec.detail.hint": "Pick a decision to see what was chosen, by whom, the full text and the items it touched.",
+  "dec.detail.items": "Items",
+  "dec.detail.notOnBoard": "not on this board",
+  "dec.detail.related": "Other decisions on these items",
+  "log.who.you": "You",
+  "log.who.repo": "Repository",
+  "log.who.agent": "Agent",
+  "log.kind.confirm": "Confirmation",
+  "log.kind.decision": "Decision",
+  "log.kind.note": "Note",
+  "log.kind.update": "Update",
+  "log.kind.merge": "Merge",
+  "log.kind.release": "Release",
+  "log.kind.opened": "PR opened",
+  "log.kind.closed": "PR closed",
+  "log.kind.commit": "Commit",
+  "log.count": "{n} entries",
+  "log.countOf": "{n} of {total} entries",
+  "log.empty.title": "Nothing logged yet",
+  "log.empty.body": "Confirmations, answers, notes, decisions and pull request events appear here.",
+  "log.none": "Nothing matches",
+  "log.clear": "Clear filters",
+  "log.more": "Show {n} more ({left} left)",
+  "log.week": "Last 7 days",
+  "log.filter": "Filter by kind",
+  "log.all": "All",
+  "log.search": "Search the log",
+  "log.scope": "Log scope",
+  "log.everything": "Everything",
+  "log.yours": "Your actions",
+  "goal.none": "No status",
+  "goal.current": "Now",
+  "goal.target": "Target",
+  "goal.baseline": "Baseline",
+  "goal.updated": "Measured",
+  "goal.notes": "Notes",
+  "goal.noScale": "No numeric scale: baseline, current or target is not a number.",
+  "goal.tracked": "{n} tracked",
+  "goal.trend.flat": "= no change",
+  "goal.trend.since": "since {at}",
+  "goal.empty.title": "No goals yet",
+  "goal.empty.body": "Agents publish goals with a baseline, a target and the current value.",
   "goal.on_track": "On track",
   "goal.at_risk": "At risk",
   "goal.behind": "Behind",
   "goal.achieved": "Achieved",
   "an.part.activity": "Activity",
+  "an.share.title": "Merged PRs by lane",
+  "an.share.empty": "No merged pull requests in this range.",
+  "an.share.other": "Other",
+  "an.share.noLane": "No lane",
+  "an.share.merged": "merged",
+  "an.share.lane": "Lane",
   "team.closed": "{n} closed",
   "ov.empty.title": "This sprint has no items",
   "ov.empty.body": "Add an item with an id and a title and it shows up here.",
@@ -5480,7 +5732,10 @@ const EN = {
   "rm.everythingCrumb": "every sprint",
   "rm.issues": "Issues",
   "rm.issuesText": "{total} issues · {no_pr} no PR",
-  "rm.issuesShort": "{done}/{total}",
+  "rm.issuesShort": "{done}/{total} resolved",
+  "rm.issuesLabel": "Issues {done}/{total} resolved",
+  "rm.prsShort": "{merged}/{total} merged",
+  "rm.prsLabel": "PRs {merged}/{total} merged",
   "rm.issuesAria": "{name}: {total} issues. {detail}",
   "rm.iss.closed": "{n} closed",
   "rm.iss.merged": "{n} with a merged PR",
@@ -5849,11 +6104,95 @@ const ES = {
   "inbox.tab.open": "Abiertas",
   "inbox.tab.waiting": "Esperando al agente",
   "inbox.tab.resolved": "Resueltas",
+  "dec.pendingCount": "{n} pendientes",
+  "dec.source": "Fuente",
+  "dec.empty.title": "Todavía no hay decisiones",
+  "dec.empty.body": "Los agentes publican un arreglo `register` en el JSON del tablero: id, at, actor, kind, text, items. Tus confirmaciones, respuestas y elecciones en este tablero también aparecen acá.",
+  "dec.f.all": "Todas",
+  "dec.f.item": "Ítem",
+  "dec.f.who": "Quién",
+  "dec.f.kind": "Tipo",
+  "dec.f.range": "Rango de fechas",
+  "dec.f.from": "Desde",
+  "dec.f.to": "Hasta",
+  "dec.range.all": "Todo",
+  "dec.range.today": "Hoy",
+  "dec.range.7d": "7 días",
+  "dec.range.30d": "30 días",
+  "dec.range.custom": "Personalizado",
+  "log.kind.review": "Revisión",
+  "goal.barAria": "{label}: {pct}% del camino a la meta",
+  "goal.sameEnds": "La base y la meta son iguales: no hay escala para dibujar.",
+  "dec.status.pending": "Pendientes",
+  "dec.count": "{n} decisiones",
+  "dec.count.one": "1 decisión",
+  "dec.countOf": "{n} de {total}",
+  "dec.search": "Buscar decisiones",
+  "dec.none": "Nada coincide con estos filtros",
+  "dec.status.answered": "Respondidas",
+  "dec.status.executed": "Ejecutadas",
+  "dec.status.all": "Todas",
+  "dec.status.filter": "Filtrar por estado",
+  "dec.filters": "Filtros",
+  "dec.options": "{n} opciones",
+  "dec.recommends": "recomienda {label}",
+  "dec.answer": "Responder en la bandeja",
+  "dec.chose": "Eligió",
+  "dec.detail.title": "Detalle de la decisión",
+  "dec.detail.none": "Ninguna decisión seleccionada",
+  "dec.detail.hint": "Elegí una decisión para ver qué se eligió, quién, el texto completo y los ítems que tocó.",
+  "dec.detail.items": "Ítems",
+  "dec.detail.notOnBoard": "no está en este tablero",
+  "dec.detail.related": "Otras decisiones sobre estos ítems",
+  "log.who.you": "Vos",
+  "log.who.repo": "Repositorio",
+  "log.who.agent": "Agente",
+  "log.kind.confirm": "Confirmación",
+  "log.kind.decision": "Decisión",
+  "log.kind.note": "Nota",
+  "log.kind.update": "Novedad",
+  "log.kind.merge": "Merge",
+  "log.kind.release": "Release",
+  "log.kind.opened": "PR abierto",
+  "log.kind.closed": "PR cerrado",
+  "log.kind.commit": "Commit",
+  "log.count": "{n} entradas",
+  "log.countOf": "{n} de {total} entradas",
+  "log.empty.title": "Todavía no hay registro",
+  "log.empty.body": "Acá aparecen confirmaciones, respuestas, notas, decisiones y eventos de pull requests.",
+  "log.none": "Nada coincide",
+  "log.clear": "Limpiar filtros",
+  "log.more": "Ver {n} más (quedan {left})",
+  "log.week": "Últimos 7 días",
+  "log.filter": "Filtrar por tipo",
+  "log.all": "Todo",
+  "log.search": "Buscar en el registro",
+  "log.scope": "Alcance del registro",
+  "log.everything": "Todo",
+  "log.yours": "Tus acciones",
+  "goal.none": "Sin estado",
+  "goal.current": "Hoy",
+  "goal.target": "Meta",
+  "goal.baseline": "Base",
+  "goal.updated": "Medido",
+  "goal.notes": "Notas",
+  "goal.noScale": "Sin escala numérica: la base, el valor actual o la meta no es un número.",
+  "goal.tracked": "{n} en seguimiento",
+  "goal.trend.flat": "= sin cambios",
+  "goal.trend.since": "desde {at}",
+  "goal.empty.title": "Todavía no hay metas",
+  "goal.empty.body": "Los agentes publican metas con una base, una meta y el valor actual.",
   "goal.on_track": "En camino",
   "goal.at_risk": "En riesgo",
   "goal.behind": "Atrasada",
   "goal.achieved": "Cumplida",
   "an.part.activity": "Actividad",
+  "an.share.title": "PR mergeados por carril",
+  "an.share.empty": "No hay pull requests mergeados en este rango.",
+  "an.share.other": "Otros",
+  "an.share.noLane": "Sin carril",
+  "an.share.merged": "mergeados",
+  "an.share.lane": "Carril",
   "team.closed": "{n} cerradas",
   "ov.empty.title": "Este sprint no tiene ítems",
   "ov.empty.body": "Agregá un ítem con id y título y aparece acá.",
@@ -5996,7 +6335,10 @@ const ES = {
   "rm.everythingCrumb": "todos los sprints",
   "rm.issues": "Issues",
   "rm.issuesText": "{total} issues · {no_pr} sin PR",
-  "rm.issuesShort": "{done}/{total}",
+  "rm.issuesShort": "{done}/{total} resueltos",
+  "rm.issuesLabel": "Issues {done}/{total} resueltos",
+  "rm.prsShort": "{merged}/{total} mergeados",
+  "rm.prsLabel": "PRs {merged}/{total} mergeados",
   "rm.issuesAria": "{name}: {total} issues. {detail}",
   "rm.iss.closed": "{n} cerrados",
   "rm.iss.merged": "{n} con PR mergeado",
@@ -6501,6 +6843,19 @@ function cleanGoals(board, issues) {
       if (v) goal[key] = v;
       else delete goal[key];
     }
+    if (goal.lane != null) {
+      const lane = str(goal.lane, 80);
+      if (lane) goal.lane = lane;
+      else delete goal.lane;
+    }
+    if (goal.previous != null) {
+      const prev = goal.previous;
+      const value = prev && typeof prev === "object" && !Array.isArray(prev) ? goalValue(prev.value) : null;
+      if (value == null) {
+        issue(issues, `${path}/previous`, "previous must be an object with a value (a number or a short string) and an optional at.");
+        delete goal.previous;
+      } else goal.previous = validStamp(prev.at) ? { value, at: prev.at } : { value };
+    }
     if (goal.updatedAt != null && goal.updatedAt !== "" && !validStamp(goal.updatedAt)) {
       issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
       delete goal.updatedAt;
@@ -6549,6 +6904,24 @@ function goalProgress(goal) {
   const pct = clamp(((cur - base) / (target - base)) * 100);
   const mark = typeof goal.milestone === "number" && goal.final != null ? clamp(((goal.milestone - base) / (target - base)) * 100) : null;
   return { pct: Math.round(pct), mark: mark == null ? null : Math.round(mark) };
+}
+
+/**
+ * Change since the previous measurement, when both are numbers. `better` is
+ * true when the change moves toward the target (down for a target below the
+ * baseline). Null without a previous number.
+ */
+function goalTrend(goal) {
+  const cur = goal?.current;
+  const prev = goal?.previous?.value;
+  if (typeof cur !== "number" || typeof prev !== "number") return null;
+  const delta = Math.round((cur - prev) * 1000) / 1000;
+  const target = goalTarget(goal);
+  const at = goal.previous.at || null;
+  // With no distance between baseline and target there is no better direction.
+  if (typeof target === "number" && typeof goal.baseline === "number" && target === goal.baseline) return { delta, at, better: null };
+  const down = typeof target === "number" && typeof goal.baseline === "number" && target < goal.baseline;
+  return { delta, at, better: down ? delta < 0 : delta > 0 };
 }
 
 // ---------- item fields ----------
@@ -6616,7 +6989,7 @@ function defaultHome(state) {
   return content ? "overview" : "inbox";
 }
 
-return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, validStamp, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, cleanItemExtras, rigorValues, homeViewFor };
+return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, validStamp, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, goalTrend, cleanItemExtras, rigorValues, homeViewFor };
 })();
 
 // src/providers.js
@@ -12516,7 +12889,7 @@ return { relTime, absTime, refreshRelTimes };
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { getLocale, t } = __mods["src/i18n.js"];
-const { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange } = __mods["src/model.js"];
+const { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } = __mods["src/model.js"];
 const { absTime, relTime } = __mods["src/reltime.js"];
 const { sprintRole } = __mods["src/sprints.js"];
 function face(person, cls = "face") {
@@ -12703,6 +13076,17 @@ function confirmInPlace(btn, { prompt, commit }) {
   commit();
 }
 
+/** A calendar day (YYYY-MM-DD) in the board's language: "Dec 12, 2026" or "12 dic 2026". */
+function dayHeading(iso, { year = true } = {}) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: "UTC", day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) }).format(d).replace(/\./g, "");
+  } catch {
+    return iso;
+  }
+}
+
 function dueLabel(days) {
   if (days == null) return null;
   if (days < 0) return `${-days}d late`;
@@ -12737,6 +13121,7 @@ function issueBar(items, name, { compact = false } = {}) {
       { "aria-hidden": "true" },
       ISSUE_ORDER.filter((key) => c[key]).map((key) => h("i", { dataset: { iss: key }, style: { flexGrow: String(c[key]) } })),
     ),
+    compact ? icon("issue") : null,
     h(
       "span.rm-ptxt",
       { "aria-hidden": "true" },
@@ -12745,7 +13130,26 @@ function issueBar(items, name, { compact = false } = {}) {
   );
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, shortDay, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel, issueDetail, issueBar };
+/** "7/8 merged" with the PR icon, next to the issue count: pull requests and issues are counted apart. */
+function prCount(item) {
+  const { merged, total } = workCounts(item).prs;
+  if (!total) return null;
+  const full = t("rm.prsLabel", { merged, total });
+  return h(
+    `span.wk-pr${merged === total ? ".all" : ""}`,
+    { role: "img", "aria-label": full, title: full, dataset: { merged: String(merged), total: String(total) } },
+    icon("pr"),
+    h("span", { "aria-hidden": "true" }, t("rm.prsShort", { merged, total })),
+  );
+}
+
+/** "PRs 7/8 merged · Issues 2/7 resolved" for a detail header. Empty when nothing is linked. */
+function workLine(item) {
+  const w = workCounts(item);
+  return [w.prs.total ? t("rm.prsLabel", w.prs) : "", w.issues.total ? t("rm.issuesLabel", { done: w.issues.resolved, total: w.issues.total }) : ""].filter(Boolean).join(" · ");
+}
+
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, shortDay, sprintBanner, relTimeEl, agoTime, confirmInPlace, dayHeading, dueLabel, issueDetail, issueBar, prCount, workLine };
 })();
 
 // src/views/signals.js
@@ -13864,12 +14268,30 @@ function countPhrase(n, singular, plural = `${singular}s`) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, prTotals, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase };
+/**
+ * Part-to-whole slices from a Map of key → count: zeros dropped, largest first
+ * (ties by key), at most six named slices. With more than six groups the
+ * rest fold into one slice marked `other: true`, so the slices always add up to `total`.
+ * `pct` is rounded for labels only.
+ */
+function shareSlices(counts, max = 6) {
+  const rows = [...counts].filter(([, n]) => Number.isFinite(n) && n > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+  const total = rows.reduce((n, [, c]) => n + c, 0);
+  if (!total) return { total: 0, slices: [] };
+  const named = rows.length > max ? rows.slice(0, max) : rows;
+  const rest = rows.slice(named.length).reduce((n, [, c]) => n + c, 0);
+  const slices = named.map(([key, count]) => ({ key, count, other: false }));
+  if (rest) slices.push({ key: null, count: rest, other: true });
+  for (const s of slices) s.pct = Math.round((s.count / total) * 100);
+  return { total, slices };
+}
+
+return { WEEKDAYS, WEEKDAYS_LONG, EMPTY_COPY, zonedParts, isHumanDecision, foldRepoEvents, collectActivity, filterEvents, collectUndated, prTotals, summarize, hottestCaption, hoursFor, heatLevel, slotLabel, weekdayOf, countPhrase, shareSlices };
 })();
 
 // src/register.js
 __mods["src/register.js"] = (() => {
-const { addDays, explicitUrl, isoDay, parseDay } = __mods["src/model.js"];
+const { addDays, explicitUrl, isoDay, parseDay, questionFor } = __mods["src/model.js"];
 const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
 // The decisions register: numbered decisions the agent publishes in `register`,
 // plus what the operator decided on the board (confirmations, answers, choices).
@@ -14042,26 +14464,89 @@ function hasRegister(state) {
   return Array.isArray(state?.register) ? state.register.length > 0 : false;
 }
 
-return { RANGES, normalizeActor, collectRegister, rangeFor, filterRegister, groupByDay, registerFacets, decisionsForItem, hasRegister };
+const CLOSED = new Set(["done", "cancelled"]);
+
+/**
+ * "executed" when the entry names at least one item, every name is a board
+ * item, and each is done or cancelled; otherwise "answered". A name that is
+ * not on the board keeps it answered: nothing proves that part ran.
+ */
+function decisionStatus(entry, state, byId = null) {
+  // "Not yet" deferred the approval: whatever happens to the item later, it was not executed.
+  if (entry?.origin === "board" && /^said not yet/.test(entry.text || "")) return "answered";
+  const index = byId || new Map((state?.items || []).map((it) => [it.id, it]));
+  const known = (entry?.items || []).map((id) => index.get(id)).filter(Boolean);
+  return known.length && known.length === (entry?.items || []).length && known.every((it) => CLOSED.has(it.status)) ? "executed" : "answered";
+}
+
+/**
+ * The chosen option when the text names it: an option letter followed by a
+ * quoted label (« », “ ” or " "), or "decided: X". Null otherwise: a guess
+ * would put words in the operator's mouth.
+ */
+function parseChoice(text) {
+  const s = String(text || "");
+  // The board's own record of an answer: "answered B · Drop".
+  const answered = s.match(/^answered\s+([A-Z])\b(?:\s*·\s*(.{1,80}))?/);
+  if (answered) return { id: answered[1], label: (answered[2] || "").trim() };
+  const decided = s.match(/^decided:\s*([A-Z])\b/);
+  if (decided) return { id: decided[1], label: "" };
+  // A published entry: the option comes first, after an optional "q-id:" style prefix.
+  const quoted = s.match(/^(?:[^:«“"]{0,60}:\s*)?([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);
+  if (quoted) return { id: quoted[1], label: quoted[2].trim() };
+  return null;
+}
+
+/**
+ * Board decisions and confirmations waiting on the operator, oldest ask first:
+ * { id, status: "pending", at, title, kind, options, recommended, item }.
+ * `turnOf(item)` is the board's turn function.
+ */
+function pendingDecisions(state, turnOf) {
+  const sprint = state?.currentSprint;
+  return (state?.items || [])
+    // Only the current sprint: an older sprint's form is read-only.
+    .filter((it) => it && (it.kind === "decision" || it.kind === "confirm") && (!sprint || !it.sprint || it.sprint === sprint) && turnOf(it) === "you")
+    .map((it) => {
+      const q = questionFor(it, state);
+      const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;
+      return {
+        id: it.id,
+        status: "pending",
+        at: it.askedAt || it.updatedAt || null,
+        title: it.title,
+        kind: it.kind,
+        options: Array.isArray(q?.options) ? q.options.length : 0,
+        recommended: rec?.label || q?.recommended || "",
+        item: it.id,
+      };
+    })
+    .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+}
+
+return { RANGES, normalizeActor, collectRegister, rangeFor, filterRegister, groupByDay, registerFacets, decisionsForItem, hasRegister, decisionStatus, parseChoice, pendingDecisions };
 })();
 
 // src/views/register.js
 __mods["src/views/register.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { t: tn } = __mods["src/i18n.js"];
+const { t: tn, getLocale } = __mods["src/i18n.js"];
 const { countPhrase, zonedParts } = __mods["src/analytics.js"];
-const { collectRegister, filterRegister, groupByDay, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
-const { fmtDay, isoDay, parseDay } = __mods["src/model.js"];
-const { relTimeEl } = __mods["src/views/common.js"];
-const WHO_LABEL = { operator: "You", agent: "Agent" };
+const { collectRegister, decisionStatus, filterRegister, groupByDay, parseChoice, pendingDecisions, rangeFor, RANGES, registerFacets } = __mods["src/register.js"];
+const { isoDay } = __mods["src/model.js"];
+const { dayHeading, relTimeEl, statusPill } = __mods["src/views/common.js"];
+const { absTime } = __mods["src/reltime.js"];
+const WHO_KEY = { operator: "log.who.you", agent: "log.who.agent" };
+
+const decCount = (n) => tn(n === 1 ? "dec.count.one" : "dec.count", { n });
 
 function whoLabel(ctx, actor) {
-  if (WHO_LABEL[actor]) return WHO_LABEL[actor];
+  if (WHO_KEY[actor]) return tn(WHO_KEY[actor]);
   return ctx.person(actor)?.name || actor;
 }
 
 function uiState(ctx) {
-  return ctx.ui.register || (ctx.ui.register = { q: "", who: "", kind: "", range: "all", from: "", to: "" });
+  return ctx.ui.register || (ctx.ui.register = { q: "", who: "", kind: "", range: "all", from: "", to: "", status: "", sel: "", moreOpen: false });
 }
 
 /** Item chips for one entry. An id that is not an item stays as plain text. */
@@ -14072,29 +14557,62 @@ function itemLinks(ctx, entry) {
   });
 }
 
-function registerEntry(ctx, e) {
+function registerEntry(ctx, e, { onSelect = null, selected = false, status = null } = {}) {
+  const st = status || decisionStatus(e, ctx.state);
+  const choice = parseChoice(e.text);
+  const body = [choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null, h("p.rg-t", null, e.text)];
   return h(
-    "li.rg-e",
-    { dataset: { id: e.id, kind: e.kind, who: e.actor } },
+    `li.rg-e${selected ? ".is-sel" : ""}`,
+    { dataset: { id: e.id, kind: e.kind, who: e.actor, status: st } },
     h("span.rg-id", null, e.id),
     h(
       "div.rg-b",
       null,
-      h("p.rg-t", null, e.text),
+      // A native button selects the entry, so the keyboard and screen readers get it for free.
+      onSelect ? h("button.rg-pick", { type: "button", "aria-pressed": selected ? "true" : "false", dataset: { pick: e.id }, onclick: () => onSelect(e.id) }, body) : body,
       h(
         "div.rg-m",
         null,
+        h(`span.rg-st.st-${st}`, null, tn(`dec.status.${st}`)),
         h("span.rg-who", null, whoLabel(ctx, e.actor)),
         h("span.rg-kind", null, e.kind),
         e.items.length ? h("span.rg-items", null, itemLinks(ctx, e)) : null,
-        e.sourceUrl
-          ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, "Source")
-          : e.source
-            ? h("span.rg-src", null, e.source)
-            : null,
+        // A plain-text source repeats on most rows; it stays in the detail pane.
+        e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, tn("dec.source")) : null,
         relTimeEl(e.at, ctx),
       ),
     ),
+  );
+}
+
+/** The context of one decision: what was chosen, by whom and when, the full text and the items it touched. */
+function decisionDetail(ctx, e, all) {
+  if (!e) return h("div.rg-hint", null, h("b", null, tn("dec.detail.none")), tn("dec.detail.hint"));
+  const status = decisionStatus(e, ctx.state);
+  const choice = parseChoice(e.text);
+  const related = all.filter((x) => x.id !== e.id && x.items.some((id) => e.items.includes(id))).slice(0, 5);
+  return h(
+    "div.rg-detail-in",
+    { dataset: { detail: e.id } },
+    h("div.rg-d-h", null, h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)), h("span.rg-kind", null, e.kind), h("span.mono.sub", null, e.id)),
+    choice ? h("p.rg-d-choice", null, tn("dec.chose"), " ", h("b", null, choice.id), choice.label ? ` · ${choice.label}` : "") : null,
+    h("p.rg-d-who", null, whoLabel(ctx, e.actor), " · ", absTime(e.at, ctx.tz, getLocale()) || e.at),
+    h("p.rg-d-text", null, e.text),
+    e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, e.source) : e.source ? h("p.sub", null, e.source) : null,
+    e.items.length
+      ? h(
+          "div.rg-d-items",
+          null,
+          h("h4", null, tn("dec.detail.items")),
+          e.items.map((id) => {
+            const it = ctx.item(id);
+            return h("div.rg-d-item", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : h("span.iid", null, id), it ? h("span", null, it.title) : h("span.sub", null, tn("dec.detail.notOnBoard")), it ? statusPill(it.status) : null);
+          }),
+        )
+      : null,
+    related.length
+      ? h("div.rg-d-rel", null, h("h4", null, tn("dec.detail.related")), related.map((x) => h("p", null, h("span.mono.sub", null, x.id), " ", x.text.slice(0, 160))))
+      : null,
   );
 }
 
@@ -14105,58 +14623,117 @@ function registerView(ctx) {
   const item = ctx.route.tab && ctx.item(ctx.route.tab) ? ctx.route.tab : "";
   const today = zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today);
   const itemIds = [...new Set(all.flatMap((e) => e.items))].filter((id) => ctx.item(id));
+  const pending = ctx.readOnly ? [] : pendingDecisions(ctx.state, (it) => ctx.turn(it));
+  const byId = new Map(ctx.state.items.map((it) => [it.id, it]));
+  const statusOf = new Map(all.map((e) => [e.id, decisionStatus(e, ctx.state, byId)]));
 
   const list = h("div.rg-list", { "aria-live": "polite" });
+  const detail = h("aside.rg-detail", { "aria-label": tn("dec.detail.title") });
   const count = h("span.crumb", { id: "rg-count" });
+  const select = (id) => {
+    ui.sel = id;
+    paint();
+    // The list is rebuilt: put focus back on the same entry.
+    list.querySelector(`button.rg-pick[data-pick="${CSS.escape(id)}"]`)?.focus();
+  };
   const paint = () => {
     const range = rangeFor(ui.range, today, { from: ui.from, to: ui.to });
-    const shown = filterRegister(all, { q: ui.q, who: ui.who, kind: ui.kind, item, range });
-    count.textContent = `· ${shown.length === all.length ? countPhrase(all.length, "decision") : `${shown.length} of ${all.length}`}`;
+    const filtered = filterRegister(all, { q: ui.q, who: ui.who, kind: ui.kind, item, range });
+    const shown = ui.status && ui.status !== "pending" ? filtered.filter((e) => statusOf.get(e.id) === ui.status) : ui.status === "pending" ? [] : filtered;
+    const needle = ui.q.trim().toLowerCase();
+    const pend = (!ui.status || ui.status === "pending") && !ui.who && !ui.kind && !item && ui.range === "all" ? pending.filter((p) => !needle || `${p.id} ${p.title}`.toLowerCase().includes(needle)) : [];
+    const base = shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length });
+    count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
-    if (!all.length) {
+    if (!all.length && !pending.length) {
       list.append(
         h(
           "div.empty",
           null,
-          h("b", null, "No decisions recorded yet"),
-          "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
+          h("b", null, tn("dec.empty.title")),
+          tn("dec.empty.body"),
           h("pre.an-ex", null, `{\n  "id": "D12",\n  "at": "2026-12-05T18:20:00Z",\n  "actor": "operator",\n  "kind": "scope",\n  "text": "Ship the importer behind a flag.",\n  "items": ["PLT-12"]\n}`),
         ),
       );
+      detail.replaceChildren();
       return;
     }
-    if (!shown.length) {
+    if (!shown.length && !pend.length) {
       list.append(
         h(
           "div.empty",
           null,
-          h("b", null, "Nothing matches these filters"),
+          h("b", null, tn("dec.none")),
           h(
             "button.btn",
             {
               type: "button",
               onclick: () => {
-                Object.assign(ui, { q: "", who: "", kind: "", range: "all", from: "", to: "" });
+                Object.assign(ui, { q: "", who: "", kind: "", range: "all", from: "", to: "", status: "" });
                 if (item) ctx.go(ctx.href("register", null, { tab: null }));
                 else ctx.redraw();
               },
             },
-            "Clear filters",
+            tn("log.clear"),
           ),
         ),
       );
+      detail.replaceChildren(decisionDetail(ctx, null, all));
       return;
     }
-    for (const group of groupByDay(shown)) {
+    if (pend.length) {
       list.append(
         h(
-          "section.rg-day",
-          { dataset: { day: group.day } },
-          h("h3", null, fmtDay(parseDay(group.day)), h("span", null, countPhrase(group.entries.length, "decision"))),
-          h("ol.rg-ol", null, group.entries.map((e) => registerEntry(ctx, e))),
+          "section.rg-status",
+          { dataset: { status: "pending" } },
+          h("h2", null, tn("dec.status.pending"), h("span", null, String(pend.length))),
+          h(
+            "ol.rg-ol",
+            null,
+            pend.map((p) => {
+              const it = ctx.item(p.item);
+              return h(
+                "li.rg-e.pending",
+                { dataset: { id: p.id, status: "pending" } },
+                h("span.rg-id", null, p.id),
+                h(
+                  "div.rg-b",
+                  null,
+                  h("p.rg-t.q", null, p.title),
+                  h(
+                    "div.rg-m",
+                    null,
+                    h("span.rg-st.st-pending", null, tn("dec.status.pending")),
+                    p.options ? h("span", null, tn("dec.options", { n: p.options })) : null,
+                    p.recommended ? h("span", null, tn("dec.recommends", { label: p.recommended })) : null,
+                    p.at ? relTimeEl(p.at, ctx) : null,
+                    it ? h("a.rg-answer", { href: ctx.itemHref(it) }, tn("dec.answer")) : null,
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
       );
     }
+    for (const status of ["answered", "executed"]) {
+      const group = shown.filter((e) => statusOf.get(e.id) === status);
+      if (!group.length) continue;
+      const sec = h("section.rg-status", { dataset: { status } }, h("h2", null, tn(`dec.status.${status}`), h("span", null, String(group.length))));
+      for (const day of groupByDay(group)) {
+        sec.append(
+          h(
+            "section.rg-day",
+            { dataset: { day: day.day } },
+            h("h3", null, dayHeading(day.day, { year: false }), h("span", null, decCount(day.entries.length))),
+            h("ol.rg-ol", null, day.entries.map((e) => registerEntry(ctx, e, { onSelect: select, selected: e.id === ui.sel, status: statusOf.get(e.id) }))),
+          ),
+        );
+      }
+      list.append(sec);
+    }
+    const sel = shown.find((e) => e.id === ui.sel) || null;
+    detail.replaceChildren(decisionDetail(ctx, sel, all));
   };
 
   const pick = (key) => (e) => {
@@ -14164,82 +14741,112 @@ function registerView(ctx) {
     ctx.setPendingFocus(`rg-${key}`);
     ctx.redraw();
   };
-  const select = (key, label, options, value) =>
+  const selectBox = (key, label, options, value) =>
     h(
       "label.rg-f",
       null,
       h("span", null, label),
-      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, "All"), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
+      h("select", { dataset: { fk: `rg-${key}` }, onchange: pick(key) }, h("option", { value: "" }, tn("dec.f.all")), options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))),
     );
 
   const itemSelect = h(
     "label.rg-f",
     null,
-    h("span", null, "Item"),
+    h("span", null, tn("dec.f.item")),
     h(
       "select",
       { dataset: { fk: "rg-item" }, onchange: (e) => ctx.go(ctx.href("register", null, { tab: e.target.value || null })) },
-      h("option", { value: "" }, "All"),
+      h("option", { value: "" }, tn("dec.f.all")),
       itemIds.map((id) => h("option", { value: id, selected: id === item }, `${id} · ${ctx.item(id).title}`.slice(0, 80))),
     ),
   );
 
   const custom = ui.range === "custom";
+  const statusCounts = { pending: pending.length, answered: 0, executed: 0 };
+  for (const st of statusOf.values()) statusCounts[st] += 1;
+  const filtersOn = Boolean(ui.who || ui.kind || item || ui.range !== "all");
   const controls = h(
     "div.rg-tools",
     null,
-    h(
-      "input.rg-q",
-      {
-        type: "search",
-        placeholder: "Search decisions",
-        "aria-label": "Search decisions",
-        value: ui.q,
-        dataset: { fk: "rg-q" },
-        oninput: (e) => {
-          ui.q = e.target.value;
-          paint();
-        },
+    h("input.rg-q", {
+      type: "search",
+      placeholder: tn("dec.search"),
+      "aria-label": tn("dec.search"),
+      value: ui.q,
+      dataset: { fk: "rg-q" },
+      oninput: (e) => {
+        ui.q = e.target.value;
+        paint();
       },
-    ),
-    h(
-      "div.rg-row",
-      null,
-      select("who", "Who", facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
-      select("kind", "Kind", facets.kinds.map((k) => [k, k]), ui.kind),
-      itemSelect,
-    ),
+    }),
     h(
       "div.rg-row",
       null,
       h(
-        "div.seg",
-        { role: "group", "aria-label": "Date range" },
-        RANGES.map(([id, label]) =>
+        "div.rg-statuses",
+        { role: "group", "aria-label": tn("dec.status.filter") },
+        [["", tn("dec.status.all"), pending.length + all.length], ["pending", tn("dec.status.pending"), statusCounts.pending], ["answered", tn("dec.status.answered"), statusCounts.answered], ["executed", tn("dec.status.executed"), statusCounts.executed]].map(([id, label, n]) =>
           h(
-            "button",
+            "button.rm-chip",
             {
               type: "button",
-              "aria-pressed": ui.range === id ? "true" : "false",
-              dataset: { fk: `rg-range-${id}` },
+              "aria-pressed": ui.status === id ? "true" : "false",
+              dataset: { fk: `rg-st-${id || "all"}`, status: id || "all" },
               onclick: () => {
-                ui.range = id;
-                ctx.setPendingFocus(`rg-range-${id}`);
+                ui.status = id;
+                ctx.setPendingFocus(`rg-st-${id || "all"}`);
                 ctx.redraw();
               },
             },
             label,
+            h("span.n.mono", null, String(n)),
           ),
         ),
       ),
-      custom
-        ? h(
-            "div.rg-dates",
-            null,
-            h("label.rg-f", null, h("span", null, "From"), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
-            h("label.rg-f", null, h("span", null, "To"), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
-          )
-        : null,
+    ),
+    h(
+      `details.rg-more`,
+      { open: filtersOn || ui.moreOpen ? true : null, ontoggle: (e) => { ui.moreOpen = e.currentTarget.open; } },
+      h("summary", null, tn("dec.filters"), filtersOn ? h("span.n.mono", null, "•") : null),
+      h(
+        "div.rg-row",
+        null,
+        selectBox("who", tn("dec.f.who"), facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
+        selectBox("kind", tn("dec.f.kind"), facets.kinds.map((k) => [k, k]), ui.kind),
+        itemSelect,
+      ),
+      h(
+        "div.rg-row",
+        null,
+        h(
+          "div.seg",
+          { role: "group", "aria-label": tn("dec.f.range") },
+          RANGES.map(([id]) =>
+            h(
+              "button",
+              {
+                type: "button",
+                "aria-pressed": ui.range === id ? "true" : "false",
+                dataset: { fk: `rg-range-${id}` },
+                onclick: () => {
+                  ui.range = id;
+                  ctx.setPendingFocus(`rg-range-${id}`);
+                  ctx.redraw();
+                },
+              },
+              tn(`dec.range.${id}`),
+            ),
+          ),
+        ),
+        custom
+          ? h(
+              "div.rg-dates",
+              null,
+              h("label.rg-f", null, h("span", null, tn("dec.f.from")), h("input", { type: "date", value: ui.from, dataset: { fk: "rg-from" }, onchange: pick("from") })),
+              h("label.rg-f", null, h("span", null, tn("dec.f.to")), h("input", { type: "date", value: ui.to, dataset: { fk: "rg-to" }, onchange: pick("to") })),
+            )
+          : null,
+      ),
     ),
   );
 
@@ -14248,7 +14855,7 @@ function registerView(ctx) {
     "section.view",
     { "aria-labelledby": "h-rg" },
     h("div.top", null, h("h1", { id: "h-rg" }, tn("nav.register")), count),
-    h("div.scroll", null, h("div.set.wide", null, controls, list)),
+    h("div.scroll", null, h("div.set.wide.dec", null, controls, h("div.rg-split", null, list, detail))),
   );
 }
 
@@ -14276,7 +14883,7 @@ const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
@@ -14960,11 +15567,12 @@ function issueLine(it) {
 
 function linkedWork(ctx, it) {
   const links = [...(it.links || [])].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
-  const label = linkCountLabel(it);
+  // The same counts as the roadmap row and bar: PRs merged of PRs, issues resolved of issues.
+  const label = workLine(it);
   return h(
     "section.linked",
     { "aria-labelledby": "h-linked" },
-    h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
+    h("h3", { id: "h-linked" }, "Linked work", label ? h("span", { dataset: { work: "" } }, label) : null),
     issueLine(it),
     links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
@@ -15858,7 +16466,6 @@ return { DEFAULT_STAGES, STATE_TO_STAGE, UNSTAGED, resolveStages, stageOf, stage
 __mods["src/views/panels.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { fmtDay, parseDay } = __mods["src/model.js"];
 const { relTimeEl } = __mods["src/views/common.js"];
 const { goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
 const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
@@ -15942,42 +16549,16 @@ function referenceView(ctx) {
 
 // ---------- goals ----------
 
-function stamp(value) {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmtDay(parseDay(value));
-  const t = Date.parse(value);
-  return Number.isNaN(t) ? value : fmtDay(new Date(t));
-}
-
 function progressBar(goal) {
   const p = goalProgress(goal);
   if (!p) return h("span.sub", null, "—");
   return h(
     "div.gbar",
-    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": `${goal.label}: ${p.pct}% of the way to target` },
+    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": tn("goal.barAria", { label: goal.label, pct: p.pct }) },
     h("i", { style: { width: `${p.pct}%` } }),
     p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
     h("span.gpct", null, `${p.pct}%`),
   );
-}
-
-/** Values longer than a short figure read as prose: no monospace, normal wrapping. */
-function valueCell(text, cls = "") {
-  const value = text || "—";
-  return h(`td${value.length > 24 ? ".prose" : ".mono"}${cls}`, null, value);
-}
-
-/** A goal's note can be long: show three lines and let the reader open the rest. */
-function goalNote(note) {
-  const el = h("div.sub.gnote", null, note);
-  if (note.length < 180) return el;
-  el.classList.add("clamped");
-  const btn = h("button.textbtn.gmore", { type: "button", "aria-expanded": "false", onclick: () => {
-    const open = el.classList.toggle("clamped") === false;
-    btn.setAttribute("aria-expanded", open ? "true" : "false");
-    btn.textContent = open ? tn("ov.goals.less") : tn("ov.goals.more");
-  } }, tn("ov.goals.more"));
-  return [el, btn];
 }
 
 /** The home summary: goal and status, where it is against the target, and the bar. No notes. */
@@ -16012,45 +16593,7 @@ function goalsCompact(goals) {
 /** Behind and at-risk goals lead; achieved ones go last. Stable for equal status. */
 const GOAL_ORDER = { behind: 0, at_risk: 1, on_track: 2, achieved: 3 };
 
-function goalsTable(goals, ctx = null) {
-  return h(
-    "div.tbl-wrap",
-    { tabindex: "0", role: "region", "aria-label": "Goals table" },
-    h(
-      "table.tbl.goals",
-      { dataset: { goals: "true" } },
-      h("thead", null, h("tr", null, ["Goal", "Baseline", "Target", "Current", "Progress", "Updated"].map((c) => h("th", { scope: "col" }, c)))),
-      h(
-        "tbody",
-        null,
-        goals.map((g) =>
-          h(
-            "tr",
-            { dataset: { goal: g.id } },
-            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : null, g.note ? goalNote(g.note) : null),
-            valueCell(goalValueText(g.baseline, g.unit)),
-            valueCell(goalTargetText(g)),
-            valueCell(goalValueText(g.current, g.unit), ".cur"),
-            h("td", null, progressBar(g)),
-            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-function goalsView(ctx) {
-  const goals = ctx.state.goals || [];
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-goals" },
-    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable([...goals].sort((a, b) => (GOAL_ORDER[a.status] ?? 2) - (GOAL_ORDER[b.status] ?? 2)), ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
-  );
-}
-
-return { inline, panelCard, referenceView, goalsCompact, GOAL_ORDER, goalsTable, goalsView };
+return { inline, panelCard, referenceView, progressBar, goalsCompact, GOAL_ORDER };
 })();
 
 // src/views/models.js
@@ -17560,12 +18103,13 @@ return { flowSections };
 __mods["src/views/analytics.js"] = (() => {
 const { append, h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, zonedParts, slotLabel, summarize, weekdayOf } = __mods["src/analytics.js"];
-const { addDays, fmtDay, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } = __mods["src/model.js"];
+const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, zonedParts, slotLabel, summarize, weekdayOf, shareSlices } = __mods["src/analytics.js"];
+const { addDays, fmtDay, isoDay, parseDay, groupProgress, safeColor, sprintProgress, sprintRange } = __mods["src/model.js"];
 const { laneDot, linkPill, relTimeEl, sprintBanner, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const { flowSections } = __mods["src/views/flow.js"];
+const { collectPrRecords } = __mods["src/flow.js"];
 const { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValue, labelStride, niceTicks, visibleTotal } = __mods["src/chartaxis.js"];
 const { readChartPrefs, writeChartPrefs } = __mods["src/prefs.js"];
 const TYPES = [
@@ -17621,7 +18165,7 @@ function analyticsView(ctx) {
         h("h2.an-part", { id: "an-activity" }, tn("an.part.activity")),
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
-        recent ? chartBlock(ctx, chart) : null,
+        recent ? chartBlock(ctx, chart, { type, laneId }) : null,
         events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
         rosterBlock(ctx),
       ),
@@ -17703,13 +18247,102 @@ function bodyTop(ctx, summary, windowLabel) {
   return h("div", null, kpiRow(summary.kpis, windowLabel, summary.undated), groupSection(ctx, summary));
 }
 
-function chartBlock(ctx, chart) {
+function chartBlock(ctx, chart, { type, laneId } = {}) {
   return h(
     "div",
     null,
     chartControls(ctx, chart.prefs),
     daySection(ctx, chart.byDay, chart.days, chart.day, chart.prefs, chart.todayIso),
+    type === "commit" || type === "you" || laneId ? null : laneShareSection(ctx, chart),
     hourSection(ctx, chart),
+  );
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs = {}, ...kids) => {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
+  for (const kid of kids) if (kid) el.append(kid);
+  return el;
+};
+
+/**
+ * Merged pull requests by lane for the chart's range: a donut of at most six
+ * lanes plus Other, and a legend that names every slice with its count and
+ * share (the legend is also the table view). Colors follow the lane, never the rank.
+ */
+function laneShareSection(ctx, chart) {
+  const from = chart.days[0];
+  const to = chart.days[chart.days.length - 1];
+  // The merge chart's records and merge dates (collectPrRecords: mergedAt, else the pr_merged event, else a merged link's updated).
+  const counts = new Map();
+  for (const r of collectPrRecords(ctx.state)) {
+    const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
+    if (!day || day < from || day > to) continue;
+    const key = ctx.lane(r.lane) ? r.lane : "";
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const { total, slices } = shareSlices(counts);
+  const range = from && to ? `${fmtDay(parseDay(from))} – ${fmtDay(parseDay(to))}` : "";
+  const head = h("h2", null, tn("an.share.title"), h("span", null, range));
+  if (!total) return h("section.an-sec.an-share", { "aria-label": tn("an.share.title"), dataset: { share: "" } }, head, h("p.an-note", null, tn("an.share.empty")));
+  const name = (s) => (s.other ? tn("an.share.other") : s.key ? ctx.lane(s.key)?.name || s.key : tn("an.share.noLane"));
+  // No lane and Other are both neutral, in two distinct steps; lanes keep their own color.
+  const color = (s) => (s.other ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !s.key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(s.key)?.color));
+  const R = 52;
+  const r = 34;
+  const C = 60;
+  let angle = -Math.PI / 2;
+  const point = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(3)} ${(C + rad * Math.sin(a)).toFixed(3)}`;
+  const tip = (sl) => svgEl("title", {}, document.createTextNode(`${name(sl)}: ${sl.count} (${sl.pct}%)`));
+  const arcs = slices.length === 1
+    // One lane is the whole ring: a stroked circle, not an arc whose ends meet.
+    ? [svgEl("circle", { cx: C, cy: C, r: (R + r) / 2, fill: "none", stroke: color(slices[0]), "stroke-width": R - r, class: "ring", "data-slice": slices[0].key || "none" }, tip(slices[0]))]
+    : slices.map((sl) => {
+        const sweep = (sl.count / total) * Math.PI * 2;
+        // A thin surface gap between slices, never more than a third of a small slice.
+        const gap = Math.min(0.025, sweep / 3);
+        const a0 = angle + gap / 2;
+        const a1 = angle + sweep - gap / 2;
+        angle += sweep;
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        const d = `M ${point(R, a0)} A ${R} ${R} 0 ${large} 1 ${point(R, a1)} L ${point(r, a1)} A ${r} ${r} 0 ${large} 0 ${point(r, a0)} Z`;
+        return svgEl("path", { d, fill: color(sl), "data-slice": sl.other ? "other" : sl.key || "none" }, tip(sl));
+      });
+  const donut = svgEl(
+    "svg",
+    { viewBox: "0 0 120 120", class: "an-donut", role: "img", "aria-label": `${tn("an.share.title")}: ${slices.map((sl) => `${name(sl)} ${sl.count} (${sl.pct}%)`).join(", ")}` },
+    ...arcs,
+    svgEl("text", { x: C, y: C - 2, "text-anchor": "middle", class: "an-donut-n" }, document.createTextNode(String(total))),
+    svgEl("text", { x: C, y: C + 12, "text-anchor": "middle", class: "an-donut-l" }, document.createTextNode(tn("an.share.merged"))),
+  );
+  return h(
+    "section.an-sec.an-share",
+    { "aria-label": tn("an.share.title"), dataset: { share: "" } },
+    head,
+    h(
+      "div.an-share-body",
+      null,
+      donut,
+      h(
+        "table.an-share-tbl",
+        null,
+        h("thead.sr-only", null, h("tr", null, h("th", { scope: "col" }, tn("an.share.lane")), h("th", { scope: "col" }, tn("an.share.merged")), h("th", { scope: "col" }, "%"))),
+        h(
+          "tbody",
+          null,
+          slices.map((s) =>
+            h(
+              "tr",
+              { dataset: { slice: s.other ? "other" : s.key || "none" } },
+              h("th", { scope: "row" }, h("i.sw", { style: { background: color(s) }, "aria-hidden": "true" }), name(s)),
+              h("td.num", null, String(s.count)),
+              h("td.num.sub", null, `${s.pct}%`),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -18875,8 +19508,8 @@ return { roadmapModeSeg, stageChip, pipelineView };
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
-const { issueBar, issueDetail, laneDot, sprintBanner } = __mods["src/views/common.js"];
+const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, previewDataset, workCounts, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
+const { issueBar, issueDetail, laneDot, prCount, sprintBanner, workLine } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } = __mods["src/prefs.js"];
 const { pipelineView, roadmapModeSeg } = __mods["src/views/pipeline.js"];
@@ -18968,9 +19601,22 @@ function orderGroups(ctx, mode, items) {
     .map((id) => ({ id, name: groupName(ctx, mode, id), items: buckets.get(id) }));
 }
 
+/**
+ * The linked-work summary for a bar and its hover card: the same counts and
+ * words as the row and the detail (workLine), and a kind for styling from
+ * the PRs (merged, pending) or "issues" when only issues are linked.
+ */
+function workState(item) {
+  const w = workCounts(item);
+  const label = workLine(item);
+  if (!label) return null;
+  const { merged, total } = w.prs;
+  return { label, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
+}
+
 function cardData(item) {
   const data = previewDataset(item);
-  const merge = prMergeStatus(item);
+  const merge = workState(item);
   if (merge) {
     data.previewMerge = merge.label;
     data.previewMergeKind = merge.kind;
@@ -19034,11 +19680,11 @@ function roadmapView(ctx) {
       const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
       const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
       const href = ctx.itemHref(it);
-      const merge = prMergeStatus(it);
+      const merge = workState(it);
       const data = cardData(it);
-      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : ""].filter(Boolean).join(".");
+      const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : "", merge?.kind === "pending" ? "pending" : ""].filter(Boolean).join(".");
       cells.push(
-        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("div.rm-meta", null, h("span.mono", null, it.id), issueBar(it, it.id, { compact: true }))),
+        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id), h("span.rm-work", null, prCount(it), issueBar(it, it.id, { compact: true }))),
         h(
           "div.rm-r",
           null,
@@ -19050,13 +19696,14 @@ function roadmapView(ctx) {
                 `a.${barClass}`,
                 {
                   href,
-                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color) },
+                  // Merged share drawn solid, the rest outlined: merged vs pending reads at a glance.
+                  style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge?.total ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
                   dataset: data,
                   "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${merge.label}` : ""}`,
                 },
                 h("span.bar-t", null, it.summary || it.title),
                 merge
-                  ? h("span.bar-m", null, merge.kind === "merged" ? icon("check") : null, merge.label)
+                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), merge.label)
                   : null,
               )
             : null,
@@ -19224,50 +19871,241 @@ function roadmapView(ctx) {
 return { roadmapView };
 })();
 
+// src/audit.js
+__mods["src/audit.js"] = (() => {
+const { explicitUrl } = __mods["src/model.js"];
+const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
+const { normalizeActor } = __mods["src/register.js"];
+// The audit log: everything that happened on the board, on one timeline.
+// Pure. No DOM. Sources: activity (operator actions and agent updates),
+// register (published decisions) and repoActivity (pull request lifecycle).
+
+
+/** Display order of the kind filters. */
+const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
+
+function clean(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function activityKind(entry) {
+  if (entry.kind === "note") return "note";
+  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
+  if (!isHumanDecision(entry)) return "update";
+  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
+}
+
+function registerKind(kind) {
+  return /confirm/i.test(kind || "") ? "confirm" : "decision";
+}
+
+function repoKind(raw) {
+  if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
+  if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
+  if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
+  if (raw.type === "review") return "review";
+  if (raw.type === "commit") return "commit";
+  return null;
+}
+
+/**
+ * Every dated entry, newest first: { id, at, day, kind, who, text, items, pr }.
+ * `who` is "operator", an actor id, or "repo" for repository events. An entry
+ * without a valid time is skipped. Unsafe URLs are dropped.
+ */
+function auditEntries(state, { tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const operator = state?.project?.operator || "";
+  const out = [];
+  const push = (row, at) => {
+    const parts = typeof at === "string" ? zonedParts(at, zone) : null;
+    if (!parts) return;
+    out.push({ ...row, at: new Date(at).toISOString(), day: parts.day });
+  };
+  (state?.activity || []).forEach((entry, i) => {
+    if (!entry || typeof entry !== "object") return;
+    push({ id: clean(entry.id, 60) || `act-${i}`, kind: activityKind(entry), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items: entry.item ? [clean(entry.item, 60)] : [], pr: null }, entry.at);
+  });
+  (Array.isArray(state?.register) ? state.register : []).forEach((entry, i) => {
+    if (!entry || typeof entry !== "object") return;
+    const items = (Array.isArray(entry.items) ? entry.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => clean(v, 60));
+    push({ id: clean(entry.id, 60) || `reg-${i}`, kind: registerKind(entry.kind), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items, pr: null }, entry.at);
+  });
+  (Array.isArray(state?.repoActivity) ? state.repoActivity : []).forEach((raw, i) => {
+    if (!raw || typeof raw !== "object") return;
+    const kind = repoKind(raw);
+    if (!kind) return;
+    const number = Number.isInteger(raw.number) ? raw.number : null;
+    const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
+    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
+    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
+  });
+  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return out;
+}
+
+/** Counts by kind for entries in the seven days up to `now`. */
+function auditSummary(rows, now) {
+  const since = now.getTime() - 7 * 86400000;
+  const out = {};
+  for (const r of rows) {
+    const t = Date.parse(r.at);
+    if (t >= since && t <= now.getTime() + 60000) out[r.kind] = (out[r.kind] || 0) + 1;
+  }
+  return out;
+}
+
+/** `kinds`: a Set (empty or absent = all). `who`: an exact who. `q`: case-insensitive over text, kind, who, items and PR number. */
+function filterAudit(rows, { kinds = null, who = "", q = "" } = {}) {
+  const needle = q.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (kinds && kinds.size && !kinds.has(r.kind)) return false;
+    if (who && r.who !== who) return false;
+    if (!needle) return true;
+    const hay = [r.text, r.kind, r.who, ...r.items, r.pr?.number != null ? `#${r.pr.number}` : ""].join(" ").toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+return { AUDIT_KINDS, auditEntries, auditSummary, filterAudit };
+})();
+
 // src/views/log.js
 __mods["src/views/log.js"] = (() => {
-const { h } = __mods["src/h.js"];
+const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { avatar, relTimeEl, topbar } = __mods["src/views/common.js"];
+const { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } = __mods["src/audit.js"];
+const { dayHeading, relTimeEl } = __mods["src/views/common.js"];
+const PAGE = 200;
+const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
+
+function uiState(ctx) {
+  return ctx.ui.log || (ctx.ui.log = { q: "", kinds: new Set(), limit: PAGE });
+}
+
+function whoName(ctx, who) {
+  if (who === "operator") return tn("log.who.you");
+  if (who === "repo") return tn("log.who.repo");
+  if (who === "agent") return tn("log.who.agent");
+  return ctx.person(who)?.name || who;
+}
+
+function clock(iso, tz) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}
+
+function row(ctx, r) {
+  const items = r.items.map((id) => {
+    const it = ctx.item(id);
+    return it ? h("a.iid", { href: ctx.itemHref(it), title: it.title, "aria-label": `${it.id}: ${it.title}` }, it.id) : h("span.iid", null, id);
+  });
+  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.label) : h("span.iid.pr", null, r.pr.label)) : null;
+  return h(
+    "li.au",
+    { dataset: { kind: r.kind, who: r.who } },
+    h("span.au-time.mono", null, clock(r.at, ctx.tz)),
+    h(`span.au-kind.k-${r.kind}`, null, icon(KIND_ICON[r.kind] || "log"), tn(`log.kind.${r.kind}`)),
+    h("span.au-who", null, whoName(ctx, r.who)),
+    h("p.au-what", null, r.text),
+    h("span.au-obj", null, pr, items),
+    relTimeEl(r.at, ctx),
+  );
+}
+
 function logView(ctx) {
+  const ui = uiState(ctx);
   const mineOnly = ctx.route.tab === "yours";
-  const op = ctx.state.project.operator;
-  const entries = ctx.state.activity.filter((a) => !mineOnly || a.actor === op);
+  const all = auditEntries(ctx.state, { tz: ctx.tz });
+  const week = auditSummary(all, ctx.now);
+  const totals = {};
+  for (const r of all) totals[r.kind] = (totals[r.kind] || 0) + 1;
+  const kinds = AUDIT_KINDS.filter((k) => totals[k]);
+
+  const list = h("div.au-list", { "aria-live": "polite" });
+  const count = h("span.crumb", { id: "log-count" });
+  const paint = () => {
+    const shown = filterAudit(all, { kinds: ui.kinds, who: mineOnly ? "operator" : "", q: ui.q });
+    count.textContent = `· ${shown.length === all.length ? tn("log.count", { n: all.length }) : tn("log.countOf", { n: shown.length, total: all.length })}`;
+    list.replaceChildren();
+    if (!all.length) {
+      list.append(h("div.empty", null, h("b", null, tn("log.empty.title")), tn("log.empty.body")));
+      return;
+    }
+    if (!shown.length) {
+      list.append(h("div.empty", null, h("b", null, tn("log.none")), h("button.btn", { type: "button", onclick: () => { ui.q = ""; ui.kinds.clear(); ctx.redraw(); } }, tn("log.clear"))));
+      return;
+    }
+    const page = shown.slice(0, ui.limit);
+    let day = null;
+    let ol = null;
+    for (const r of page) {
+      if (r.day !== day) {
+        day = r.day;
+        const n = shown.filter((x) => x.day === day).length;
+        ol = h("ol.au-ol");
+        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
+      }
+      ol.append(row(ctx, r));
+    }
+    if (shown.length > page.length) {
+      list.append(h("button.btn.au-more", { type: "button", onclick: () => { ui.limit += PAGE; paint(); } }, tn("log.more", { n: Math.min(PAGE, shown.length - page.length), left: shown.length - page.length })));
+    }
+  };
+
+  const toggle = (k) => {
+    if (ui.kinds.has(k)) ui.kinds.delete(k);
+    else ui.kinds.add(k);
+    ui.limit = PAGE;
+    ctx.setPendingFocus(`log-k-${k}`);
+    ctx.redraw();
+  };
+  const summary = h(
+    "section.au-sum",
+    { dataset: { auditSummary: "" }, "aria-label": tn("log.week") },
+    h("span.au-sum-h", null, tn("log.week")),
+    kinds.length ? kinds.map((k) => h("span.au-stat", { dataset: { kind: k } }, h("b", null, String(week[k] || 0)), tn(`log.kind.${k}`))) : null,
+  );
+  const chips = h(
+    "div.au-kinds",
+    { role: "group", "aria-label": tn("log.filter") },
+    h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.size ? "false" : "true", dataset: { fk: "log-k-all" }, onclick: () => { ui.kinds.clear(); ui.limit = PAGE; ctx.redraw(); } }, tn("log.all")),
+    kinds.map((k) =>
+      h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.has(k) ? "true" : "false", dataset: { fk: `log-k-${k}`, kind: k } }, h(`i.au-dot.k-${k}`, { "aria-hidden": "true" }), tn(`log.kind.${k}`), h("span.n.mono", null, String(totals[k]))),
+    ),
+  );
+  for (const b of chips.querySelectorAll("button[data-kind]")) b.addEventListener("click", () => toggle(b.dataset.kind));
+  const search = h("input.rg-q", {
+    type: "search",
+    placeholder: tn("log.search"),
+    "aria-label": tn("log.search"),
+    value: ui.q,
+    dataset: { fk: "log-q" },
+    oninput: (e) => {
+      ui.q = e.target.value;
+      ui.limit = PAGE;
+      paint();
+    },
+  });
   const seg = h(
     "nav.seg",
-    { "aria-label": "Log filter" },
-    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, "Everything"),
-    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, "Your decisions"),
+    { "aria-label": tn("log.scope") },
+    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, tn("log.everything")),
+    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, tn("log.yours")),
   );
+  paint();
   return h(
     "section.view",
     { "aria-labelledby": "h-log" },
-    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), h("span.crumb", null, "· every decision, newest first"), h("span.sp"), seg),
-    h(
-      "div.scroll",
-      null,
-      h(
-        "div.set.wide",
-        null,
-        entries.length
-          ? h(
-              "ol.sbox.feed",
-              { style: "list-style:none;margin:0" },
-              entries.map((a) => {
-                const p = ctx.person(a.actor);
-                const it = ctx.item(a.item);
-                return h(
-                  "li.fe",
-                  null,
-                  avatar(p),
-                  h("p.wrap", null, it ? h("a.iid", { href: ctx.itemHref(it), "aria-label": `${it.id}: ${it.title}` }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
-                  relTimeEl(a.at, ctx, { abs: true }),
-                );
-              }),
-            )
-          : h("div.empty", null, h("b", null, "Nothing logged yet"), "Confirmations, answers and notes appear here."),
-      ),
-    ),
+    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), count, h("span.sp"), seg),
+    h("div.scroll", null, h("div.set.wide.audit", null, summary, h("div.au-tools", null, search, chips), list)),
   );
 }
 
@@ -20279,6 +21117,110 @@ function needsView(ctx) {
 return { needsRows, needsView };
 })();
 
+// src/views/goals.js
+__mods["src/views/goals.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
+const { goalProgress, goalTarget, goalTargetText, goalTrend, goalValueText } = __mods["src/panels.js"];
+const { GOAL_ORDER, progressBar } = __mods["src/views/panels.js"];
+const { laneDot, relTimeEl } = __mods["src/views/common.js"];
+const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
+const STATUSES = ["behind", "at_risk", "on_track", "achieved"];
+
+/** Riskiest first: behind, at risk, on track, no status, achieved; then the least progress. */
+function goalsByRisk(goals) {
+  const rank = (g) => (g.status ? GOAL_ORDER[g.status] : 2.5);
+  const pct = (g) => goalProgress(g)?.pct ?? 101;
+  return goals
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => rank(a.g) - rank(b.g) || pct(a.g) - pct(b.g) || a.i - b.i)
+    .map((x) => x.g);
+}
+
+function trendChip(goal) {
+  const tr = goalTrend(goal);
+  if (!tr) return null;
+  const sign = tr.delta > 0 ? "+" : "";
+  const text = tr.delta === 0 ? tn("goal.trend.flat") : `${tr.delta > 0 ? "▲" : "▼"} ${sign}${goalValueText(tr.delta, goal.unit)}`;
+  const since = tr.at ? ` ${tn("goal.trend.since", { at: tr.at })}` : "";
+  // better is null when baseline equals target: a change, but neither better nor worse.
+  const trend = tr.delta === 0 ? "flat" : tr.better == null ? "change" : tr.better ? "better" : "worse";
+  const cls = { better: ".up", worse: ".down" }[trend] || "";
+  return h(`span.gtrend${cls}`, { dataset: { trend } }, text, h("span.sub", null, since));
+}
+
+/** A value longer than a short figure reads as a sentence: no monospace. */
+const prose = (text) => String(text).length > 28;
+
+function goalRow(ctx, g) {
+  const lane = g.lane ? ctx.lane(g.lane) : null;
+  const numeric = goalProgress(g);
+  const target = goalTarget(g);
+  return h(
+    "article.goal",
+    { dataset: { goal: g.id, status: g.status || "none" } },
+    h(
+      "header.goal-h",
+      null,
+      g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : h("span.pill", null, tn("goal.none")),
+      h("h2.goal-t", null, g.label),
+      lane ? h("span.goal-lane", null, laneDot(lane), lane.name) : null,
+    ),
+    h(
+      "div.goal-nums",
+      null,
+      h(`div.goal-cur${prose(goalValueText(g.current, g.unit)) ? ".prose" : ""}`, null, h("span.sub", null, tn("goal.current")), h("b", null, goalValueText(g.current, g.unit))),
+      h(`div.goal-tgt${prose(goalTargetText(g)) ? ".prose" : ""}`, null, h("span.sub", null, tn("goal.target")), h("span", null, goalTargetText(g))),
+      trendChip(g),
+      g.updatedAt ? h("span.sub.goal-upd", null, tn("goal.updated"), " ", relTimeEl(g.updatedAt, ctx) || g.updatedAt) : null,
+    ),
+    numeric
+      ? h(
+          "div.goal-scale",
+          null,
+          progressBar(g),
+          h("div.goal-ends.sub", null, h("span", null, `${tn("goal.baseline")} ${goalValueText(g.baseline, g.unit)}`), h("span", null, `${tn("goal.target")} ${goalValueText(target, g.unit)}`)),
+        )
+      : h(
+          "div.goal-noscale.sub",
+          null,
+          // A qualitative baseline is still worth reading when there is no scale.
+          g.baseline != null ? h("span", null, `${tn("goal.baseline")}: ${goalValueText(g.baseline, g.unit)}`) : null,
+          h("span", null, typeof g.baseline === "number" && typeof target === "number" && g.baseline === target ? tn("goal.sameEnds") : tn("goal.noScale")),
+        ),
+    g.note ? h("details.goal-note", null, h("summary", null, tn("goal.notes")), h("p", null, g.note)) : null,
+  );
+}
+
+function goalsView(ctx) {
+  const goals = ctx.state.goals || [];
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, goals.filter((g) => g.status === s).length]));
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-goals" },
+    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${tn("goal.tracked", { n: goals.length })}`)),
+    h(
+      "div.scroll",
+      null,
+      goals.length
+        ? h(
+            "div.ov.goals-v",
+            null,
+            h(
+              "div.goal-sum",
+              { dataset: { goalSummary: "" } },
+              STATUSES.map((s) => h(`span.gs.gs-${s}`, { dataset: { status: s } }, h("b", null, String(counts[s])), tn(`goal.${s}`))),
+            ),
+            h("div.goal-list", null, goalsByRisk(goals).map((g) => goalRow(ctx, g))),
+          )
+        : h("div.empty", null, h("b", null, tn("goal.empty.title")), tn("goal.empty.body")),
+    ),
+  );
+}
+
+return { goalsByRisk, goalsView };
+})();
+
 // src/onboardsync.js
 __mods["src/onboardsync.js"] = (() => {
 const { connectArtifactDb, pathSegment } = __mods["src/dbsync.js"];
@@ -20370,7 +21312,7 @@ const { analyticsView } = __mods["src/views/analytics.js"];
 const { teamView } = __mods["src/views/team.js"];
 const { roadmapView } = __mods["src/views/roadmap.js"];
 const { registerView } = __mods["src/views/register.js"];
-const { collectRegister } = __mods["src/register.js"];
+const { collectRegister, pendingDecisions } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
 const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
@@ -20386,7 +21328,8 @@ const { hasModels } = __mods["src/providers.js"];
 const { getLocale, setLocale, t } = __mods["src/i18n.js"];
 const { absTime, refreshRelTimes, relTime } = __mods["src/reltime.js"];
 const { homeViewFor } = __mods["src/panels.js"];
-const { referenceView, goalsView } = __mods["src/views/panels.js"];
+const { referenceView } = __mods["src/views/panels.js"];
+const { goalsView } = __mods["src/views/goals.js"];
 const { modelsView } = __mods["src/views/models.js"];
 const { readRemoteOnboarded, writeRemoteOnboarded } = __mods["src/onboardsync.js"];
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, models: modelsView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
@@ -20922,7 +21865,8 @@ function navEntries() {
     const at = base.findIndex((entry) => entry[0] === "analytics");
     base.splice(at + 1, 0, ["models", "Models", "layers"]);
   }
-  if (collectRegister(state).length) {
+  // Decisions shows when there is history or a current-sprint ask waiting on the operator.
+  if (collectRegister(state).length || pendingDecisions(state, (it) => turn(it, state)).length) {
     const at = base.findIndex((entry) => entry[0] === "roadmap");
     base.splice(at + 1, 0, ["register", "Decisions", "decision"]);
   }

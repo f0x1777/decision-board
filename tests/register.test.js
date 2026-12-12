@@ -151,3 +151,63 @@ test("a source that is not an http(s) URL stays plain text", () => {
   assert.equal(by.S2.sourceUrl, null);
   assert.equal(by.S3.sourceUrl, "https://example.org/x");
 });
+
+test("a decision's status comes from its items: executed when every linked item is done, else answered", async () => {
+  const { decisionStatus } = await import("../src/register.js");
+  const state = { items: [{ id: "A", status: "done" }, { id: "B", status: "in_progress" }, { id: "C", status: "cancelled" }] };
+  assert.equal(decisionStatus({ items: ["A"] }, state), "executed");
+  assert.equal(decisionStatus({ items: ["A", "C"] }, state), "executed");
+  assert.equal(decisionStatus({ items: ["A", "B"] }, state), "answered");
+  // A name that is not on the board keeps it answered: nothing proves that part ran.
+  assert.equal(decisionStatus({ items: ["ZZ"] }, state), "answered");
+  assert.equal(decisionStatus({ items: ["A", "ZZ"] }, state), "answered");
+  assert.equal(decisionStatus({ items: [] }, state), "answered");
+});
+
+test("parseChoice reads an option letter with a quoted label and fails closed otherwise", async () => {
+  const { parseChoice } = await import("../src/register.js");
+  assert.deepEqual(parseChoice("OPERATOR (board) q-1: C «Keep them» — then remove"), { id: "C", label: "Keep them" });
+  assert.deepEqual(parseChoice('q-7: B "Ship behind a flag" after review'), { id: "B", label: "Ship behind a flag" });
+  assert.deepEqual(parseChoice("decided: A"), { id: "A", label: "" });
+  assert.equal(parseChoice("Freeze the scope for the release."), null);
+  assert.equal(parseChoice("A plan with «quotes» but no option"), null);
+});
+
+test("pendingDecisions lists the decisions and confirmations that wait on the operator", async () => {
+  const { pendingDecisions } = await import("../src/register.js");
+  const state = {
+    project: { operator: "you" },
+    items: [
+      { id: "Q1", kind: "decision", title: "Keep the importer?", status: "todo", askedAt: "2026-12-08T10:00:00Z", question: "q1", owner: "you" },
+      { id: "T1", kind: "task", title: "A task", status: "todo", owner: "you" },
+      { id: "Q2", kind: "decision", title: "Old one", status: "done" },
+    ],
+    questions: [{ id: "q1", item: "Q1", options: [{ id: "A", label: "Keep" }, { id: "B", label: "Drop" }], recommended: "B" }],
+  };
+  const rows = pendingDecisions(state, (it) => (it.status === "done" ? "resolved" : it.owner === "you" ? "you" : "waiting"));
+  assert.equal(rows.length, 1);
+  assert.deepEqual([rows[0].id, rows[0].status, rows[0].options, rows[0].recommended], ["Q1", "pending", 2, "Drop"]);
+});
+
+test("review fixes: a deferral stays answered; pending is the current sprint; choices come from answers or an anchored option", async () => {
+  const { decisionStatus, pendingDecisions, parseChoice } = await import("../src/register.js");
+  const state = { items: [{ id: "C", status: "done" }] };
+  // "said not yet" deferred the approval: closing the item later does not execute it.
+  assert.equal(decisionStatus({ origin: "board", text: "said not yet: wait for the backup", items: ["C"] }, state), "answered");
+  assert.equal(decisionStatus({ origin: "board", text: "confirmed the package", items: ["C"] }, state), "executed");
+  // A prebuilt index gives the same answer.
+  assert.equal(decisionStatus({ items: ["C"] }, state, new Map([["C", state.items[0]]])), "executed");
+  const board = {
+    currentSprint: "s2",
+    items: [
+      { id: "OLD", kind: "decision", title: "Old ask", status: "todo", sprint: "s1" },
+      { id: "NEW", kind: "decision", title: "New ask", status: "todo", sprint: "s2" },
+    ],
+  };
+  assert.deepEqual(pendingDecisions(board, () => "you").map((p) => p.id), ["NEW"]);
+  // The board records answers as "answered B · Drop".
+  assert.deepEqual(parseChoice("answered B · Drop the importer"), { id: "B", label: "Drop the importer" });
+  // A published entry names its option right after an optional "q-id:" prefix; a quoted option later in a sentence is not the choice.
+  assert.deepEqual(parseChoice("OPERATOR (board) q-1: C «Keep them» — then remove"), { id: "C", label: "Keep them" });
+  assert.equal(parseChoice("We discussed the plan and option B «Later» was rejected by the agent long ago in the thread"), null);
+});

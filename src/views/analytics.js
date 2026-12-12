@@ -13,12 +13,14 @@ import {
   slotLabel,
   summarize,
   weekdayOf,
+  shareSlices,
 } from "../analytics.js";
-import { addDays, fmtDay, isoDay, parseDay, groupProgress, sprintProgress, sprintRange } from "../model.js";
+import { addDays, fmtDay, isoDay, parseDay, groupProgress, safeColor, sprintProgress, sprintRange } from "../model.js";
 import { laneDot, linkPill, relTimeEl, sprintBanner, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
 import { flowSections } from "./flow.js";
+import { collectPrRecords } from "../flow.js";
 import { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValue, labelStride, niceTicks, visibleTotal } from "../chartaxis.js";
 import { readChartPrefs, writeChartPrefs } from "../prefs.js";
 
@@ -75,7 +77,7 @@ export function analyticsView(ctx) {
         h("h2.an-part", { id: "an-activity" }, tn("an.part.activity")),
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
-        recent ? chartBlock(ctx, chart) : null,
+        recent ? chartBlock(ctx, chart, { type, laneId }) : null,
         events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
         rosterBlock(ctx),
       ),
@@ -157,13 +159,102 @@ function bodyTop(ctx, summary, windowLabel) {
   return h("div", null, kpiRow(summary.kpis, windowLabel, summary.undated), groupSection(ctx, summary));
 }
 
-function chartBlock(ctx, chart) {
+function chartBlock(ctx, chart, { type, laneId } = {}) {
   return h(
     "div",
     null,
     chartControls(ctx, chart.prefs),
     daySection(ctx, chart.byDay, chart.days, chart.day, chart.prefs, chart.todayIso),
+    type === "commit" || type === "you" || laneId ? null : laneShareSection(ctx, chart),
     hourSection(ctx, chart),
+  );
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs = {}, ...kids) => {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
+  for (const kid of kids) if (kid) el.append(kid);
+  return el;
+};
+
+/**
+ * Merged pull requests by lane for the chart's range: a donut of at most six
+ * lanes plus Other, and a legend that names every slice with its count and
+ * share (the legend is also the table view). Colors follow the lane, never the rank.
+ */
+function laneShareSection(ctx, chart) {
+  const from = chart.days[0];
+  const to = chart.days[chart.days.length - 1];
+  // The merge chart's records and merge dates (collectPrRecords: mergedAt, else the pr_merged event, else a merged link's updated).
+  const counts = new Map();
+  for (const r of collectPrRecords(ctx.state)) {
+    const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
+    if (!day || day < from || day > to) continue;
+    const key = ctx.lane(r.lane) ? r.lane : "";
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const { total, slices } = shareSlices(counts);
+  const range = from && to ? `${fmtDay(parseDay(from))} – ${fmtDay(parseDay(to))}` : "";
+  const head = h("h2", null, tn("an.share.title"), h("span", null, range));
+  if (!total) return h("section.an-sec.an-share", { "aria-label": tn("an.share.title"), dataset: { share: "" } }, head, h("p.an-note", null, tn("an.share.empty")));
+  const name = (s) => (s.other ? tn("an.share.other") : s.key ? ctx.lane(s.key)?.name || s.key : tn("an.share.noLane"));
+  // No lane and Other are both neutral, in two distinct steps; lanes keep their own color.
+  const color = (s) => (s.other ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !s.key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(s.key)?.color));
+  const R = 52;
+  const r = 34;
+  const C = 60;
+  let angle = -Math.PI / 2;
+  const point = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(3)} ${(C + rad * Math.sin(a)).toFixed(3)}`;
+  const tip = (sl) => svgEl("title", {}, document.createTextNode(`${name(sl)}: ${sl.count} (${sl.pct}%)`));
+  const arcs = slices.length === 1
+    // One lane is the whole ring: a stroked circle, not an arc whose ends meet.
+    ? [svgEl("circle", { cx: C, cy: C, r: (R + r) / 2, fill: "none", stroke: color(slices[0]), "stroke-width": R - r, class: "ring", "data-slice": slices[0].key || "none" }, tip(slices[0]))]
+    : slices.map((sl) => {
+        const sweep = (sl.count / total) * Math.PI * 2;
+        // A thin surface gap between slices, never more than a third of a small slice.
+        const gap = Math.min(0.025, sweep / 3);
+        const a0 = angle + gap / 2;
+        const a1 = angle + sweep - gap / 2;
+        angle += sweep;
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        const d = `M ${point(R, a0)} A ${R} ${R} 0 ${large} 1 ${point(R, a1)} L ${point(r, a1)} A ${r} ${r} 0 ${large} 0 ${point(r, a0)} Z`;
+        return svgEl("path", { d, fill: color(sl), "data-slice": sl.other ? "other" : sl.key || "none" }, tip(sl));
+      });
+  const donut = svgEl(
+    "svg",
+    { viewBox: "0 0 120 120", class: "an-donut", role: "img", "aria-label": `${tn("an.share.title")}: ${slices.map((sl) => `${name(sl)} ${sl.count} (${sl.pct}%)`).join(", ")}` },
+    ...arcs,
+    svgEl("text", { x: C, y: C - 2, "text-anchor": "middle", class: "an-donut-n" }, document.createTextNode(String(total))),
+    svgEl("text", { x: C, y: C + 12, "text-anchor": "middle", class: "an-donut-l" }, document.createTextNode(tn("an.share.merged"))),
+  );
+  return h(
+    "section.an-sec.an-share",
+    { "aria-label": tn("an.share.title"), dataset: { share: "" } },
+    head,
+    h(
+      "div.an-share-body",
+      null,
+      donut,
+      h(
+        "table.an-share-tbl",
+        null,
+        h("thead.sr-only", null, h("tr", null, h("th", { scope: "col" }, tn("an.share.lane")), h("th", { scope: "col" }, tn("an.share.merged")), h("th", { scope: "col" }, "%"))),
+        h(
+          "tbody",
+          null,
+          slices.map((s) =>
+            h(
+              "tr",
+              { dataset: { slice: s.other ? "other" : s.key || "none" } },
+              h("th", { scope: "row" }, h("i.sw", { style: { background: color(s) }, "aria-hidden": "true" }), name(s)),
+              h("td.num", null, String(s.count)),
+              h("td.num.sub", null, `${s.pct}%`),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

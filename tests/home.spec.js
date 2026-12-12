@@ -103,9 +103,12 @@ test("goals table with progress bars on the home summary and in its own view", a
   await expect(summary.locator("tbody tr")).toHaveCount(3);
   await page.locator("[data-home-section='goals'] a", { hasText: "All 3" }).click();
   await expect(page).toHaveURL(/#goals$/);
-  const table = page.locator("table.goals");
-  await expect(table.locator("thead th")).toHaveText(["Goal", "Baseline", "Target", "Current", "Progress", "Updated"]);
-  const cov = table.locator("tr[data-goal='g-coverage']");
+  // One card per goal, riskiest first, each with now, target, the scale and collapsed notes.
+  const table = page.locator(".goal-list");
+  await expect(table.locator("article.goal")).toHaveCount(3);
+  const order = await table.locator("article.goal").evaluateAll((els) => els.map((el) => el.dataset.status));
+  expect(order.indexOf("at_risk")).toBeLessThan(order.indexOf("on_track"));
+  const cov = table.locator("article[data-goal='g-coverage']");
   await expect(cov).toContainText("Sources covered");
   await expect(cov).toContainText("40%");
   await expect(cov).toContainText("70% → 90%");
@@ -114,12 +117,13 @@ test("goals table with progress bars on the home summary and in its own view", a
   await expect(cov).toContainText("Measured from the daily run");
   await expect(cov.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "36");
   await expect(cov.locator(".gmark")).toHaveCount(1);
-  const lat = table.locator("tr[data-goal='g-latency']");
+  await expect(cov.locator("details.goal-note")).not.toHaveAttribute("open", "");
+  const lat = table.locator("article[data-goal='g-latency']");
   await expect(lat.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "75");
   await expect(lat).toContainText("300 ms");
   await expect(lat).toContainText("At risk");
   // Non-numeric goals have no bar.
-  const nps = table.locator("tr[data-goal='g-nps']");
+  const nps = table.locator("article[data-goal='g-nps']");
   await expect(nps.getByRole("progressbar")).toHaveCount(0);
   await expect(nps).toContainText("medium");
 });

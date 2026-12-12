@@ -50,6 +50,8 @@ test("register filters: search, who, kind, range, and item combine", async ({ pa
   await page.getByRole("searchbox", { name: "Search decisions" }).fill("");
   expect(await ids()).toEqual(["D5", "D4", "D3", "D2", "D1"]);
 
+  // Search comes first; who, kind, item and range sit behind Filters.
+  await page.locator(".rg-more summary").click();
   await page.getByLabel("Who").selectOption("operator");
   expect(await ids()).toEqual(["D3", "D1"]);
   await page.getByLabel("Kind").selectOption("cut");
@@ -314,6 +316,7 @@ test("Today in the register follows the board timezone", async ({ page }) => {
   board.project.asOf = "2026-12-09T23:30:00Z"; // Dec 10, 08:30 in Tokyo
   board.register = [{ id: "T1", at: "2026-12-09T22:00:00Z", actor: "bot", kind: "policy", text: "Made this morning in Tokyo." }];
   await open(page, board, "/#register");
+  await page.locator(".rg-more summary").click();
   await page.getByRole("button", { name: "Today" }).click();
   await expect(page.locator(".rg-e[data-id='T1']")).toHaveCount(1);
 });

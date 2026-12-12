@@ -6,7 +6,7 @@ import {
   issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
@@ -692,11 +692,12 @@ function issueLine(it) {
 
 function linkedWork(ctx, it) {
   const links = [...(it.links || [])].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
-  const label = linkCountLabel(it);
+  // The same counts as the roadmap row and bar: PRs merged of PRs, issues resolved of issues.
+  const label = workLine(it);
   return h(
     "section.linked",
     { "aria-labelledby": "h-linked" },
-    h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
+    h("h3", { id: "h-linked" }, "Linked work", label ? h("span", { dataset: { work: "" } }, label) : null),
     issueLine(it),
     links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );

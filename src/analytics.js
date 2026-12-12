@@ -411,3 +411,21 @@ export function weekdayOf(day) {
 export function countPhrase(n, singular, plural = `${singular}s`) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
+
+/**
+ * Part-to-whole slices from a Map of key → count: zeros dropped, largest first
+ * (ties by key), at most six named slices. With more than six groups the
+ * rest fold into one slice marked `other: true`, so the slices always add up to `total`.
+ * `pct` is rounded for labels only.
+ */
+export function shareSlices(counts, max = 6) {
+  const rows = [...counts].filter(([, n]) => Number.isFinite(n) && n > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+  const total = rows.reduce((n, [, c]) => n + c, 0);
+  if (!total) return { total: 0, slices: [] };
+  const named = rows.length > max ? rows.slice(0, max) : rows;
+  const rest = rows.slice(named.length).reduce((n, [, c]) => n + c, 0);
+  const slices = named.map(([key, count]) => ({ key, count, other: false }));
+  if (rest) slices.push({ key: null, count: rest, other: true });
+  for (const s of slices) s.pct = Math.round((s.count / total) * 100);
+  return { total, slices };
+}
