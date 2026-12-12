@@ -314,7 +314,11 @@ merged PR). The bar is stacked closed (green), merged PR (blue), open PR
 (amber); the empty rest is issues with no PR yet. The words read
 `12 issues · 4 no PR`, and the hover title and the accessible label list
 every bucket. An issue linked from several items counts once in a group, in
-its most advanced bucket. The Pipeline repeats the short bar per item, and an
+its most advanced bucket; a link to one of its comments (same URL with a
+`#fragment`) is the same issue. A `type: "url"` link to a GitHub issue counts
+as an issue, as its chip shows it. The Pipeline repeats the short bar per item,
+also for an item whose only pull requests are on its issues (while no stage
+filter is on), and an
 item's **Linked work** shows the full line and, on each issue chip, its
 pull request numbers (`PR #131 #133`, state in the tooltip). Nothing is shown
 for items without issue links. Every string is rendered as text.

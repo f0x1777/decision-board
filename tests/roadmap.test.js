@@ -119,5 +119,13 @@ test("issue coverage counts each issue once, in its most advanced bucket, and ig
   const b = { links: [{ type: "issue", number: 4, state: "open", prs: [{ number: 12, state: "open" }] }, { type: "issue", number: 5, state: "open" }] };
   assert.deepEqual(issueCoverage(a), { total: 4, counts: { closed: 1, merged: 1, in_pr: 1, no_pr: 1 } });
   assert.deepEqual(issueCoverage([a, b]), { total: 5, counts: { closed: 1, merged: 1, in_pr: 2, no_pr: 1 } });
+  // A comment link is its issue; the closed copy wins.
+  const issue = { type: "issue", state: "closed", url: "https://github.com/acme/app/issues/7" };
+  const comment = { type: "issue", state: "open", url: "https://github.com/acme/app/issues/7/#issuecomment-1" };
+  assert.deepEqual(issueCoverage([{ links: [issue] }, { links: [comment] }]), { total: 1, counts: { closed: 1, merged: 0, in_pr: 0, no_pr: 0 } });
+  // A GitHub issue stored as a plain URL link counts, as its chip shows it as an issue; a pull URL does not.
+  const asUrl = { type: "url", url: "https://github.com/acme/app/issues/9", prs: [{ number: 10, state: "merged" }] };
+  const pullUrl = { type: "url", url: "https://github.com/acme/app/pull/10" };
+  assert.deepEqual(issueCoverage({ links: [asUrl, pullUrl] }), { total: 1, counts: { closed: 0, merged: 1, in_pr: 0, no_pr: 0 } });
   assert.deepEqual(issueCoverage([{}, { links: null }]), { total: 0, counts: { closed: 0, merged: 0, in_pr: 0, no_pr: 0 } });
 });

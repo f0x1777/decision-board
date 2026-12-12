@@ -324,6 +324,49 @@ export function prMergeStatus(item) {
   return null;
 }
 
+/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
+export function detectWorkUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "github.com") {
+    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
+    if (!match) return null;
+    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
+  }
+  if (host === "linear.app") {
+    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
+    if (!match) return { type: "linear", label: "Linear" };
+    return { type: "linear", label: match[1].toUpperCase() };
+  }
+  return null;
+}
+
+export function linkKind(link) {
+  const explicit = link?.type;
+  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
+  return detectWorkUrl(link?.url)?.type || "url";
+}
+
+/** One key per issue: a URL without its query, fragment or trailing slash (a comment link is its issue), else `#number`. */
+function issueKey(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : null;
+}
+
 /** Issue coverage buckets, most advanced first. */
 export const ISSUE_ORDER = ["closed", "merged", "in_pr", "no_pr"];
 const MOVING_PR = new Set(["open", "draft", "review", "queued"]);
@@ -351,8 +394,8 @@ export function issueCoverage(items) {
   const best = new Map();
   for (const item of list) {
     for (const link of item?.links || []) {
-      if (!link || link.type !== "issue") continue;
-      const key = link.url || (Number.isInteger(link.number) ? `#${link.number}` : null);
+      if (!link || linkKind(link) !== "issue") continue;
+      const key = issueKey(link);
       const status = issueStatus(link);
       if (!key) {
         best.set(Symbol("issue"), status);

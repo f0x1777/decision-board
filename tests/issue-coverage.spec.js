@@ -39,3 +39,38 @@ test("an item's linked work shows its issue coverage and each issue's pull reque
   // Only the one issue chip lists pull requests; pull request chips do not.
   await expect(prs).toHaveCount(1);
 });
+
+/** Serve the quarry sample with `edit` applied, so a test can shape the links it needs. */
+async function withSample(page, edit) {
+  await page.route("**/data/sample.json", async (route) => {
+    const res = await route.fetch();
+    const board = await res.json();
+    edit(board);
+    await route.fulfill({ response: res, json: board });
+  });
+}
+
+test("the Pipeline shows coverage for items whose pull requests live only on their issues", async ({ page }) => {
+  await withSample(page, (board) => {
+    for (const item of board.items) item.links = (item.links || []).filter((link) => link.type !== "pr");
+    for (const lane of board.lanes || []) delete lane.links;
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/p/quarry/roadmap?tab=pipeline");
+  await expect(page.locator(".pl-it[data-item='PLT-12'] .iss-prog .rm-ptxt")).toHaveText("1/1");
+  await expect(page.getByText("No pull requests linked yet")).toHaveCount(0);
+});
+
+test("a long pull request list on an issue chip wraps on a phone", async ({ page }) => {
+  await withSample(page, (board) => {
+    const item = board.items.find((it) => it.id === "PLT-10");
+    const issue = item.links.find((link) => link.type === "issue");
+    issue.prs = Array.from({ length: 14 }, (_, i) => ({ number: 900100 + i, state: "merged" }));
+  });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/#/p/quarry/inbox/PLT-10");
+  const chip = page.locator("section.linked .wchip", { has: page.locator("[data-issue-prs]") });
+  await expect(chip).toBeVisible();
+  const fits = await chip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= window.innerWidth);
+  expect(fits).toBe(true);
+});

@@ -534,7 +534,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .iss-prog.compact .iss-bar{width:48px;height:4px}
 .rm-meta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
 .rm-meta .mono{margin-left:0}
-.iss-prs{display:inline-flex;gap:4px;font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.iss-prs{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;font:500 11px "Geist Mono",monospace;color:var(--mute)}
 .iss-prs [data-state="merged"]{color:var(--green)}
 .rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}

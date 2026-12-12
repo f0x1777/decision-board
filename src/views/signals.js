@@ -100,7 +100,7 @@ function chipIcon(kind) {
   return "link";
 }
 
-/** An issue's pull requests, "PR #131 #133", each with its state as a tooltip. Null when it lists none. */
+/** An issue's pull requests, "PR #131 #133", each with its state as a tooltip. Null when it lists none. Wraps on narrow screens. */
 function issuePrs(link) {
   const prs = (Array.isArray(link?.prs) ? link.prs : []).filter((pr) => Number.isInteger(pr?.number));
   if (!prs.length) return null;

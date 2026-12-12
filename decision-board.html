@@ -561,7 +561,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .iss-prog.compact .iss-bar{width:48px;height:4px}
 .rm-meta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
 .rm-meta .mono{margin-left:0}
-.iss-prs{display:inline-flex;gap:4px;font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.iss-prs{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;font:500 11px "Geist Mono",monospace;color:var(--mute)}
 .iss-prs [data-state="merged"]{color:var(--green)}
 .rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
@@ -4298,6 +4298,49 @@ function prMergeStatus(item) {
   return null;
 }
 
+/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
+function detectWorkUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "github.com") {
+    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
+    if (!match) return null;
+    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
+  }
+  if (host === "linear.app") {
+    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
+    if (!match) return { type: "linear", label: "Linear" };
+    return { type: "linear", label: match[1].toUpperCase() };
+  }
+  return null;
+}
+
+function linkKind(link) {
+  const explicit = link?.type;
+  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
+  return detectWorkUrl(link?.url)?.type || "url";
+}
+
+/** One key per issue: a URL without its query, fragment or trailing slash (a comment link is its issue), else `#number`. */
+function issueKey(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : null;
+}
+
 /** Issue coverage buckets, most advanced first. */
 const ISSUE_ORDER = ["closed", "merged", "in_pr", "no_pr"];
 const MOVING_PR = new Set(["open", "draft", "review", "queued"]);
@@ -4325,8 +4368,8 @@ function issueCoverage(items) {
   const best = new Map();
   for (const item of list) {
     for (const link of item?.links || []) {
-      if (!link || link.type !== "issue") continue;
-      const key = link.url || (Number.isInteger(link.number) ? `#${link.number}` : null);
+      if (!link || linkKind(link) !== "issue") continue;
+      const key = issueKey(link);
       const status = issueStatus(link);
       if (!key) {
         best.set(Symbol("issue"), status);
@@ -4585,7 +4628,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/action.js
@@ -6620,9 +6663,11 @@ return { normalizeBoard, staleHint };
 
 // src/decide.js
 __mods["src/decide.js"] = (() => {
-const { ago, nowFor, packageFor, questionFor, turn } = __mods["src/model.js"];
+const { ago, detectWorkUrl, linkKind, nowFor, packageFor, questionFor, turn } = __mods["src/model.js"];
 // Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
 // No DOM. The page only reads these fields. Absent fields render nothing.
+
+
 
 
 const DEFAULT_BLOCKED_HOURS = 4;
@@ -6816,36 +6861,6 @@ function diffRows(before, after) {
 
 const WORK_TYPES = new Set(["pr", "issue", "linear", "url"]);
 
-/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
-function detectWorkUrl(raw) {
-  const text = String(raw ?? "").trim();
-  if (!text) return null;
-  let url;
-  try {
-    url = new URL(text);
-  } catch {
-    return null;
-  }
-  const host = url.hostname.replace(/^www\./, "").toLowerCase();
-  if (host === "github.com") {
-    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
-    if (!match) return null;
-    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
-  }
-  if (host === "linear.app") {
-    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
-    if (!match) return { type: "linear", label: "Linear" };
-    return { type: "linear", label: match[1].toUpperCase() };
-  }
-  return null;
-}
-
-function linkKind(link) {
-  const explicit = link?.type;
-  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
-  return detectWorkUrl(link?.url)?.type || "url";
-}
-
 function linkLabel(link) {
   const detected = detectWorkUrl(link?.url);
   if (detected?.label) return detected.label;
@@ -6856,7 +6871,7 @@ function linkLabel(link) {
   return "Link";
 }
 
-return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationName, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
+return { detectWorkUrl, linkKind, DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationName, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, linkLabel };
 })();
 
 // src/writers.js
@@ -11035,7 +11050,7 @@ function chipIcon(kind) {
   return "link";
 }
 
-/** An issue's pull requests, "PR #131 #133", each with its state as a tooltip. Null when it lists none. */
+/** An issue's pull requests, "PR #131 #133", each with its state as a tooltip. Null when it lists none. Wraps on narrow screens. */
 function issuePrs(link) {
   const prs = (Array.isArray(link?.prs) ? link.prs : []).filter((pr) => Number.isInteger(pr?.number));
   if (!prs.length) return null;
@@ -15721,7 +15736,7 @@ const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { countPhrase } = __mods["src/analytics.js"];
 const { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } = __mods["src/flow.js"];
-const { explicitUrl, safeColor } = __mods["src/model.js"];
+const { explicitUrl, issueCoverage, safeColor } = __mods["src/model.js"];
 const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
 const { issueBar, laneDot, sprintBanner, statusPill } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
@@ -15865,11 +15880,13 @@ function pipelineView(ctx) {
     for (const item of group.items.slice().sort((a, b) => a.id.localeCompare(b.id))) {
       const all = prLinks(item);
       const prs = filterByStage(all, stages, selected);
-      if (!all.length) {
+      // An item with issues but no pull request links still shows its issue coverage, unless a stage filter is on.
+      const issuesOnly = !all.length && !selected.size && issueCoverage(item).total > 0;
+      if (!all.length && !issuesOnly) {
         quiet += 1;
         continue;
       }
-      if (!prs.length) continue;
+      if (!prs.length && !issuesOnly) continue;
       rows.push(
         h(
           "li.pl-it",
@@ -15883,7 +15900,7 @@ function pipelineView(ctx) {
             h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
             issueBar(item, item.id, { compact: true }),
           ),
-          h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))),
+          prs.length ? h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))) : null,
         ),
       );
     }
@@ -15900,7 +15917,7 @@ function pipelineView(ctx) {
     );
   }
 
-  const empty = !everything.length;
+  const empty = !everything.length && !ctx.sprintItems.some((item) => issueCoverage(item).total > 0);
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
