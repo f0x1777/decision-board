@@ -186,5 +186,5 @@ export function flowSections(ctx, { start, end, laneId }) {
   const progress = sprintProgress(ctx.sprintItems);
   const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
   const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
-  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
+  return h("div.fl", { dataset: { flowRoot: "" } }, burnupSection(ctx, flow), mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow));
 }

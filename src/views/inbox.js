@@ -97,8 +97,8 @@ export function inboxView(ctx) {
   const seg = h(
     "nav.seg",
     { "aria-label": "Inbox filter" },
-    TABS.map(([k, label]) =>
-      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, label, h("span.sr-only", null, ` (${counts[k]})`)),
+    TABS.map(([k]) =>
+      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.sr-only", null, ` (${counts[k]})`)),
     ),
   );
 

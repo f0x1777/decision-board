@@ -175,10 +175,10 @@ for (const scheme of ["light", "dark"]) {
     const lum = tile.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
     if (scheme === "dark") expect(lum).toBeLessThan(80);
     else expect(lum).toBeGreaterThan(200);
-    // wide tables scroll inside their own box, not the page
-    const wrap = page.locator("[data-home-section='goals'] .tbl-wrap");
-    await expect(wrap).toBeVisible();
-    expect(await wrap.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    // The home goals summary is compact: goal, where it stands and the bar fit 400px without a side scroll.
+    const goals = page.locator("[data-home-section='goals'] table.goals.compact");
+    await expect(goals).toBeVisible();
+    expect(await goals.evaluate((el) => el.scrollWidth <= el.parentElement.clientWidth + 1)).toBe(true);
     for (const view of ["reference", "goals", "inbox"]) {
       await page.goto(`/?data=data/variant.json#${view}`);
       await page.waitForSelector(".view");
