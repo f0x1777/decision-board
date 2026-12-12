@@ -37,8 +37,9 @@ export function overviewView(ctx) {
   let heading;
   let lead;
   if (ctx.readOnly) {
-    const done = items.filter((i) => i.status === "done").length;
-    heading = `${ctx.sprint.name} closed with ${done} of ${items.length} done`;
+    const scope = items.filter((i) => i.status !== "cancelled");
+    const done = scope.filter((i) => i.status === "done").length;
+    heading = `${ctx.sprint.name} closed with ${done} of ${scope.length} done`;
     lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
   } else {
     const n = mine.length;
@@ -327,7 +328,7 @@ function kpiStrip(ctx, items, mine) {
   const tiles = [
     ["needs", String(mine.length), "need you", mine.length ? "var(--signal)" : null],
     ["moving", String(moving), "in progress", null],
-    ["done", `${n("done")}/${items.length}`, "done", null],
+    ["done", `${n("done")}/${items.length - n("cancelled")}`, "done", null],
     ["blocked", String(n("blocked")), "blocked", n("blocked") ? "var(--red)" : null],
   ];
   if (goals.length) tiles.push(["goals", `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, "goals met", null]);

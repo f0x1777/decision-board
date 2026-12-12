@@ -94,3 +94,12 @@ test("sprintProgress rounds down: 199 of 200 is not 100%, and progressOf agrees"
   assert.equal(sprintProgress(items.map(() => ({ status: "done" }))).pct, 100);
   assert.equal(sprintProgress([{ status: "weird" }, {}]).todo, 2);
 });
+
+test("sprintProgress leaves cancelled items out of numerator and denominator", async () => {
+  const { sprintProgress, progressOf, turn } = await import("../src/model.js");
+  const items = [{ status: "done" }, { status: "todo" }, { status: "cancelled" }, { status: "cancelled" }];
+  assert.deepEqual(sprintProgress(items), { total: 2, done: 1, review: 0, progress: 0, moving: 0, blocked: 0, todo: 1, pct: 50 });
+  assert.equal(progressOf(items).total, 2);
+  assert.equal(sprintProgress([{ status: "cancelled" }]).pct, 0);
+  assert.equal(turn({ id: "x", kind: "decision", status: "cancelled" }, { decisions: [], questions: [] }), "cancelled");
+});

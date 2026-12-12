@@ -91,7 +91,7 @@ export function inboxView(ctx) {
   const groups = inboxGroups(ctx);
   const sel = selectedItem(ctx);
   const counts = { open: 0, waiting: 0, resolved: 0 };
-  for (const it of ctx.visibleItems) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
+  for (const it of ctx.visibleItems) if (TAB_OF_TURN[ctx.turn(it)]) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
 
   const seg = h(
     "nav.seg",
@@ -298,7 +298,7 @@ function readPane(ctx, it) {
       h("span", { "aria-hidden": "true" }, "·"),
       statusPill(it.status),
     ),
-    h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,

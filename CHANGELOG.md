@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New item status `cancelled` (descoped or superseded). It is excluded from `sprintProgress` (numerator and denominator), shown muted and struck through with a "Cancelled" label, and never listed in the inbox. Keep a one-line reason in `summary`. Schema, lite schema and docs/data-model.md updated.
 - Relative timestamps everywhere. Every dated thing now reads `5 min ago`, `3 hours ago`, `2 days ago`, `in 1 day` (`hace 5 min`, `hace 3 h`, `hace 2 días`, `en 1 día` with `project.locale: "es"`), with the exact date and time as a tooltip, and re-renders every 60 seconds without a republish. One shared helper, `relTime` in `src/reltime.js`. New optional fields: item `updatedAt`, question `askedAt`, panel `updatedAt`, snapshot `at`, activity `repliedAt`. The header shows "Updated …" from `project.updatedAt` while the board is fresh. See docs/data-model.md. Review fixes: an event that already happened (an action, ack or log line) never reads as the future: with `project.asOf` earlier than it, it shows "just now" (or "today"); only due dates may read "in 2 days". The exact time is now also visible text on confirmations, answers and in the log, not just a hover tooltip. `panels[].updatedAt` accepts a plain day in the schema.
 
 ### 0.2.1

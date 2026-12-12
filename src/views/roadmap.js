@@ -164,7 +164,7 @@ export function roadmapView(ctx) {
       const data = cardData(it);
       const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : ""].filter(Boolean).join(".");
       cells.push(
-        h("div.rm-l", null, h("a", { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
+        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
         h(
           "div.rm-r",
           null,
