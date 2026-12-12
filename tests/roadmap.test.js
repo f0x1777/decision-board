@@ -103,3 +103,8 @@ test("sprintProgress leaves cancelled items out of numerator and denominator", a
   assert.equal(sprintProgress([{ status: "cancelled" }]).pct, 0);
   assert.equal(turn({ id: "x", kind: "decision", status: "cancelled" }, { decisions: [], questions: [] }), "cancelled");
 });
+
+test("sprintProgress totals match for the lane view: one done plus one cancelled is 1 of 1", async () => {
+  const { sprintProgress } = await import("../src/model.js");
+  assert.equal(sprintProgress([{ status: "done" }, { status: "cancelled" }]).total, 1);
+});

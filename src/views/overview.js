@@ -203,13 +203,14 @@ function progressCard(ctx, items) {
         const li = items.filter((i) => i.lane === lane.id);
         if (!li.length) return null;
         const c = (s) => li.filter((i) => i.status === s).length;
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), li.length), background: color } }) : null);
+        const lp = sprintProgress(li);
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), lp.total), background: color } }) : null);
         return h(
           "a.lrow",
-          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${li.length} done` },
+          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${lp.total} done` },
           h("span.nm", null, laneDot(lane), lane.name),
           h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${li.length}`),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${lp.total}`),
         );
       }),
     ),
@@ -382,13 +383,14 @@ function groupCard(ctx, items) {
       null,
       [...groups].map(([id, list]) => {
         const c = (s) => list.filter((i) => i.status === s).length;
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), list.length), background: color } }) : null);
+        const gp = sprintProgress(list);
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
         return h(
           "a.lrow",
-          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${list.length} done` },
+          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
           h("span.nm", null, ctx.person(id)?.name || id),
           h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${list.length}`),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),
         );
       }),
     ),

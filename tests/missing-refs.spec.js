@@ -63,3 +63,20 @@ test("focus mode does not queue a decision that has no question", async ({ page 
   expect([...seen]).toContain("Question linked only by back reference");
   expect([...seen]).not.toContain("Question never attached");
 });
+
+test("a cancelled confirmation, decision and task offer no action and a cancelled link does not throw", async ({ page }) => {
+  const board = JSON.parse(JSON.stringify(SAMPLE));
+  for (const id of ["PLT-12", "WEB-9", "PLT-18"]) board.items.find((i) => i.id === id).status = "cancelled";
+  await page.route("**/data/variant.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
+  for (const [id, name] of [["PLT-12", /^Confirm as is$/], ["WEB-9", /^Send answer$/], ["PLT-18", /^Mark done$/]]) {
+    await page.goto("about:blank");
+    await page.goto(`/?data=data/variant.json#inbox/${id}`);
+    await page.waitForSelector(".app");
+    const btn = page.locator(".read-in").getByRole("button", { name });
+    await expect(btn).toBeDisabled();
+  }
+  await page.goto("about:blank");
+  await page.goto("/?data=data/variant.json#inbox/PLT-12?lane=no-such-lane");
+  await page.waitForSelector(".app");
+  await expect(page.locator(".read-in")).toBeVisible();
+});
