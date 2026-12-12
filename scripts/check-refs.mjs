@@ -5,10 +5,11 @@
 // Resolution uses the same helpers as the page (src/model.js), so what this
 // reports is what the operator would see.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { packageFor, questionFor } from "../src/model.js";
+import { nowFor, packageFor, questionFor } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
+import { duplicateIds, evidenceStatus, itemStaleAfterHours, staleItems } from "../src/evidence.js";
 
 export function checkRefs(board) {
   const items = Array.isArray(board?.items) ? board.items : [];
@@ -20,8 +21,14 @@ export function checkRefs(board) {
   const pIds = new Set(packages.map((p) => p?.id));
   const problems = [];
 
+  for (const id of duplicateIds(items)) problems.push(`item id "${id}" is used more than once (ids must be unique)`);
+
   for (const it of items) {
     if (!it) continue;
+    const ev = evidenceStatus(it);
+    if (ev && ev.status !== it.status) {
+      problems.push(`item ${it.id}: status "${it.status}" but its PR links say "${ev.status}" (${ev.reason}) — derive status from links, or set until: "prod" | "manual"`);
+    }
     if (it.question && !qIds.has(it.question)) problems.push(`item ${it.id}: question "${it.question}" does not exist`);
     if (it.package && !pIds.has(it.package)) problems.push(`item ${it.id}: package "${it.package}" does not exist`);
     if (it.kind === "decision" && !questionFor(it, state)) {
@@ -62,6 +69,15 @@ export function checkRefs(board) {
   return problems;
 }
 
+/** Open items with no update for project.itemStaleAfterHours (default 24). A warning: it never fails the check. */
+export function staleWarnings(board, now = nowFor({ project: board?.project })) {
+  const project = board?.project || {};
+  const h = itemStaleAfterHours(project);
+  return staleItems(board?.items, project, now).map(
+    (it) => `stale: ${it.id} (${it.status}) has had no update for over ${h} h (last ${it.updatedAt})`,
+  );
+}
+
 function main(files) {
   if (!files.length) {
     console.error("usage: node scripts/check-refs.mjs <board.json> [more.json ...]");
@@ -77,6 +93,11 @@ function main(files) {
       return 2;
     }
     const problems = checkRefs(board);
+    const stale = staleWarnings(board);
+    if (stale.length) {
+      console.log(`${file}: ${stale.length} stale open item${stale.length === 1 ? "" : "s"} (warning)`);
+      for (const w of stale) console.log(`  - ${w}`);
+    }
     if (problems.length) {
       failed = true;
       console.log(`${file}: ${problems.length} broken reference${problems.length === 1 ? "" : "s"}`);
@@ -88,4 +109,13 @@ function main(files) {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
+// Compare real paths: run through a symlinked directory, argv[1] keeps the link while import.meta.url resolves it,
+// and the check used to exit 0 without checking anything.
+const isMain = () => {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+};
+if (isMain()) process.exitCode = main(process.argv.slice(2));

@@ -21,6 +21,7 @@
         "updatedAt": { "type": "string", "format": "date-time", "description": "When an agent last published this board. The page may show a stale hint from the wall clock. It does not change nowFor." },
         "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
         "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
+        "itemStaleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after an open item's updatedAt before it is marked Stale. Default 24." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." },
         "color": { "type": "string", "description": "Optional project accent. A hex color (#rgb, #rrggbb, #rrggbbaa) or a named token: ink, faint, mute, signal, panel, green, red, amber, violet, blue. Sanitized the same way as lane and person colors. Absent: a stable color from the project id. A local override in the switcher is not stored here." },
         "github": {
@@ -779,6 +780,10 @@
           "type": "string",
           "maxLength": 1000,
           "description": "The condition that makes this item done. Shown in the item's properties."
+        },
+        "until": {
+          "enum": ["prod", "manual"],
+          "description": "How far the evidence rule (src/evidence.js) may move this item. Absent: done once every PR link is merged or closed. prod: done only once every merged PR link has stage released; blocked until then. manual: never derived from PR links."
         }
       }
     },

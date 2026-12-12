@@ -268,6 +268,32 @@ these problems before you publish.
 `state` is one of `open`, `draft`, `review`, `queued`, `merged`, `closed`.
 The page does not fetch it.
 
+### Status from evidence
+
+Item ids are unique, compared after trimming spaces; `check-refs` fails on a repeated id.
+
+A task's `status` must agree with its pull request links
+(`evidenceStatus` in `src/evidence.js`); decisions, confirmations and
+operator tasks (`needs: "you"`, the default when `needs` is absent) close
+with the operator's answer, confirmation or action, never with a PR. When every `type: "pr"` link is
+`merged` or `closed` and at least one is merged, the item is `done`. Set
+`until` when merged is not the end:
+
+- `until: "prod"` — done only once every merged PR link has
+  `stage: "released"`; until then the item is `blocked`, even if it was
+  marked done.
+- `until: "manual"` — never derived from links (operator action, a
+  production load, a standing process).
+
+Items with no PR links, an open PR, or only closed-unmerged PRs are left
+alone, and so are `cancelled` items. `check-refs` fails an item whose status disagrees, so derive it when
+you build the board instead of editing it by hand.
+
+An open item (not done, not cancelled) whose `updatedAt` is older than `project.itemStaleAfterHours`
+(default 24) shows a **Stale** chip in the list, and the Overview's Sprint
+progress card counts them. `check-refs` lists them as warnings without
+failing. An item without `updatedAt` is never marked stale.
+
 ### Roadmap
 
 The roadmap draws each item that has both `start` and `due` (`YYYY-MM-DD`) on the sprint calendar. It is a visual aid for the operator. It does not drive or constrain the development flow. Agents do not reorder, delay, or block work because of a bar's position unless the operator explicitly asked for that.

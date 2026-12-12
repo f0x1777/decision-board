@@ -265,6 +265,14 @@ judge them against imagined inputs. Set the criterion first:
 - **Never re-run a write to read its result.** Save the id when you create
   something; if you lost it, look it up with a read-only query.
 
+### Keeping status true
+
+Item status is derived from linked PR evidence, gated by `until: "prod"`
+for work that is done only in production; open items with no update for
+24 h are marked Stale and reviewed every loop; item ids are unique. Board
+defects are fixed in the build with a check that fails, never by hand.
+Rules and fields: [OPERATING-GUIDE.md § Keeping status true](OPERATING-GUIDE.md#keeping-status-true).
+
 ## 11. A checklist per pull request
 
 Copy into your PR template:

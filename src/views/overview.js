@@ -2,6 +2,7 @@ import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } from "../model.js";
 import { comparePending } from "../decide.js";
+import { staleItems } from "../evidence.js";
 import { agentTree, countLabel } from "../writers.js";
 import { blockingMark } from "./signals.js";
 import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
@@ -184,11 +185,12 @@ function progressCard(ctx, items) {
   const sp = sprintProgress(items);
   const { done, moving, blocked } = sp;
   const total = sp.total || 1;
+  const stale = staleItems(items, ctx.state.project, ctx.now).length;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
     { "aria-labelledby": "h-prog" },
-    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`)),
+    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`, stale ? h("span.stale", { dataset: { stale: String(stale) } }, ` · ${stale} stale`) : null)),
     h(
       "div.kpis",
       null,

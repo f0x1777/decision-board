@@ -196,6 +196,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .item .w{color:var(--mute);font-size:12px}
 .item .lc{grid-column:2/4;color:var(--mute);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .item .lc .exp{color:var(--red)}
+.item .lc .stale{color:var(--ink);background:color-mix(in srgb,var(--amber) 18%,var(--panel));border-radius:8px;padding:0 6px}
 .ico{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;margin-top:1px;flex:none}
 .ico.exact{color:var(--signal)} .ico.dec{color:var(--amber)} .ico.op{color:var(--violet)} .ico.wait{color:var(--faint)}
 .ico.s-todo{color:var(--faint)} .ico.s-in_progress{color:var(--blue)} .ico.s-in_review{color:var(--violet)} .ico.s-blocked{color:var(--red)} .ico.s-done{color:var(--green)}
@@ -11825,6 +11826,91 @@ function bindHoverPreview(doc = document, resolveItem = () => null) {
 return { bindHoverPreview };
 })();
 
+// src/evidence.js
+__mods["src/evidence.js"] = (() => {
+// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
+// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
+
+const TERMINAL = new Set(["merged", "closed"]);
+
+/**
+ * The status an item's pull request links prove, or null when they prove nothing.
+ *
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
+ *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
+ *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
+ *   it, never with a PR.
+ * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
+ * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
+ *   no PR links, or only closed-unmerged PRs: null.
+ * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
+ *   item is `blocked`, with a reason naming how many are released.
+ *
+ * Returns { status: "done" | "blocked", reason }.
+ */
+function evidenceStatus(item) {
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
+  if (item.status === "done" && item.until !== "prod") return null;
+  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
+  const waiting = (list) => {
+    const released = list.filter((l) => l.stage === "released").length;
+    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
+  };
+  if (item.status === "done") {
+    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
+    const merged = prs.filter((l) => l.state === "merged");
+    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
+  }
+  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
+  const merged = prs.filter((l) => l.state === "merged");
+  if (!merged.length) return null;
+  if (item.until === "prod") {
+    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
+    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
+  }
+  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
+}
+
+/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
+function itemStaleAfterHours(project) {
+  const v = project?.itemStaleAfterHours;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
+}
+
+/**
+ * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
+ * `updatedAt` are never stale (no evidence either way).
+ */
+function isStaleItem(item, project, now) {
+  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
+  const t = new Date(item.updatedAt).getTime();
+  if (Number.isNaN(t)) return false;
+  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
+}
+
+/** Stale open items, oldest update first. */
+function staleItems(items, project, now) {
+  return (Array.isArray(items) ? items : [])
+    .filter((it) => isStaleItem(it, project, now))
+    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+}
+
+/** Item ids that appear more than once, in first-seen order. */
+function duplicateIds(items) {
+  const seen = new Set();
+  const dup = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
+    if (id == null || id === "") continue;
+    if (seen.has(id) && !dup.includes(id)) dup.push(id);
+    seen.add(id);
+  }
+  return dup;
+}
+
+return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
+})();
+
 // src/analytics.js
 __mods["src/analytics.js"] = (() => {
 const { explicitUrl, parseDay } = __mods["src/model.js"];
@@ -12659,6 +12745,7 @@ const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly 
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
+const { isStaleItem, itemStaleAfterHours } = __mods["src/evidence.js"];
 const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const { modelLabel } = __mods["src/providers.js"];
@@ -12894,6 +12981,9 @@ function listRow(ctx, it, sel) {
   const blocking = blockingMark(it, ctx.state, ctx.now);
   const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
+  const stale = isStaleItem(it, ctx.state.project, ctx.now)
+    ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
+    : null;
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
@@ -12906,7 +12996,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    lc || asked || files || blocking || it.model || it.updatedAt || cs?.state === "expired"
+    lc || asked || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -12918,6 +13008,7 @@ function listRow(ctx, it, sel) {
           asked,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+          stale,
           it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
         )
       : null,
@@ -14342,6 +14433,7 @@ const { h } = __mods["src/h.js"];
 const { t: tn, t: tr } = __mods["src/i18n.js"];
 const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } = __mods["src/model.js"];
 const { comparePending } = __mods["src/decide.js"];
+const { staleItems } = __mods["src/evidence.js"];
 const { agentTree, countLabel } = __mods["src/writers.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
 const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
@@ -14522,11 +14614,12 @@ function progressCard(ctx, items) {
   const sp = sprintProgress(items);
   const { done, moving, blocked } = sp;
   const total = sp.total || 1;
+  const stale = staleItems(items, ctx.state.project, ctx.now).length;
   const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
   return h(
     "section.card.c-a",
     { "aria-labelledby": "h-prog" },
-    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`)),
+    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`, stale ? h("span.stale", { dataset: { stale: String(stale) } }, ` · ${stale} stale`) : null)),
     h(
       "div.kpis",
       null,
