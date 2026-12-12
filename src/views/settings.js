@@ -1,11 +1,13 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
+import { getLocale, t as tn } from "../i18n.js";
 import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
 import { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } from "../prefs.js";
 import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../mermaid.js";
 import { armSound, playSound } from "../sound.js";
 import { replayTour } from "../tour.js";
 import { confirmInPlace, sprintBanner } from "./common.js";
+import { nextSprintDraft, pendingRequests, slugId, sprintRole } from "../sprints.js";
+import { sprintSwitch } from "./sprintswitch.js";
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
 
@@ -79,7 +81,7 @@ export function settingsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-set" },
-    h("div.top", null, h("h1", null, tn("nav.settings"))),
+    h("div.top", null, h("h1", null, tn("nav.settings")), h("span.sp"), sprintSwitch(ctx, "settings")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -92,6 +94,11 @@ export function settingsView(ctx) {
         form,
         h("h3", null, "History"),
         history,
+        h("h3", { id: "next-sprint-h" }, tn("set.next.title")),
+        nextSprintBox(ctx),
+        h("h3", { id: "projects-h" }, tn("set.projects.title")),
+        projectsBox(ctx),
+        requestList(ctx),
         h("h3", null, "Local data"),
         h(
           "div.sbox",
@@ -142,6 +149,151 @@ export function settingsView(ctx) {
       ),
     ),
   );
+}
+
+const projectIds = (ctx) => (ctx.projects || []).map((p) => p.id).filter(Boolean);
+
+function sendRequest(ctx, input, done) {
+  ctx.act(() => ctx.store.request(input, projectIds(ctx)), tn("set.req.saved")).then(done);
+}
+
+/** A planned sprint after the current one, or a form that requests the next one. */
+function nextSprintBox(ctx) {
+  const planned = [...ctx.state.sprints]
+    .filter((sp) => sprintRole(sp, ctx.state) === "planned")
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (planned) {
+    const r = sprintRange(planned);
+    return h(
+      "div.sbox",
+      { dataset: { nextSprint: "planned" } },
+      row(
+        h("div.lbl", null, tn("set.next.planned", { name: planned.name, range: `${fmtDay(r.start)} – ${fmtDay(r.end)}` })),
+        h("a.btn", { href: ctx.href("settings", null, { sprint: planned.id }) }, tn("set.next.open")),
+      ),
+    );
+  }
+  const draft = (ctx.ui.nextSprintDraft ||= { ...nextSprintDraft(ctx.state, getLocale()), text: "" });
+  const msg = h("span.msg", { role: "status" });
+  const id = (k) => `ns-${k}`;
+  return [h("p.set-lead", null, tn("set.next.lead")), h(
+    "form.sbox",
+    {
+      "aria-labelledby": "next-sprint-h",
+      dataset: { nextSprint: "request" },
+      onsubmit: (e) => {
+        e.preventDefault();
+        const { text, ...sprint } = draft;
+        sendRequest(ctx, { type: "sprint", sprint, text }, () => delete ctx.ui.nextSprintDraft);
+      },
+    },
+    row(h("label", { for: id("name") }, tn("set.field.name")),
+      h("input.sel", { id: id("name"), type: "text", maxlength: 60, required: true, value: draft.name, oninput: (e) => (draft.name = e.target.value) })),
+    row(h("label", { for: id("id") }, tn("set.field.id"), h("small", null, tn("set.field.idHint"))),
+      h("input.sel", { id: id("id"), type: "text", maxlength: 64, required: true, pattern: "[A-Za-z0-9._\\-]{1,64}", value: draft.id, oninput: (e) => (draft.id = e.target.value) })),
+    row(h("label", { for: id("start") }, tn("set.field.start")),
+      h("input.sel.mono", { id: id("start"), type: "date", required: true, value: draft.start, oninput: (e) => (draft.start = e.target.value) })),
+    row(h("label", { for: id("len") }, tn("set.field.length")),
+      h("select.sel", { id: id("len"), onchange: (e) => (draft.length = e.target.value === "month" ? "month" : Number(e.target.value)) },
+        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthLabel(l))))),
+    row(h("label", { for: id("note") }, tn("set.field.note"), h("small", null, tn("set.field.noteHint"))),
+      h("input.sel", { id: id("note"), type: "text", maxlength: 300, value: draft.text, oninput: (e) => (draft.text = e.target.value) })),
+    h("div.sform-f", null, msg, h("button.btn.sig", { type: "submit", dataset: { fk: "request-sprint" } }, tn("set.next.request"))),
+  )];
+}
+
+/** The projects on this page, how a new one gets here, and a request form. */
+function projectsBox(ctx) {
+  const list = (ctx.projects || []).length ? ctx.projects : [{ id: ctx.state.project.id, name: ctx.state.project.name }];
+  const draft = (ctx.ui.projectDraft ||= { name: "", id: "", idTouched: false, text: "" });
+  const idInput = h("input.sel", {
+    id: "np-id",
+    type: "text",
+    maxlength: 64,
+    required: true,
+    pattern: "[A-Za-z0-9._\\-]{1,64}",
+    value: draft.id,
+    oninput: (e) => {
+      draft.id = e.target.value;
+      draft.idTouched = true;
+    },
+  });
+  return [h("p.set-lead", null, tn("set.projects.lead"), " ", tn(ctx.store.canFetch?.() ? "set.projects.fetch" : "set.projects.inline")), h(
+    "div.sbox",
+    { dataset: { projects: "" } },
+    h(
+      "ul.proj-list",
+      { "aria-labelledby": "projects-h" },
+      list.map((p) =>
+        h(
+          "li.srow",
+          null,
+          h("span", null, h("b", null, p.name || p.id), " ", h("span.sub.mono", null, p.id)),
+          p.id === ctx.state.project.id ? h("span.pill.sig", null, tn("set.projects.this")) : h("a.textbtn", { href: ctx.projectHref(p.id, "overview", null, { sprint: null, lane: null, tab: null, agent: null, rigor: null }) }, tn("set.projects.open")),
+        ),
+      ),
+    ),
+    h(
+      "form",
+      {
+        "aria-label": tn("set.projects.addTitle"),
+        dataset: { addProject: "" },
+        onsubmit: (e) => {
+          e.preventDefault();
+          sendRequest(ctx, { type: "project", project: { id: draft.id, name: draft.name }, text: draft.text }, () => delete ctx.ui.projectDraft);
+        },
+      },
+      h("div.srow.srow-h", null, h("b", null, tn("set.projects.addTitle"))),
+      row(h("label", { for: "np-name" }, tn("set.field.name")),
+        h("input.sel", {
+          id: "np-name",
+          type: "text",
+          maxlength: 60,
+          required: true,
+          value: draft.name,
+          dataset: { fk: "add-project" },
+          oninput: (e) => {
+            draft.name = e.target.value;
+            if (!draft.idTouched) idInput.value = draft.id = slugId(draft.name);
+          },
+        })),
+      row(h("label", { for: "np-id" }, tn("set.field.id")), idInput),
+      row(h("label", { for: "np-note" }, tn("set.field.note")),
+        h("input.sel", { id: "np-note", type: "text", maxlength: 300, value: draft.text, oninput: (e) => (draft.text = e.target.value) })),
+      h("div.sform-f", null, h("span.msg", { role: "status" }), h("button.btn.sig", { type: "submit" }, tn("set.projects.add"))),
+    ),
+  )];
+}
+
+/** Requests this browser sent, with whether the data carries them yet. */
+function requestList(ctx) {
+  const list = pendingRequests(ctx.state, projectIds(ctx));
+  if (!list.length) return null;
+  return [
+    h("h3", null, tn("set.req.title")),
+    h(
+      "div.sbox",
+      { role: "list", dataset: { requests: "" } },
+      list.map((r) => {
+        const name = r.type === "sprint" ? r.sprint?.name || r.sprint?.id : r.project?.name || r.project?.id;
+        const label = tn(r.type === "sprint" ? "set.req.sprint" : "set.req.project", { name });
+        return h(
+          "div.srow",
+          { role: "listitem", dataset: { request: r.id } },
+          h("span", null, h("b", null, label), r.text ? h("small", null, r.text) : null),
+          r.done
+            ? h("span.pill.sig", null, tn("set.req.added"))
+            : h(
+                "span",
+                null,
+                h("span.pill", null, tn("set.req.waiting")),
+                " ",
+                h("button.textbtn", { type: "button", onclick: () => ctx.act(() => ctx.store.revoke(r.id, null, `${tn("set.req.undone")} ${name}`), tn("set.req.undo")) }, tn("set.req.undo")),
+              ),
+        );
+      }),
+    ),
+  ];
 }
 
 function pingRows(ctx) {

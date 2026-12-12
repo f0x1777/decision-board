@@ -618,6 +618,20 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .hrow:last-child{border-radius:0 0 var(--r) var(--r)}
 .hrow[aria-current="true"] b,.hrow[aria-current="true"] span:first-child{font-weight:600}
 .hrow .pill{justify-self:end}
+.set p.set-lead{color:var(--mute);margin:0 0 10px;font-size:13px;line-height:1.5}
+.proj-list{list-style:none;margin:0;padding:0}
+.proj-list .srow{padding:10px 16px}
+.srow-h{padding:12px 16px 4px;border-top:1px solid var(--edge)}
+.seg .seg-tag{margin-left:6px;font-size:11px;color:var(--mute);font-weight:500}
+.sprintcard .sp-nav{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
+.sprintcard .row:has(.sp-nav){align-items:center}
+.sprintcard .row:has(.sp-nav)>.sub{flex:none;white-space:nowrap}
+.sprintcard .sp-nav b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-step{display:inline-flex;align-items:center;justify-content:center;width:18px;height:20px;border-radius:6px;color:var(--mute);flex:none}
+a.sp-step:hover{background:var(--wash);color:var(--ink)}
+.sp-step .i{width:14px;height:14px}
+.proj-add{display:flex;align-items:center;min-height:28px;padding:0 8px;margin:2px 0 0;border-radius:8px;color:var(--mute);font-size:12px;text-align:left}
+.proj-add:hover{background:var(--wash);color:var(--ink)}
 
 /* command palette */
 .pal-scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 24%,transparent);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;z-index:40}
@@ -906,7 +920,8 @@ span.pl-n{color:var(--mute)}
   .pal-scrim{padding-top:8px}
   .stale-hint{display:block}
   .ws small.stale,.ws small.updated{display:none}
-  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip,.grp-toggle{min-height:44px}
+  .nav,.lane,.find,.side-act,.btn,.seg a,.seg button,.item,.back,.proj-btn,.need,.theme button,.mbar .ib,.banner .textbtn,.skip:focus,.wchip,.optbtn,.tree a.node,.stack-view select,.swatch,.proj-tint,.rm-chip,.grp-toggle,.proj-add{min-height:44px}
+  a.sp-step{min-width:44px;min-height:44px}
   .swatch{width:44px;height:44px}
   .proj-tint{width:44px;height:44px}
   .mbar .ib{width:44px;height:44px}
@@ -4102,6 +4117,7 @@ const ICONS = {
   issue: [["circle", { cx: 12, cy: 12, r: 8 }], ["circle", { cx: 12, cy: 12, r: 1.5, fill: "currentColor" }]],
   out: [["path", { d: "M14 5h5v5" }], ["path", { d: "M19 5 11 13" }], ["path", { d: "M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" }]],
   back: [["path", { d: "m14 6-6 6 6 6" }]],
+  next: [["path", { d: "m10 6 6 6-6 6" }]],
   menu: [["path", { d: "M4 7h16M4 12h16M4 17h16" }]],
   close: [["path", { d: "M6 6l12 12M18 6 6 18" }]],
   copy: [["rect", { x: 8, y: 8, width: 12, height: 12, rx: 2 }], ["path", { d: "M4 16V6a2 2 0 0 1 2-2h10" }]],
@@ -5011,6 +5027,49 @@ const EN = {
   "side.done": "{n}% done",
   "side.keyIn": "{label} in {n}d",
   "side.closed": "Closed",
+  "sprint.role.current": "Current sprint · agents write here",
+  "sprint.role.past": "Past sprint · read-only",
+  "sprint.role.planned": "Planned sprint · not started, read-only",
+  "sprint.tag.planned": "planned",
+  "sprint.all": "All ({n} more)",
+  "sprint.allHint": "Every sprint is listed in Sprint settings",
+  "sprint.prev": "Previous sprint: {name}",
+  "sprint.next": "Next sprint: {name}",
+  "banner.past": "Viewing a past sprint",
+  "banner.planned": "Viewing a planned sprint",
+  "banner.readOnly": "read-only",
+  "banner.plannedNote": "not started; agents still write to {name}",
+  "banner.back": "Back to {name}",
+  "banner.currentSprint": "the current sprint",
+  "set.next.title": "Next sprint",
+  "set.next.lead": "Ask the coordinator for the next sprint. This page has no backend: the request goes out with your answers, and the sprint shows up here once the board is republished.",
+  "set.next.planned": "{name} is already planned ({range}).",
+  "set.next.open": "Open it",
+  "set.next.request": "Request this sprint",
+  "set.field.name": "Name",
+  "set.field.id": "Id",
+  "set.field.idHint": "Agents put it in currentSprint and on each item",
+  "set.field.start": "Starts",
+  "set.field.length": "Length",
+  "set.field.note": "Note for the coordinator",
+  "set.field.noteHint": "Optional: goals, key date, what carries over",
+  "set.req.title": "Your requests",
+  "set.req.sprint": "Sprint {name}",
+  "set.req.project": "Project {name}",
+  "set.req.waiting": "Waiting for the coordinator",
+  "set.req.added": "Added to the board",
+  "set.req.undo": "Undo",
+  "set.req.saved": "Request saved. Send answers to the agent.",
+  "set.req.undone": "request",
+  "set.projects.title": "Projects",
+  "set.projects.lead": "Each project is its own board with its own sprints, filters and answers.",
+  "set.projects.fetch": "This page reads boards.json. To add a project, the coordinator adds a row (id, name, data file) and publishes that board's JSON next to it.",
+  "set.projects.inline": "This page is one file with the boards inside. To add a project, the coordinator embeds the new board when it builds the page, and republishes it.",
+  "set.projects.this": "This project",
+  "set.projects.open": "Open",
+  "set.projects.addTitle": "Add a project",
+  "set.projects.add": "Request project",
+  "proj.add": "Add project…",
   "inbox.tab.open": "Open",
   "inbox.tab.waiting": "Waiting on agent",
   "inbox.tab.resolved": "Resolved",
@@ -5311,6 +5370,49 @@ const ES = {
   "side.done": "{n}% hecho",
   "side.keyIn": "{label} en {n} d",
   "side.closed": "Cerrado",
+  "sprint.role.current": "Sprint actual · los agentes escriben acá",
+  "sprint.role.past": "Sprint pasado · solo lectura",
+  "sprint.role.planned": "Sprint planificado · no empezó, solo lectura",
+  "sprint.tag.planned": "planificado",
+  "sprint.all": "Todos ({n} más)",
+  "sprint.allHint": "Todos los sprints están en Ajustes del sprint",
+  "sprint.prev": "Sprint anterior: {name}",
+  "sprint.next": "Sprint siguiente: {name}",
+  "banner.past": "Estás viendo un sprint pasado",
+  "banner.planned": "Estás viendo un sprint planificado",
+  "banner.readOnly": "solo lectura",
+  "banner.plannedNote": "no empezó; los agentes siguen escribiendo en {name}",
+  "banner.back": "Volver a {name}",
+  "banner.currentSprint": "el sprint actual",
+  "set.next.title": "Próximo sprint",
+  "set.next.lead": "Pedile al coordinador el próximo sprint. Esta página no tiene backend: el pedido sale con tus respuestas y el sprint aparece acá cuando se vuelve a publicar el tablero.",
+  "set.next.planned": "{name} ya está planificado ({range}).",
+  "set.next.open": "Abrirlo",
+  "set.next.request": "Pedir este sprint",
+  "set.field.name": "Nombre",
+  "set.field.id": "Id",
+  "set.field.idHint": "Los agentes lo usan en currentSprint y en cada ítem",
+  "set.field.start": "Empieza",
+  "set.field.length": "Duración",
+  "set.field.note": "Nota para el coordinador",
+  "set.field.noteHint": "Opcional: objetivos, fecha clave, qué se arrastra",
+  "set.req.title": "Tus pedidos",
+  "set.req.sprint": "Sprint {name}",
+  "set.req.project": "Proyecto {name}",
+  "set.req.waiting": "Esperando al coordinador",
+  "set.req.added": "Ya está en el tablero",
+  "set.req.undo": "Deshacer",
+  "set.req.saved": "Pedido guardado. Enviá las respuestas al agente.",
+  "set.req.undone": "pedido",
+  "set.projects.title": "Proyectos",
+  "set.projects.lead": "Cada proyecto es un tablero propio, con sus sprints, filtros y respuestas.",
+  "set.projects.fetch": "Esta página lee boards.json. Para agregar un proyecto, el coordinador suma una fila (id, nombre, archivo de datos) y publica el JSON de ese tablero al lado.",
+  "set.projects.inline": "Esta página es un solo archivo con los tableros adentro. Para agregar un proyecto, el coordinador incrusta el tablero nuevo al armar la página y la vuelve a publicar.",
+  "set.projects.this": "Este proyecto",
+  "set.projects.open": "Abrir",
+  "set.projects.addTitle": "Agregar un proyecto",
+  "set.projects.add": "Pedir proyecto",
+  "proj.add": "Agregar proyecto…",
   "inbox.tab.open": "Abiertas",
   "inbox.tab.waiting": "Esperando al agente",
   "inbox.tab.resolved": "Resueltas",
@@ -7489,12 +7591,159 @@ function annotateAnswers(payload, board) {
 return { mergeBoards, agentTree, flattenAgents, countLabel, blockingItems, annotateAnswers };
 })();
 
+// src/sprints.js
+__mods["src/sprints.js"] = (() => {
+const { addDays, isoDay, sprintRange, validateSprint } = __mods["src/model.js"];
+// Sprint switching and operator requests. Pure: nothing here writes the board.
+//
+// A sprint's role comes from the board's `currentSprint`, which the agents own:
+// an earlier start is "past", a later one is "planned". Both are read-only here.
+// New sprints and new projects are requests in the answers export; the
+// coordinator adds them to the board data and republishes.
+
+
+const ID = /^[A-Za-z0-9._-]{1,64}$/;
+
+const MONTHS = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  es: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+};
+
+const byStart = (a, b) => String(a.start || "").localeCompare(String(b.start || "")) || String(a.id).localeCompare(String(b.id));
+
+/** "current", "past" or "planned", relative to the board's currentSprint. No current sprint: everything is past. */
+function sprintRole(sprint, state) {
+  if (!sprint) return "past";
+  if (sprint.id === state?.currentSprint) return "current";
+  const cur = (state?.sprints || []).find((s) => s.id === state?.currentSprint);
+  if (!cur) return "past";
+  return byStart(sprint, cur) > 0 ? "planned" : "past";
+}
+
+/**
+ * What the header switcher shows: the sprint before the current one, the current one,
+ * the next planned one, and the sprint in view, in date order. `hidden` counts the rest
+ * (they stay one click away in Sprint settings).
+ */
+function sprintChoices(state, viewedId) {
+  const list = [...(state?.sprints || [])].sort(byStart);
+  const cur = list.findIndex((s) => s.id === state?.currentSprint);
+  const keep = new Set();
+  if (cur >= 0) {
+    for (const i of [cur - 1, cur, cur + 1]) if (list[i]) keep.add(list[i].id);
+    // Nothing planned yet: show one more past sprint instead.
+    for (let i = cur - 2; i >= 0 && keep.size < 3; i -= 1) keep.add(list[i].id);
+  } else {
+    for (const s of list.slice(-3)) keep.add(s.id);
+  }
+  if (viewedId && list.some((s) => s.id === viewedId)) {
+    if (!keep.has(viewedId) && keep.size >= 3) {
+      // Make room by dropping the oldest past sprint, never the current one.
+      const oldest = list.find((s) => keep.has(s.id) && s.id !== state?.currentSprint);
+      if (oldest) keep.delete(oldest.id);
+    }
+    keep.add(viewedId);
+  }
+  const shown = list
+    .filter((s) => keep.has(s.id))
+    .map((sprint) => ({ sprint, role: sprintRole(sprint, state), viewed: sprint.id === viewedId }));
+  return { shown, hidden: list.length - shown.length };
+}
+
+function monthName(locale, month) {
+  return (MONTHS[locale] || MONTHS.en)[month];
+}
+
+/**
+ * A suggested next sprint: the day after the latest sprint ends, with its length.
+ * A month-long sprint is named after its month ("Enero 2027"); its id swaps the
+ * year-month in the latest id when there is one, else `sprint-<start>`.
+ */
+function nextSprintDraft(state, locale = "en") {
+  const list = [...(state?.sprints || [])].filter((s) => s?.start).sort(byStart);
+  const last = list[list.length - 1];
+  const ids = new Set(list.map((s) => s.id));
+  const length = last ? last.length : "month";
+  let startDay;
+  if (last) startDay = addDays(sprintRange(last).end, 1);
+  else {
+    const now = new Date();
+    startDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  }
+  const start = isoDay(startDay);
+  const ym = start.slice(0, 7);
+  let id = last && length === "month" && /\d{4}-\d{2}/.test(last.id) ? last.id.replace(/\d{4}-\d{2}/, ym) : `sprint-${start}`;
+  for (let n = 2; ids.has(id); n += 1) id = `sprint-${start}-${n}`;
+  const name = length === "month"
+    ? `${monthName(locale, startDay.getUTCMonth())} ${startDay.getUTCFullYear()}`
+    : locale === "es" ? `Sprint del ${start}` : `Sprint from ${start}`;
+  return { id, name, start, length };
+}
+
+/** Lowercase ascii id from a name: "Salud Pública" -> "salud-publica". */
+function slugId(name) {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+}
+
+/** Why a request cannot be sent, or null. `projectIds` are the projects this page knows. */
+function requestRefusal(input, state, projectIds = []) {
+  if (input?.type === "sprint") {
+    const s = input.sprint || {};
+    const errors = validateSprint(s);
+    if (errors.length) return errors.join(" ");
+    if (!ID.test(s.id || "")) return "The sprint id uses letters, digits, dot, dash or underscore (64 at most).";
+    if ((state?.sprints || []).some((x) => x.id === s.id)) return `The board already has the sprint ${s.id}.`;
+    return null;
+  }
+  if (input?.type === "project") {
+    const p = input.project || {};
+    if (!String(p.name || "").trim()) return "Name is required.";
+    if (String(p.name).length > 60) return "Name is 60 characters at most.";
+    if (!ID.test(p.id || "")) return "The project id uses letters, digits, dot, dash or underscore (64 at most).";
+    if (projectIds.includes(p.id)) return `This page already has the project ${p.id}.`;
+    return null;
+  }
+  return "Unknown request type.";
+}
+
+/** The viewer's requests, newest first, each with `done` once the data carries it. */
+function pendingRequests(state, projectIds = []) {
+  const sprintIds = new Set((state?.sprints || []).map((s) => s.id));
+  return [...(state?.requests || [])]
+    .map((r) => ({ ...r, done: r.type === "sprint" ? sprintIds.has(r.sprint?.id) : r.type === "project" ? projectIds.includes(r.project?.id) : false }))
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+}
+
+/**
+ * A project's remembered filters and sprint, checked against its board now.
+ * Unknown sprints and lanes are dropped; the current sprint needs no parameter.
+ */
+function rememberedView(saved, state) {
+  const out = { sprint: null, lane: null, agent: null, rigor: null };
+  if (!saved || typeof saved !== "object") return out;
+  if (saved.sprint && saved.sprint !== state?.currentSprint && (state?.sprints || []).some((s) => s.id === saved.sprint)) out.sprint = saved.sprint;
+  if (saved.lane && (state?.lanes || []).some((l) => l.id === saved.lane)) out.lane = saved.lane;
+  if (typeof saved.agent === "string" && saved.agent) out.agent = saved.agent;
+  if (typeof saved.rigor === "string" && saved.rigor) out.rigor = saved.rigor;
+  return out;
+}
+
+return { sprintRole, sprintChoices, nextSprintDraft, slugId, requestRefusal, pendingRequests, rememberedView };
+})();
+
 // src/store.js
 __mods["src/store.js"] = (() => {
 const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, safeUrl, STATUSES, validateSprint } = __mods["src/model.js"];
 const { normalizeBoard } = __mods["src/lite.js"];
 const { annotateAnswers, mergeBoards } = __mods["src/writers.js"];
 const { routingChange } = __mods["src/stack.js"];
+const { requestRefusal } = __mods["src/sprints.js"];
 // Storage adapters for the decision board.
 //
 // The board separates two kinds of data:
@@ -7521,6 +7770,7 @@ const { routingChange } = __mods["src/stack.js"];
 //   removeAttachment(itemId, id)        -> state   deletes that overlay entry
 //   setStatus(itemId, status)           -> state
 //   saveSprint(sprint)                  -> state
+//   request({ type, sprint|project, text }) -> state   a new sprint or project for the coordinator to add
 //   revoke(eventId, itemId, label)      -> state   appends a revocation; never deletes history
 //   reset()                             -> state   optional: drop the overlay
 //   persistence()                       -> "artifact" | "local" | "memory"
@@ -7545,6 +7795,7 @@ function emptyOverlay() {
     sprints: [],
     revocations: [],
     routingOverrides: [],
+    requests: [],
   };
 }
 
@@ -7678,7 +7929,7 @@ function parseOverlay(raw) {
   }
   if (!parsed || typeof parsed !== "object" || parsed.v !== OVERLAY_VERSION) return emptyOverlay();
   const overlay = { ...emptyOverlay(), ...parsed, v: OVERLAY_VERSION };
-  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides"]) {
+  for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides", "requests"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
   return overlay;
@@ -7688,6 +7939,7 @@ function parseOverlay(raw) {
  * Compact handoff for an agent. Confirmations carry a deep copy of the object
  * that was confirmed. Attachments are included, data URLs and all.
  * Status marks are included under `statuses`; sprint edits stay in the overlay.
+ * `requests` carries new sprints and projects the viewer asked the coordinator to add.
  */
 function buildExport(overlay, { projectId = "default", exportedAt = new Date().toISOString() } = {}) {
   const ov = overlay && typeof overlay === "object" ? overlay : {};
@@ -7695,7 +7947,7 @@ function buildExport(overlay, { projectId = "default", exportedAt = new Date().t
     project: { id: String(projectId || "default") },
     exportedAt,
   };
-  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"]) {
+  for (const name of ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"]) {
     const list = Array.isArray(ov[name]) ? ov[name] : [];
     out[name] = list.map((entry) => clone(entry));
   }
@@ -7991,6 +8243,16 @@ function resolveState(board, overlay) {
     state.routingOverrides.push(copy);
     const who = copy.taskClass || copy.agentId || "routing";
     derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`, human: true });
+  }
+
+  // Requests never change the board: they wait in the export until the coordinator adds them.
+  state.requests = [];
+  for (const r of ov.requests || []) {
+    if (!r || typeof r !== "object" || revokedIds.has(r.id)) continue;
+    const copy = clone(r);
+    state.requests.push(copy);
+    const what = copy.type === "sprint" ? `the sprint ${copy.sprint?.name || copy.sprint?.id}` : `the project ${copy.project?.name || copy.project?.id}`;
+    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `requested ${what}`, human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -8298,6 +8560,26 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
       return commit();
     },
 
+    /** `projectIds`: the projects this page knows, so a project request is not a duplicate. */
+    async request(input, projectIds = []) {
+      const refusal = requestRefusal(input, state, projectIds);
+      if (refusal) throw new Error(refusal);
+      overlay.requests ||= [];
+      const entry = { id: eventId("q"), at: nowIso(), type: input.type };
+      if (input.type === "sprint") {
+        const { id, name, start, length, keyDate } = input.sprint;
+        entry.sprint = { id, name: String(name).trim(), start, length };
+        if (keyDate?.date) entry.sprint.keyDate = { date: keyDate.date, label: String(keyDate.label || "").slice(0, 60) };
+      } else {
+        entry.project = { id: input.project.id, name: String(input.project.name).trim() };
+      }
+      const text = String(input.text || "").trim().slice(0, 2000);
+      if (text) entry.text = text;
+      overlay.requests.push(entry);
+      lastCommittedId = entry.id;
+      return commitAndSync("requests", entry);
+    },
+
     async setRouting(input) {
       const change = routingChange(board, input);
       overlay.routingOverrides ||= [];
@@ -8430,7 +8712,7 @@ __mods["src/dbsync.js"] = (() => {
 // page also reads them back on load (onStatuses) so they survive empty storage.
 // The agent marks an entry handled by merging `ackAt` and `ackBy` into it.
 
-const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses"];
+const SYNC_KINDS = ["confirmations", "answers", "decisions", "notes", "attachments", "revocations", "routingOverrides", "statuses", "requests"];
 
 const CONNECT_TIMEOUT_MS = 10000;
 
@@ -9800,9 +10082,10 @@ const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
 const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 const CHART_KEY = "decision-board:delivery-chart";
+const VIEWS_KEY = "decision-board:project-views";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null, views: null };
 
 function readRaw(key) {
   try {
@@ -10106,6 +10389,46 @@ function writeSectionsCollapsed(projectId, sectionKeys, collapsed) {
   return storeSections(next);
 }
 
+const VIEW_FIELDS = ["sprint", "lane", "agent", "rigor"];
+
+function viewMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [id, view] of Object.entries(raw)) {
+    if (!SECTION_ID.test(id) || !view || typeof view !== "object" || Array.isArray(view)) continue;
+    const clean = {};
+    for (const field of VIEW_FIELDS) if (typeof view[field] === "string" && SECTION_ID.test(view[field])) clean[field] = view[field];
+    if (Object.keys(clean).length) out[id] = clean;
+  }
+  return out;
+}
+
+/** Per project: the sprint in view and the lane, agent and rigor filters. Local only. */
+function readProjectViews() {
+  const raw = readRaw(VIEWS_KEY);
+  if (raw.ok && raw.value) {
+    try {
+      return viewMap(JSON.parse(raw.value));
+    } catch {
+      return {};
+    }
+  }
+  return viewMap(memory.views);
+}
+
+/** Null fields are forgotten. Returns true when something changed. */
+function writeProjectView(projectId, view) {
+  if (!SECTION_ID.test(projectId || "")) return false;
+  const all = readProjectViews();
+  const next = viewMap({ [projectId]: view || {} })[projectId];
+  if (JSON.stringify(all[projectId] || null) === JSON.stringify(next || null)) return false;
+  if (next) all[projectId] = next;
+  else delete all[projectId];
+  memory.views = all;
+  writeRaw(VIEWS_KEY, Object.keys(all).length ? JSON.stringify(all) : null);
+  return true;
+}
+
 /** Per-project color overrides. Local only. Not part of the answers export. */
 function readProjectColors() {
   if (memory.colors) return { ...memory.colors };
@@ -10155,7 +10478,7 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readChartPrefs, writeChartPrefs, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectColors, writeProjectColor, formatTitle, checklistItems };
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readChartPrefs, writeChartPrefs, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectViews, writeProjectView, readProjectColors, writeProjectColor, formatTitle, checklistItems };
 })();
 
 // src/mermaid.js
@@ -11306,6 +11629,7 @@ const { h, icon } = __mods["src/h.js"];
 const { getLocale, t } = __mods["src/i18n.js"];
 const { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange } = __mods["src/model.js"];
 const { absTime, relTime } = __mods["src/reltime.js"];
+const { sprintRole } = __mods["src/sprints.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -11403,17 +11727,26 @@ function topbar(title, crumb, ...right) {
   return h("div.top", null, h("h1", null, title), crumb ? h("span.crumb", null, `· ${crumb}`) : null, h("span.sp"), ...right);
 }
 
-/** Read-only banner when a past sprint is in view. */
+/** Banner when a past or planned sprint is in view: both are read-only, agents write to the current one. */
 function sprintBanner(ctx) {
   if (!ctx.readOnly) return null;
   const r = sprintRange(ctx.sprint);
   const cur = ctx.state.sprints.find((s) => s.id === ctx.state.currentSprint);
+  const planned = sprintRole(ctx.sprint, ctx.state) === "planned";
+  const curName = cur?.name || t("banner.currentSprint");
+  const view = ctx.route.view === "needs" ? "overview" : ctx.route.view;
   return h(
     "div.banner",
-    { role: "status" },
+    { role: "status", dataset: { sprintBanner: planned ? "planned" : "past" } },
     icon("lock"),
-    h("span", null, h("b", null, ctx.sprint.name), ` · ${fmtDay(r.start)} – ${fmtDay(r.end)} · read-only`),
-    h("a", { href: ctx.href(ctx.route.view, null, { sprint: null }) }, `Back to ${cur?.name || "current sprint"}`),
+    h(
+      "span",
+      null,
+      h("b", null, t(planned ? "banner.planned" : "banner.past")),
+      ` · ${ctx.sprint.name} · ${fmtDay(r.start)} – ${fmtDay(r.end)} · `,
+      planned ? t("banner.plannedNote", { name: curName }) : t("banner.readOnly"),
+    ),
+    h("a", { href: ctx.href(view, null, { sprint: null }) }, t("banner.back", { name: curName })),
   );
 }
 
@@ -15150,6 +15483,66 @@ function controls(ctx, target, row, model, effort) {
 return { usageWindow, modelsView, stackView };
 })();
 
+// src/views/sprintswitch.js
+__mods["src/views/sprintswitch.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { t } = __mods["src/i18n.js"];
+const { sprintChoices, sprintRole } = __mods["src/sprints.js"];
+// The sprint switcher: the header control on sprint-scoped views and the
+// previous/next steps on the sidebar sprint card. The choice lives in the
+// address (?sprint=), so every view follows it and agents keep currentSprint.
+
+
+function sprintParam(ctx, sprint) {
+  return sprint.id === ctx.state.currentSprint ? null : sprint.id;
+}
+
+/** `nav.seg` of links: the previous, current and next sprint, the one in view, and "All" when more exist. */
+function sprintSwitch(ctx, view) {
+  const { shown, hidden } = sprintChoices(ctx.state, ctx.sprint?.id);
+  const links = shown.map(({ sprint, role }) =>
+    h(
+      "a",
+      {
+        href: ctx.href(view, null, { sprint: sprintParam(ctx, sprint) }),
+        title: t(`sprint.role.${role}`),
+        dataset: { sprintRole: role },
+        aria: { current: sprint.id === ctx.sprint?.id ? "true" : null },
+      },
+      sprint.name,
+      role === "planned" ? h("small.seg-tag", null, t("sprint.tag.planned")) : null,
+    ),
+  );
+  if (hidden > 0) {
+    links.push(h("a", { href: ctx.href("settings", null, { sprint: null, tab: null }), title: t("sprint.allHint"), dataset: { sprintAll: "" } }, t("sprint.all", { n: hidden })));
+  }
+  return h("nav.seg", { "aria-label": t("ui.sprint"), dataset: { sprintSwitch: view } }, links);
+}
+
+/** Previous and next sprint links for the sidebar card, in date order. Null at either end. */
+function sprintSteps(ctx) {
+  const list = [...ctx.state.sprints].sort((a, b) => String(a.start).localeCompare(String(b.start)) || String(a.id).localeCompare(String(b.id)));
+  const i = list.findIndex((s) => s.id === ctx.sprint?.id);
+  const view = ctx.route.view === "needs" ? "overview" : ctx.route.view;
+  const step = (sprint, dir) =>
+    sprint
+      ? h(
+          "a.sp-step",
+          {
+            href: ctx.href(view, null, { sprint: sprintParam(ctx, sprint) }),
+            "aria-label": t(dir === "prev" ? "sprint.prev" : "sprint.next", { name: sprint.name }),
+            title: `${sprint.name} · ${t(`sprint.role.${sprintRole(sprint, ctx.state)}`)}`,
+            dataset: { sprintStep: dir },
+          },
+          icon(dir === "prev" ? "back" : "next"),
+        )
+      : null;
+  return [step(list[i - 1], "prev"), step(list[i + 1], "next")];
+}
+
+return { sprintSwitch, sprintSteps };
+})();
+
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
@@ -15165,18 +15558,13 @@ const { burnup } = __mods["src/flow.js"];
 const { GOAL_ORDER, goalsCompact, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
+const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
 const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/** The header sprint switcher (src/views/sprintswitch.js). Kept under this name for the views that import it. */
 function sprintSeg(ctx, view) {
-  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
-  return h(
-    "nav.seg",
-    { "aria-label": tn("ui.sprint") },
-    sprints.map((s) =>
-      h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
-    ),
-  );
+  return sprintSwitch(ctx, view);
 }
 
 /** "Dec 14" in English, "14 dic" in Spanish. Days are calendar days (UTC). */
@@ -17961,13 +18349,15 @@ return { TOUR_STEPS, nextIndex, isTourOpen, bindTour, startTour, replayTour, tou
 // src/views/settings.js
 __mods["src/views/settings.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { t: tn } = __mods["src/i18n.js"];
+const { getLocale, t: tn } = __mods["src/i18n.js"];
 const { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } = __mods["src/model.js"];
 const { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } = __mods["src/prefs.js"];
 const { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } = __mods["src/mermaid.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { replayTour } = __mods["src/tour.js"];
 const { confirmInPlace, sprintBanner } = __mods["src/views/common.js"];
+const { nextSprintDraft, pendingRequests, slugId, sprintRole } = __mods["src/sprints.js"];
+const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
 
 function settingsView(ctx) {
@@ -18040,7 +18430,7 @@ function settingsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-set" },
-    h("div.top", null, h("h1", null, tn("nav.settings"))),
+    h("div.top", null, h("h1", null, tn("nav.settings")), h("span.sp"), sprintSwitch(ctx, "settings")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -18053,6 +18443,11 @@ function settingsView(ctx) {
         form,
         h("h3", null, "History"),
         history,
+        h("h3", { id: "next-sprint-h" }, tn("set.next.title")),
+        nextSprintBox(ctx),
+        h("h3", { id: "projects-h" }, tn("set.projects.title")),
+        projectsBox(ctx),
+        requestList(ctx),
         h("h3", null, "Local data"),
         h(
           "div.sbox",
@@ -18103,6 +18498,151 @@ function settingsView(ctx) {
       ),
     ),
   );
+}
+
+const projectIds = (ctx) => (ctx.projects || []).map((p) => p.id).filter(Boolean);
+
+function sendRequest(ctx, input, done) {
+  ctx.act(() => ctx.store.request(input, projectIds(ctx)), tn("set.req.saved")).then(done);
+}
+
+/** A planned sprint after the current one, or a form that requests the next one. */
+function nextSprintBox(ctx) {
+  const planned = [...ctx.state.sprints]
+    .filter((sp) => sprintRole(sp, ctx.state) === "planned")
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (planned) {
+    const r = sprintRange(planned);
+    return h(
+      "div.sbox",
+      { dataset: { nextSprint: "planned" } },
+      row(
+        h("div.lbl", null, tn("set.next.planned", { name: planned.name, range: `${fmtDay(r.start)} – ${fmtDay(r.end)}` })),
+        h("a.btn", { href: ctx.href("settings", null, { sprint: planned.id }) }, tn("set.next.open")),
+      ),
+    );
+  }
+  const draft = (ctx.ui.nextSprintDraft ||= { ...nextSprintDraft(ctx.state, getLocale()), text: "" });
+  const msg = h("span.msg", { role: "status" });
+  const id = (k) => `ns-${k}`;
+  return [h("p.set-lead", null, tn("set.next.lead")), h(
+    "form.sbox",
+    {
+      "aria-labelledby": "next-sprint-h",
+      dataset: { nextSprint: "request" },
+      onsubmit: (e) => {
+        e.preventDefault();
+        const { text, ...sprint } = draft;
+        sendRequest(ctx, { type: "sprint", sprint, text }, () => delete ctx.ui.nextSprintDraft);
+      },
+    },
+    row(h("label", { for: id("name") }, tn("set.field.name")),
+      h("input.sel", { id: id("name"), type: "text", maxlength: 60, required: true, value: draft.name, oninput: (e) => (draft.name = e.target.value) })),
+    row(h("label", { for: id("id") }, tn("set.field.id"), h("small", null, tn("set.field.idHint"))),
+      h("input.sel", { id: id("id"), type: "text", maxlength: 64, required: true, pattern: "[A-Za-z0-9._\\-]{1,64}", value: draft.id, oninput: (e) => (draft.id = e.target.value) })),
+    row(h("label", { for: id("start") }, tn("set.field.start")),
+      h("input.sel.mono", { id: id("start"), type: "date", required: true, value: draft.start, oninput: (e) => (draft.start = e.target.value) })),
+    row(h("label", { for: id("len") }, tn("set.field.length")),
+      h("select.sel", { id: id("len"), onchange: (e) => (draft.length = e.target.value === "month" ? "month" : Number(e.target.value)) },
+        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthLabel(l))))),
+    row(h("label", { for: id("note") }, tn("set.field.note"), h("small", null, tn("set.field.noteHint"))),
+      h("input.sel", { id: id("note"), type: "text", maxlength: 300, value: draft.text, oninput: (e) => (draft.text = e.target.value) })),
+    h("div.sform-f", null, msg, h("button.btn.sig", { type: "submit", dataset: { fk: "request-sprint" } }, tn("set.next.request"))),
+  )];
+}
+
+/** The projects on this page, how a new one gets here, and a request form. */
+function projectsBox(ctx) {
+  const list = (ctx.projects || []).length ? ctx.projects : [{ id: ctx.state.project.id, name: ctx.state.project.name }];
+  const draft = (ctx.ui.projectDraft ||= { name: "", id: "", idTouched: false, text: "" });
+  const idInput = h("input.sel", {
+    id: "np-id",
+    type: "text",
+    maxlength: 64,
+    required: true,
+    pattern: "[A-Za-z0-9._\\-]{1,64}",
+    value: draft.id,
+    oninput: (e) => {
+      draft.id = e.target.value;
+      draft.idTouched = true;
+    },
+  });
+  return [h("p.set-lead", null, tn("set.projects.lead"), " ", tn(ctx.store.canFetch?.() ? "set.projects.fetch" : "set.projects.inline")), h(
+    "div.sbox",
+    { dataset: { projects: "" } },
+    h(
+      "ul.proj-list",
+      { "aria-labelledby": "projects-h" },
+      list.map((p) =>
+        h(
+          "li.srow",
+          null,
+          h("span", null, h("b", null, p.name || p.id), " ", h("span.sub.mono", null, p.id)),
+          p.id === ctx.state.project.id ? h("span.pill.sig", null, tn("set.projects.this")) : h("a.textbtn", { href: ctx.projectHref(p.id, "overview", null, { sprint: null, lane: null, tab: null, agent: null, rigor: null }) }, tn("set.projects.open")),
+        ),
+      ),
+    ),
+    h(
+      "form",
+      {
+        "aria-label": tn("set.projects.addTitle"),
+        dataset: { addProject: "" },
+        onsubmit: (e) => {
+          e.preventDefault();
+          sendRequest(ctx, { type: "project", project: { id: draft.id, name: draft.name }, text: draft.text }, () => delete ctx.ui.projectDraft);
+        },
+      },
+      h("div.srow.srow-h", null, h("b", null, tn("set.projects.addTitle"))),
+      row(h("label", { for: "np-name" }, tn("set.field.name")),
+        h("input.sel", {
+          id: "np-name",
+          type: "text",
+          maxlength: 60,
+          required: true,
+          value: draft.name,
+          dataset: { fk: "add-project" },
+          oninput: (e) => {
+            draft.name = e.target.value;
+            if (!draft.idTouched) idInput.value = draft.id = slugId(draft.name);
+          },
+        })),
+      row(h("label", { for: "np-id" }, tn("set.field.id")), idInput),
+      row(h("label", { for: "np-note" }, tn("set.field.note")),
+        h("input.sel", { id: "np-note", type: "text", maxlength: 300, value: draft.text, oninput: (e) => (draft.text = e.target.value) })),
+      h("div.sform-f", null, h("span.msg", { role: "status" }), h("button.btn.sig", { type: "submit" }, tn("set.projects.add"))),
+    ),
+  )];
+}
+
+/** Requests this browser sent, with whether the data carries them yet. */
+function requestList(ctx) {
+  const list = pendingRequests(ctx.state, projectIds(ctx));
+  if (!list.length) return null;
+  return [
+    h("h3", null, tn("set.req.title")),
+    h(
+      "div.sbox",
+      { role: "list", dataset: { requests: "" } },
+      list.map((r) => {
+        const name = r.type === "sprint" ? r.sprint?.name || r.sprint?.id : r.project?.name || r.project?.id;
+        const label = tn(r.type === "sprint" ? "set.req.sprint" : "set.req.project", { name });
+        return h(
+          "div.srow",
+          { role: "listitem", dataset: { request: r.id } },
+          h("span", null, h("b", null, label), r.text ? h("small", null, r.text) : null),
+          r.done
+            ? h("span.pill.sig", null, tn("set.req.added"))
+            : h(
+                "span",
+                null,
+                h("span.pill", null, tn("set.req.waiting")),
+                " ",
+                h("button.textbtn", { type: "button", onclick: () => ctx.act(() => ctx.store.revoke(r.id, null, `${tn("set.req.undone")} ${name}`), tn("set.req.undo")) }, tn("set.req.undo")),
+              ),
+        );
+      }),
+    ),
+  ];
 }
 
 function pingRows(ctx) {
@@ -18484,9 +19024,12 @@ const { registerView } = __mods["src/views/register.js"];
 const { collectRegister } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
-const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, writeLastProject, writePings, writeProjectColor } = __mods["src/prefs.js"];
+const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
+const { rememberedView } = __mods["src/sprints.js"];
+const { sprintSteps } = __mods["src/views/sprintswitch.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
+const { sprintBanner } = __mods["src/views/common.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
@@ -18799,7 +19342,11 @@ function render() {
   if (issues) banners.push(issues);
   const stale = staleLine();
   if (stale) banners.push(stale);
-  els.main.replaceChildren(...banners, VIEWS[ctx.route.view](ctx));
+  const viewNode = VIEWS[ctx.route.view](ctx);
+  // The sprint in view carries across views; the ones that do not draw its banner themselves get it here.
+  if (ctx.readOnly && !SPRINT_VIEWS.has(ctx.route.view) && !viewNode.querySelector?.("[data-sprint-banner]")) banners.push(sprintBanner(ctx));
+  els.main.replaceChildren(...banners, viewNode);
+  rememberView(ctx);
   if (ctx.route.view === "inbox") noteChecklist("inbox");
   const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
   document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
@@ -18822,6 +19369,23 @@ function render() {
   if (isTourOpen()) tourAfterRender();
   prevRoute = ctx.route;
   navSource = null;
+}
+
+// Views that place (or deliberately hide) the sprint banner themselves. Needs you spans projects.
+const SPRINT_VIEWS = new Set(["inbox", "overview", "analytics", "roadmap", "team", "settings", "needs"]);
+
+/** Keep this project's sprint in view and filters, so switching back restores them. */
+function rememberView(ctx) {
+  const id = ctx.state.project?.id;
+  if (!id || ctx.route.view === "needs") return;
+  const r = ctx.route;
+  writeProjectView(id, { sprint: r.sprint || null, lane: r.lane || null, agent: r.agent || null, rigor: r.rigor || null });
+}
+
+/** The address that opens a project where the viewer left it: its home view, sprint and filters. */
+function projectEntryHash(project, view = homeViewFor(project?.state)) {
+  const saved = rememberedView(readProjectViews()[project?.id], project?.state);
+  return formatProjectHash({ multi, projectId: project?.id, view, ...saved });
 }
 
 function youCount(st) {
@@ -19067,7 +19631,7 @@ function renderSide(ctx) {
     h(
       "div.sprintcard",
       null,
-      h("div.row", null, h("b", null, ctx.sprint.name), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
+      h("div.row", null, h("span.sp-nav", { role: "group", "aria-label": t("ui.sprint") }, sprintSteps(ctx)[0], h("b", null, ctx.sprint.name), sprintSteps(ctx)[1]), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
       h(
         "div.meter",
         { role: "img", "aria-label": t("side.done", { n: done }) },
@@ -19581,7 +20145,7 @@ function choose(i) {
   closePalette(false);
   if (!e) return;
   if (e.type === "project") {
-    location.hash = formatProjectHash({ multi: true, projectId: e.projectId, view: homeViewFor(projects.find((p) => p.id === e.projectId)?.state) });
+    location.hash = projectEntryHash(projects.find((p) => p.id === e.projectId));
     return;
   }
   if (e.type === "action") {
@@ -20136,7 +20700,7 @@ function openProj(anchor) {
             "aria-current": project.id === state.project.id ? "true" : null,
             onclick: () => {
               closeProj(false);
-              const next = formatProjectHash({ multi: true, projectId: project.id, view: homeViewFor(project.state) });
+              const next = projectEntryHash(project);
               if (location.hash === next) render();
               else location.hash = next;
             },
@@ -20167,7 +20731,20 @@ function openProj(anchor) {
   const set = state.project.id === mainId
     ? h("p.proj-note", null, "This is the main project")
     : h("button.proj-set", { type: "button", onclick: () => setMain(state.project.id) }, "Set as main");
-  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set);
+  const add = h(
+    "button.proj-add",
+    {
+      type: "button",
+      dataset: { projAdd: "" },
+      onclick: () => {
+        closeProj(false);
+        pendingFocus = "add-project";
+        location.hash = formatProjectHash({ multi, projectId: state.project.id, view: "settings" });
+      },
+    },
+    t("proj.add"),
+  );
+  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set, add);
   document.body.append(pop);
   const rect = anchor.getBoundingClientRect();
   const maxWidth = Math.max(160, window.innerWidth - 16);
