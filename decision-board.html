@@ -214,6 +214,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.red{background:color-mix(in srgb,var(--red) 12%,var(--panel));color:var(--red)}
 .pill.vio{background:color-mix(in srgb,var(--violet) 12%,var(--panel));color:var(--violet)}
 .pill.mut{color:var(--mute)}
+.pill.cancelled{color:var(--mute);text-decoration:line-through}
+h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);text-decoration:line-through}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
@@ -550,6 +552,20 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .rm-sum{flex-wrap:wrap;row-gap:4px}
 .rm-sum .rm-pbar{width:180px}
 .rm-legend{color:var(--mute);font-size:12px}
+.iss-prog{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.iss-bar{display:flex;width:120px;height:6px;border-radius:3px;overflow:hidden;background:var(--wash2);flex:none}
+.iss-bar i{display:block;min-width:2px;height:100%}
+.iss-bar i[data-iss="closed"]{background:var(--green)}
+.iss-bar i[data-iss="merged"]{background:var(--blue)}
+.iss-bar i[data-iss="in_pr"]{background:var(--amber)}
+.iss-bar i[data-iss="no_pr"]{background:transparent}
+.rm-sum .iss-bar{width:180px}
+.iss-prog.compact{gap:6px}
+.iss-prog.compact .iss-bar{width:48px;height:4px}
+.rm-meta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.rm-meta .mono{margin-left:0}
+.iss-prs{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.iss-prs [data-state="merged"]{color:var(--green)}
 .rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}
@@ -1566,7 +1582,17 @@ body.focus-on{overflow:hidden}
           "state": "open",
           "url": "https://git.example.org/quarry/quarry/issues/118",
           "lane": "platform",
-          "updated": "2026-12-09T08:40:00Z"
+          "updated": "2026-12-09T08:40:00Z",
+          "prs": [
+            {
+              "number": 131,
+              "state": "merged"
+            },
+            {
+              "number": 133,
+              "state": "merged"
+            }
+          ]
         },
         {
           "type": "pr",
@@ -1650,7 +1676,13 @@ body.focus-on{overflow:hidden}
           "state": "open",
           "url": "https://git.example.org/quarry/quarry/issues/121",
           "lane": "data",
-          "updated": "2026-12-09T07:55:00Z"
+          "updated": "2026-12-09T07:55:00Z",
+          "prs": [
+            {
+              "number": 137,
+              "state": "queued"
+            }
+          ]
         },
         {
           "type": "pr",
@@ -2142,7 +2174,13 @@ body.focus-on{overflow:hidden}
           "state": "open",
           "url": "https://git.example.org/quarry/quarry/issues/110",
           "lane": "data",
-          "updated": "2026-12-08T22:10:00Z"
+          "updated": "2026-12-08T22:10:00Z",
+          "prs": [
+            {
+              "number": 135,
+              "state": "review"
+            }
+          ]
         },
         {
           "type": "pr",
@@ -2268,7 +2306,17 @@ body.focus-on{overflow:hidden}
           "state": "open",
           "url": "https://git.example.org/quarry/quarry/issues/104",
           "lane": "platform",
-          "updated": "2026-12-08T14:00:00Z"
+          "updated": "2026-12-08T14:00:00Z",
+          "prs": [
+            {
+              "number": 120,
+              "state": "merged"
+            },
+            {
+              "number": 142,
+              "state": "draft"
+            }
+          ]
         },
         {
           "type": "pr",
@@ -3935,6 +3983,7 @@ const STATUSES = {
   in_review: "In review",
   blocked: "Blocked",
   done: "Done",
+  cancelled: "Cancelled",
 };
 
 const LINK_STATES = {
@@ -4161,10 +4210,11 @@ const questionFor = (item, state) => resolveRef(item, state?.questions, "questio
 const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
- * Whose turn is it?  "you" | "waiting" | "resolved"
+ * Whose turn is it?  "you" | "waiting" | "resolved" | "cancelled" (never in the inbox)
  * Drives the inbox tabs and every "needs you" count.
  */
 function turn(item, state) {
+  if (item.status === "cancelled") return "cancelled";
   if (item.status === "done") return "resolved";
   if (item.kind === "confirm") {
     const cs = confirmation(item, state);
@@ -4253,6 +4303,92 @@ function prMergeStatus(item) {
   return null;
 }
 
+/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
+function detectWorkUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "github.com") {
+    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
+    if (!match) return null;
+    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
+  }
+  if (host === "linear.app") {
+    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
+    if (!match) return { type: "linear", label: "Linear" };
+    return { type: "linear", label: match[1].toUpperCase() };
+  }
+  return null;
+}
+
+function linkKind(link) {
+  const explicit = link?.type;
+  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
+  return detectWorkUrl(link?.url)?.type || "url";
+}
+
+/** One key per issue: a URL without its fragment or trailing slash (a comment link is its issue; the query stays, as some trackers put the id there), else `#number`. */
+function issueKey(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}${url.search}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : null;
+}
+
+/** Issue coverage buckets, most advanced first. */
+const ISSUE_ORDER = ["closed", "merged", "in_pr", "no_pr"];
+const MOVING_PR = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * Where one issue link stands: `closed` when the issue is closed; else `merged` when one of its
+ * pull requests (`link.prs`) merged; else `in_pr` when one is still open; else `no_pr`
+ * (no pull request, only closed ones, or `prs` absent).
+ */
+function issueStatus(link) {
+  if (link?.state === "closed") return "closed";
+  const prs = Array.isArray(link?.prs) ? link.prs : [];
+  if (prs.some((pr) => pr?.state === "merged")) return "merged";
+  if (prs.some((pr) => MOVING_PR.has(pr?.state))) return "in_pr";
+  return "no_pr";
+}
+
+/**
+ * Issue coverage over one item or many: how many issue links, and how many are closed,
+ * have a merged pull request, have only open ones, or have none. An issue linked from two
+ * items counts once, at its most advanced bucket.
+ */
+function issueCoverage(items) {
+  const list = Array.isArray(items) ? items : [items];
+  const best = new Map();
+  for (const item of list) {
+    for (const link of item?.links || []) {
+      if (!link || linkKind(link) !== "issue") continue;
+      const key = issueKey(link);
+      const status = issueStatus(link);
+      if (!key) {
+        best.set(Symbol("issue"), status);
+        continue;
+      }
+      const prev = best.get(key);
+      if (!prev || ISSUE_ORDER.indexOf(status) < ISSUE_ORDER.indexOf(prev)) best.set(key, status);
+    }
+  }
+  const counts = { closed: 0, merged: 0, in_pr: 0, no_pr: 0 };
+  for (const status of best.values()) counts[status] += 1;
+  return { total: best.size, counts };
+}
+
 /** "2 merged / 1 in review" */
 function linkStateSummary(item) {
   const counts = {};
@@ -4269,12 +4405,13 @@ function itemsInSprint(state, sprintId) {
 
 /**
  * The one definition of sprint progress, shared by the Overview, Analytics and the Roadmap:
- * items by status. Done means `status: "done"`; a missing or unknown status counts as to do.
+ * items by status, with `cancelled` items left out of the numerator and the denominator. Done means `status: "done"`; a missing or unknown status counts as to do.
  * The percentage is done over all items, rounded DOWN, so 100% means every item is done
  * (199 of 200 reads 99%).
  */
 function sprintProgress(items) {
-  const list = Array.isArray(items) ? items : [];
+  // Cancelled items (descoped or superseded) are out of scope: neither done nor part of the total.
+  const list = (Array.isArray(items) ? items : []).filter((i) => i?.status !== "cancelled");
   const n = (s) => list.filter((i) => i?.status === s).length;
   const total = list.length;
   const done = n("done");
@@ -4307,7 +4444,7 @@ function groupProgress(items, lanes) {
     return {
       lane,
       ...sprintProgress(group),
-      remaining: group.filter((i) => i.status !== "done").length,
+      remaining: group.filter((i) => i.status !== "done" && i.status !== "cancelled").length,
       openIssues: links.filter((l) => l?.type === "issue" && l.state === "open").length,
       openPrs: links.filter((l) => l?.type === "pr" && OPEN_PR_STATES.has(l.state)).length,
     };
@@ -4497,7 +4634,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/action.js
@@ -4585,7 +4722,7 @@ function noteAddressee(item, state) {
 
 /** An item that is open and waiting on the operator, by the model's own turn function (decisions and confirmations stay open until resolved). */
 function needsOperator(item, state) {
-  if (!item || item.status === "done") return false;
+  if (!item || item.status === "done" || item.status === "cancelled") return false;
   const t = turn(item, state);
   if (t === "you") return true;
   return t !== "resolved" && (item.kind === "decision" || item.kind === "confirm");
@@ -4717,6 +4854,14 @@ const EN = {
   "rm.scope.allHint": "Every sprint, undated items and hidden groups",
   "rm.noDates": "No dates",
   "rm.everythingCrumb": "every sprint",
+  "rm.issues": "Issues",
+  "rm.issuesText": "{total} issues · {no_pr} no PR",
+  "rm.issuesShort": "{done}/{total}",
+  "rm.issuesAria": "{name}: {total} issues. {detail}",
+  "rm.iss.closed": "{n} closed",
+  "rm.iss.merged": "{n} with a merged PR",
+  "rm.iss.in_pr": "{n} with an open PR",
+  "rm.iss.no_pr": "{n} no PR",
   "an.progress.title": "Progress by group",
   "an.progress.note": "Items by status, most remaining work first. Pull requests are counted separately below.",
   "an.progress.done": "Done",
@@ -4871,6 +5016,14 @@ const ES = {
   "rm.scope.allHint": "Todos los sprints, ítems sin fecha y grupos ocultos",
   "rm.noDates": "Sin fechas",
   "rm.everythingCrumb": "todos los sprints",
+  "rm.issues": "Issues",
+  "rm.issuesText": "{total} issues · {no_pr} sin PR",
+  "rm.issuesShort": "{done}/{total}",
+  "rm.issuesAria": "{name}: {total} issues. {detail}",
+  "rm.iss.closed": "{n} cerrados",
+  "rm.iss.merged": "{n} con PR mergeado",
+  "rm.iss.in_pr": "{n} con PR abierto",
+  "rm.iss.no_pr": "{n} sin PR",
 };
 
 const DICT = { en: EN, es: ES };
@@ -6238,7 +6391,7 @@ const { cleanGoals, cleanItemExtras, cleanPanels } = __mods["src/panels.js"];
 
 
 const KINDS = new Set(["task", "decision", "confirm"]);
-const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done"]);
+const STATUSES = new Set(["todo", "in_progress", "in_review", "blocked", "done", "cancelled"]);
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const LISTS = ["packages", "questions", "confirmations", "decisions", "activity", "milestones"];
 
@@ -6516,9 +6669,11 @@ return { normalizeBoard, staleHint };
 
 // src/decide.js
 __mods["src/decide.js"] = (() => {
-const { ago, nowFor, packageFor, questionFor, turn } = __mods["src/model.js"];
+const { ago, detectWorkUrl, linkKind, nowFor, packageFor, questionFor, turn } = __mods["src/model.js"];
 // Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
 // No DOM. The page only reads these fields. Absent fields render nothing.
+
+
 
 
 const DEFAULT_BLOCKED_HOURS = 4;
@@ -6712,36 +6867,6 @@ function diffRows(before, after) {
 
 const WORK_TYPES = new Set(["pr", "issue", "linear", "url"]);
 
-/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
-function detectWorkUrl(raw) {
-  const text = String(raw ?? "").trim();
-  if (!text) return null;
-  let url;
-  try {
-    url = new URL(text);
-  } catch {
-    return null;
-  }
-  const host = url.hostname.replace(/^www\./, "").toLowerCase();
-  if (host === "github.com") {
-    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
-    if (!match) return null;
-    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
-  }
-  if (host === "linear.app") {
-    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
-    if (!match) return { type: "linear", label: "Linear" };
-    return { type: "linear", label: match[1].toUpperCase() };
-  }
-  return null;
-}
-
-function linkKind(link) {
-  const explicit = link?.type;
-  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
-  return detectWorkUrl(link?.url)?.type || "url";
-}
-
 function linkLabel(link) {
   const detected = detectWorkUrl(link?.url);
   if (detected?.label) return detected.label;
@@ -6752,7 +6877,7 @@ function linkLabel(link) {
   return "Link";
 }
 
-return { DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationName, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, detectWorkUrl, linkKind, linkLabel };
+return { detectWorkUrl, linkKind, DEFAULT_BLOCKED_HOURS, blockedAfterHours, blockEntries, blockImpact, ageMs, isStuck, blockLabel, comparePending, pendingItems, recommendationName, recommendationOf, riskLabel, reversibleLabel, acceptTarget, confirmDiff, diffRows, linkLabel };
 })();
 
 // src/writers.js
@@ -6844,7 +6969,7 @@ function personName(state, id) {
 }
 
 function tally(item, state, now) {
-  if (!item || item.sprint !== state?.currentSprint || item.status === "done") return { pending: 0, blocked: 0 };
+  if (!item || item.sprint !== state?.currentSprint || item.status === "done" || item.status === "cancelled") return { pending: 0, blocked: 0 };
   return {
     pending: turn(item, state) === "you" ? 1 : 0,
     blocked: item.status === "blocked" || isStuck(item, state?.project, now) ? 1 : 0,
@@ -6919,7 +7044,7 @@ function countLabel(node) {
 /** Items on the current sprint that are holding other work up. */
 function blockingItems(state) {
   return (state?.items || []).filter((item) => {
-    if (!item || item.sprint !== state?.currentSprint || item.status === "done") return false;
+    if (!item || item.sprint !== state?.currentSprint || item.status === "done" || item.status === "cancelled") return false;
     return Array.isArray(item.blocks) && item.blocks.some((entry) => String(entry ?? "").trim());
   });
 }
@@ -7611,6 +7736,10 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     return next;
   }
 
+  function refuseCancelled(it) {
+    if (it?.status === "cancelled") throw new Error(`${it.id} is cancelled and takes no confirmation, decision or answer`);
+  }
+
   function requireItem(itemId) {
     const it = state.items.find((x) => x.id === itemId);
     if (!it) throw new Error(`Unknown item ${itemId}`);
@@ -7662,6 +7791,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 
     async confirm(itemId, object) {
       const it = requireItem(itemId);
+      refuseCancelled(it);
       const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
       if (!jsonEqual(object, pkg.object)) {
@@ -7675,7 +7805,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     },
 
     async decide(itemId, decision, note = "") {
-      requireItem(itemId);
+      refuseCancelled(requireItem(itemId));
       const id = eventId("d");
       const entry = { id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) };
       overlay.decisions.push(entry);
@@ -7686,6 +7816,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     async answer(questionId, choice, text = "") {
       const q = state.questions.find((x) => x.id === questionId);
       if (!q) throw new Error(`Unknown question ${questionId}`);
+      refuseCancelled(state.items.find((x) => x.id === q.item || x.question === q.id));
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
       const id = eventId("a");
       const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };
@@ -10614,7 +10745,7 @@ return { relTime, absTime, refreshRelTimes };
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { getLocale, t } = __mods["src/i18n.js"];
-const { ACTION_TYPES, LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } = __mods["src/model.js"];
+const { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange } = __mods["src/model.js"];
 const { absTime, relTime } = __mods["src/reltime.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -10694,7 +10825,7 @@ function statusIcon(status) {
   return h(`span.ico.s-${status in STATUSES ? status : "todo"}`, null, icon(status in STATUSES ? status : "todo"));
 }
 
-const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn" };
+const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn", cancelled: "cancelled" };
 function statusPill(status) {
   return h(`span.pill.${STATUS_PILL[status] || "mut"}`, null, STATUSES[status] || status);
 }
@@ -10788,13 +10919,48 @@ function dueLabel(days) {
   return `${days}d`;
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel };
+/** "3 closed, 1 merged PR, 2 no PR": the non-empty issue buckets in words. */
+function issueDetail(cov) {
+  return ISSUE_ORDER.filter((key) => cov.counts[key]).map((key) => t(`rm.iss.${key}`, { n: cov.counts[key] })).join(", ");
+}
+
+/**
+ * Issue coverage of one item or a group: a stacked bar (closed, merged PR, open PR; the empty
+ * rest is issues with no pull request) and "N issues · M no PR". Null when there are no issue links.
+ * `compact` keeps a short bar and "resolved/total" for item rows, where resolved is closed or with a merged PR.
+ */
+function issueBar(items, name, { compact = false } = {}) {
+  const cov = issueCoverage(items);
+  if (!cov.total) return null;
+  const c = cov.counts;
+  return h(
+    `div.iss-prog${compact ? ".compact" : ""}`,
+    {
+      role: "img",
+      "aria-label": t("rm.issuesAria", { name, total: cov.total, detail: issueDetail(cov) }),
+      title: issueDetail(cov),
+      dataset: { total: String(cov.total), closed: String(c.closed), merged: String(c.merged), inPr: String(c.in_pr), noPr: String(c.no_pr) },
+    },
+    h(
+      "span.iss-bar",
+      { "aria-hidden": "true" },
+      ISSUE_ORDER.filter((key) => c[key]).map((key) => h("i", { dataset: { iss: key }, style: { flexGrow: String(c[key]) } })),
+    ),
+    h(
+      "span.rm-ptxt",
+      { "aria-hidden": "true" },
+      compact ? t("rm.issuesShort", { done: c.closed + c.merged, total: cov.total }) : t("rm.issuesText", { total: cov.total, no_pr: c.no_pr }),
+    ),
+  );
+}
+
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, sprintBanner, relTimeEl, agoTime, confirmInPlace, dueLabel, issueDetail, issueBar };
 })();
 
 // src/views/signals.js
 __mods["src/views/signals.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
-const { safeUrl } = __mods["src/model.js"];
+const { LINK_STATES, safeUrl } = __mods["src/model.js"];
 const { linkPill, relTimeEl } = __mods["src/views/common.js"];
 const { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
 const { actionOf, askedAtOf, askedText, needsOperator, replyOnly } = __mods["src/action.js"];
@@ -10896,6 +11062,21 @@ function chipIcon(kind) {
   return "link";
 }
 
+/** An issue's pull requests, "PR #131 #133", each with its state as a tooltip. Null when it lists none. Wraps on narrow screens. */
+function issuePrs(link) {
+  const prs = (Array.isArray(link?.prs) ? link.prs : []).filter((pr) => Number.isInteger(pr?.number));
+  if (!prs.length) return null;
+  return h(
+    "span.iss-prs",
+    { dataset: { issuePrs: "" } },
+    "PR",
+    prs.map((pr) => {
+      const known = typeof pr.state === "string" && Object.hasOwn(LINK_STATES, pr.state);
+      return h("span", { title: known ? LINK_STATES[pr.state] : "", dataset: { state: known ? pr.state : "" } }, `#${pr.number}`);
+    }),
+  );
+}
+
 function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
@@ -10913,6 +11094,7 @@ function workChips(links, ctx = null) {
         h("span.lab", null, label),
         title && title !== label ? h("span.ttl", null, title) : null,
         link?.state ? linkPill(link.state) : null,
+        kind === "issue" ? issuePrs(link) : null,
         ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
       if (!href) return h("span.wchip", { title: tip }, ...body);
@@ -11400,7 +11582,7 @@ const TERMINAL = new Set(["merged", "closed"]);
 /**
  * The status an item's pull request links prove, or null when they prove nothing.
  *
- * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done and not marked
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
  *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
  *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
  *   it, never with a PR.
@@ -11413,7 +11595,7 @@ const TERMINAL = new Set(["merged", "closed"]);
  * Returns { status: "done" | "blocked", reason }.
  */
 function evidenceStatus(item) {
-  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual") return null;
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
   if (item.status === "done" && item.until !== "prod") return null;
   const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
   const waiting = (list) => {
@@ -11442,11 +11624,11 @@ function itemStaleAfterHours(project) {
 }
 
 /**
- * An open item whose `updatedAt` is older than itemStaleAfterHours. Done items and items without a valid
+ * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
  * `updatedAt` are never stale (no evidence either way).
  */
 function isStaleItem(item, project, now) {
-  if (!item || item.status === "done" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
+  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
   const t = new Date(item.updatedAt).getTime();
   if (Number.isNaN(t)) return false;
   return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
@@ -12301,9 +12483,9 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
@@ -12369,7 +12551,7 @@ function inboxGroups(ctx) {
 function currentTab(ctx) {
   if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
-  if (sel) return TAB_OF_TURN[ctx.turn(sel)];
+  if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
 }
 
@@ -12387,7 +12569,7 @@ function inboxView(ctx) {
   const groups = inboxGroups(ctx);
   const sel = selectedItem(ctx);
   const counts = { open: 0, waiting: 0, resolved: 0 };
-  for (const it of ctx.visibleItems) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
+  for (const it of ctx.visibleItems) if (TAB_OF_TURN[ctx.turn(it)]) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
 
   const seg = h(
     "nav.seg",
@@ -12598,7 +12780,7 @@ function readPane(ctx, it) {
       h("span", { "aria-hidden": "true" }, "·"),
       statusPill(it.status),
     ),
-    h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
@@ -12673,7 +12855,7 @@ function confirmCard(ctx, it) {
   const agent = ctx.person(pkg.requestedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const notYet = lastBy(ctx.state.decisions, it.id);
-  const ro = ctx.readOnly || it.status === "done";
+  const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
 
   const pill = {
     pending: h("span.pill.sig", null, "Needs confirmation"),
@@ -12798,7 +12980,7 @@ function decisionCard(ctx, it) {
   if (!q) return missingRefNotice(it);
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
-  const ro = ctx.readOnly || it.status === "done";
+  const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
   const rec = recommendationOf(it);
   const recommendedId = rec?.option || q.recommended;
   const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
@@ -12916,7 +13098,7 @@ function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
-  const ro = ctx.readOnly;
+  const ro = ctx.readOnly || it.status === "cancelled";
   const block = taskBlockers(it, ctx.state);
   const action = actionOf(it);
   const reply = replyOnly(action);
@@ -12978,6 +13160,13 @@ function taskCard(ctx, it) {
   );
 }
 
+/** The item's issue coverage: bar, counts and the buckets in words. Null without issue links. */
+function issueLine(it) {
+  const bar = issueBar(it, it.id);
+  if (!bar) return null;
+  return h("div.rm-line.rm-sum.iss-line", null, h("span.lbl", null, tx("rm.issues")), bar, h("span.rm-legend", null, issueDetail(issueCoverage(it))));
+}
+
 function linkedWork(ctx, it) {
   const links = [...(it.links || [])].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
   const label = linkCountLabel(it);
@@ -12985,6 +13174,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
+    issueLine(it),
     links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }
@@ -14023,8 +14213,9 @@ function overviewView(ctx) {
   let heading;
   let lead;
   if (ctx.readOnly) {
-    const done = items.filter((i) => i.status === "done").length;
-    heading = `${ctx.sprint.name} closed with ${done} of ${items.length} done`;
+    const scope = items.filter((i) => i.status !== "cancelled");
+    const done = scope.filter((i) => i.status === "done").length;
+    heading = `${ctx.sprint.name} closed with ${done} of ${scope.length} done`;
     lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
   } else {
     const n = mine.length;
@@ -14189,13 +14380,14 @@ function progressCard(ctx, items) {
         const li = items.filter((i) => i.lane === lane.id);
         if (!li.length) return null;
         const c = (s) => li.filter((i) => i.status === s).length;
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), li.length), background: color } }) : null);
+        const lp = sprintProgress(li);
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), lp.total), background: color } }) : null);
         return h(
           "a.lrow",
-          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${li.length} done` },
+          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${lp.total} done` },
           h("span.nm", null, laneDot(lane), lane.name),
           h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${li.length}`),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${lp.total}`),
         );
       }),
     ),
@@ -14314,7 +14506,7 @@ function kpiStrip(ctx, items, mine) {
   const tiles = [
     ["needs", String(mine.length), "need you", mine.length ? "var(--signal)" : null],
     ["moving", String(moving), "in progress", null],
-    ["done", `${n("done")}/${items.length}`, "done", null],
+    ["done", `${n("done")}/${items.length - n("cancelled")}`, "done", null],
     ["blocked", String(n("blocked")), "blocked", n("blocked") ? "var(--red)" : null],
   ];
   if (goals.length) tiles.push(["goals", `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, "goals met", null]);
@@ -14368,13 +14560,14 @@ function groupCard(ctx, items) {
       null,
       [...groups].map(([id, list]) => {
         const c = (s) => list.filter((i) => i.status === s).length;
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), list.length), background: color } }) : null);
+        const gp = sprintProgress(list);
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
         return h(
           "a.lrow",
-          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${list.length} done` },
+          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
           h("span.nm", null, ctx.person(id)?.name || id),
           h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${list.length}`),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),
         );
       }),
     ),
@@ -15558,7 +15751,7 @@ return { analyticsView };
 __mods["src/views/team.js"] = (() => {
 const { h, ring } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { actionType, dueIn, fmtDay, parseDay, previewDataset } = __mods["src/model.js"];
+const { actionType, dueIn, fmtDay, parseDay, previewDataset, sprintProgress } = __mods["src/model.js"];
 const { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 function teamView(ctx) {
@@ -15618,7 +15811,7 @@ function agentColumn(ctx, agent, items) {
       null,
       face(agent),
       h("div.who", null, h("b", null, agent.name), h("span", null, [agent.role, agent.model].filter(Boolean).join(" · "))),
-      ring(c("done") / Math.max(1, own.length), "var(--green)"),
+      ring(c("done") / Math.max(1, sprintProgress(own).total), "var(--green)"),
     ),
     h(
       "div.col-s",
@@ -15650,9 +15843,9 @@ const { h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { countPhrase } = __mods["src/analytics.js"];
 const { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } = __mods["src/flow.js"];
-const { explicitUrl, safeColor } = __mods["src/model.js"];
+const { explicitUrl, issueCoverage, safeColor } = __mods["src/model.js"];
 const { readRoadmapGroup, writeRoadmapGroup } = __mods["src/prefs.js"];
-const { laneDot, sprintBanner, statusPill } = __mods["src/views/common.js"];
+const { issueBar, laneDot, sprintBanner, statusPill } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 /** Timeline | Pipeline switch for the Roadmap. Pipeline is `?tab=pipeline`. */
 function roadmapModeSeg(ctx, current) {
@@ -15794,11 +15987,13 @@ function pipelineView(ctx) {
     for (const item of group.items.slice().sort((a, b) => a.id.localeCompare(b.id))) {
       const all = prLinks(item);
       const prs = filterByStage(all, stages, selected);
-      if (!all.length) {
+      // An item with issues but no pull request links still shows its issue coverage, unless a stage filter is on.
+      const issuesOnly = !all.length && !selected.size && issueCoverage(item).total > 0;
+      if (!all.length && !issuesOnly) {
         quiet += 1;
         continue;
       }
-      if (!prs.length) continue;
+      if (!prs.length && !issuesOnly) continue;
       rows.push(
         h(
           "li.pl-it",
@@ -15810,8 +16005,9 @@ function pipelineView(ctx) {
             h("a.pl-it-t", { href: ctx.itemHref(item) }, item.title),
             statusPill(item.status),
             h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
+            issueBar(item, item.id, { compact: true }),
           ),
-          h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))),
+          prs.length ? h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))) : null,
         ),
       );
     }
@@ -15828,7 +16024,7 @@ function pipelineView(ctx) {
     );
   }
 
-  const empty = !everything.length;
+  const empty = !everything.length && !ctx.sprintItems.some((item) => issueCoverage(item).total > 0);
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
@@ -15883,8 +16079,8 @@ return { roadmapModeSeg, stageChip, pipelineView };
 __mods["src/views/roadmap.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
-const { laneDot, sprintBanner } = __mods["src/views/common.js"];
+const { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } = __mods["src/model.js"];
+const { issueBar, issueDetail, laneDot, sprintBanner } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } = __mods["src/prefs.js"];
 const { pipelineView, roadmapModeSeg } = __mods["src/views/pipeline.js"];
@@ -16034,7 +16230,7 @@ function roadmapView(ctx) {
   ];
   visible.forEach((group, index) => {
     if (mode !== "none") {
-      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name))));
+      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name), issueBar(group.items, group.name))));
     }
     for (const it of group.items) {
       const lane = ctx.lane(it.lane);
@@ -16046,7 +16242,7 @@ function roadmapView(ctx) {
       const data = cardData(it);
       const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : ""].filter(Boolean).join(".");
       cells.push(
-        h("div.rm-l", null, h("a", { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
+        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("div.rm-meta", null, h("span.mono", null, it.id), issueBar(it, it.id, { compact: true }))),
         h(
           "div.rm-r",
           null,
@@ -16103,6 +16299,10 @@ function roadmapView(ctx) {
       ),
     ),
   );
+  const visibleIssues = issueBar(visibleItems, tn("rm.all"));
+  const issuesLine = visibleIssues
+    ? h("div.rm-line.rm-sum.rm-iss", null, h("span.lbl", null, tn("rm.issues")), visibleIssues, h("span.rm-legend", { "aria-hidden": "true" }, issueDetail(issueCoverage(visibleItems))))
+    : null;
   const summary = shown.length
     ? h(
         "div.rm-line.rm-sum",
@@ -16179,7 +16379,7 @@ function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? summary : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? [summary, issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
         )
       : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(
@@ -17739,7 +17939,7 @@ function renderSide(ctx) {
   const cur = ctx.route.view;
   const name = state.project.name || "Board";
   const r = sprintRange(ctx.sprint);
-  const items = ctx.sprintItems;
+  const items = ctx.sprintItems.filter((i) => i.status !== "cancelled");
   const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
   const done = Math.round(pct("done"));
   const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));

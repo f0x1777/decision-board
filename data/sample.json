@@ -107,7 +107,7 @@
       "package": "pkg-plt-12",
       "milestone": "ms-rc",
       "links": [
-        { "type": "issue", "number": 118, "title": "Protect main before the release candidate", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/118", "lane": "platform", "updated": "2026-12-09T08:40:00Z" },
+        { "type": "issue", "number": 118, "title": "Protect main before the release candidate", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/118", "lane": "platform", "updated": "2026-12-09T08:40:00Z", "prs": [{ "number": 131, "state": "merged" }, { "number": 133, "state": "merged" }] },
         { "type": "pr", "number": 131, "title": "Make e2e a required, reusable workflow", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/131", "lane": "platform", "updated": "2026-12-06T16:12:00Z", "stage": "released", "openedAt": "2026-12-04T09:10:00Z", "queueEnteredAt": "2026-12-06T15:20:00Z", "ciMinutes": 14 },
         { "type": "pr", "number": 133, "title": "Rename the lint job so checks match the ruleset", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/133", "lane": "platform", "updated": "2026-12-07T11:05:00Z", "stage": "released", "openedAt": "2026-12-06T13:00:00Z", "queueEnteredAt": "2026-12-07T10:30:00Z", "ciMinutes": 11 },
         { "type": "pr", "number": 134, "title": "Document the protected-branch workflow", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/134", "lane": "docs", "updated": "2026-12-09T09:02:00Z" }
@@ -144,7 +144,7 @@
       "package": "pkg-dat-7",
       "milestone": "ms-rc",
       "links": [
-        { "type": "issue", "number": 121, "title": "Backfill document language for existing rows", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/121", "lane": "data", "updated": "2026-12-09T07:55:00Z" },
+        { "type": "issue", "number": 121, "title": "Backfill document language for existing rows", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/121", "lane": "data", "updated": "2026-12-09T07:55:00Z", "prs": [{ "number": 137, "state": "queued" }] },
         { "type": "pr", "number": 129, "title": "Migration 0042: add documents.language", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/129", "lane": "data", "updated": "2026-12-05T13:30:00Z", "openedAt": "2026-12-03T08:00:00Z", "queueEnteredAt": "2026-12-05T11:45:00Z", "ciMinutes": 22 },
         { "type": "pr", "number": 137, "title": "Batched backfill script with resume token", "state": "queued", "url": "https://git.example.org/quarry/quarry/pull/137", "lane": "data", "updated": "2026-12-09T09:41:00Z" }
       ],
@@ -392,7 +392,7 @@
         }
       ],
       "links": [
-        { "type": "issue", "number": 110, "title": "Language detection at import", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/110", "lane": "data", "updated": "2026-12-08T22:10:00Z" },
+        { "type": "issue", "number": 110, "title": "Language detection at import", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/110", "lane": "data", "updated": "2026-12-08T22:10:00Z", "prs": [{ "number": 135, "state": "review" }] },
         { "type": "pr", "number": 127, "title": "Language detector behind a flag", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/127", "lane": "data", "updated": "2026-12-04T10:40:00Z" },
         { "type": "pr", "number": 135, "title": "Fallback rules for short documents", "state": "review", "url": "https://git.example.org/quarry/quarry/pull/135", "lane": "data", "updated": "2026-12-09T08:15:00Z" },
         { "type": "pr", "number": 139, "title": "Language facet in search filters", "state": "draft", "url": "https://git.example.org/quarry/quarry/pull/139", "lane": "web", "updated": "2026-12-09T07:30:00Z" }
@@ -446,7 +446,7 @@
         }
       ],
       "links": [
-        { "type": "issue", "number": 104, "title": "CI is too slow for small changes", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/104", "lane": "platform", "updated": "2026-12-08T14:00:00Z" },
+        { "type": "issue", "number": 104, "title": "CI is too slow for small changes", "state": "open", "url": "https://git.example.org/quarry/quarry/issues/104", "lane": "platform", "updated": "2026-12-08T14:00:00Z", "prs": [{ "number": 120, "state": "merged" }, { "number": 142, "state": "draft" }] },
         { "type": "pr", "number": 120, "title": "Cache the dependency layer", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/120", "lane": "platform", "updated": "2026-12-02T11:00:00Z" },
         { "type": "pr", "number": 122, "title": "Skip e2e on docs-only changes", "state": "merged", "url": "https://git.example.org/quarry/quarry/pull/122", "lane": "platform", "updated": "2026-12-03T09:20:00Z" },
         { "type": "pr", "number": 128, "title": "Run lint and typecheck in one job", "state": "closed", "url": "https://git.example.org/quarry/quarry/pull/128", "lane": "platform", "updated": "2026-12-05T16:45:00Z" },

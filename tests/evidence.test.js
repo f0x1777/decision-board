@@ -126,3 +126,11 @@ test("review fixes: odd itemStaleAfterHours or updatedAt values never throw", ()
 test("review fixes: ids are compared trimmed, as the page does", () => {
   assert.deepEqual(duplicateIds([{ id: "T-1" }, { id: " T-1 " }]), ["T-1"]);
 });
+
+test("cancelled items are never derived and never stale", () => {
+  assert.equal(evidenceStatus(task({ status: "cancelled", links: [pr(1, "merged")] })), null);
+  assert.equal(evidenceStatus(task({ status: "cancelled", until: "prod", links: [pr(1, "merged", "integrated")] })), null);
+  const now = new Date("2026-12-12T12:00:00Z");
+  assert.equal(isStaleItem(task({ status: "cancelled", updatedAt: "2026-12-01T00:00:00Z" }), {}, now), false);
+  assert.deepEqual(checkRefs({ items: [task({ id: "X", status: "cancelled", links: [pr(1, "merged")] })] }), []);
+});

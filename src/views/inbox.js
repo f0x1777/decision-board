@@ -3,10 +3,10 @@ import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
-  linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
+  issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
@@ -74,7 +74,7 @@ export function inboxGroups(ctx) {
 export function currentTab(ctx) {
   if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
-  if (sel) return TAB_OF_TURN[ctx.turn(sel)];
+  if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
 }
 
@@ -92,7 +92,7 @@ export function inboxView(ctx) {
   const groups = inboxGroups(ctx);
   const sel = selectedItem(ctx);
   const counts = { open: 0, waiting: 0, resolved: 0 };
-  for (const it of ctx.visibleItems) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
+  for (const it of ctx.visibleItems) if (TAB_OF_TURN[ctx.turn(it)]) counts[TAB_OF_TURN[ctx.turn(it)]] += 1;
 
   const seg = h(
     "nav.seg",
@@ -303,7 +303,7 @@ function readPane(ctx, it) {
       h("span", { "aria-hidden": "true" }, "·"),
       statusPill(it.status),
     ),
-    h("h2", { id: "detail-title", tabindex: "-1" }, it.title),
+    h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
@@ -378,7 +378,7 @@ function confirmCard(ctx, it) {
   const agent = ctx.person(pkg.requestedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const notYet = lastBy(ctx.state.decisions, it.id);
-  const ro = ctx.readOnly || it.status === "done";
+  const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
 
   const pill = {
     pending: h("span.pill.sig", null, "Needs confirmation"),
@@ -503,7 +503,7 @@ function decisionCard(ctx, it) {
   if (!q) return missingRefNotice(it);
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
-  const ro = ctx.readOnly || it.status === "done";
+  const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
   const rec = recommendationOf(it);
   const recommendedId = rec?.option || q.recommended;
   const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
@@ -621,7 +621,7 @@ function taskCard(ctx, it) {
   const me = ctx.person(ctx.state.project.operator);
   const d = dueIn(it, ctx.today);
   const done = it.status === "done";
-  const ro = ctx.readOnly;
+  const ro = ctx.readOnly || it.status === "cancelled";
   const block = taskBlockers(it, ctx.state);
   const action = actionOf(it);
   const reply = replyOnly(action);
@@ -683,6 +683,13 @@ function taskCard(ctx, it) {
   );
 }
 
+/** The item's issue coverage: bar, counts and the buckets in words. Null without issue links. */
+function issueLine(it) {
+  const bar = issueBar(it, it.id);
+  if (!bar) return null;
+  return h("div.rm-line.rm-sum.iss-line", null, h("span.lbl", null, tx("rm.issues")), bar, h("span.rm-legend", null, issueDetail(issueCoverage(it))));
+}
+
 function linkedWork(ctx, it) {
   const links = [...(it.links || [])].sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
   const label = linkCountLabel(it);
@@ -690,6 +697,7 @@ function linkedWork(ctx, it) {
     "section.linked",
     { "aria-labelledby": "h-linked" },
     h("h3", { id: "h-linked" }, "Linked work", label ? h("span", null, label) : null),
+    issueLine(it),
     links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
   );
 }

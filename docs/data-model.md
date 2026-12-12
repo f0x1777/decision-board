@@ -211,7 +211,7 @@ The chart also adds one **live point** for today (the board's `asOf`, else the c
 { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }
 ```
 
-`counts` maps a status to a count. `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
+`counts` maps a status to a count (leave `cancelled` out of it). `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
 
 ## Pipeline stages
 
@@ -254,7 +254,8 @@ these problems before you publish.
 - **`task`** — work. `needs: "you"` puts it in your inbox; `needs: "agent"`
   puts it under *Waiting on agent*.
 
-`status` is one of `todo`, `in_progress`, `in_review`, `blocked`, `done`.
+`status` is one of `todo`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled`.
+`cancelled` means descoped or superseded: the item stays on the board (muted and struck through, labelled "Cancelled") but is excluded from progress, both the done count and the total, and it never shows in the operator inbox. Keep a one-line reason in `summary` (for example "Replaced by X-12").
 
 `links` lists every issue and pull request tied to the item:
 
@@ -285,10 +286,10 @@ with the operator's answer, confirmation or action, never with a PR. When every 
   production load, a standing process).
 
 Items with no PR links, an open PR, or only closed-unmerged PRs are left
-alone. `check-refs` fails an item whose status disagrees, so derive it when
+alone, and so are `cancelled` items. `check-refs` fails an item whose status disagrees, so derive it when
 you build the board instead of editing it by hand.
 
-An open item whose `updatedAt` is older than `project.itemStaleAfterHours`
+An open item (not done, not cancelled) whose `updatedAt` is older than `project.itemStaleAfterHours`
 (default 24) shows a **Stale** chip in the list, and the Overview's Sprint
 progress card counts them. `check-refs` lists them as warnings without
 failing. An item without `updatedAt` is never marked stale.
@@ -313,6 +314,41 @@ A merge mark on the bar, and the same words on the hover card, come from links w
 | No pull requests, or only `closed` | Nothing |
 
 Issues and other link types do not count. The page does not fetch GitHub.
+
+#### Issue coverage
+
+An issue link may list its pull requests in `prs` (optional): the pull
+requests that close or reference it, each with its `number` and `state`
+(the link states above). The page puts each issue in one bucket:
+
+| Bucket | When |
+|---|---|
+| Closed | the issue's `state` is `closed` |
+| Merged PR | open, and one of its `prs` is `merged` |
+| Open PR | open, none merged, and one is `open`, `draft`, `review`, or `queued` |
+| No PR | anything else: no `prs`, an empty list, or only `closed` ones |
+
+```json
+{ "type": "issue", "number": 118, "title": "Protect main", "state": "open",
+  "url": "https://git.example.org/quarry/quarry/issues/118",
+  "prs": [{ "number": 131, "state": "merged" }, { "number": 133, "state": "review" }] }
+```
+
+The roadmap shows the result as a second bar next to each group's status
+bar, an **Issues** line under **Progress** for everything shown, and a short
+bar with `resolved/total` under each item's id (resolved is closed or with a
+merged PR). The bar is stacked closed (green), merged PR (blue), open PR
+(amber); the empty rest is issues with no PR yet. The words read
+`12 issues · 4 no PR`, and the hover title and the accessible label list
+every bucket. An issue linked from several items counts once in a group, in
+its most advanced bucket; a link to one of its comments (same URL with a
+`#fragment`) is the same issue. A `type: "url"` link to a GitHub issue counts
+as an issue, as its chip shows it. The Pipeline repeats the short bar per item,
+also for an item whose only pull requests are on its issues (while no stage
+filter is on), and an
+item's **Linked work** shows the full line and, on each issue chip, its
+pull request numbers (`PR #131 #133`, state in the tooltip). Nothing is shown
+for items without issue links. Every string is rendered as text.
 
 `type` may also be `linear` or `url`. `number` and `title` are optional when
 `url` is set. A `github.com` issue or pull URL is labeled `repo#123`. A

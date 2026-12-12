@@ -1,6 +1,6 @@
 import { h, icon } from "../h.js";
 import { getLocale, t } from "../i18n.js";
-import { ACTION_TYPES, LINK_STATES, STATUSES, fmtDay, safeColor, sprintRange } from "../model.js";
+import { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange } from "../model.js";
 import { absTime, relTime } from "../reltime.js";
 
 export function face(person, cls = "face") {
@@ -81,7 +81,7 @@ export function statusIcon(status) {
   return h(`span.ico.s-${status in STATUSES ? status : "todo"}`, null, icon(status in STATUSES ? status : "todo"));
 }
 
-const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn" };
+const STATUS_PILL = { todo: "mut", in_progress: "sig", in_review: "vio", blocked: "red", done: "grn", cancelled: "cancelled" };
 export function statusPill(status) {
   return h(`span.pill.${STATUS_PILL[status] || "mut"}`, null, STATUSES[status] || status);
 }
@@ -173,4 +173,39 @@ export function dueLabel(days) {
   if (days < 0) return `${-days}d late`;
   if (days === 0) return "today";
   return `${days}d`;
+}
+
+/** "3 closed, 1 merged PR, 2 no PR": the non-empty issue buckets in words. */
+export function issueDetail(cov) {
+  return ISSUE_ORDER.filter((key) => cov.counts[key]).map((key) => t(`rm.iss.${key}`, { n: cov.counts[key] })).join(", ");
+}
+
+/**
+ * Issue coverage of one item or a group: a stacked bar (closed, merged PR, open PR; the empty
+ * rest is issues with no pull request) and "N issues · M no PR". Null when there are no issue links.
+ * `compact` keeps a short bar and "resolved/total" for item rows, where resolved is closed or with a merged PR.
+ */
+export function issueBar(items, name, { compact = false } = {}) {
+  const cov = issueCoverage(items);
+  if (!cov.total) return null;
+  const c = cov.counts;
+  return h(
+    `div.iss-prog${compact ? ".compact" : ""}`,
+    {
+      role: "img",
+      "aria-label": t("rm.issuesAria", { name, total: cov.total, detail: issueDetail(cov) }),
+      title: issueDetail(cov),
+      dataset: { total: String(cov.total), closed: String(c.closed), merged: String(c.merged), inPr: String(c.in_pr), noPr: String(c.no_pr) },
+    },
+    h(
+      "span.iss-bar",
+      { "aria-hidden": "true" },
+      ISSUE_ORDER.filter((key) => c[key]).map((key) => h("i", { dataset: { iss: key }, style: { flexGrow: String(c[key]) } })),
+    ),
+    h(
+      "span.rm-ptxt",
+      { "aria-hidden": "true" },
+      compact ? t("rm.issuesShort", { done: c.closed + c.merged, total: cov.total }) : t("rm.issuesText", { total: cov.total, no_pr: c.no_pr }),
+    ),
+  );
 }

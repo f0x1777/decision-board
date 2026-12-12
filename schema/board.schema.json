@@ -365,7 +365,19 @@
         "openedAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it was opened." },
         "mergedAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it merged. Absent on a merged link: `updated` stands in." },
         "queueEnteredAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it entered the merge queue." },
-        "ciMinutes": { "type": "number", "minimum": 0, "description": "Pull requests: minutes of CI." }
+        "ciMinutes": { "type": "number", "minimum": 0, "description": "Pull requests: minutes of CI." },
+        "prs": {
+          "type": "array",
+          "description": "Issues: the pull requests that close or reference this issue, with their state. Drives the issue coverage bars (closed, merged PR, open PR, no PR). Absent counts as no pull request. The page does not fetch it.",
+          "items": {
+            "type": "object",
+            "required": ["number", "state"],
+            "properties": {
+              "number": { "type": "integer" },
+              "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"] }
+            }
+          }
+        }
       },
       "anyOf": [
         { "required": ["number", "title", "state"] },
@@ -684,7 +696,7 @@
         "week": { "type": "integer", "minimum": 1 },
         "start": { "$ref": "#/$defs/day" },
         "due": { "$ref": "#/$defs/day" },
-        "status": { "enum": ["todo", "in_progress", "in_review", "blocked", "done"] },
+        "status": { "enum": ["todo", "in_progress", "in_review", "blocked", "done", "cancelled"] },
         "needs": { "enum": ["you", "agent"], "description": "Whose turn it is, for tasks and decisions." },
         "blocks": {
           "type": "array",

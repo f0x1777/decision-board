@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prMergeStatus, progressOf, spanRange } from "../src/model.js";
+import { issueCoverage, issueStatus, prMergeStatus, progressOf, spanRange } from "../src/model.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../src/prefs.js";
 
 test("a roadmap merge mark comes only from pull requests", () => {
@@ -93,4 +93,56 @@ test("sprintProgress rounds down: 199 of 200 is not 100%, and progressOf agrees"
   assert.equal(progressOf(items).pct, 99);
   assert.equal(sprintProgress(items.map(() => ({ status: "done" }))).pct, 100);
   assert.equal(sprintProgress([{ status: "weird" }, {}]).todo, 2);
+});
+
+test("an issue's bucket comes from its own state, then its pull requests", () => {
+  assert.equal(issueStatus({ type: "issue", state: "closed", prs: [{ number: 1, state: "open" }] }), "closed");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [{ number: 1, state: "review" }, { number: 2, state: "merged" }] }), "merged");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [{ number: 1, state: "draft" }, { number: 2, state: "closed" }] }), "in_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [{ number: 2, state: "closed" }] }), "no_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: [] }), "no_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open" }), "no_pr");
+  assert.equal(issueStatus({ type: "issue", state: "open", prs: "nope" }), "no_pr");
+});
+
+test("issue coverage counts each issue once, in its most advanced bucket, and ignores other links", () => {
+  const a = {
+    links: [
+      { type: "issue", number: 1, state: "closed" },
+      { type: "issue", number: 2, state: "open", prs: [{ number: 10, state: "merged" }] },
+      { type: "issue", number: 3, state: "open", prs: [{ number: 11, state: "queued" }] },
+      { type: "issue", number: 4, state: "open" },
+      { type: "pr", number: 10, state: "merged" },
+      { type: "url", url: "https://example.org" },
+    ],
+  };
+  const b = { links: [{ type: "issue", number: 4, state: "open", prs: [{ number: 12, state: "open" }] }, { type: "issue", number: 5, state: "open" }] };
+  assert.deepEqual(issueCoverage(a), { total: 4, counts: { closed: 1, merged: 1, in_pr: 1, no_pr: 1 } });
+  assert.deepEqual(issueCoverage([a, b]), { total: 5, counts: { closed: 1, merged: 1, in_pr: 2, no_pr: 1 } });
+  // A comment link is its issue; the closed copy wins.
+  const issue = { type: "issue", state: "closed", url: "https://github.com/acme/app/issues/7" };
+  const comment = { type: "issue", state: "open", url: "https://github.com/acme/app/issues/7/#issuecomment-1" };
+  assert.deepEqual(issueCoverage([{ links: [issue] }, { links: [comment] }]), { total: 1, counts: { closed: 1, merged: 0, in_pr: 0, no_pr: 0 } });
+  // The query stays part of the key: trackers such as Bugzilla put the id there.
+  const bug = (id) => ({ type: "issue", state: "open", url: `https://bugs.example.org/show_bug.cgi?id=${id}` });
+  assert.equal(issueCoverage({ links: [bug(123), bug(456)] }).total, 2);
+  // A GitHub issue stored as a plain URL link counts, as its chip shows it as an issue; a pull URL does not.
+  const asUrl = { type: "url", url: "https://github.com/acme/app/issues/9", prs: [{ number: 10, state: "merged" }] };
+  const pullUrl = { type: "url", url: "https://github.com/acme/app/pull/10" };
+  assert.deepEqual(issueCoverage({ links: [asUrl, pullUrl] }), { total: 1, counts: { closed: 0, merged: 1, in_pr: 0, no_pr: 0 } });
+  assert.deepEqual(issueCoverage([{}, { links: null }]), { total: 0, counts: { closed: 0, merged: 0, in_pr: 0, no_pr: 0 } });
+});
+
+test("sprintProgress leaves cancelled items out of numerator and denominator", async () => {
+  const { sprintProgress, progressOf, turn } = await import("../src/model.js");
+  const items = [{ status: "done" }, { status: "todo" }, { status: "cancelled" }, { status: "cancelled" }];
+  assert.deepEqual(sprintProgress(items), { total: 2, done: 1, review: 0, progress: 0, moving: 0, blocked: 0, todo: 1, pct: 50 });
+  assert.equal(progressOf(items).total, 2);
+  assert.equal(sprintProgress([{ status: "cancelled" }]).pct, 0);
+  assert.equal(turn({ id: "x", kind: "decision", status: "cancelled" }, { decisions: [], questions: [] }), "cancelled");
+});
+
+test("sprintProgress totals match for the lane view: one done plus one cancelled is 1 of 1", async () => {
+  const { sprintProgress } = await import("../src/model.js");
+  assert.equal(sprintProgress([{ status: "done" }, { status: "cancelled" }]).total, 1);
 });

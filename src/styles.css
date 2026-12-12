@@ -187,6 +187,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.red{background:color-mix(in srgb,var(--red) 12%,var(--panel));color:var(--red)}
 .pill.vio{background:color-mix(in srgb,var(--violet) 12%,var(--panel));color:var(--violet)}
 .pill.mut{color:var(--mute)}
+.pill.cancelled{color:var(--mute);text-decoration:line-through}
+h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);text-decoration:line-through}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
@@ -523,6 +525,20 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .rm-sum{flex-wrap:wrap;row-gap:4px}
 .rm-sum .rm-pbar{width:180px}
 .rm-legend{color:var(--mute);font-size:12px}
+.iss-prog{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.iss-bar{display:flex;width:120px;height:6px;border-radius:3px;overflow:hidden;background:var(--wash2);flex:none}
+.iss-bar i{display:block;min-width:2px;height:100%}
+.iss-bar i[data-iss="closed"]{background:var(--green)}
+.iss-bar i[data-iss="merged"]{background:var(--blue)}
+.iss-bar i[data-iss="in_pr"]{background:var(--amber)}
+.iss-bar i[data-iss="no_pr"]{background:transparent}
+.rm-sum .iss-bar{width:180px}
+.iss-prog.compact{gap:6px}
+.iss-prog.compact .iss-bar{width:48px;height:4px}
+.rm-meta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.rm-meta .mono{margin-left:0}
+.iss-prs{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;font:500 11px "Geist Mono",monospace;color:var(--mute)}
+.iss-prs [data-state="merged"]{color:var(--green)}
 .rm-nd{position:sticky;left:228px;display:inline-block;padding-left:8px;line-height:52px;color:var(--faint);font-size:12px}
 .rm-wrap{overflow-x:auto;padding:0 28px;-webkit-mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000);mask-image:linear-gradient(to right,#0000,#000 20px,#000 calc(100% - 32px),#0000)}
 .rm-grid{display:grid;grid-template-columns:220px minmax(0,1fr);min-width:900px}

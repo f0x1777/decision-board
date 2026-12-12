@@ -6,7 +6,7 @@ const TERMINAL = new Set(["merged", "closed"]);
 /**
  * The status an item's pull request links prove, or null when they prove nothing.
  *
- * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done and not marked
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
  *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
  *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
  *   it, never with a PR.
@@ -19,7 +19,7 @@ const TERMINAL = new Set(["merged", "closed"]);
  * Returns { status: "done" | "blocked", reason }.
  */
 export function evidenceStatus(item) {
-  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual") return null;
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
   if (item.status === "done" && item.until !== "prod") return null;
   const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
   const waiting = (list) => {
@@ -48,11 +48,11 @@ export function itemStaleAfterHours(project) {
 }
 
 /**
- * An open item whose `updatedAt` is older than itemStaleAfterHours. Done items and items without a valid
+ * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
  * `updatedAt` are never stale (no evidence either way).
  */
 export function isStaleItem(item, project, now) {
-  if (!item || item.status === "done" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
+  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
   const t = new Date(item.updatedAt).getTime();
   if (Number.isNaN(t)) return false;
   return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
