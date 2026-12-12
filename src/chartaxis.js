@@ -38,6 +38,11 @@ export function fmtTick(v) {
   return String(Math.round(v * 100) / 100);
 }
 
+/** A bar value: whole numbers in full, fractions (hourly averages) with two decimals, so 1/31 reads 0.03. */
+export function fmtValue(v) {
+  return Number.isInteger(v) ? String(v) : (Math.round(v * 100) / 100).toFixed(2);
+}
+
 /**
  * The calendar days a range shows. `sprint` is every sprint day, future ones
  * included as empty slots. `14` and `7` are the last N days up to today,

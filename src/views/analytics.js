@@ -9,6 +9,7 @@ import {
   filterEvents,
   heatLevel,
   hoursFor,
+  zonedParts,
   slotLabel,
   summarize,
   weekdayOf,
@@ -18,7 +19,7 @@ import { laneDot, linkPill, relTimeEl, sprintBanner, topbar } from "./common.js"
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
 import { flowSections } from "./flow.js";
-import { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, labelStride, niceTicks, visibleTotal } from "../chartaxis.js";
+import { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValue, labelStride, niceTicks, visibleTotal } from "../chartaxis.js";
 import { readChartPrefs, writeChartPrefs } from "../prefs.js";
 
 const TYPES = [
@@ -43,10 +44,13 @@ export function analyticsView(ctx) {
   // Linked PRs with no `updated` time still count in the totals.
   const undated = filterEvents(collectUndated(ctx.state, ctx.sprint.id, all), { type, group: laneId });
   const summary = summarize(events, undated);
-  const todayIso = isoDay(ctx.today);
+  // Today in the board timezone, the same calendar the bars are bucketed in.
+  const todayIso = zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today);
   // The delivery charts can look past the sprint start (last 7 or 14 days).
   const win = chartWindow({ start, end, today: todayIso, range: ui.chart.range });
   const chartEvents = ui.chart.range === "sprint" ? events : filterEvents(collectActivity(ctx.state, { start: win.start, end: win.end, tz: ctx.tz }), { type, group: laneId });
+  // The charts show when the sprint or the last 14 days have activity, so an empty sprint still reaches Last 7 days.
+  const recent = all.length || undated.length || collectActivity(ctx.state, { ...chartWindow({ start, end, today: todayIso, range: "14" }), tz: ctx.tz }).length;
   const chart = { events: chartEvents, byDay: summarize(chartEvents).days, days: win.days, day: selectedDay(ui, win.days, todayIso), prefs: ui.chart, todayIso };
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
 
@@ -67,7 +71,9 @@ export function analyticsView(ctx) {
         filters(ctx, type, laneId),
         sprintLine(ctx, laneId),
         progressSection(ctx, laneId),
-        events.length || undated.length ? body(ctx, { summary, events, chart, windowLabel, maxHeat, ui, type }) : emptyState(all.length, type),
+        events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
+        recent ? chartBlock(ctx, chart) : null,
+        events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
         type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
       ),
@@ -145,16 +151,26 @@ function emptyState(total, type) {
   );
 }
 
-function body(ctx, { summary, events, chart, windowLabel, maxHeat, ui, type }) {
-  const listed = listFor(events, ui.slot);
+function bodyTop(ctx, summary, windowLabel) {
+  return h("div", null, kpiRow(summary.kpis, windowLabel, summary.undated), groupSection(ctx, summary));
+}
+
+function chartBlock(ctx, chart) {
   return h(
     "div",
     null,
-    kpiRow(summary.kpis, windowLabel, summary.undated),
-    groupSection(ctx, summary),
     chartControls(ctx, chart.prefs),
     daySection(ctx, chart.byDay, chart.days, chart.day, chart.prefs, chart.todayIso),
     hourSection(ctx, chart),
+  );
+}
+
+function bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) {
+  // A date-specific selection comes from the hour chart, whose window can reach before the sprint.
+  const listed = listFor(ui.slot?.day ? chart.events : events, ui.slot);
+  return h(
+    "div",
+    null,
     hotSection(ctx, summary, maxHeat, ui),
     listSection(ctx, listed, events, ui, type),
   );
@@ -364,7 +380,6 @@ function chartControls(ctx, prefs) {
   );
 }
 
-const fmtValue = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10));
 
 /**
  * A stacked column chart with a y axis (round ticks and hairline grid), x
@@ -404,9 +419,12 @@ function barChart({ id, slots, series, integer = true, yTitle, xTitle, groupLabe
     const pct = axis.top ? (totals[i] / axis.top) * 100 : 0;
     const cls = ["", s.today ? "today" : "", s.off ? "off" : "", s.future ? "future" : ""].filter(Boolean).join(".");
     return h(
-      `button.an-col${cls ? "." + cls : ""}`,
+      // A bar with no action is a focusable mark, not a button that does nothing.
+      `${s.onclick ? "button" : "span"}.an-col${cls ? "." + cls : ""}`,
       {
-        type: "button",
+        type: s.onclick ? "button" : null,
+        role: s.onclick ? null : "img",
+        tabindex: s.onclick ? null : "0",
         "aria-label": s.aria,
         "aria-pressed": s.pressed == null ? null : s.pressed ? "true" : "false",
         dataset: { fk: s.fk, slot: s.key },
@@ -478,12 +496,12 @@ function chartLegend() {
 function daySection(ctx, byDay, days, day, prefs, todayIso) {
   const infos = days.map((d) => byDay.get(d) || { day: d, weekday: weekdayOf(d), prs: 0, commits: 0, yours: 0, total: 0 });
   const current = infos.find((info) => info.day === day) || infos[0];
-  const fallback = dayCaption(current);
+  const fallback = dayCaption(current, prefs.series);
   const cap = h("p.an-cap", { id: "an-day-cap" }, fallback);
   const off = offDays(ctx);
   const slots = infos.map((info) => {
     const flags = [info.day === todayIso ? tn("an.chart.today") : "", info.day > todayIso ? tn("an.chart.upcoming") : "", off.has(info.day) || info.weekday >= 5 ? tn("an.chart.off") : ""].filter(Boolean);
-    const caption = dayCaption(info);
+    const caption = dayCaption(info, prefs.series);
     return {
       key: info.day,
       cell: info,
@@ -524,9 +542,21 @@ function daySection(ctx, byDay, days, day, prefs, todayIso) {
   );
 }
 
-function dayCaption(info) {
+const ALL_SERIES = { pr: true, commit: true, you: true };
+
+/** The counts of the visible series only, so an accessible name matches the plotted bar. */
+function seriesPhrase(cell, series = ALL_SERIES) {
+  const parts = [];
+  if (series.pr) parts.push(countPhrase(cell.prs, "pull request"));
+  if (series.commit) parts.push(countPhrase(cell.commits, "commit"));
+  if (series.you && cell.yours) parts.push(countPhrase(cell.yours, "decision"));
+  return parts.join(" · ");
+}
+
+function dayCaption(info, series = ALL_SERIES) {
   const when = `${WEEKDAYS[info.weekday] || ""} ${fmtDay(parseDay(info.day))}`.replace(/\s+/g, " ").trim();
-  return `${when} · ${countPhrase(info.prs, "pull request")} · ${countPhrase(info.commits, "commit")}${info.yours ? ` · ${countPhrase(info.yours, "decision")}` : ""}`;
+  const counts = seriesPhrase(info, series);
+  return counts ? `${when} · ${counts}` : when;
 }
 
 function dayTable(infos, visible) {
@@ -551,11 +581,11 @@ function hourSection(ctx, { events, days, day, prefs, todayIso }) {
   const hours = avg ? averageHours(events, elapsed) : hoursFor(events, day);
   const sum = (field) => hours.reduce((n, slot) => n + slot[field], 0);
   const info = { day, weekday: weekdayOf(day), prs: sum("prs"), commits: sum("commits"), yours: sum("yours"), total: sum("total") };
-  const fallback = avg ? tn("an.chart.avgOver", { n: elapsed.length }) : dayCaption(info);
+  const fallback = avg ? tn("an.chart.avgOver", { n: elapsed.length }) : dayCaption(info, prefs.series);
   const cap = h("p.an-cap", { id: "an-hour-cap" }, fallback);
   const hh = (hour) => String(hour).padStart(2, "0");
   const slots = hours.map((slot) => {
-    const label = `${hh(slot.hour)}:00 · ${avg ? `${fmtValue(slot.total)} ${tn("an.chart.perDayAvg")}` : `${countPhrase(slot.prs, "pull request")} · ${countPhrase(slot.commits, "commit")}${slot.yours ? ` · ${countPhrase(slot.yours, "decision")}` : ""}`}`;
+    const label = `${hh(slot.hour)}:00 · ${avg ? `${fmtValue(visibleTotal(slot, prefs.series))} ${tn("an.chart.perDayAvg")}` : seriesPhrase(slot, prefs.series)}`;
     const pressed = !avg && Boolean(ctx.ui.analytics.slot && ctx.ui.analytics.slot.hour === slot.hour && (ctx.ui.analytics.slot.day ? ctx.ui.analytics.slot.day === day : weekdayOf(day) === ctx.ui.analytics.slot.weekday));
     return {
       key: String(slot.hour),

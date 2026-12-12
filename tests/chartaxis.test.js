@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { averageHours, chartWindow, filterDays, fmtTick, labelStride, niceTicks, normalizeChartPrefs, visibleTotal } from "../src/chartaxis.js";
+import { averageHours, chartWindow, filterDays, fmtTick, fmtValue, labelStride, niceTicks, normalizeChartPrefs, visibleTotal } from "../src/chartaxis.js";
 
 test("niceTicks gives round steps that reach the max", () => {
   assert.deepEqual(niceTicks(28), { top: 30, step: 10, ticks: [0, 10, 20, 30] });
@@ -107,4 +107,11 @@ test("every delivery chart label has a Spanish translation", async () => {
     if (!["an.chart.range.sprint", "an.chart.series", "an.chart.pr", "an.chart.commit"].includes(key)) assert.notEqual(translate("es", key), en, `${key} has Spanish`);
   }
   assert.equal(translate("es", "an.chart.xHour", { tz: "America/Argentina/Buenos_Aires" }), "Hora del día (America/Argentina/Buenos_Aires)");
+});
+
+test("fmtValue keeps sparse hourly averages visible with two decimals", () => {
+  assert.equal(fmtValue(1 / 31), "0.03");
+  assert.equal(fmtValue(0.5), "0.50");
+  assert.equal(fmtValue(7), "7");
+  assert.equal(fmtValue(0), "0");
 });

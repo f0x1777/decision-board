@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { bareBoard, flowBoard } from "./fixtures/flow-board.js";
 
 async function open(page, { width = 1280, scheme = "light" } = {}) {
   const errors = [];
@@ -111,3 +112,80 @@ for (const scheme of ["light", "dark"]) {
     expect(errors).toEqual([]);
   });
 }
+
+// ---------- review fixes (#49) ----------
+
+
+async function openBoard(page, board) {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.route("**/boards.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ boards: [{ id: "flow", name: "Flow", src: "data/flow.json" }] }) }));
+  await page.route("**/data/flow.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#analytics");
+  await page.waitForSelector(".app");
+  await page.waitForFunction(() => !document.querySelector(".main")?.textContent?.includes("Loading the board"));
+  return errors;
+}
+
+test("today and the hour picker use the board timezone, not UTC", async ({ page }) => {
+  const board = flowBoard();
+  board.project.timezone = "America/Argentina/Buenos_Aires";
+  board.project.asOf = "2026-12-09T01:00:00Z"; // Dec 8, 22:00 in Buenos Aires
+  const errors = await openBoard(page, board);
+  await expect(day(page).locator(".an-col.today")).toHaveAttribute("data-slot", "2026-12-08");
+  await expect(page.locator("[data-hour-controls] select")).toHaveValue("2026-12-08");
+  await page.locator("button[data-range='7']").click();
+  await expect(day(page).locator(".an-col").last()).toHaveAttribute("data-slot", "2026-12-08");
+  expect(errors).toEqual([]);
+});
+
+test("an empty sprint still offers the range controls and shows recent activity", async ({ page }) => {
+  const board = bareBoard();
+  board.project.asOf = "2026-12-03T12:00:00Z";
+  board.repoActivity = [{ type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", url: "https://git.example.org/o/r/commit/abc1234" }];
+  const errors = await openBoard(page, board);
+  await expect(page.locator("[data-chart-controls]")).toBeVisible();
+  await page.locator("button[data-range='7']").click();
+  await expect(day(page).locator(".an-col")).toHaveCount(7);
+  await expect(day(page).locator(".an-val")).toHaveText("1");
+  expect(errors).toEqual([]);
+});
+
+test("clicking an hour before the sprint lists that hour's events", async ({ page }) => {
+  const board = flowBoard();
+  board.repoActivity = [...board.repoActivity, { type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", title: "Pre-sprint fix" }];
+  const errors = await openBoard(page, board);
+  await page.locator("button[data-range='14']").click();
+  await page.locator("[data-hour-controls] select").selectOption("2026-11-30");
+  await hour(page).locator(".an-col").nth(9).click();
+  await expect(page.locator(".an-ev")).toHaveCount(1);
+  await expect(page.locator(".an-ev .tt")).toHaveText("Pre-sprint fix");
+  expect(errors).toEqual([]);
+});
+
+test("accessible names count only the visible series", async ({ page }) => {
+  const errors = await open(page);
+  const first = day(page).locator(".an-col").first();
+  await expect(first).toHaveAttribute("aria-label", /commit/);
+  await page.locator("button[data-series='commit']").click();
+  await expect(day(page).locator(".an-col").first()).not.toHaveAttribute("aria-label", /commit/);
+  await expect(day(page).locator(".an-col").first()).toHaveAttribute("aria-label", /pull request/);
+  expect(errors).toEqual([]);
+});
+
+test("average bars are focusable marks with two-decimal values", async ({ page }) => {
+  const errors = await open(page);
+  await page.locator("button[data-fk='hour-mode-true']").click();
+  await expect(hour(page).locator("button.an-col")).toHaveCount(0);
+  await expect(hour(page).locator("span.an-col[tabindex='0'][role='img']")).toHaveCount(24);
+  await expect(hour(page).locator(".an-val")).toHaveText(/^\d+\.\d\d$/);
+  const peak = hour(page).locator("span.an-col").nth(15);
+  await peak.focus();
+  await expect(hour(page).locator(".an-tip > b")).toHaveText(/^\d+\.\d\d$/);
+  await page.locator("button[data-fk='chart-table']").click();
+  const cells = await page.locator("table.an-table").nth(1).locator("tbody td").allTextContents();
+  for (const text of cells) expect(text).toMatch(/^(0|\d+\.\d\d)$/);
+  expect(cells.some((text) => text !== "0")).toBe(true);
+  expect(errors).toEqual([]);
+});
