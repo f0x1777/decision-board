@@ -96,3 +96,29 @@ test("check-refs still checks when run through a symlinked directory", () => {
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /used more than once/);
 });
+
+test("review fixes: a done until-prod item with an unreleased merged PR is not done", () => {
+  const r = evidenceStatus(task({ status: "done", until: "prod", links: [pr(1, "merged", "integrated"), pr(2, "open")] }));
+  assert.equal(r?.status, "blocked");
+  assert.equal(evidenceStatus(task({ status: "done", until: "prod", links: [pr(1, "merged", "released")] })), null);
+  const problems = checkRefs({ items: [task({ id: "P", status: "done", until: "prod", links: [pr(1, "merged", "integrated")] })] }).join("\n");
+  assert.match(problems, /item P: status "done" but its PR links say "blocked"/);
+});
+
+test("review fixes: an operator task is never completed by its PRs", () => {
+  assert.equal(evidenceStatus(task({ needs: "you", links: [pr(1, "merged")] })), null);
+});
+
+test("review fixes: odd itemStaleAfterHours or updatedAt values never throw", () => {
+  const now = new Date("2026-12-12T12:00:00Z");
+  const bad = { valueOf() { throw new Error("coerced"); }, toString() { throw new Error("coerced"); } };
+  assert.equal(itemStaleAfterHours({ itemStaleAfterHours: bad }), 24);
+  assert.equal(itemStaleAfterHours({ itemStaleAfterHours: "48" }), 24);
+  assert.equal(isStaleItem(task({ updatedAt: bad }), {}, now), false);
+  assert.equal(isStaleItem(task({ updatedAt: 0 }), {}, now), false);
+  assert.doesNotThrow(() => staleWarnings({ project: { itemStaleAfterHours: {} }, items: [task({ updatedAt: {} })] }));
+});
+
+test("review fixes: ids are compared trimmed, as the page does", () => {
+  assert.deepEqual(duplicateIds([{ id: "T-1" }, { id: " T-1 " }]), ["T-1"]);
+});

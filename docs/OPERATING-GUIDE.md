@@ -40,12 +40,16 @@ On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the
 1. Read the inbox: `answers`, `confirmations`, `decisions`, `notes`,
    `statuses`, `attachments`, `revocations`, `routingOverrides` under
    `inbox/<projectId>/`. New means no `ackAt`.
-2. Log each entry in your decisions log, act on it, reply on the item, and
+2. Apply `revocations` first: never execute a confirmation the operator has
+   revoked, even if its object still matches.
+3. Log each entry in your decisions log, act on it, reply on the item, and
    merge `ackAt`/`ackBy` into the entry (with the store's version check when
    it has one).
-3. Update your source file: status and summary of the item; remove answered
-   questions and executed packages.
-4. Rebuild the board, run `npm run check-refs -- <board file>` until it is
+4. Update your source file: status and summary of the item. Keep an answered
+   question or executed package while a closed item still points at it, or
+   drop the item's `question`/`package` pointer with it: `check-refs` fails
+   on a pointer to a record that is gone.
+5. Rebuild the board, run `npm run check-refs -- <board file>` until it is
    clean, and **republish**. Until you republish, answered cards come back.
 
 ## Keeping status true
@@ -54,9 +58,11 @@ On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the
   `type: "pr"`). Your build derives status from those links
   (`evidenceStatus` in `src/evidence.js`): all merged or closed, at least
   one merged, means done. `check-refs` fails an item whose status disagrees.
+  Tasks for the operator (`needs: "you"`) close when the operator does them,
+  not when a PR merges.
 - **Production gate.** Set `until: "prod"` on an item that is done only in
   production: it stays blocked until every merged PR has
-  `stage: "released"`. Set `until: "manual"` on work no PR can finish
+  `stage: "released"`, and it is not done while one is not. Set `until: "manual"` on work no PR can finish
   (operator action, a data load, a standing process).
 - **Items without PRs** (a decision, an operation, a provider step) are
   closed explicitly when done, with one line saying what was done.

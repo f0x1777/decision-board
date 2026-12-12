@@ -269,16 +269,18 @@ The page does not fetch it.
 
 ### Status from evidence
 
-Item ids are unique; `check-refs` fails on a repeated id.
+Item ids are unique, compared after trimming spaces; `check-refs` fails on a repeated id.
 
 A task's `status` must agree with its pull request links
-(`evidenceStatus` in `src/evidence.js`); decisions and confirmations close
-with their answer or confirmation, never with a PR. When every `type: "pr"` link is
+(`evidenceStatus` in `src/evidence.js`); decisions, confirmations and
+operator tasks (`needs: "you"`) close with the operator's answer,
+confirmation or action, never with a PR. When every `type: "pr"` link is
 `merged` or `closed` and at least one is merged, the item is `done`. Set
 `until` when merged is not the end:
 
 - `until: "prod"` — done only once every merged PR link has
-  `stage: "released"`; until then the item is `blocked`.
+  `stage: "released"`; until then the item is `blocked`, even if it was
+  marked done.
 - `until: "manual"` — never derived from links (operator action, a
   production load, a standing process).
 
