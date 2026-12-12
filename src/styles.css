@@ -1285,3 +1285,7 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .rm-tools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 24px}
 .rm-tools>.rm-chips,.rm-tools>.rm-sum,.rm-tools>.rm-note,.rm-tools>.rm-iss,.rm-tools>p{flex-basis:100%}
 .rm-tools>.rm-line:not(.rm-sum){flex:none}
+@media (max-width:600px){.tbl.goals.compact th:nth-child(2),.tbl.goals.compact td:nth-child(2){display:none}.tbl.goals.compact th:first-child{width:60%}}
+.tk-done{border-top:1px solid var(--edge)}
+.tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
+.tk-done summary:hover{color:var(--ink)}

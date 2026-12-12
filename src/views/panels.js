@@ -152,6 +152,9 @@ export function goalsCompact(goals) {
   );
 }
 
+/** Behind and at-risk goals lead; achieved ones go last. Stable for equal status. */
+export const GOAL_ORDER = { behind: 0, at_risk: 1, on_track: 2, achieved: 3 };
+
 export function goalsTable(goals, ctx = null) {
   return h(
     "div.tbl-wrap",
@@ -186,6 +189,6 @@ export function goalsView(ctx) {
     "section.view",
     { "aria-labelledby": "h-goals" },
     h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals, ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
+    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable([...goals].sort((a, b) => (GOAL_ORDER[a.status] ?? 2) - (GOAL_ORDER[b.status] ?? 2)), ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
   );
 }

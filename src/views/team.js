@@ -54,6 +54,13 @@ function agentColumn(ctx, agent, items) {
   const c = (s) => own.filter((i) => i.status === s).length;
   const order = { blocked: 0, in_progress: 1, in_review: 2, todo: 3, done: 4 };
   const sorted = [...own].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  const isClosed = (it) => it.status === "done" || it.status === "cancelled";
+  const open = sorted.filter((it) => !isClosed(it));
+  const closed = sorted.filter(isClosed);
+  const card = (it) => {
+    const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
+    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
+  };
   return h(
     "section.col",
     { "aria-label": agent.name },
@@ -72,10 +79,11 @@ function agentColumn(ctx, agent, items) {
       h("div", null, h("b", null, String(c("done"))), h("span", null, "done")),
     ),
     sorted.length
-      ? sorted.map((it) => {
-          const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
-          return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
-        })
+      ? [
+          open.map(card),
+          // Finished work stays one click away instead of burying the open work.
+          closed.length ? h("details.tk-done", null, h("summary", null, `${closed.length} done`), closed.map(card)) : null,
+        ]
       : h("p.none", null, "No items this sprint."),
   );
 }

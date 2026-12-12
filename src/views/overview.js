@@ -8,7 +8,7 @@ import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { panelsFor } from "../panels.js";
 import { collectActivity, prTotals } from "../analytics.js";
 import { burnup } from "../flow.js";
-import { goalsCompact, panelCard } from "./panels.js";
+import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
@@ -378,7 +378,11 @@ function trendCard(ctx, items, range) {
   const sp = sprintProgress(items);
   const live = ctx.readOnly ? null : { date: isoDay(ctx.today), total: sp.total, done: sp.done };
   const bu = burnup(ctx.state, { start: isoDay(range.start), end: isoDay(range.end), live });
-  const pts = bu.points;
+  const pts = bu.points.map((p) => ({ ...p }));
+  // Today's point is the live count, the same as the KPI tile, even when a snapshot for today is stored.
+  const tail = pts[pts.length - 1];
+  if (live && tail && tail.date === live.date) Object.assign(tail, { done: live.done, total: live.total });
+  const maxY = Math.max(1, ...pts.map((p) => p.total));
   let body;
   if (pts.length < 2) {
     body = h("p.empty-card", null, tn("ov.trend.empty"));
@@ -387,7 +391,7 @@ function trendCard(ctx, items, range) {
     const H = 120;
     const pad = { l: 4, r: 4, t: 8, b: 4 };
     const x = (p) => pad.l + p.t * (W - pad.l - pad.r);
-    const y = (v) => pad.t + (1 - v / bu.max) * (H - pad.t - pad.b);
+    const y = (v) => pad.t + (1 - v / maxY) * (H - pad.t - pad.b);
     const path = (key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
     const last = pts[pts.length - 1];
     const first = pts[0];
@@ -588,9 +592,6 @@ function groupCard(ctx, items) {
     ),
   );
 }
-
-// Behind and at-risk goals lead; achieved ones go last.
-const GOAL_ORDER = { behind: 0, at_risk: 1, on_track: 2, achieved: 3 };
 
 function goalsCard(ctx) {
   const goals = ctx.state.goals || [];

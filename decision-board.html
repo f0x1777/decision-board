@@ -1157,9 +1157,9 @@ body.focus-on{overflow:hidden}
 .prov-docs{font-size:12px;color:var(--mute);text-decoration:underline}
 .usage{display:flex;flex-direction:column;gap:4px;min-width:0}
 .usage .pill{align-self:flex-start}
-.bars{display:flex;align-items:flex-end;gap:3px;height:28px;max-width:140px}
-.bars .bar{flex:1;min-width:0;background:var(--ink);opacity:.55;border-radius:2px 2px 0 0}
-.bars .bar[data-runs="0"]{opacity:.18}
+.usage-bars{display:flex;align-items:flex-end;gap:3px;height:28px;max-width:140px}
+.usage-bars .usage-bar{flex:1;min-width:0;background:var(--ink);opacity:.55;border-radius:2px 2px 0 0}
+.usage-bars .usage-bar[data-runs="0"]{opacity:.18}
 .when-wrap{max-width:100%;overflow-x:auto}
 .when{width:100%;border-collapse:collapse;font-size:13px}
 .when th,.when td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge);vertical-align:top;min-width:0}
@@ -1200,6 +1200,122 @@ body.focus-on{overflow:hidden}
 .reltime-abs .abs{color:var(--faint);font-size:12px}
 .feed .reltime-abs{display:block;text-align:right}
 .feed .reltime-abs .abs{display:block;white-space:normal;max-width:9em;margin-left:auto}
+
+/* ---------- professional layout (overview as an executive summary) ---------- */
+.bento{grid-auto-flow:row dense}
+.c-hero{grid-column:span 7;grid-row:auto}
+.c-risk{grid-column:span 5}
+.card h3{font-size:13px;font-weight:600;letter-spacing:-.005em}
+.card h4.sub-h{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.card h4.sub-h:first-of-type{margin-top:0}
+.card h4.sub-h .mono{font-weight:500;letter-spacing:0}
+.empty-card{margin:0;color:var(--mute);font-size:13px;line-height:1.5;max-width:52ch}
+.card-foot{display:inline-block;margin-top:10px;font-size:12px;font-weight:500;color:var(--signal)}
+.card-foot:hover{text-decoration:underline}
+.nowrap{white-space:nowrap;font-size:12px}
+.qrow .s .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.hk-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+a.hk{display:flex;flex-direction:column;gap:2px;color:var(--ink);transition:box-shadow 160ms var(--ease)}
+a.hk:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--edge2)}
+.hk b{font-variant-numeric:tabular-nums}
+.hk b.t-sig{color:var(--signal)}
+.hk b.t-red{color:var(--red)}
+.hk small{color:var(--faint,var(--mute));font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* lane table */
+.prog-wrap{margin:0 -4px}
+table.prog{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.prog th,table.prog td{padding:7px 8px;border-top:1px solid var(--edge);text-align:left;white-space:nowrap}
+table.prog thead th{border-top:0;color:var(--mute);font-weight:500;font-size:12px;padding-top:0}
+table.prog tbody th{font-weight:500;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+table.prog .lrow-name{display:flex;align-items:center;gap:8px;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+table.prog .lrow-name span{overflow:hidden;text-overflow:ellipsis}
+table.prog .lrow-name:hover span{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--edge2)}
+table.prog .num{text-align:right;width:1%;font-family:"Geist Mono",monospace;font-size:12.5px}
+table.prog .num.zero{color:var(--faint,var(--mute));opacity:.55}
+table.prog .num.bad{color:var(--red)}
+table.prog .pct{font-weight:600}
+table.prog .mixcell{width:40%;min-width:120px}
+table.prog .mixcell .mix{display:flex}
+table.prog thead .key{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:0}
+table.prog tfoot td,table.prog tfoot th{border-top:1px solid var(--edge2);font-weight:600}
+table.prog tbody tr:hover{background:var(--wash)}
+/* delivery */
+.deliv-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.minibars{display:flex;align-items:flex-end;gap:2px;height:64px;padding-bottom:1px;border-bottom:1px solid var(--edge2)}
+.minibars span{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.minibars i{display:block;width:100%;background:var(--signal);border-radius:3px 3px 0 0;opacity:.85}
+.minibars span:hover i{opacity:1}
+.minibars span.today i{background:var(--ink)}
+.minibars span.future{background:repeating-linear-gradient(0deg,transparent 0 6px,var(--wash) 6px 7px)}
+.minibars-x{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:11px}
+.statline{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;font-size:12px}
+.statline div{display:flex;gap:6px;align-items:baseline}
+.statline dt{color:var(--mute)}
+.statline dd{margin:0;font:500 12.5px "Geist Mono",monospace}
+/* trend */
+.trend-cap{margin:0 0 8px;font-size:13px;line-height:1.45}
+.trend-cap b{font-weight:600}
+.trend{height:120px}
+.trend-svg{width:100%;height:100%;display:block;overflow:visible}
+.trend-svg .ax{stroke:var(--edge2);stroke-width:1;vector-effect:non-scaling-stroke}
+.trend-svg .scope{fill:none;stroke:color-mix(in srgb,var(--ink) 45%,var(--panel));stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.trend-svg .done{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
+.trend-svg .dot{fill:var(--green);stroke:var(--panel);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.legend i.ln{width:14px;height:0;border-radius:0;border-top:2px solid var(--green)}
+.legend i.ln.scope{border-top:2px dashed color-mix(in srgb,var(--ink) 45%,var(--panel))}
+/* compact goals */
+.tbl.goals.compact{min-width:0;table-layout:fixed}
+.tbl.goals.compact th:first-child{width:50%}
+.tbl.goals.compact th:nth-child(2){width:22%}
+.tbl.goals.compact td:nth-child(3){min-width:0}
+.tbl.goals.compact .gl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl.goals.compact .gbar{min-width:0}
+.tbl.goals td.prose{font-size:12.5px;line-height:1.45;overflow-wrap:normal;word-break:normal;max-width:28ch}
+.tbl.goals td.mono{overflow-wrap:normal;word-break:normal}
+.gnote.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.textbtn{background:none;border:0;padding:0;color:var(--signal);font-weight:500;font-size:12px;cursor:pointer}
+.textbtn:hover{text-decoration:underline}
+.gmore{margin-top:2px}
+/* clamped home panels */
+.card.clamp{max-height:300px;overflow:hidden;position:relative}
+.card.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(transparent,var(--panel) 70%);pointer-events:none}
+.card.clamp.open{max-height:none}
+.card.clamp.open::after{display:none}
+.card .clamp-btn{position:absolute;left:16px;bottom:12px;z-index:1}
+.card.clamp.open .clamp-btn{position:static;margin-top:10px;align-self:flex-start}
+@media (max-width:900px){
+  .app{grid-template-rows:auto 1fr;align-content:start}
+  .c-risk,.c-hero{grid-column:span 12}
+  table.prog [data-col="in_review"],table.prog [data-col="todo"],table.prog [data-col="in_progress"]{display:none}
+  table.prog .mixcell{width:30%;min-width:60px}
+  table.prog tbody th{max-width:140px}
+}
+@media (max-width:600px){
+  table.prog [data-col="blocked"]{display:none}
+  .hk-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hk-row .hk:last-child:nth-child(odd){grid-column:1 / -1}
+}
+table.prog thead th.num{font-family:inherit;font-size:12px}
+.card.panel{align-self:start}
+.card.slim{flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px 16px}
+.card.slim h3{margin:0}
+.card.slim .empty-card{max-width:none}
+.due{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-right:6px;border-radius:9px;font:500 11px "Geist Mono",monospace;color:var(--mute);background:var(--wash2);white-space:nowrap}
+.due.soon{color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,var(--panel))}
+.due.late{color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel))}
+.c-hero.c-w,.c-risk.c-w{grid-column:span 12}
+/* analytics: delivery first, activity as its own part */
+.an-part{margin:36px 0 6px;padding-top:20px;border-top:1px solid var(--edge);font-size:16px;font-weight:600;letter-spacing:-.01em}
+.an-part + .an-lead{font-size:13px;font-weight:400;color:var(--mute);margin-bottom:8px}
+.an-note[data-sprint-progress]{margin:16px 0 4px;font-size:18px;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+/* roadmap: view, scope and grouping share one toolbar row; chips and summaries take their own rows */
+.rm-tools{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 24px}
+.rm-tools>.rm-chips,.rm-tools>.rm-sum,.rm-tools>.rm-note,.rm-tools>.rm-iss,.rm-tools>p{flex-basis:100%}
+.rm-tools>.rm-line:not(.rm-sum){flex:none}
+@media (max-width:600px){.tbl.goals.compact th:nth-child(2),.tbl.goals.compact td:nth-child(2){display:none}.tbl.goals.compact th:first-child{width:60%}}
+.tk-done{border-top:1px solid var(--edge)}
+.tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
+.tk-done summary:hover{color:var(--ink)}
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -4886,6 +5002,100 @@ const EN = {
   "usage.tokens": "{n} tokens",
   "models.empty.title": "No roster on this board",
   "models.empty.body": "A coordinator can publish roster (models, agents, and tools), routing (which member handles each task class), providers (connection status) and usage (runs per day). Until those fields are in the board JSON, Models has nothing to show.",
+  "side.search": "Search",
+  "side.focus": "Focus",
+  "side.send": "Send answers to agent",
+  "side.github": "Open as GitHub issue",
+  "side.agents": "Agents",
+  "side.done": "{n}% done",
+  "side.keyIn": "{label} in {n}d",
+  "side.closed": "Closed",
+  "inbox.tab.open": "Open",
+  "inbox.tab.waiting": "Waiting on agent",
+  "inbox.tab.resolved": "Resolved",
+  "goal.on_track": "On track",
+  "goal.at_risk": "At risk",
+  "goal.behind": "Behind",
+  "goal.achieved": "Achieved",
+  "an.part.activity": "Activity",
+  "ov.heading.none": "Nothing needs you right now",
+  "ov.heading.one": "1 thing needs you",
+  "ov.heading.many": "{n} things need you",
+  "ov.heading.by": "{heading} before {day}",
+  "ov.heading.closed": "{name} closed with {done} of {total} done",
+  "ov.lead.day": "Day {n} of {days}",
+  "ov.lead.week": "Week {n}",
+  "ov.lead.key": "{label} in {n} days",
+  "ov.lead.keyToday": "{label} today",
+  "ov.lead.updated": "Updated",
+  "ov.lead.agent": "{name} active",
+  "ov.openInbox": "Open inbox",
+  "ov.kpi.needs": "need you",
+  "ov.kpi.moving": "in progress",
+  "ov.kpi.done": "done",
+  "ov.kpi.blocked": "blocked",
+  "ov.kpi.goals": "goals met",
+  "ov.kpi.since": "{delta} since {day}",
+  "ov.kpi.stale": "{n} stale",
+  "ov.kpi.review": "{n} in review",
+  "ov.kpi.left": "{n} to go",
+  "ov.kpi.atRisk": "{n} at risk or behind",
+  "ov.kpi.oldest": "oldest asked",
+  "ov.needs": "Needs your decision",
+  "ov.needs.empty": "Agents are working. New asks show up here and in the inbox.",
+  "ov.needs.emptyClosed": "Nothing was left waiting on you.",
+  "ov.risk": "Blocked and stale",
+  "ov.risk.empty": "Nothing is blocked and every open item was updated recently.",
+  "ov.risk.blocked": "Blocked",
+  "ov.risk.stale": "No update for more than {h} h",
+  "ov.risk.all": "All {n} blocked",
+  "ov.risk.blocking": "blocks {n}",
+  "ov.risk.since": "blocked",
+  "ov.prog": "Sprint progress",
+  "ov.prog.items": "{n} items",
+  "ov.prog.stale": " · {n} stale",
+  "ov.prog.lane": "Lane",
+  "ov.prog.mix": "Status",
+  "ov.prog.done": "Done",
+  "ov.prog.review": "Review",
+  "ov.prog.progress": "In progress",
+  "ov.prog.blocked": "Blocked",
+  "ov.prog.todo": "To do",
+  "ov.prog.pct": "%",
+  "ov.prog.total": "All lanes",
+  "ov.prog.empty": "No lanes on this board. Give items a `lane` to see progress per lane.",
+  "ov.delivery": "Delivery",
+  "ov.delivery.merged": "merged this sprint",
+  "ov.delivery.perDay": "Merged per day",
+  "ov.delivery.empty": "No pull requests in this sprint yet. Agents add them as item `links` or `repoActivity`.",
+  "ov.delivery.tip": "{day}: {n} merged",
+  "ov.trend": "Done vs scope",
+  "ov.trend.done": "Done",
+  "ov.trend.scope": "Scope",
+  "ov.trend.caption": "{done} of {total} done on {day}",
+  "ov.trend.grew": "Scope grew from {from} to {to} items since {day}.",
+  "ov.trend.empty": "No daily snapshots yet. The coordinator adds one `snapshots` entry per day to draw this line.",
+  "ov.goals": "Goals",
+  "ov.goals.all": "All {n}",
+  "ov.goals.goal": "Goal",
+  "ov.goals.now": "Now → target",
+  "ov.goals.progress": "Progress",
+  "ov.doing": "In progress",
+  "ov.doing.empty": "Nothing is in progress right now.",
+  "ov.doing.count": "{n} with agents · {you} with you",
+  "ov.latest": "Latest",
+  "ov.latest.log": "Log",
+  "ov.latest.empty": "No activity yet.",
+  "ov.latest.quiet": "Nothing logged in the last 3 days. Older entries are in the Log.",
+  "ov.risk.overdue": "Overdue",
+  "ov.kpi.overdue": "{n} overdue",
+  "ov.cal": "Sprint calendar",
+  "ov.groups": "Progress by group",
+  "ov.agents": "Agents",
+  "ov.panel.more": "Show all",
+  "ov.panel.less": "Show less",
+  "ov.status.in_progress": "In progress",
+  "ov.status.in_review": "In review",
   "overview.models": "Models",
   "overview.models.open": "Open Models",
   "overview.models.providers": "{connected} of {total} providers connected",
@@ -5092,6 +5302,100 @@ const ES = {
   "usage.tokens": "{n} tokens",
   "models.empty.title": "Este tablero no tiene plantel",
   "models.empty.body": "Un coordinador puede publicar roster (modelos, agentes y herramientas), routing (quién atiende cada tipo de tarea), providers (estado de conexión) y usage (ejecuciones por día). Mientras esos campos no estén en el JSON del tablero, Modelos no tiene nada que mostrar.",
+  "side.search": "Buscar",
+  "side.focus": "Foco",
+  "side.send": "Enviar respuestas al agente",
+  "side.github": "Abrir como issue de GitHub",
+  "side.agents": "Agentes",
+  "side.done": "{n}% hecho",
+  "side.keyIn": "{label} en {n} d",
+  "side.closed": "Cerrado",
+  "inbox.tab.open": "Abiertas",
+  "inbox.tab.waiting": "Esperando al agente",
+  "inbox.tab.resolved": "Resueltas",
+  "goal.on_track": "En camino",
+  "goal.at_risk": "En riesgo",
+  "goal.behind": "Atrasada",
+  "goal.achieved": "Cumplida",
+  "an.part.activity": "Actividad",
+  "ov.heading.none": "Nada te necesita ahora",
+  "ov.heading.one": "1 cosa te necesita",
+  "ov.heading.many": "{n} cosas te necesitan",
+  "ov.heading.by": "{heading} antes del {day}",
+  "ov.heading.closed": "{name} cerró con {done} de {total} hechas",
+  "ov.lead.day": "Día {n} de {days}",
+  "ov.lead.week": "Semana {n}",
+  "ov.lead.key": "{label} en {n} días",
+  "ov.lead.keyToday": "{label} hoy",
+  "ov.lead.updated": "Actualizado",
+  "ov.lead.agent": "{name} activo",
+  "ov.openInbox": "Abrir bandeja",
+  "ov.kpi.needs": "te necesitan",
+  "ov.kpi.moving": "en curso",
+  "ov.kpi.done": "hechas",
+  "ov.kpi.blocked": "bloqueadas",
+  "ov.kpi.goals": "metas cumplidas",
+  "ov.kpi.since": "{delta} desde el {day}",
+  "ov.kpi.stale": "{n} sin novedades",
+  "ov.kpi.review": "{n} en revisión",
+  "ov.kpi.left": "faltan {n}",
+  "ov.kpi.atRisk": "{n} en riesgo o atrasadas",
+  "ov.kpi.oldest": "la más vieja",
+  "ov.needs": "Necesita tu decisión",
+  "ov.needs.empty": "Los agentes están trabajando. Lo nuevo aparece acá y en la bandeja.",
+  "ov.needs.emptyClosed": "No quedó nada esperándote.",
+  "ov.risk": "Bloqueadas y sin novedades",
+  "ov.risk.empty": "Nada está bloqueado y todo lo abierto tiene novedades recientes.",
+  "ov.risk.blocked": "Bloqueadas",
+  "ov.risk.stale": "Sin novedades hace más de {h} h",
+  "ov.risk.all": "Las {n} bloqueadas",
+  "ov.risk.blocking": "frena {n}",
+  "ov.risk.since": "bloqueada",
+  "ov.prog": "Avance del sprint",
+  "ov.prog.items": "{n} ítems",
+  "ov.prog.stale": " · {n} sin novedades",
+  "ov.prog.lane": "Carril",
+  "ov.prog.mix": "Estado",
+  "ov.prog.done": "Hechas",
+  "ov.prog.review": "Revisión",
+  "ov.prog.progress": "En curso",
+  "ov.prog.blocked": "Bloq.",
+  "ov.prog.todo": "Por hacer",
+  "ov.prog.pct": "%",
+  "ov.prog.total": "Todos los carriles",
+  "ov.prog.empty": "Este tablero no tiene carriles. Asigná un `lane` a los ítems para ver el avance por carril.",
+  "ov.delivery": "Entregas",
+  "ov.delivery.merged": "PR mergeados en el sprint",
+  "ov.delivery.perDay": "Mergeados por día",
+  "ov.delivery.empty": "Todavía no hay pull requests en este sprint. Los agentes los agregan como `links` de un ítem o en `repoActivity`.",
+  "ov.delivery.tip": "{day}: {n} mergeados",
+  "ov.trend": "Hechas contra alcance",
+  "ov.trend.done": "Hechas",
+  "ov.trend.scope": "Alcance",
+  "ov.trend.caption": "{done} de {total} hechas el {day}",
+  "ov.trend.grew": "El alcance pasó de {from} a {to} ítems desde el {day}.",
+  "ov.trend.empty": "Todavía no hay fotos diarias. El coordinador agrega una entrada en `snapshots` por día para dibujar esta línea.",
+  "ov.goals": "Metas",
+  "ov.goals.all": "Las {n}",
+  "ov.goals.goal": "Meta",
+  "ov.goals.now": "Hoy → meta",
+  "ov.goals.progress": "Avance",
+  "ov.doing": "En curso",
+  "ov.doing.empty": "No hay nada en curso ahora.",
+  "ov.doing.count": "{n} con agentes · {you} con vos",
+  "ov.latest": "Lo último",
+  "ov.latest.log": "Registro",
+  "ov.latest.empty": "Todavía no hay actividad.",
+  "ov.latest.quiet": "Nada registrado en los últimos 3 días. Lo anterior está en el Registro.",
+  "ov.risk.overdue": "Vencidas",
+  "ov.kpi.overdue": "{n} vencidas",
+  "ov.cal": "Calendario del sprint",
+  "ov.groups": "Avance por grupo",
+  "ov.agents": "Agentes",
+  "ov.panel.more": "Ver todo",
+  "ov.panel.less": "Ver menos",
+  "ov.status.in_progress": "En curso",
+  "ov.status.in_review": "En revisión",
   "overview.models": "Modelos",
   "overview.models.open": "Abrir Modelos",
   "overview.models.providers": "{connected} de {total} proveedores conectados",
@@ -12828,8 +13132,8 @@ function inboxView(ctx) {
   const seg = h(
     "nav.seg",
     { "aria-label": "Inbox filter" },
-    TABS.map(([k, label]) =>
-      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, label, h("span.sr-only", null, ` (${counts[k]})`)),
+    TABS.map(([k]) =>
+      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.sr-only", null, ` (${counts[k]})`)),
     ),
   );
 
@@ -13950,920 +14254,6 @@ function attachmentsBlock(ctx, it) {
 return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
 })();
 
-// src/views/panels.js
-__mods["src/views/panels.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const { t: tn } = __mods["src/i18n.js"];
-const { fmtDay, parseDay } = __mods["src/model.js"];
-const { relTimeEl } = __mods["src/views/common.js"];
-const { GOAL_STATUS_LABEL, goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
-const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
-
-/** One line of agent text: plain, with **bold** and `code`. Always text nodes. */
-function inline(text) {
-  return inlineParts(text).map((part) => (part.type === "bold" ? h("strong", null, part.text) : part.type === "code" ? h("code", null, part.text) : part.text));
-}
-
-function tableBody(panel) {
-  return h(
-    "div.tbl-wrap",
-    { tabindex: "0", role: "region", "aria-label": `${panel.title} table` },
-    h(
-      "table.tbl",
-      null,
-      h("thead", null, h("tr", null, panel.columns.map((c) => h("th", { scope: "col" }, c)))),
-      h("tbody", null, panel.rows.map((row) => h("tr", null, panel.columns.map((_, i) => h(i === 0 ? "th" : "td", i === 0 ? { scope: "row" } : null, inline(row[i] ?? "")))))),
-    ),
-  );
-}
-
-function listBody(panel) {
-  return h("ul.plist", null, panel.items.map((text) => h("li", null, inline(text))));
-}
-
-function textBody(panel) {
-  return h(
-    "div.ptext",
-    null,
-    textBlocks(panel.text).map((b) => (b.type === "ul" ? h("ul.plist", null, b.items.map((t) => h("li", null, inline(t)))) : h("p", null, inline(b.text)))),
-  );
-}
-
-function cardsBody(panel) {
-  return h(
-    "div.pcards",
-    null,
-    panel.cards.map((card) =>
-      h(
-        "div.pcard",
-        null,
-        h("h4", null, card.title),
-        card.subtitle ? h("p.sub", null, card.subtitle) : null,
-        card.bullets ? h("ul.plist", null, card.bullets.map((t) => h("li", null, inline(t)))) : null,
-      ),
-    ),
-  );
-}
-
-const BODY = { table: tableBody, list: listBody, text: textBody, cards: cardsBody };
-
-/** A titled reference section. `wide` makes it span the whole row on the home grid. */
-function panelCard(panel, { wide = false, ctx = null } = {}) {
-  const headId = `pn-${panel.id}`;
-  return h(
-    `section.card.panel${wide || panel.kind === "table" ? ".c-w" : ".c-h"}`,
-    { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
-    h("h3", { id: headId }, panel.title),
-    panel.description ? h("p.sub.pdesc", null, panel.description) : null,
-    ctx && panel.updatedAt ? h("p.sub.pupd", null, "Updated ", relTimeEl(panel.updatedAt, ctx)) : null,
-    BODY[panel.kind](panel),
-  );
-}
-
-function referenceView(ctx) {
-  const panels = panelsFor(ctx.state);
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-ref" },
-    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
-    h(
-      "div.scroll",
-      null,
-      panels.length
-        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p, { ctx }))))
-        : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
-    ),
-  );
-}
-
-// ---------- goals ----------
-
-function stamp(value) {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmtDay(parseDay(value));
-  const t = Date.parse(value);
-  return Number.isNaN(t) ? value : fmtDay(new Date(t));
-}
-
-function progressBar(goal) {
-  const p = goalProgress(goal);
-  if (!p) return h("span.sub", null, "—");
-  return h(
-    "div.gbar",
-    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": `${goal.label}: ${p.pct}% of the way to target` },
-    h("i", { style: { width: `${p.pct}%` } }),
-    p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
-    h("span.gpct", null, `${p.pct}%`),
-  );
-}
-
-function goalsTable(goals, ctx = null) {
-  return h(
-    "div.tbl-wrap",
-    { tabindex: "0", role: "region", "aria-label": "Goals table" },
-    h(
-      "table.tbl.goals",
-      { dataset: { goals: "true" } },
-      h("thead", null, h("tr", null, ["Goal", "Baseline", "Target", "Current", "Progress", "Updated"].map((c) => h("th", { scope: "col" }, c)))),
-      h(
-        "tbody",
-        null,
-        goals.map((g) =>
-          h(
-            "tr",
-            { dataset: { goal: g.id } },
-            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, GOAL_STATUS_LABEL[g.status]) : null, g.note ? h("div.sub.gnote", null, g.note) : null),
-            h("td.mono", null, goalValueText(g.baseline, g.unit)),
-            h("td.mono", null, goalTargetText(g)),
-            h("td.mono.cur", null, goalValueText(g.current, g.unit)),
-            h("td", null, progressBar(g)),
-            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-function goalsView(ctx) {
-  const goals = ctx.state.goals || [];
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-goals" },
-    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
-    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable(goals, ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
-  );
-}
-
-return { inline, panelCard, referenceView, goalsTable, goalsView };
-})();
-
-// src/views/models.js
-__mods["src/views/models.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const { topbar } = __mods["src/views/common.js"];
-const { fmtDay, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
-const { t } = __mods["src/i18n.js"];
-const { hasProviders, providerFor, usageSummary } = __mods["src/providers.js"];
-const { EFFORTS, classLabel, effortLabel, latestOverride, memberStats, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } = __mods["src/stack.js"];
-const STATUS_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut" };
-
-/** The 7-day and sprint windows the usage figures are drawn from. */
-function usageWindow(ctx) {
-  const r = ctx.sprint ? sprintRange(ctx.sprint) : null;
-  return { today: isoDay(ctx.today), sprintStart: r ? isoDay(r.start) : null, sprintEnd: r ? isoDay(r.end) : null };
-}
-
-function day(value) {
-  return fmtDay(parseDay(value));
-}
-
-function modelsView(ctx) {
-  const roster = Array.isArray(ctx.state.roster) ? ctx.state.roster : [];
-  const routing = Array.isArray(ctx.state.routing) ? ctx.state.routing : [];
-  const editable = ctx.state.project?.routingEditable === true;
-  const usage = usageSummary(ctx.state, usageWindow(ctx));
-  const any = roster.length || routing.length || hasProviders(ctx.state);
-  return h(
-    "section.view",
-    { "aria-label": t("models.title") },
-    topbar(t("models.title")),
-    h(
-      "div.scroll",
-      null,
-      h(
-        "div.ov.stack-view.models-view",
-        null,
-        any ? h("p.stack-lead", null, editable ? t("models.lead.editable") : t("models.lead.readonly")) : null,
-        roster.length || hasProviders(ctx.state) ? providersSection(ctx, roster, editable, usage) : null,
-        routing.length ? whenSection(ctx, routing) : null,
-        routing.length && editable ? routingSection(ctx, routing, editable) : null,
-        !any
-          ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body"))
-          : null,
-      ),
-    ),
-  );
-}
-
-/** Kept so older callers keep working. */
-const stackView = modelsView;
-
-// ---------- providers, members, usage ----------
-
-function providerGroups(state, roster) {
-  const groups = [];
-  const index = new Map();
-  const put = (key, provider, name) => {
-    if (!index.has(key)) {
-      index.set(key, { key, provider, name, members: [] });
-      groups.push(index.get(key));
-    }
-    return index.get(key);
-  };
-  for (const p of state.providers || []) put(p.id, p, p.name);
-  for (const m of roster) {
-    const p = providerFor(state, m);
-    if (p) put(p.id, p, p.name).members.push(m);
-    else if (typeof m.provider === "string" && m.provider.trim()) put(`~${m.provider.trim()}`, null, m.provider.trim()).members.push(m);
-    else put("", null, t("models.noProvider")).members.push(m);
-  }
-  const last = groups.findIndex((g) => g.key === "");
-  if (last >= 0) groups.push(groups.splice(last, 1)[0]);
-  return groups;
-}
-
-function providersSection(ctx, roster, editable, usage) {
-  const stats = new Map(memberStats(ctx.state).map((row) => [row.id, row]));
-  return h(
-    "section",
-    { "aria-label": t("models.providers") },
-    h("h2", null, t("models.providers")),
-    h(
-      "div.prov-list",
-      null,
-      providerGroups(ctx.state, roster).map((g) => providerBlock(ctx, g, usage, stats, editable)),
-    ),
-  );
-}
-
-function providerBlock(ctx, g, usage, stats, editable) {
-  const p = g.provider;
-  const acc = usage.providers.get(g.key);
-  const bits = [];
-  if (p?.since) bits.push(t("provider.since", { date: day(p.since) }));
-  if (p?.until) bits.push(t("provider.until", { date: day(p.until) }));
-  return h(
-    "div.prov",
-    { dataset: { provider: g.key || "none", status: p?.status || "" } },
-    h(
-      "div.prov-head",
-      null,
-      h("h3", null, g.name),
-      p?.status ? h(`span.pill.${STATUS_PILL[p.status] || "mut"}`, { dataset: { status: p.status } }, t(`provider.status.${p.status}`)) : null,
-      bits.length ? h("span.stack-meta", null, bits.join(" · ")) : null,
-      p?.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
-    ),
-    p?.note ? h("p.prov-note", null, p.note) : null,
-    usage.have && acc
-      ? h(
-          "div.usage",
-          { dataset: { usage: "provider" } },
-          bars(acc.series),
-          h("p.stack-meta", null, usageLine(acc)),
-          h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
-        )
-      : null,
-    g.members.length
-      ? h("div.stack-cards", null, g.members.map((m) => memberCard(ctx, m, usage, stats.get(m.id), editable)))
-      : h("p.stack-meta", null, t("models.noMembers")),
-  );
-}
-
-function usageLine(acc) {
-  const runs = acc.runs7 === 1 ? t("usage.run7") : t("usage.runs7", { n: acc.runs7 });
-  const parts = [runs, t("usage.runsSprint", { n: acc.runsSprint })];
-  if (acc.share > 0) parts.push(t("usage.share", { n: Math.round(acc.share * 100) }));
-  return parts.join(" · ");
-}
-
-function bars(series) {
-  const max = Math.max(1, ...series.map((s) => s.runs));
-  return h(
-    "div.bars",
-    { role: "img", "aria-label": `${t("usage.perDay")}: ${series.map((s) => s.runs).join(", ")}` },
-    series.map((s) => h("span.bar", { title: `${day(s.date)} · ${s.runs}`, style: { height: `${s.runs ? Math.max(12, Math.round((s.runs / max) * 100)) : 4}%` }, dataset: { runs: String(s.runs) } })),
-  );
-}
-
-function memberCard(ctx, member, usage, stat, editable) {
-  const acc = usage.members.get(member.id);
-  const idle = usage.idle.has(member.id);
-  const facts = memberFacts(ctx, member, stat);
-  if (usage.have && acc) {
-    facts.push(
-      h(
-        "div.usage",
-        { dataset: { usage: "member" } },
-        bars(acc.series),
-        h("p.stack-meta", null, usageLine(acc)),
-        h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
-        acc.costUsd > 0 || acc.tokens > 0
-          ? h("p.stack-meta", null, [acc.costUsd > 0 ? t("usage.cost", { n: acc.costUsd.toFixed(2) }) : "", acc.tokens > 0 ? t("usage.tokens", { n: acc.tokens.toLocaleString("en-US") }) : ""].filter(Boolean).join(" · "))
-          : null,
-        idle ? h("span.pill.amb", { title: t("usage.idleWhy"), dataset: { idle: "true" } }, t("usage.idle")) : null,
-      ),
-    );
-  }
-  return rowCard(ctx, member, { agentId: member.id }, editable, member.name, facts);
-}
-
-// ---------- when each model is used ----------
-
-function whenSection(ctx, routing) {
-  return h(
-    "section",
-    { "aria-label": t("models.when") },
-    h("h2", null, t("models.when")),
-    h(
-      "div.when-wrap",
-      null,
-      h(
-        "table.when",
-        { dataset: { table: "when" } },
-        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "setting", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
-        h(
-          "tbody",
-          null,
-          routing.map((row) =>
-            h(
-              "tr",
-              { dataset: { task: row.taskClass } },
-              h("th", { scope: "row" }, classLabel(row.taskClass)),
-              h("td", { "data-label": t("models.when.primary") }, rosterName(ctx.state, row.primary)),
-              h("td", { "data-label": t("models.when.fallback") }, row.fallback ? rosterName(ctx.state, row.fallback) : "–"),
-              h("td", { "data-label": t("models.when.reviewer") }, row.reviewer ? rosterName(ctx.state, row.reviewer) : "–"),
-              h("td", { "data-label": t("models.when.setting") }, settingText(ctx, row)),
-              h("td", { "data-label": t("models.when.rigor") }, rigorText(row)),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/** The published (or overridden) model and effort of a routing row, with the "using ..." hint when it is auto. */
-function settingText(ctx, row) {
-  const override = latestOverride(ctx.state.routingOverrides, { taskClass: row.taskClass });
-  const model = override ? override.model || "auto" : shown(row, "model");
-  const effort = override ? override.effort || "auto" : shown(row, "effort");
-  const text = `${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${effortLabel(effort)}`;
-  const hint = resolvedHint(ctx.state, row, model, effort);
-  return hint ? `${text} (${hint})` : text;
-}
-
-function rigorText(row) {
-  const parts = rigorLabels(row.rigor);
-  if (row.rigor?.notes) parts.push(row.rigor.notes);
-  return parts.length ? parts.join(" · ") : "–";
-}
-
-function routingSection(ctx, routing, editable) {
-  return h(
-    "section",
-    { "aria-label": t("models.adjust") },
-    h("h2", null, t("models.adjust")),
-    h(
-      "div.stack-rows",
-      null,
-      routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, editable, classLabel(row.taskClass), routeFacts(ctx, row))),
-    ),
-  );
-}
-
-function routeFacts(ctx, row) {
-  const facts = [fact(t("models.primary"), rosterName(ctx.state, row.primary))];
-  if (row.fallback) facts.push(fact(t("models.fallback"), rosterName(ctx.state, row.fallback)));
-  if (row.reviewer) facts.push(fact(t("models.reviewer"), rosterName(ctx.state, row.reviewer)));
-  return facts;
-}
-
-function memberFacts(ctx, member, stat) {
-  const facts = [];
-  const kind = ["model", "agent", "tool"].includes(member.kind) ? t(`models.kind.${member.kind}`) : "";
-  const who = [kind, member.provider].filter(Boolean).join(" · ");
-  if (who) facts.push(h("p.stack-meta", null, who));
-  if (member.role) facts.push(h("p", null, member.role));
-  if (Array.isArray(member.usedFor) && member.usedFor.length) facts.push(h("p.stack-meta", null, member.usedFor.join(" · ")));
-  if (member.fallback) facts.push(fact(t("models.fallback"), rosterName(ctx.state, member.fallback)));
-  if (member.costTier) facts.push(fact(t("models.cost"), member.costTier));
-  if (member.status && member.status !== "active") facts.push(fact(t("models.status"), member.status));
-  if (stat && (stat.items || stat.prs)) facts.push(h("p.stack-meta", null, `${stat.items === 1 ? t("models.item") : t("models.items", { n: stat.items })} · ${stat.prs === 1 ? t("models.pr") : t("models.prs", { n: stat.prs })}`));
-  if (member.rigor?.notes) facts.push(h("p.stack-meta", null, member.rigor.notes));
-  return facts;
-}
-
-function fact(label, value) {
-  return h("p.stack-meta", null, `${label} · ${value}`);
-}
-
-function rowCard(ctx, row, target, editable, title, facts) {
-  const override = latestOverride(ctx.state.routingOverrides, target);
-  const model = override ? override.model || "auto" : shown(row, "model");
-  const effort = override ? override.effort || "auto" : shown(row, "effort");
-  const hint = resolvedHint(ctx.state, row, model, effort);
-  const status = overrideStatus(row, override);
-  const chips = rigorLabels(row.rigor);
-  const mark = target.taskClass ? { task: target.taskClass } : { agent: target.agentId };
-  return h(
-    "article.card",
-    { dataset: mark },
-    h("h3", null, title),
-    ...facts,
-    chips.length ? h("p.chips", null, chips.map((chip) => h("span.chip", null, chip))) : null,
-    editable ? controls(ctx, target, row, model, effort) : readOut(ctx, model, effort),
-    hint ? h("p.stack-hint", null, hint) : null,
-    status ? h("p.stack-state", { dataset: { state: status } }, t(`models.${status}`)) : null,
-  );
-}
-
-function readOut(ctx, model, effort) {
-  return h("p.stack-meta", null, `${t("models.model")} · ${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${t("models.effort")} · ${effortLabel(effort)}`);
-}
-
-function controls(ctx, target, row, model, effort) {
-  const ids = (ctx.state.roster || []).map((member) => member.id);
-  if (model !== "auto" && !ids.includes(model)) ids.push(model);
-  const selectId = `model-${target.taskClass || target.agentId}`;
-  return h(
-    "div.stack-knobs",
-    null,
-    h("label", { for: selectId }, t("models.model")),
-    h(
-      "select",
-      {
-        id: selectId,
-        onchange: (e) => {
-          const next = e.target.value;
-          if (next === model) return;
-          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), "Asked the coordinator to update routing");
-        },
-      },
-      h("option", { value: "auto", selected: model === "auto" }, t("models.auto")),
-      ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
-    ),
-    h(
-      "div.seg",
-      { role: "group", "aria-label": `Effort for ${target.taskClass || target.agentId}` },
-      EFFORTS.map((next) =>
-        h(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": effort === next ? "true" : "false",
-            onclick: () => {
-              if (next === effort) return;
-              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), "Asked the coordinator to update routing");
-            },
-          },
-          effortLabel(next),
-        ),
-      ),
-    ),
-    model !== "auto" || effort !== "auto"
-      ? h(
-          "button.btn",
-          {
-            type: "button",
-            onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), "Asked the coordinator to use auto"),
-          },
-          t("models.reset"),
-        )
-      : null,
-  );
-}
-
-return { usageWindow, modelsView, stackView };
-})();
-
-// src/views/overview.js
-__mods["src/views/overview.js"] = (() => {
-const { h } = __mods["src/h.js"];
-const { t: tn, t: tr } = __mods["src/i18n.js"];
-const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } = __mods["src/model.js"];
-const { comparePending } = __mods["src/decide.js"];
-const { staleItems } = __mods["src/evidence.js"];
-const { agentTree, countLabel } = __mods["src/writers.js"];
-const { blockingMark } = __mods["src/views/signals.js"];
-const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
-const { panelsFor } = __mods["src/panels.js"];
-const { prTotals } = __mods["src/analytics.js"];
-const { goalsTable, panelCard } = __mods["src/views/panels.js"];
-const { hasModels, modelsSummary } = __mods["src/providers.js"];
-const { usageWindow } = __mods["src/views/models.js"];
-const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
-function sprintSeg(ctx, view) {
-  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
-  return h(
-    "nav.seg",
-    { "aria-label": tr("ui.sprint") },
-    sprints.map((s) =>
-      h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
-    ),
-  );
-}
-
-function overviewView(ctx) {
-  const items = ctx.sprintItems;
-  const r = sprintRange(ctx.sprint);
-  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
-  const key = ctx.sprint.keyDate;
-
-  const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
-  const week = Math.min(r.weeks.length, Math.floor((dayN - 1) / 7) + 1);
-  const weekLabel = ctx.sprint.weeks?.[week - 1];
-
-  let heading;
-  let lead;
-  if (ctx.readOnly) {
-    const scope = items.filter((i) => i.status !== "cancelled");
-    const done = scope.filter((i) => i.status === "done").length;
-    heading = `${ctx.sprint.name} closed with ${done} of ${scope.length} done`;
-    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
-  } else {
-    const n = mine.length;
-    const by = key?.date ? ` before ${fmtDay(parseDay(key.date))}` : "";
-    heading = n === 0 ? "Nothing needs you right now" : `${n} thing${n === 1 ? " needs" : "s need"} you${by}`;
-    lead = [`Day ${dayN} of ${r.days}`, `Week ${week}${weekLabel ? `, ${weekLabel.toLowerCase()}` : ""}`, latestAgentCheck(ctx)].filter(Boolean).flatMap((part, i) => (i ? [" · ", part] : [part]));
-  }
-
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-ov" },
-    topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
-    sprintBanner(ctx),
-    h(
-      "div.scroll",
-      null,
-      items.length ? null : h("div.empty", null, h("b", null, "This sprint has no items"), "Add an item with an id and a title and it shows up here."),
-      h(
-        "div.ov",
-        null,
-        h("div.ov-h", null, h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)), h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, "Open inbox")),
-        kpiStrip(ctx, items, mine),
-        h(
-          "div.bento",
-          { dataset: { home: "true" } },
-          heroCard(ctx, mine),
-          progressCard(ctx, items),
-          prCard(ctx, items),
-          calendarCard(ctx, r),
-          feedCard(ctx, items),
-          doingCard(ctx, items),
-          groupCard(ctx, items),
-          modelsCard(ctx),
-          goalsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => panelCard(p, { ctx })),
-        ),
-        agentCard(ctx),
-        progressChecklist(ctx),
-      ),
-    ),
-  );
-}
-
-function progressChecklist(ctx) {
-  const flags = readChecklist();
-  if (flags.dismissed) return null;
-  const items = checklistItems(ctx.state, flags);
-  const done = items.filter((item) => item.done).length;
-  return h(
-    "section.card.check",
-    { "aria-label": "Getting started" },
-    h("h3", null, "Getting started", h("span.more", null, `${done} of ${items.length}`)),
-    h(
-      "ul",
-      null,
-      items.map((item) =>
-        h(
-          "li",
-          null,
-          h(
-            item.href ? "a" : "span",
-            { href: item.href ? ctx.href("inbox", null, {}) : null, class: item.done ? "done" : "", "data-check": item.id, "data-done": item.done ? "true" : "false" },
-            h("span.tick", { "aria-hidden": "true" }),
-            h("span.sr-only", null, item.done ? "Done. " : "Not done. "),
-            item.label,
-          ),
-        ),
-      ),
-    ),
-    h("div.foot", null, h("button.btn.ghost", { type: "button", onclick: () => { writeChecklist({ dismissed: true }); ctx.redraw(); } }, "Dismiss")),
-  );
-}
-
-function agentCard(ctx) {
-  const nodes = agentTree(ctx.state, ctx.now);
-  if (!nodes.length) return null;
-  return h("section.card.agents", { "aria-label": "Agents" }, h("h3", null, "Agents"), h("div.tree", null, nodes.map((node) => agentNode(ctx, node))));
-}
-
-function agentNode(ctx, node) {
-  const meta = countLabel(node);
-  return h(
-    "div",
-    null,
-    h("a.node", { href: ctx.href("inbox", null, { agent: node.id, lane: null, tab: null }) }, h("span", null, node.name), meta ? h("span.meta", null, meta) : null),
-    node.children.length ? h("div.kids", null, node.children.map((kid) => agentNode(ctx, kid))) : null,
-  );
-}
-
-const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
-
-function latestAgentCheck(ctx) {
-  const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
-  if (!last) return null;
-  const p = ctx.person(last.actor);
-  return [`${p.name} active `, relTimeEl(last.at, ctx)];
-}
-
-function heroCard(ctx, mine) {
-  const counts = { confirm: 0, decision: 0, task: 0 };
-  for (const it of mine) counts[it.kind] = (counts[it.kind] || 0) + 1;
-  const more = [counts.confirm && `${counts.confirm} confirm`, counts.decision && `${counts.decision} decide`, counts.task && `${counts.task} yours`].filter(Boolean).join(" · ");
-  return h(
-    "section.card.c-hero",
-    { "aria-labelledby": "h-needs" },
-    h("h3", { id: "h-needs" }, "Needs your decision", more ? h("span.more", null, more) : null),
-    mine.length
-      ? mine.slice(0, 9).map((it) => heroRow(ctx, it))
-      : h("p.sub", { style: "margin:0" }, ctx.readOnly ? "Nothing was left waiting on you." : "Agents are working. New asks show up here and in the inbox."),
-  );
-}
-
-function heroRow(ctx, it) {
-  const href = ctx.itemHref(it);
-  const owner = ctx.person(it.owner);
-  const d = dueIn(it, ctx.today);
-  let sub;
-  let right;
-  if (it.kind === "confirm") {
-    const cs = confirmation(it, ctx.state);
-    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
-    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
-  } else if (it.kind === "decision") {
-    const q = questionFor(it, ctx.state);
-    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${q?.recommended ? `, recommends ${q.recommended}` : ""}`;
-    right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
-  } else {
-    sub = subline(it.id, it.summary);
-    right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
-  }
-  const act = actionType(it, ctx.state);
-  return h(
-    "div.qrow",
-    { dataset: { ...(act ? { act } : {}), ...previewDataset(it) } },
-    kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), sub, " ", blockingMark(it, ctx.state, ctx.now))),
-    right,
-  );
-}
-
-function progressCard(ctx, items) {
-  const sp = sprintProgress(items);
-  const { done, moving, blocked } = sp;
-  const total = sp.total || 1;
-  const stale = staleItems(items, ctx.state.project, ctx.now).length;
-  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
-  return h(
-    "section.card.c-a",
-    { "aria-labelledby": "h-prog" },
-    h("h3", { id: "h-prog" }, "Sprint progress", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${items.length} items`, stale ? h("span.stale", { dataset: { stale: String(stale) } }, ` · ${stale} stale`) : null)),
-    h(
-      "div.kpis",
-      null,
-      h("div.kpi", null, h("b", null, `${sp.pct}%`), h("span", null, "done")),
-      h("div.kpi", null, h("b", null, String(moving)), h("span", null, "under way")),
-      h("div.kpi", null, h("b", { style: blocked ? "color:var(--red)" : null }, String(blocked)), h("span", null, "blocked")),
-    ),
-    h(
-      "div.lanes",
-      { style: "margin-top:14px" },
-      ctx.state.lanes.map((lane) => {
-        const li = items.filter((i) => i.lane === lane.id);
-        if (!li.length) return null;
-        const c = (s) => li.filter((i) => i.status === s).length;
-        const lp = sprintProgress(li);
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), lp.total), background: color } }) : null);
-        return h(
-          "a.lrow",
-          { href: ctx.href("inbox", null, { lane: lane.id, tab: null }), "aria-label": `${lane.name}: ${c("done")} of ${lp.total} done` },
-          h("span.nm", null, laneDot(lane), lane.name),
-          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${lp.total}`),
-        );
-      }),
-    ),
-    h(
-      "div.legend",
-      { "aria-hidden": "true" },
-      [["Done", "--green"], ["In review", "--violet"], ["In progress", "--blue"], ["Blocked", "--red"]].map(([l, v]) => h("span", null, h("i", { style: { background: `var(${v})` } }), l)),
-    ),
-  );
-}
-
-function prCard(ctx, items) {
-  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
-  const range = sprintRange(ctx.sprint);
-  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz });
-  const c = (s) => byState[s] || 0;
-  const prs = { length: total };
-  const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["merged", "Merged"]];
-  return h(
-    "section.card.c-b",
-    { "aria-labelledby": "h-prs" },
-    h("h3", { id: "h-prs" }, "Pull requests", h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, c("closed") ? `${prs.length} in sprint · ${c("closed")} closed` : `${prs.length} in sprint`)),
-    h("div", { style: "display:flex;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap" }, h("span.big", null, String(c("merged"))), h("span.sub", null, "merged this sprint")),
-    h("div.prs", null, tiles.map(([k, l]) => h("div", null, h("b", null, String(c(k))), h("span", null, l)))),
-  );
-}
-
-function calendarCard(ctx, r) {
-  const sprint = ctx.sprint;
-  const ms = (ctx.state.milestones || []).filter((m) => m.sprint === sprint.id);
-  const msDays = new Set(ms.map((m) => m.date));
-  const off = new Set(sprint.offDays || []);
-  const todayIso = isoDay(ctx.today);
-  const keyIso = sprint.keyDate?.date;
-
-  const cells = [];
-  for (let i = 0; i < r.days; i++) {
-    const d = addDays(r.start, i);
-    const iso = isoDay(d);
-    const cls = [
-      iso < todayIso ? "past" : "",
-      iso === todayIso ? "today" : "",
-      off.has(iso) ? "off" : "",
-      iso === keyIso ? "big-ms" : msDays.has(iso) ? "ms" : "",
-    ].filter(Boolean);
-    const label = [fmtDay(d), iso === todayIso ? "today" : "", off.has(iso) ? "day off" : "", ms.filter((m) => m.date === iso).map((m) => m.title).join(", ")].filter(Boolean).join(" · ");
-    cells.push(h(`div${cls.length ? "." + cls.join(".") : ""}`, { title: label, role: "listitem", "aria-label": label }, String(d.getUTCDate())));
-  }
-
-  const upcoming = ms
-    .filter((m) => ctx.readOnly || m.date >= todayIso)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 4);
-
-  return h(
-    "section.card.c-c",
-    { "aria-labelledby": "h-cal" },
-    h("h3", { id: "h-cal" }, "Sprint calendar", h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
-    h("div.strip", { role: "list", "aria-label": "Days of the sprint", style: { gridTemplateColumns: `repeat(${r.days},minmax(0,1fr))` } }, cells),
-    h(
-      "div.weeks",
-      { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
-      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`), " ", h("span", null, sprint.weeks?.[w.index] || ""))),
-    ),
-    upcoming.length
-      ? h(
-          "div",
-          { style: "margin-top:14px;border-top:1px solid var(--edge)" },
-          upcoming.map((m) => {
-            const item = ctx.state.items.find((i) => i.milestone === m.id);
-            const days = daysBetween(ctx.today, parseDay(m.date));
-            const isKey = m.date === keyIso || m.major;
-            const title = item ? h("a.stretch", { href: ctx.itemHref(item) }, h("div.t", null, m.title)) : h("div.t", null, m.title);
-            return h(
-              `div.qrow${isKey ? "" : ".plain"}`,
-              null,
-              h("span.mono", { style: isKey ? "color:var(--signal)" : "color:var(--mute)" }, String(parseDay(m.date).getUTCDate()).padStart(2, "0")),
-              h("div", { style: "min-width:0" }, title),
-              h(`span.pill${isKey ? ".sig" : ""}`, null, days < 0 ? "done" : dueLabel(days)),
-            );
-          }),
-        )
-      : null,
-  );
-}
-
-function feedCard(ctx, items) {
-  const ids = new Set(items.map((i) => i.id));
-  const feed = ctx.state.activity.filter((a) => ids.has(a.item)).slice(0, 7);
-  return h(
-    "section.card.c-d.feed",
-    { "aria-labelledby": "h-latest" },
-    h("h3", { id: "h-latest" }, "Latest", h("a.more", { href: ctx.href("log", null, {}) }, "Log")),
-    feed.length
-      ? feed.map((a) => {
-          const p = ctx.person(a.actor);
-          const it = ctx.item(a.item);
-          return h(
-            "div.fe",
-            null,
-            avatar(p),
-            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
-            agoTime(a.at, ctx),
-          );
-        })
-      : h("p.sub", { style: "margin:0" }, "No activity yet."),
-  );
-}
-
-// ---------- home sections ----------
-
-function kpiStrip(ctx, items, mine) {
-  const n = (status) => items.filter((i) => i.status === status).length;
-  const moving = n("in_progress") + n("in_review");
-  const goals = ctx.state.goals || [];
-  const tiles = [
-    ["needs", String(mine.length), "need you", mine.length ? "var(--signal)" : null],
-    ["moving", String(moving), "in progress", null],
-    ["done", `${n("done")}/${items.length - n("cancelled")}`, "done", null],
-    ["blocked", String(n("blocked")), "blocked", n("blocked") ? "var(--red)" : null],
-  ];
-  if (goals.length) tiles.push(["goals", `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, "goals met", null]);
-  return h(
-    "div.hk-row",
-    { role: "list", "aria-label": "Summary", dataset: { homeKpis: "true" } },
-    tiles.map(([k, value, label, color]) => h("div.hk", { role: "listitem", dataset: { kpi: k } }, h("b", { style: color ? { color } : null }, value), h("span", null, label))),
-  );
-}
-
-const MOVING = new Set(["in_progress", "in_review"]);
-
-function doingCard(ctx, items) {
-  const moving = items.filter((i) => MOVING.has(i.status) && ctx.turn(i) !== "you").sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || a.id.localeCompare(b.id));
-  return h(
-    "section.card.c-h",
-    { "aria-labelledby": "h-doing", dataset: { homeSection: "doing" } },
-    h("h3", { id: "h-doing" }, "In progress", h("span.more", null, String(moving.length))),
-    moving.length
-      ? moving.slice(0, 8).map((it) => {
-          const owner = ctx.person(it.agent || it.owner);
-          return h(
-            "div.qrow",
-            { dataset: previewDataset(it) },
-            statusIcon(it.status),
-            h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, [it.id, owner?.name].filter(Boolean).join(" · "))),
-            it.rigor ? h("span.chip", { title: it.rigorNote || null }, it.rigor) : h("span.pill", null, STATUS_TEXT[it.status] || it.status),
-          );
-        })
-      : h("p.sub", { style: "margin:0" }, "Nothing is in progress right now."),
-  );
-}
-
-const STATUS_TEXT = { in_progress: "In progress", in_review: "In review" };
-
-function groupCard(ctx, items) {
-  const groups = new Map();
-  for (const it of items) {
-    if (!it.group) continue;
-    if (!groups.has(it.group)) groups.set(it.group, []);
-    groups.get(it.group).push(it);
-  }
-  if (!groups.size) return null;
-  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
-  return h(
-    "section.card.c-h",
-    { "aria-labelledby": "h-groups", dataset: { homeSection: "groups" } },
-    h("h3", { id: "h-groups" }, "Progress by group", h("span.more", null, String(groups.size))),
-    h(
-      "div.lanes",
-      null,
-      [...groups].map(([id, list]) => {
-        const c = (s) => list.filter((i) => i.status === s).length;
-        const gp = sprintProgress(list);
-        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
-        return h(
-          "a.lrow",
-          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
-          h("span.nm", null, ctx.person(id)?.name || id),
-          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),
-        );
-      }),
-    ),
-  );
-}
-
-function goalsCard(ctx) {
-  const goals = ctx.state.goals || [];
-  if (!goals.length) return null;
-  return h(
-    "section.card.c-w",
-    { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
-    h("h3", { id: "h-home-goals" }, "Goals", h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, `All ${goals.length}`)),
-    goalsTable(goals.slice(0, 6), ctx),
-  );
-}
-
-function modelsCard(ctx) {
-  if (!hasModels(ctx.state)) return null;
-  const sum = modelsSummary(ctx.state, usageWindow(ctx));
-  const lines = [];
-  if (sum.providers) {
-    lines.push(tr("overview.models.providers", { connected: sum.counts.connected, total: sum.providers }));
-    const flags = [];
-    if (sum.counts.limited) flags.push(["limited", tr("overview.models.limited", { n: sum.counts.limited })]);
-    if (sum.counts.disabled) flags.push(["disabled", tr("overview.models.disabled", { n: sum.counts.disabled })]);
-    if (sum.counts.not_configured) flags.push(["not_configured", tr("overview.models.notConfigured", { n: sum.counts.not_configured })]);
-    if (flags.length) lines.push(h("span.mdl-flags", null, flags.map(([k, text]) => h(`span.pill.${k === "limited" ? "amb" : k === "disabled" ? "red" : "mut"}`, { dataset: { status: k } }, text))));
-  }
-  lines.push(sum.have ? tr("overview.models.runs", { n: sum.runs7 }) : tr("overview.models.noUsage"));
-  if (sum.have && sum.idle) lines.push(h("span.pill.amb", { dataset: { idle: "count" } }, tr("overview.models.idle", { n: sum.idle })));
-  return h(
-    "section.card.c-w",
-    { "aria-labelledby": "h-home-models", dataset: { homeSection: "models" } },
-    h("h3", { id: "h-home-models" }, tr("overview.models"), h("a.more", { href: ctx.href("models", null, { lane: null, tab: null }) }, tr("overview.models.open"))),
-    h("div.mdl-sum", null, lines.map((line) => h("p", null, line))),
-  );
-}
-
-return { sprintSeg, overviewView };
-})();
-
 // src/flow.js
 __mods["src/flow.js"] = (() => {
 const { zonedParts } = __mods["src/analytics.js"];
@@ -15231,6 +14621,1194 @@ function burnup(state, { start, end, live = null } = {}) {
 return { DEFAULT_STAGES, STATE_TO_STAGE, UNSTAGED, resolveStages, stageOf, stageInfo, prKey, prLinks, funnelOf, filterByStage, collectPrRecords, median, percentile, fmtHours, fmtMinutes, computeFlow, burnup };
 })();
 
+// src/views/panels.js
+__mods["src/views/panels.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
+const { fmtDay, parseDay } = __mods["src/model.js"];
+const { relTimeEl } = __mods["src/views/common.js"];
+const { goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } = __mods["src/panels.js"];
+const STATUS_PILL = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
+
+/** One line of agent text: plain, with **bold** and `code`. Always text nodes. */
+function inline(text) {
+  return inlineParts(text).map((part) => (part.type === "bold" ? h("strong", null, part.text) : part.type === "code" ? h("code", null, part.text) : part.text));
+}
+
+function tableBody(panel) {
+  return h(
+    "div.tbl-wrap",
+    { tabindex: "0", role: "region", "aria-label": `${panel.title} table` },
+    h(
+      "table.tbl",
+      null,
+      h("thead", null, h("tr", null, panel.columns.map((c) => h("th", { scope: "col" }, c)))),
+      h("tbody", null, panel.rows.map((row) => h("tr", null, panel.columns.map((_, i) => h(i === 0 ? "th" : "td", i === 0 ? { scope: "row" } : null, inline(row[i] ?? "")))))),
+    ),
+  );
+}
+
+function listBody(panel) {
+  return h("ul.plist", null, panel.items.map((text) => h("li", null, inline(text))));
+}
+
+function textBody(panel) {
+  return h(
+    "div.ptext",
+    null,
+    textBlocks(panel.text).map((b) => (b.type === "ul" ? h("ul.plist", null, b.items.map((t) => h("li", null, inline(t)))) : h("p", null, inline(b.text)))),
+  );
+}
+
+function cardsBody(panel) {
+  return h(
+    "div.pcards",
+    null,
+    panel.cards.map((card) =>
+      h(
+        "div.pcard",
+        null,
+        h("h4", null, card.title),
+        card.subtitle ? h("p.sub", null, card.subtitle) : null,
+        card.bullets ? h("ul.plist", null, card.bullets.map((t) => h("li", null, inline(t)))) : null,
+      ),
+    ),
+  );
+}
+
+const BODY = { table: tableBody, list: listBody, text: textBody, cards: cardsBody };
+
+/** A titled reference section. `wide` makes it span the whole row on the home grid. */
+function panelCard(panel, { wide = false, ctx = null } = {}) {
+  const headId = `pn-${panel.id}`;
+  return h(
+    `section.card.panel${wide || panel.kind === "table" ? ".c-w" : ".c-h"}`,
+    { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
+    h("h3", { id: headId }, panel.title),
+    panel.description ? h("p.sub.pdesc", null, panel.description) : null,
+    ctx && panel.updatedAt ? h("p.sub.pupd", null, "Updated ", relTimeEl(panel.updatedAt, ctx)) : null,
+    BODY[panel.kind](panel),
+  );
+}
+
+function referenceView(ctx) {
+  const panels = panelsFor(ctx.state);
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-ref" },
+    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
+    h(
+      "div.scroll",
+      null,
+      panels.length
+        ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p, { ctx }))))
+        : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
+    ),
+  );
+}
+
+// ---------- goals ----------
+
+function stamp(value) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return fmtDay(parseDay(value));
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? value : fmtDay(new Date(t));
+}
+
+function progressBar(goal) {
+  const p = goalProgress(goal);
+  if (!p) return h("span.sub", null, "—");
+  return h(
+    "div.gbar",
+    { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": `${goal.label}: ${p.pct}% of the way to target` },
+    h("i", { style: { width: `${p.pct}%` } }),
+    p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
+    h("span.gpct", null, `${p.pct}%`),
+  );
+}
+
+/** Values longer than a short figure read as prose: no monospace, normal wrapping. */
+function valueCell(text, cls = "") {
+  const value = text || "—";
+  return h(`td${value.length > 24 ? ".prose" : ".mono"}${cls}`, null, value);
+}
+
+/** A goal's note can be long: show three lines and let the reader open the rest. */
+function goalNote(note) {
+  const el = h("div.sub.gnote", null, note);
+  if (note.length < 180) return el;
+  el.classList.add("clamped");
+  const btn = h("button.textbtn.gmore", { type: "button", "aria-expanded": "false", onclick: () => {
+    const open = el.classList.toggle("clamped") === false;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.textContent = open ? "Show less" : "Show more";
+  } }, "Show more");
+  return [el, btn];
+}
+
+/** The home summary: goal and status, where it is against the target, and the bar. No notes. */
+function goalsCompact(goals) {
+  return h(
+    "table.tbl.goals.compact",
+    { dataset: { goals: "true" } },
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, tn("ov.goals.goal")), h("th", { scope: "col" }, tn("ov.goals.now")), h("th", { scope: "col" }, tn("ov.goals.progress")))),
+    h(
+      "tbody",
+      null,
+      goals.map((g) => {
+        const cur = goalValueText(g.current, g.unit);
+        const target = goalTargetText(g);
+        const short = (v) => (v && v.length <= 28 ? v : "");
+        // "36421 items → 40000 items" reads as "36421 → 40000 items".
+        const unit = typeof g.unit === "string" && g.unit ? ` ${g.unit}` : "";
+        const curShort = unit && cur.endsWith(unit) && target.endsWith(unit) ? cur.slice(0, -unit.length) : cur;
+        const nowText = [short(curShort), short(target)].filter(Boolean).join(" → ");
+        return h(
+          "tr",
+          { dataset: { goal: g.id } },
+          h("th", { scope: "row" }, h("div.gl", { title: g.label }, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : null),
+          h("td.mono.sub", null, nowText || "—"),
+          h("td", null, progressBar(g)),
+        );
+      }),
+    ),
+  );
+}
+
+/** Behind and at-risk goals lead; achieved ones go last. Stable for equal status. */
+const GOAL_ORDER = { behind: 0, at_risk: 1, on_track: 2, achieved: 3 };
+
+function goalsTable(goals, ctx = null) {
+  return h(
+    "div.tbl-wrap",
+    { tabindex: "0", role: "region", "aria-label": "Goals table" },
+    h(
+      "table.tbl.goals",
+      { dataset: { goals: "true" } },
+      h("thead", null, h("tr", null, ["Goal", "Baseline", "Target", "Current", "Progress", "Updated"].map((c) => h("th", { scope: "col" }, c)))),
+      h(
+        "tbody",
+        null,
+        goals.map((g) =>
+          h(
+            "tr",
+            { dataset: { goal: g.id } },
+            h("th", { scope: "row" }, h("div.gl", null, g.label), g.status ? h(`span.pill.${STATUS_PILL[g.status]}`, null, tn(`goal.${g.status}`)) : null, g.note ? goalNote(g.note) : null),
+            valueCell(goalValueText(g.baseline, g.unit)),
+            valueCell(goalTargetText(g)),
+            valueCell(goalValueText(g.current, g.unit), ".cur"),
+            h("td", null, progressBar(g)),
+            h("td.mono.sub", null, ctx && g.updatedAt ? relTimeEl(g.updatedAt, ctx) : stamp(g.updatedAt) || "—"),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function goalsView(ctx) {
+  const goals = ctx.state.goals || [];
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-goals" },
+    h("div.top", null, h("h1", { id: "h-goals" }, tn("nav.goals")), h("span.crumb", null, `· ${goals.length} tracked`)),
+    h("div.scroll", null, goals.length ? h("div.ov", null, h("section.card", { "aria-label": "Results against goals" }, h("h3", null, "Results against goals"), goalsTable([...goals].sort((a, b) => (GOAL_ORDER[a.status] ?? 2) - (GOAL_ORDER[b.status] ?? 2)), ctx))) : h("div.empty", null, h("b", null, "No goals yet"), "Agents publish goals with a baseline, a target and the current value.")),
+  );
+}
+
+return { inline, panelCard, referenceView, goalsCompact, GOAL_ORDER, goalsTable, goalsView };
+})();
+
+// src/views/models.js
+__mods["src/views/models.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { topbar } = __mods["src/views/common.js"];
+const { fmtDay, isoDay, parseDay, sprintRange } = __mods["src/model.js"];
+const { t } = __mods["src/i18n.js"];
+const { hasProviders, providerFor, usageSummary } = __mods["src/providers.js"];
+const { EFFORTS, classLabel, effortLabel, latestOverride, memberStats, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } = __mods["src/stack.js"];
+const STATUS_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut" };
+
+/** The 7-day and sprint windows the usage figures are drawn from. */
+function usageWindow(ctx) {
+  const r = ctx.sprint ? sprintRange(ctx.sprint) : null;
+  return { today: isoDay(ctx.today), sprintStart: r ? isoDay(r.start) : null, sprintEnd: r ? isoDay(r.end) : null };
+}
+
+function day(value) {
+  return fmtDay(parseDay(value));
+}
+
+function modelsView(ctx) {
+  const roster = Array.isArray(ctx.state.roster) ? ctx.state.roster : [];
+  const routing = Array.isArray(ctx.state.routing) ? ctx.state.routing : [];
+  const editable = ctx.state.project?.routingEditable === true;
+  const usage = usageSummary(ctx.state, usageWindow(ctx));
+  const any = roster.length || routing.length || hasProviders(ctx.state);
+  return h(
+    "section.view",
+    { "aria-label": t("models.title") },
+    topbar(t("models.title")),
+    h(
+      "div.scroll",
+      null,
+      h(
+        "div.ov.stack-view.models-view",
+        null,
+        any ? h("p.stack-lead", null, editable ? t("models.lead.editable") : t("models.lead.readonly")) : null,
+        roster.length || hasProviders(ctx.state) ? providersSection(ctx, roster, editable, usage) : null,
+        routing.length ? whenSection(ctx, routing) : null,
+        routing.length && editable ? routingSection(ctx, routing, editable) : null,
+        !any
+          ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body"))
+          : null,
+      ),
+    ),
+  );
+}
+
+/** Kept so older callers keep working. */
+const stackView = modelsView;
+
+// ---------- providers, members, usage ----------
+
+function providerGroups(state, roster) {
+  const groups = [];
+  const index = new Map();
+  const put = (key, provider, name) => {
+    if (!index.has(key)) {
+      index.set(key, { key, provider, name, members: [] });
+      groups.push(index.get(key));
+    }
+    return index.get(key);
+  };
+  for (const p of state.providers || []) put(p.id, p, p.name);
+  for (const m of roster) {
+    const p = providerFor(state, m);
+    if (p) put(p.id, p, p.name).members.push(m);
+    else if (typeof m.provider === "string" && m.provider.trim()) put(`~${m.provider.trim()}`, null, m.provider.trim()).members.push(m);
+    else put("", null, t("models.noProvider")).members.push(m);
+  }
+  const last = groups.findIndex((g) => g.key === "");
+  if (last >= 0) groups.push(groups.splice(last, 1)[0]);
+  return groups;
+}
+
+function providersSection(ctx, roster, editable, usage) {
+  const stats = new Map(memberStats(ctx.state).map((row) => [row.id, row]));
+  return h(
+    "section",
+    { "aria-label": t("models.providers") },
+    h("h2", null, t("models.providers")),
+    h(
+      "div.prov-list",
+      null,
+      providerGroups(ctx.state, roster).map((g) => providerBlock(ctx, g, usage, stats, editable)),
+    ),
+  );
+}
+
+function providerBlock(ctx, g, usage, stats, editable) {
+  const p = g.provider;
+  const acc = usage.providers.get(g.key);
+  const bits = [];
+  if (p?.since) bits.push(t("provider.since", { date: day(p.since) }));
+  if (p?.until) bits.push(t("provider.until", { date: day(p.until) }));
+  return h(
+    "div.prov",
+    { dataset: { provider: g.key || "none", status: p?.status || "" } },
+    h(
+      "div.prov-head",
+      null,
+      h("h3", null, g.name),
+      p?.status ? h(`span.pill.${STATUS_PILL[p.status] || "mut"}`, { dataset: { status: p.status } }, t(`provider.status.${p.status}`)) : null,
+      bits.length ? h("span.stack-meta", null, bits.join(" · ")) : null,
+      p?.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
+    ),
+    p?.note ? h("p.prov-note", null, p.note) : null,
+    usage.have && acc
+      ? h(
+          "div.usage",
+          { dataset: { usage: "provider" } },
+          bars(acc.series),
+          h("p.stack-meta", null, usageLine(acc)),
+          h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
+        )
+      : null,
+    g.members.length
+      ? h("div.stack-cards", null, g.members.map((m) => memberCard(ctx, m, usage, stats.get(m.id), editable)))
+      : h("p.stack-meta", null, t("models.noMembers")),
+  );
+}
+
+function usageLine(acc) {
+  const runs = acc.runs7 === 1 ? t("usage.run7") : t("usage.runs7", { n: acc.runs7 });
+  const parts = [runs, t("usage.runsSprint", { n: acc.runsSprint })];
+  if (acc.share > 0) parts.push(t("usage.share", { n: Math.round(acc.share * 100) }));
+  return parts.join(" · ");
+}
+
+function bars(series) {
+  const max = Math.max(1, ...series.map((s) => s.runs));
+  return h(
+    "div.usage-bars",
+    { role: "img", "aria-label": `${t("usage.perDay")}: ${series.map((s) => s.runs).join(", ")}` },
+    series.map((s) => h("span.usage-bar", { title: `${day(s.date)} · ${s.runs}`, style: { height: `${s.runs ? Math.max(12, Math.round((s.runs / max) * 100)) : 4}%` }, dataset: { runs: String(s.runs) } })),
+  );
+}
+
+function memberCard(ctx, member, usage, stat, editable) {
+  const acc = usage.members.get(member.id);
+  const idle = usage.idle.has(member.id);
+  const facts = memberFacts(ctx, member, stat);
+  if (usage.have && acc) {
+    facts.push(
+      h(
+        "div.usage",
+        { dataset: { usage: "member" } },
+        bars(acc.series),
+        h("p.stack-meta", null, usageLine(acc)),
+        h("p.stack-meta", null, acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never")),
+        acc.costUsd > 0 || acc.tokens > 0
+          ? h("p.stack-meta", null, [acc.costUsd > 0 ? t("usage.cost", { n: acc.costUsd.toFixed(2) }) : "", acc.tokens > 0 ? t("usage.tokens", { n: acc.tokens.toLocaleString("en-US") }) : ""].filter(Boolean).join(" · "))
+          : null,
+        idle ? h("span.pill.amb", { title: t("usage.idleWhy"), dataset: { idle: "true" } }, t("usage.idle")) : null,
+      ),
+    );
+  }
+  return rowCard(ctx, member, { agentId: member.id }, editable, member.name, facts);
+}
+
+// ---------- when each model is used ----------
+
+function whenSection(ctx, routing) {
+  return h(
+    "section",
+    { "aria-label": t("models.when") },
+    h("h2", null, t("models.when")),
+    h(
+      "div.when-wrap",
+      null,
+      h(
+        "table.when",
+        { dataset: { table: "when" } },
+        h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "setting", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
+        h(
+          "tbody",
+          null,
+          routing.map((row) =>
+            h(
+              "tr",
+              { dataset: { task: row.taskClass } },
+              h("th", { scope: "row" }, classLabel(row.taskClass)),
+              h("td", { "data-label": t("models.when.primary") }, rosterName(ctx.state, row.primary)),
+              h("td", { "data-label": t("models.when.fallback") }, row.fallback ? rosterName(ctx.state, row.fallback) : "–"),
+              h("td", { "data-label": t("models.when.reviewer") }, row.reviewer ? rosterName(ctx.state, row.reviewer) : "–"),
+              h("td", { "data-label": t("models.when.setting") }, settingText(ctx, row)),
+              h("td", { "data-label": t("models.when.rigor") }, rigorText(row)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/** The published (or overridden) model and effort of a routing row, with the "using ..." hint when it is auto. */
+function settingText(ctx, row) {
+  const override = latestOverride(ctx.state.routingOverrides, { taskClass: row.taskClass });
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const text = `${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${effortLabel(effort)}`;
+  const hint = resolvedHint(ctx.state, row, model, effort);
+  return hint ? `${text} (${hint})` : text;
+}
+
+function rigorText(row) {
+  const parts = rigorLabels(row.rigor);
+  if (row.rigor?.notes) parts.push(row.rigor.notes);
+  return parts.length ? parts.join(" · ") : "–";
+}
+
+function routingSection(ctx, routing, editable) {
+  return h(
+    "section",
+    { "aria-label": t("models.adjust") },
+    h("h2", null, t("models.adjust")),
+    h(
+      "div.stack-rows",
+      null,
+      routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, editable, classLabel(row.taskClass), routeFacts(ctx, row))),
+    ),
+  );
+}
+
+function routeFacts(ctx, row) {
+  const facts = [fact(t("models.primary"), rosterName(ctx.state, row.primary))];
+  if (row.fallback) facts.push(fact(t("models.fallback"), rosterName(ctx.state, row.fallback)));
+  if (row.reviewer) facts.push(fact(t("models.reviewer"), rosterName(ctx.state, row.reviewer)));
+  return facts;
+}
+
+function memberFacts(ctx, member, stat) {
+  const facts = [];
+  const kind = ["model", "agent", "tool"].includes(member.kind) ? t(`models.kind.${member.kind}`) : "";
+  const who = [kind, member.provider].filter(Boolean).join(" · ");
+  if (who) facts.push(h("p.stack-meta", null, who));
+  if (member.role) facts.push(h("p", null, member.role));
+  if (Array.isArray(member.usedFor) && member.usedFor.length) facts.push(h("p.stack-meta", null, member.usedFor.join(" · ")));
+  if (member.fallback) facts.push(fact(t("models.fallback"), rosterName(ctx.state, member.fallback)));
+  if (member.costTier) facts.push(fact(t("models.cost"), member.costTier));
+  if (member.status && member.status !== "active") facts.push(fact(t("models.status"), member.status));
+  if (stat && (stat.items || stat.prs)) facts.push(h("p.stack-meta", null, `${stat.items === 1 ? t("models.item") : t("models.items", { n: stat.items })} · ${stat.prs === 1 ? t("models.pr") : t("models.prs", { n: stat.prs })}`));
+  if (member.rigor?.notes) facts.push(h("p.stack-meta", null, member.rigor.notes));
+  return facts;
+}
+
+function fact(label, value) {
+  return h("p.stack-meta", null, `${label} · ${value}`);
+}
+
+function rowCard(ctx, row, target, editable, title, facts) {
+  const override = latestOverride(ctx.state.routingOverrides, target);
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const hint = resolvedHint(ctx.state, row, model, effort);
+  const status = overrideStatus(row, override);
+  const chips = rigorLabels(row.rigor);
+  const mark = target.taskClass ? { task: target.taskClass } : { agent: target.agentId };
+  return h(
+    "article.card",
+    { dataset: mark },
+    h("h3", null, title),
+    ...facts,
+    chips.length ? h("p.chips", null, chips.map((chip) => h("span.chip", null, chip))) : null,
+    editable ? controls(ctx, target, row, model, effort) : readOut(ctx, model, effort),
+    hint ? h("p.stack-hint", null, hint) : null,
+    status ? h("p.stack-state", { dataset: { state: status } }, t(`models.${status}`)) : null,
+  );
+}
+
+function readOut(ctx, model, effort) {
+  return h("p.stack-meta", null, `${t("models.model")} · ${model === "auto" ? t("models.auto") : rosterName(ctx.state, model)} · ${t("models.effort")} · ${effortLabel(effort)}`);
+}
+
+function controls(ctx, target, row, model, effort) {
+  const ids = (ctx.state.roster || []).map((member) => member.id);
+  if (model !== "auto" && !ids.includes(model)) ids.push(model);
+  const selectId = `model-${target.taskClass || target.agentId}`;
+  return h(
+    "div.stack-knobs",
+    null,
+    h("label", { for: selectId }, t("models.model")),
+    h(
+      "select",
+      {
+        id: selectId,
+        onchange: (e) => {
+          const next = e.target.value;
+          if (next === model) return;
+          ctx.act(() => ctx.store.setRouting({ ...target, model: next, effort }), "Asked the coordinator to update routing");
+        },
+      },
+      h("option", { value: "auto", selected: model === "auto" }, t("models.auto")),
+      ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
+    ),
+    h(
+      "div.seg",
+      { role: "group", "aria-label": `Effort for ${target.taskClass || target.agentId}` },
+      EFFORTS.map((next) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": effort === next ? "true" : "false",
+            onclick: () => {
+              if (next === effort) return;
+              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), "Asked the coordinator to update routing");
+            },
+          },
+          effortLabel(next),
+        ),
+      ),
+    ),
+    model !== "auto" || effort !== "auto"
+      ? h(
+          "button.btn",
+          {
+            type: "button",
+            onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), "Asked the coordinator to use auto"),
+          },
+          t("models.reset"),
+        )
+      : null,
+  );
+}
+
+return { usageWindow, modelsView, stackView };
+})();
+
+// src/views/overview.js
+__mods["src/views/overview.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { getLocale, t: tn } = __mods["src/i18n.js"];
+const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } = __mods["src/model.js"];
+const { blockImpact, comparePending } = __mods["src/decide.js"];
+const { itemStaleAfterHours, staleItems } = __mods["src/evidence.js"];
+const { blockingMark } = __mods["src/views/signals.js"];
+const { checklistItems, readChecklist, writeChecklist } = __mods["src/prefs.js"];
+const { panelsFor } = __mods["src/panels.js"];
+const { collectActivity, prTotals } = __mods["src/analytics.js"];
+const { burnup } = __mods["src/flow.js"];
+const { GOAL_ORDER, goalsCompact, panelCard } = __mods["src/views/panels.js"];
+const { hasModels, modelsSummary } = __mods["src/providers.js"];
+const { usageWindow } = __mods["src/views/models.js"];
+const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function sprintSeg(ctx, view) {
+  const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 4);
+  return h(
+    "nav.seg",
+    { "aria-label": tn("ui.sprint") },
+    sprints.map((s) =>
+      h("a", { href: ctx.href(view, null, { sprint: s.id === ctx.state.currentSprint ? null : s.id }), aria: { current: s.id === ctx.sprint.id ? "true" : null } }, s.name),
+    ),
+  );
+}
+
+/** "Dec 14" in English, "14 dic" in Spanish. Days are calendar days (UTC). */
+function dayLabel(d) {
+  if (getLocale() === "en") return fmtDay(d);
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short" }).format(d).replace(/\.$/, "");
+  } catch {
+    return fmtDay(d);
+  }
+}
+
+/**
+ * The Overview is the executive summary: what needs the operator, what is at
+ * risk, honest progress per lane, the delivery trend, and only then the rest.
+ * Order: header, KPI strip, needs + risks, sprint progress, delivery + trend,
+ * goals + in progress, latest + calendar, groups + models, agents, home panels.
+ */
+function overviewView(ctx) {
+  const items = ctx.sprintItems;
+  const r = sprintRange(ctx.sprint);
+  const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
+  const sp = sprintProgress(items);
+  const stale = staleItems(items, ctx.state.project, ctx.now);
+
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-ov" },
+    topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
+    sprintBanner(ctx),
+    h(
+      "div.scroll",
+      null,
+      items.length ? null : h("div.empty", null, h("b", null, "This sprint has no items"), "Add an item with an id and a title and it shows up here."),
+      h(
+        "div.ov",
+        null,
+        header(ctx, items, mine, r),
+        kpiStrip(ctx, items, mine, sp, stale, r),
+        h(
+          "div.bento",
+          { dataset: { home: "true" } },
+          heroCard(ctx, mine),
+          riskCard(ctx, items, stale),
+          progressCard(ctx, items, sp, stale),
+          prCard(ctx),
+          trendCard(ctx, items, r),
+          goalsCard(ctx),
+          doingCard(ctx, items),
+          feedCard(ctx, items),
+          calendarCard(ctx, r),
+          groupCard(ctx, items),
+          modelsCard(ctx),
+          panelsFor(ctx.state, "home").map((p) => homePanel(p, ctx)),
+        ),
+        progressChecklist(ctx),
+      ),
+    ),
+  );
+}
+
+function header(ctx, items, mine, r) {
+  let heading;
+  let lead;
+  if (ctx.readOnly) {
+    const sp = sprintProgress(items);
+    heading = tn("ov.heading.closed", { name: ctx.sprint.name, done: sp.done, total: sp.total });
+    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
+  } else {
+    const n = mine.length;
+    const key = ctx.sprint.keyDate;
+    const base = n === 0 ? tn("ov.heading.none") : n === 1 ? tn("ov.heading.one") : tn("ov.heading.many", { n });
+    // The key date has its own countdown in the lead: an ask due after it must not read as due before it.
+    heading = base;
+    const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
+    const week = Math.min(r.weeks.length, Math.floor((Math.max(1, dayN) - 1) / 7) + 1);
+    const weekLabel = ctx.sprint.weeks?.[week - 1];
+    const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
+    const parts = [
+      tn("ov.lead.day", { n: dayN, days: r.days }),
+      `${tn("ov.lead.week", { n: week })}${weekLabel ? `: ${weekLabel}` : ""}`,
+      key?.label && keyIn != null && keyIn >= 0 ? (keyIn === 0 ? tn("ov.lead.keyToday", { label: key.label }) : tn("ov.lead.key", { label: key.label, n: keyIn })) : null,
+      freshness(ctx),
+    ].filter(Boolean);
+    lead = parts.flatMap((part, i) => (i ? [" · ", part] : [part]));
+  }
+  return h(
+    "div.ov-h",
+    null,
+    h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)),
+    h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, tn("ov.openInbox")),
+  );
+}
+
+/** When the board was last written, else when an agent last logged something. */
+function freshness(ctx) {
+  const at = ctx.state.project?.updatedAt;
+  const rel = at ? relTimeEl(at, ctx) : null;
+  if (rel) return [`${tn("ov.lead.updated")} `, rel];
+  const last = ctx.state.activity.find((a) => ctx.person(a.actor)?.kind === "agent");
+  if (!last) return null;
+  return [`${tn("ov.lead.agent", { name: ctx.person(last.actor).name })} `, relTimeEl(last.at, ctx)];
+}
+
+function progressChecklist(ctx) {
+  const flags = readChecklist();
+  if (flags.dismissed) return null;
+  const items = checklistItems(ctx.state, flags);
+  const done = items.filter((item) => item.done).length;
+  return h(
+    "section.card.check",
+    { "aria-label": "Getting started" },
+    h("h3", null, "Getting started", h("span.more", null, `${done} of ${items.length}`)),
+    h(
+      "ul",
+      null,
+      items.map((item) =>
+        h(
+          "li",
+          null,
+          h(
+            item.href ? "a" : "span",
+            { href: item.href ? ctx.href("inbox", null, {}) : null, class: item.done ? "done" : "", "data-check": item.id, "data-done": item.done ? "true" : "false" },
+            h("span.tick", { "aria-hidden": "true" }),
+            h("span.sr-only", null, item.done ? "Done. " : "Not done. "),
+            item.label,
+          ),
+        ),
+      ),
+    ),
+    h("div.foot", null, h("button.btn.ghost", { type: "button", onclick: () => { writeChecklist({ dismissed: true }); ctx.redraw(); } }, "Dismiss")),
+  );
+}
+
+const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
+
+function heroCard(ctx, mine) {
+  const counts = { confirm: 0, decision: 0, task: 0 };
+  for (const it of mine) counts[it.kind] = (counts[it.kind] || 0) + 1;
+  const more = [counts.confirm && `${counts.confirm} confirm`, counts.decision && `${counts.decision} decide`, counts.task && `${counts.task} yours`].filter(Boolean).join(" · ");
+  // With nothing waiting, the card shrinks to one line across the grid instead of leaving a hole.
+  return h(
+    mine.length ? "section.card.c-hero" : "section.card.c-hero.c-w.slim",
+    { "aria-labelledby": "h-needs" },
+    h("h3", { id: "h-needs" }, tn("ov.needs"), more ? h("span.more", null, more) : null),
+    mine.length
+      ? mine.slice(0, 6).map((it) => heroRow(ctx, it))
+      : h("p.empty-card", null, ctx.readOnly ? tn("ov.needs.emptyClosed") : tn("ov.needs.empty")),
+    mine.length > 6 ? h("a.card-foot", { href: ctx.href("inbox", null, {}) }, `+${mine.length - 6} · ${tn("ov.openInbox")}`) : null,
+  );
+}
+
+function heroRow(ctx, it) {
+  const href = ctx.itemHref(it);
+  const owner = ctx.person(it.owner);
+  const d = dueIn(it, ctx.today);
+  let sub;
+  let right;
+  if (it.kind === "confirm") {
+    const cs = confirmation(it, ctx.state);
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? "object changed, confirm again" : "exact object ready"}`;
+    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `Review: ${it.title}` }, "Review");
+  } else if (it.kind === "decision") {
+    const q = questionFor(it, ctx.state);
+    const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;
+    const recText = rec?.label ? `recommends ${q.recommended}: ${rec.label}` : q?.recommended ? `recommends ${q.recommended}` : "";
+    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${q?.options?.length || 0} options${recText ? `, ${recText}` : ""}`;
+    right = h("a.btn", { href, "aria-label": `Review: ${it.title}` }, "Review");
+  } else {
+    sub = subline(it.id, it.summary);
+    right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You");
+  }
+  const act = actionType(it, ctx.state);
+  const due = it.kind !== "task" && d != null ? h(`span.due${d < 0 ? ".late" : d <= 1 ? ".soon" : ""}`, { title: it.due }, dueLabel(d)) : null;
+  return h(
+    "div.qrow",
+    { dataset: { ...(act ? { act } : {}), ...previewDataset(it) } },
+    kindIcon(it, "you"),
+    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), due, sub, " ", blockingMark(it, ctx.state, ctx.now))),
+    right,
+  );
+}
+
+/** Blocked items, the ones that hold up the most work first, then items that went quiet. */
+function riskCard(ctx, items, stale) {
+  if (ctx.readOnly) return null;
+  const late = (it) => {
+    const d = dueIn(it, ctx.today);
+    return d != null && d < 0;
+  };
+  // Overdue first, then the most work held up, then the oldest block.
+  const blocked = items.filter((i) => i.status === "blocked" && ctx.turn(i) !== "you").sort((a, b) => Number(late(b)) - Number(late(a)) || comparePending(a, b, ctx.state, ctx.now));
+  const overdue = items.filter((i) => OPEN.has(i.status) && i.status !== "blocked" && ctx.turn(i) !== "you" && late(i)).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const shown = new Set([...blocked, ...overdue].map((i) => i.id));
+  const staleOpen = stale.filter((i) => !shown.has(i.id));
+  const hours = itemStaleAfterHours(ctx.state.project);
+  const row = (it, right) => {
+    const owner = ctx.person(it.agent || it.owner);
+    const lane = ctx.state.lanes.find((l) => l.id === it.lane);
+    return h(
+      "div.qrow.rk",
+      { dataset: previewDataset(it) },
+      statusIcon(it.status),
+      h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+      right,
+    );
+  };
+  const blockedRight = (it) => {
+    if (late(it)) return h("span.due.late", { title: it.due }, dueLabel(dueIn(it, ctx.today)));
+    const n = blockImpact(it);
+    if (n) return h("span.pill.red", null, tn("ov.risk.blocking", { n }));
+    const since = it.blockedSince ? relTimeEl(it.blockedSince, ctx) : null;
+    return since ? h("span.sub.nowrap", null, since) : null;
+  };
+  const staleRight = (it) => (it.updatedAt ? h("span.sub.nowrap", null, relTimeEl(it.updatedAt, ctx)) : null);
+  const dueRight = (it) => h("span.due.late", { title: it.due }, dueLabel(dueIn(it, ctx.today)));
+  const empty = !blocked.length && !staleOpen.length && !overdue.length;
+  return h(
+    mine0(ctx, items) ? "section.card.c-risk.c-w" : "section.card.c-risk",
+    { "aria-labelledby": "h-risk", dataset: { homeSection: "attention" } },
+    h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", null, String(blocked.length + overdue.length + staleOpen.length))),
+    empty ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
+    blocked.length ? h("h4.sub-h", null, tn("ov.risk.blocked"), h("span.mono", null, String(blocked.length))) : null,
+    blocked.slice(0, 4).map((it) => row(it, blockedRight(it))),
+    blocked.length > 4 ? h("a.card-foot", { href: ctx.href("inbox", null, { tab: "waiting" }) }, tn("ov.risk.all", { n: blocked.length })) : null,
+    overdue.length ? h("h4.sub-h", null, tn("ov.risk.overdue"), h("span.mono", null, String(overdue.length))) : null,
+    overdue.slice(0, 3).map((it) => row(it, dueRight(it))),
+    staleOpen.length ? h("h4.sub-h", null, tn("ov.risk.stale", { h: hours }), h("span.mono", null, String(staleOpen.length))) : null,
+    staleOpen.slice(0, 3).map((it) => row(it, staleRight(it))),
+  );
+}
+
+const OPEN = new Set(["todo", "in_progress", "in_review", "blocked"]);
+const mine0 = (ctx, items) => !items.some((it) => ctx.turn(it) === "you");
+
+const STATUS_COLS = [
+  ["done", "ov.prog.done", "--green"],
+  ["in_review", "ov.prog.review", "--violet"],
+  ["in_progress", "ov.prog.progress", "--blue"],
+  ["blocked", "ov.prog.blocked", "--red"],
+  ["todo", "ov.prog.todo", null],
+];
+
+/** One row per lane: a status bar and the counts behind it, numbers right-aligned. */
+function progressCard(ctx, items, sp, stale) {
+  const staleN = stale.length;
+  const rows = ctx.state.lanes
+    .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
+    .filter((r) => r.list.length);
+  const noLane = items.filter((i) => !ctx.state.lanes.some((l) => l.id === i.lane));
+  const line = (key, label, list, href, total = false, name = key) => {
+    const lp = sprintProgress(list);
+    const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
+    const seg = (s, v) => (c[s] ? h("i", { style: { width: `${(c[s] / (lp.total || 1)) * 100}%`, background: `var(${v})` } }) : null);
+    return h(
+      `tr${total ? ".tot" : ""}`,
+      { dataset: { lane: key } },
+      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label),
+      h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
+      ...STATUS_COLS.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
+      h("td.num.pct", null, `${lp.pct}%`),
+    );
+  };
+  return h(
+    "section.card.c-w.c-prog",
+    { "aria-labelledby": "h-prog", dataset: { homeSection: "progress" } },
+    h(
+      "h3",
+      { id: "h-prog" },
+      tn("ov.prog"),
+      h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"),
+      h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
+    ),
+    rows.length
+      ? h(
+          "div.tbl-wrap.prog-wrap",
+          null,
+          h(
+            "table.prog",
+            null,
+            h(
+              "thead",
+              null,
+              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...STATUS_COLS.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
+            ),
+            h(
+              "tbody",
+              null,
+              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, ctx.href("inbox", null, { lane: lane.id, tab: null }), false, lane.name)),
+              noLane.length ? line("", h("span.sub", null, "—"), noLane, null) : null,
+            ),
+            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true)),
+          ),
+        )
+      : h("p.empty-card", null, tn("ov.prog.empty")),
+  );
+}
+
+function svg(tag, attrs = {}, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v));
+  for (const kid of kids.flat()) if (kid) el.append(kid);
+  return el;
+}
+
+/** Pull requests merged this sprint, the state mix, and one bar per sprint day. */
+function prCard(ctx) {
+  const range = sprintRange(ctx.sprint);
+  const win = { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz };
+  // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
+  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, win);
+  const c = (s) => byState[s] || 0;
+  const perDay = new Map();
+  for (const ev of collectActivity(ctx.state, win)) if (ev.type === "pr" && ev.state === "merged") perDay.set(ev.day, (perDay.get(ev.day) || 0) + 1);
+  const todayIso = isoDay(ctx.today);
+  const days = [];
+  for (let i = 0; i < range.days; i++) {
+    const d = addDays(range.start, i);
+    const iso = isoDay(d);
+    days.push({ iso, d, n: perDay.get(iso) || 0, future: iso > todayIso, today: iso === todayIso });
+  }
+  const max = Math.max(1, ...days.map((d) => d.n));
+  const peak = days.reduce((best, d) => (d.n > (best?.n || 0) ? d : best), null);
+  const tiles = [["draft", "Draft"], ["open", "Open"], ["review", "Review"], ["queued", "Queued"], ["closed", "Closed"]];
+  return h(
+    "section.card.c-h.c-deliv",
+    { "aria-labelledby": "h-prs", dataset: { homeSection: "delivery" } },
+    h("h3", { id: "h-prs" }, tn("ov.delivery"), h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, "Analytics"), h("span.more", null, `${total} PRs`)),
+    total
+      ? [
+          h("div.deliv-head", null, h("span.big", null, String(c("merged"))), h("span.sub", null, tn("ov.delivery.merged"))),
+          h(
+            "div.minibars",
+            { role: "img", "aria-label": `${tn("ov.delivery.perDay")}: ${days.filter((d) => !d.future).map((d) => `${dayLabel(d.d)} ${d.n}`).join(", ")}` },
+            days.map((d) =>
+              h(
+                `span${d.future ? ".future" : ""}${d.today ? ".today" : ""}`,
+                { title: tn("ov.delivery.tip", { day: dayLabel(d.d), n: d.n }) },
+                h("i", { style: { height: `${d.future ? 0 : Math.max(d.n ? 6 : 0, (d.n / max) * 100)}%` } }),
+              ),
+            ),
+          ),
+          h("div.minibars-x.sub", null, h("span", null, dayLabel(range.start)), peak?.n ? h("span", null, `${tn("ov.delivery.perDay")} · max ${peak.n} (${dayLabel(peak.d)})`) : h("span"), h("span", null, dayLabel(range.end))),
+          h("dl.statline", null, tiles.map(([k, l]) => h("div", { dataset: { state: k } }, h("dt", null, l), h("dd", null, String(c(k)))))),
+        ]
+      : h("p.empty-card", null, tn("ov.delivery.empty")),
+  );
+}
+
+/** Done against scope from the daily snapshots: the one chart that says whether the sprint will land. */
+function trendCard(ctx, items, range) {
+  const sp = sprintProgress(items);
+  const live = ctx.readOnly ? null : { date: isoDay(ctx.today), total: sp.total, done: sp.done };
+  const bu = burnup(ctx.state, { start: isoDay(range.start), end: isoDay(range.end), live });
+  const pts = bu.points.map((p) => ({ ...p }));
+  // Today's point is the live count, the same as the KPI tile, even when a snapshot for today is stored.
+  const tail = pts[pts.length - 1];
+  if (live && tail && tail.date === live.date) Object.assign(tail, { done: live.done, total: live.total });
+  const maxY = Math.max(1, ...pts.map((p) => p.total));
+  let body;
+  if (pts.length < 2) {
+    body = h("p.empty-card", null, tn("ov.trend.empty"));
+  } else {
+    const W = 320;
+    const H = 120;
+    const pad = { l: 4, r: 4, t: 8, b: 4 };
+    const x = (p) => pad.l + p.t * (W - pad.l - pad.r);
+    const y = (v) => pad.t + (1 - v / maxY) * (H - pad.t - pad.b);
+    const path = (key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+    const last = pts[pts.length - 1];
+    const first = pts[0];
+    const chart = svg(
+      "svg",
+      { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", class: "trend-svg", "aria-hidden": "true" },
+      svg("line", { x1: pad.l, x2: W - pad.r, y1: y(0), y2: y(0), class: "ax" }),
+      svg("path", { d: path("total"), class: "scope" }),
+      svg("path", { d: path("done"), class: "done" }),
+      ...pts.map((p) => svg("circle", { cx: x(p), cy: y(p.done), r: 2.5, class: "dot" }, svg("title", {}, document.createTextNode(`${dayLabel(parseDay(p.date))}: ${p.done} / ${p.total}`)))),
+    );
+    const grew = last.total > first.total;
+    body = [
+      h("p.trend-cap", null, h("b", null, tn("ov.trend.caption", { done: last.done, total: last.total, day: dayLabel(parseDay(last.date)) })), grew ? h("span.sub", null, " ", tn("ov.trend.grew", { from: first.total, to: last.total, day: dayLabel(parseDay(first.date)) })) : null),
+      h("div.trend", { role: "img", "aria-label": pts.map((p) => `${dayLabel(parseDay(p.date))}: ${p.done} of ${p.total}`).join("; ") }, chart),
+      h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.ln.done"), tn("ov.trend.done")), h("span", null, h("i.ln.scope"), tn("ov.trend.scope"))),
+    ];
+  }
+  return h("section.card.c-h.c-trend", { "aria-labelledby": "h-trend", dataset: { homeSection: "trend" } }, h("h3", { id: "h-trend" }, tn("ov.trend"), h("span.more", null, `${sp.pct}%`)), body);
+}
+
+function calendarCard(ctx, r) {
+  const sprint = ctx.sprint;
+  const ms = (ctx.state.milestones || []).filter((m) => m.sprint === sprint.id);
+  const msDays = new Set(ms.map((m) => m.date));
+  const off = new Set(sprint.offDays || []);
+  const todayIso = isoDay(ctx.today);
+  const keyIso = sprint.keyDate?.date;
+
+  const cells = [];
+  for (let i = 0; i < r.days; i++) {
+    const d = addDays(r.start, i);
+    const iso = isoDay(d);
+    const cls = [
+      iso < todayIso ? "past" : "",
+      iso === todayIso ? "today" : "",
+      off.has(iso) ? "off" : "",
+      iso === keyIso ? "big-ms" : msDays.has(iso) ? "ms" : "",
+    ].filter(Boolean);
+    const label = [fmtDay(d), iso === todayIso ? "today" : "", off.has(iso) ? "day off" : "", ms.filter((m) => m.date === iso).map((m) => m.title).join(", ")].filter(Boolean).join(" · ");
+    cells.push(h(`div${cls.length ? "." + cls.join(".") : ""}`, { title: label, role: "listitem", "aria-label": label }, String(d.getUTCDate())));
+  }
+
+  const upcoming = ms
+    .filter((m) => ctx.readOnly || m.date >= todayIso)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 4);
+
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-cal", dataset: { homeSection: "calendar" } },
+    h("h3", { id: "h-cal" }, tn("ov.cal"), h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
+    h("div.strip", { role: "list", "aria-label": "Days of the sprint", style: { gridTemplateColumns: `repeat(${r.days},minmax(0,1fr))` } }, cells),
+    h(
+      "div.weeks",
+      { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
+      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`))),
+    ),
+    upcoming.length
+      ? h(
+          "div",
+          { style: "margin-top:12px;border-top:1px solid var(--edge)" },
+          upcoming.map((m) => {
+            const item = ctx.state.items.find((i) => i.milestone === m.id);
+            const days = daysBetween(ctx.today, parseDay(m.date));
+            const isKey = m.date === keyIso || m.major;
+            const title = item ? h("a.stretch", { href: ctx.itemHref(item) }, h("div.t", null, m.title)) : h("div.t", null, m.title);
+            return h(
+              `div.qrow${isKey ? "" : ".plain"}`,
+              null,
+              h("span.mono", { style: isKey ? "color:var(--signal)" : "color:var(--mute)" }, String(parseDay(m.date).getUTCDate()).padStart(2, "0")),
+              h("div", { style: "min-width:0" }, title),
+              h(`span.pill${isKey ? ".sig" : ""}`, null, days < 0 ? "done" : dueLabel(days)),
+            );
+          }),
+        )
+      : null,
+  );
+}
+
+function feedCard(ctx, items) {
+  const ids = new Set(items.map((i) => i.id));
+  // Only the last three days: old entries make an active board look abandoned.
+  const since = ctx.now.getTime() - 3 * 86400000;
+  const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
+  return h(
+    "section.card.c-h.feed",
+    { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
+    h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
+    feed.length
+      ? feed.map((a) => {
+          const p = ctx.person(a.actor);
+          const it = ctx.item(a.item);
+          return h(
+            "div.fe",
+            null,
+            avatar(p),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+            agoTime(a.at, ctx),
+          );
+        })
+      : h("p.empty-card", null, ctx.state.activity.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
+  );
+}
+
+// ---------- home sections ----------
+
+function kpiStrip(ctx, items, mine, sp, stale, r) {
+  const goals = ctx.state.goals || [];
+  // Done delta against the newest snapshot before today, when there is one.
+  const todayIso = isoDay(ctx.today);
+  const prev = burnup(ctx.state, { start: isoDay(r.start), end: todayIso }).points.filter((p) => p.date < todayIso).pop();
+  const delta = prev ? sp.done - prev.done : null;
+  const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
+  const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
+  const overdueN = items.filter((i) => OPEN.has(i.status) && (dueIn(i, ctx.today) ?? 0) < 0).length;
+  const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
+  const tiles = [
+    { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
+    { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: ctx.href("roadmap", null, {}) },
+    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
+    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: [overdueN && tn("ov.kpi.overdue", { n: overdueN }), stale.length && tn("ov.kpi.stale", { n: stale.length })].filter(Boolean).join(" · ") || null, href: ctx.href("inbox", null, { tab: "waiting" }) },
+  ];
+  if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
+  return h(
+    "div.hk-row",
+    { role: "list", "aria-label": "Summary", dataset: { homeKpis: "true" } },
+    tiles.map((tile) =>
+      h(
+        "a.hk",
+        { role: "listitem", href: tile.href, dataset: { kpi: tile.k } },
+        h(`b${tile.tone ? `.t-${tile.tone}` : ""}`, null, tile.value),
+        h("span", null, tile.label),
+        tile.sub ? h("small", null, tile.sub) : null,
+      ),
+    ),
+  );
+}
+
+const MOVING = new Set(["in_progress", "in_review"]);
+
+function doingCard(ctx, items) {
+  // Items that wait on the operator are already in the decision queue: count them, do not list them twice.
+  const withYou = items.filter((i) => MOVING.has(i.status) && ctx.turn(i) === "you").length;
+  const moving = items
+    .filter((i) => MOVING.has(i.status) && ctx.turn(i) !== "you")
+    .sort((a, b) => (a.due || "9").localeCompare(b.due || "9") || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.id.localeCompare(b.id));
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-doing", dataset: { homeSection: "doing" } },
+    h("h3", { id: "h-doing" }, tn("ov.doing"), h("span.more", null, withYou ? tn("ov.doing.count", { n: moving.length, you: withYou }) : String(moving.length))),
+    moving.length
+      ? moving.slice(0, 6).map((it) => {
+          const owner = ctx.person(it.agent || it.owner);
+          const lane = ctx.state.lanes.find((l) => l.id === it.lane);
+          const when = it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null;
+          return h(
+            "div.qrow",
+            { dataset: previewDataset(it) },
+            statusIcon(it.status),
+            h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+            when ? h("span.sub.nowrap", null, when) : h("span.pill", null, tn(`ov.status.${it.status}`)),
+          );
+        })
+      : h("p.empty-card", null, tn("ov.doing.empty")),
+    moving.length > 6 ? h("a.card-foot", { href: ctx.href("roadmap", null, {}) }, `+${moving.length - 6}`) : null,
+  );
+}
+
+function groupCard(ctx, items) {
+  const groups = new Map();
+  for (const it of items) {
+    if (!it.group) continue;
+    if (!groups.has(it.group)) groups.set(it.group, []);
+    groups.get(it.group).push(it);
+  }
+  if (!groups.size) return null;
+  const pct = (x, t) => `${Math.round((x / (t || 1)) * 100)}%`;
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-groups", dataset: { homeSection: "groups" } },
+    h("h3", { id: "h-groups" }, tn("ov.groups"), h("span.more", null, String(groups.size))),
+    h(
+      "div.lanes",
+      null,
+      [...groups].map(([id, list]) => {
+        const c = (s) => list.filter((i) => i.status === s).length;
+        const gp = sprintProgress(list);
+        const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
+        return h(
+          "a.lrow",
+          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
+          h("span.nm", null, ctx.person(id)?.name || id),
+          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),
+        );
+      }),
+    ),
+  );
+}
+
+function goalsCard(ctx) {
+  const goals = ctx.state.goals || [];
+  if (!goals.length) return null;
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-home-goals", dataset: { homeSection: "goals" } },
+    h("h3", { id: "h-home-goals" }, tn("ov.goals"), h("a.more", { href: ctx.href("goals", null, { lane: null, tab: null }) }, tn("ov.goals.all", { n: goals.length }))),
+    goalsCompact([...goals].sort((a, b) => (GOAL_ORDER[a.status] ?? 2) - (GOAL_ORDER[b.status] ?? 2)).slice(0, 6)),
+  );
+}
+
+function modelsCard(ctx) {
+  if (!hasModels(ctx.state)) return null;
+  const sum = modelsSummary(ctx.state, usageWindow(ctx));
+  const lines = [];
+  if (sum.providers) {
+    lines.push(tn("overview.models.providers", { connected: sum.counts.connected, total: sum.providers }));
+    const flags = [];
+    if (sum.counts.limited) flags.push(["limited", tn("overview.models.limited", { n: sum.counts.limited })]);
+    if (sum.counts.disabled) flags.push(["disabled", tn("overview.models.disabled", { n: sum.counts.disabled })]);
+    if (sum.counts.not_configured) flags.push(["not_configured", tn("overview.models.notConfigured", { n: sum.counts.not_configured })]);
+    if (flags.length) lines.push(h("span.mdl-flags", null, flags.map(([k, text]) => h(`span.pill.${k === "limited" ? "amb" : k === "disabled" ? "red" : "mut"}`, { dataset: { status: k } }, text))));
+  }
+  lines.push(sum.have ? tn("overview.models.runs", { n: sum.runs7 }) : tn("overview.models.noUsage"));
+  if (sum.have && sum.idle) lines.push(h("span.pill.amb", { dataset: { idle: "count" } }, tn("overview.models.idle", { n: sum.idle })));
+  return h(
+    "section.card.c-h",
+    { "aria-labelledby": "h-home-models", dataset: { homeSection: "models" } },
+    h("h3", { id: "h-home-models" }, tn("overview.models"), h("a.more", { href: ctx.href("models", null, { lane: null, tab: null }) }, tn("overview.models.open"))),
+    h("div.mdl-sum", null, lines.map((line) => h("p", null, line))),
+  );
+}
+
+/** A home panel keeps its full text, but long ones start clamped with a Show all toggle. */
+function homePanel(panel, ctx) {
+  const card = panelCard(panel, { ctx });
+  card.classList.add("clamp");
+  const btn = h(
+    "button.textbtn.clamp-btn",
+    {
+      type: "button",
+      "aria-expanded": "false",
+      onclick: () => {
+        const open = card.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.textContent = open ? tn("ov.panel.less") : tn("ov.panel.more");
+      },
+    },
+    tn("ov.panel.more"),
+  );
+  card.append(btn);
+  // Short panels need no toggle: measure once the card is laid out.
+  requestAnimationFrame(() => {
+    if (card.isConnected && card.scrollHeight <= card.clientHeight + 4) {
+      card.classList.remove("clamp");
+      btn.remove();
+    }
+  });
+  return card;
+}
+
+return { sprintSeg, overviewView };
+})();
+
 // src/views/flow.js
 __mods["src/views/flow.js"] = (() => {
 const { h } = __mods["src/h.js"];
@@ -15420,7 +15998,7 @@ function flowSections(ctx, { start, end, laneId }) {
   const progress = sprintProgress(ctx.sprintItems);
   const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
   const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
-  return h("div.fl", { dataset: { flowRoot: "" } }, mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow), burnupSection(ctx, flow));
+  return h("div.fl", { dataset: { flowRoot: "" } }, burnupSection(ctx, flow), mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow));
 }
 
 return { flowSections };
@@ -15483,14 +16061,16 @@ function analyticsView(ctx) {
       h(
         "div.ov",
         null,
-        h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
+        // Delivery first (progress, scope, merges, timing), then the activity detail.
         filters(ctx, type, laneId),
         sprintLine(ctx, laneId),
         progressSection(ctx, laneId),
+        type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
+        h("h2.an-part", { id: "an-activity" }, tn("an.part.activity")),
+        h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
         recent ? chartBlock(ctx, chart) : null,
         events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
-        type === "commit" || type === "you" ? null : flowSections(ctx, { start, end, laneId }),
         rosterBlock(ctx),
       ),
     ),
@@ -16293,6 +16873,13 @@ function agentColumn(ctx, agent, items) {
   const c = (s) => own.filter((i) => i.status === s).length;
   const order = { blocked: 0, in_progress: 1, in_review: 2, todo: 3, done: 4 };
   const sorted = [...own].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  const isClosed = (it) => it.status === "done" || it.status === "cancelled";
+  const open = sorted.filter((it) => !isClosed(it));
+  const closed = sorted.filter(isClosed);
+  const card = (it) => {
+    const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
+    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
+  };
   return h(
     "section.col",
     { "aria-label": agent.name },
@@ -16311,10 +16898,11 @@ function agentColumn(ctx, agent, items) {
       h("div", null, h("b", null, String(c("done"))), h("span", null, "done")),
     ),
     sorted.length
-      ? sorted.map((it) => {
-          const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
-          return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
-        })
+      ? [
+          open.map(card),
+          // Finished work stays one click away instead of burying the open work.
+          closed.length ? h("details.tk-done", null, h("summary", null, `${closed.length} done`), closed.map(card)) : null,
+        ]
       : h("p.none", null, "No items this sprint."),
   );
 }
@@ -17880,7 +18468,7 @@ const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = 
 const { connectTransport } = __mods["src/transport.js"];
 const { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } = __mods["src/localinbox.js"];
 const { forgetToken, githubConfig, saveToken } = __mods["src/github.js"];
-const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -18295,7 +18883,7 @@ function agentNav(ctx, cur) {
   return h(
     "div",
     null,
-    h("div.sec", { id: "agents-h" }, "Agents"),
+    h("div.sec", { id: "agents-h" }, t("side.agents")),
     h(
       "nav",
       { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
@@ -18431,7 +19019,8 @@ function renderSide(ctx) {
   const r = sprintRange(ctx.sprint);
   const items = ctx.sprintItems.filter((i) => i.status !== "cancelled");
   const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
-  const done = Math.round(pct("done"));
+  // The same rounded-down figure as the Overview and Analytics.
+  const done = sprintProgress(items).pct;
   const dayN = Math.min(r.days, Math.max(0, daysBetween(r.start, ctx.today) + 1));
   const key = ctx.sprint.keyDate;
   const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
@@ -18439,8 +19028,8 @@ function renderSide(ctx) {
   els.side.replaceChildren(
     ...[
     workspaceBlock(name, state.project.tagline || "Decision board", "side"),
-    h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), "Search", h("kbd", null, "⌘K")),
-    h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), "Focus", h("kbd", null, "f")),
+    h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), t("side.search"), h("kbd", null, "⌘K")),
+    h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), t("side.focus"), h("kbd", null, "f")),
     answerActions(),
     h(
       "nav",
@@ -18480,7 +19069,7 @@ function renderSide(ctx) {
       h("div.row", null, h("b", null, ctx.sprint.name), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
       h(
         "div.meter",
-        { role: "img", "aria-label": `${done}% done` },
+        { role: "img", "aria-label": t("side.done", { n: done }) },
         h("i", { style: { width: `${pct("done")}%`, background: "var(--green)" } }),
         h("i", { style: { width: `${pct("in_review")}%`, background: "var(--violet)" } }),
         h("i", { style: { width: `${pct("in_progress")}%`, background: "var(--blue)" } }),
@@ -18488,10 +19077,10 @@ function renderSide(ctx) {
       h(
         "div.row.sub",
         null,
-        h("span", null, `${done}% done`),
-        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, `${shortLabel(key.label)} in ${keyIn}d`) : ctx.readOnly ? h("span", null, "Closed") : null,
+        h("span", null, t("side.done", { n: done })),
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t("side.closed")) : null,
       ),
-      h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), "Sprint settings"),
+      h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
     ),
   ].filter((node) => node instanceof Node),
@@ -18506,11 +19095,11 @@ function answerActions() {
   return h(
     "div.side-acts",
     null,
-    h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), "Send answers to agent"),
+    h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), t("side.send")),
     ...syncNotes(),
     githubInboxControl(),
     githubRepoTarget(state.project?.repo)
-      ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), "Open as GitHub issue")
+      ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), t("side.github"))
       : null,
   );
 }
