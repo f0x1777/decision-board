@@ -5,7 +5,8 @@
 // New sprints and new projects are requests in the answers export; the
 // coordinator adds them to the board data and republishes.
 
-import { addDays, isoDay, sprintRange, validateSprint } from "./model.js";
+import { addDays, isoDay, sprintRange } from "./model.js";
+import { t } from "./i18n.js";
 
 const ID = /^[A-Za-z0-9._-]{1,64}$/;
 
@@ -22,7 +23,8 @@ export function sprintRole(sprint, state) {
   if (sprint.id === state?.currentSprint) return "current";
   const cur = (state?.sprints || []).find((s) => s.id === state?.currentSprint);
   if (!cur) return "past";
-  return byStart(sprint, cur) > 0 ? "planned" : "past";
+  // Start date alone: a sprint that starts the same day as the current one is not planned.
+  return String(sprint.start || "") > String(cur.start || "") ? "planned" : "past";
 }
 
 /**
@@ -96,25 +98,46 @@ export function slugId(name) {
     .slice(0, 64);
 }
 
-/** Why a request cannot be sent, or null. `projectIds` are the projects this page knows. */
+/** Localized sprint field errors (the same rules as validateSprint in model.js). */
+export function sprintErrors(s) {
+  const errors = [];
+  if (!s || typeof s !== "object") return [t("req.err.missing")];
+  if (!String(s.name || "").trim()) errors.push(t("req.err.name"));
+  if (String(s.name || "").length > 60) errors.push(t("req.err.nameLong"));
+  if (!(s.length === "month" || (Number.isInteger(s.length) && s.length >= 1 && s.length <= 8))) errors.push(t("req.err.length"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.start || "")) errors.push(t("req.err.start"));
+  if (s.keyDate?.date && !/^\d{4}-\d{2}-\d{2}$/.test(s.keyDate.date)) errors.push(t("req.err.keyDate"));
+  return errors;
+}
+
+function pendingSame(state, type, id) {
+  const sprintIds = new Set((state?.sprints || []).map((s) => s.id));
+  return (state?.requests || []).some((r) => r?.type === type && (type === "sprint" ? r.sprint?.id === id && !sprintIds.has(id) : r.project?.id === id));
+}
+
+/** Why a request cannot be sent, or null. `projectIds` are the projects this page knows. Messages follow the board language. */
 export function requestRefusal(input, state, projectIds = []) {
   if (input?.type === "sprint") {
     const s = input.sprint || {};
-    const errors = validateSprint(s);
+    const errors = sprintErrors(s);
     if (errors.length) return errors.join(" ");
-    if (!ID.test(s.id || "")) return "The sprint id uses letters, digits, dot, dash or underscore (64 at most).";
-    if ((state?.sprints || []).some((x) => x.id === s.id)) return `The board already has the sprint ${s.id}.`;
+    if (!ID.test(s.id || "")) return t("req.err.id");
+    if ((state?.sprints || []).some((x) => x.id === s.id)) return t("req.err.sprintExists", { id: s.id });
+    const cur = (state?.sprints || []).find((x) => x.id === state?.currentSprint);
+    if (cur && !(String(s.start) > String(cur.start))) return t("req.err.startAfter", { name: cur.name });
+    if (pendingSame(state, "sprint", s.id)) return t("req.err.pending", { id: s.id });
     return null;
   }
   if (input?.type === "project") {
     const p = input.project || {};
-    if (!String(p.name || "").trim()) return "Name is required.";
-    if (String(p.name).length > 60) return "Name is 60 characters at most.";
-    if (!ID.test(p.id || "")) return "The project id uses letters, digits, dot, dash or underscore (64 at most).";
-    if (projectIds.includes(p.id)) return `This page already has the project ${p.id}.`;
+    if (!String(p.name || "").trim()) return t("req.err.name");
+    if (String(p.name).length > 60) return t("req.err.nameLong");
+    if (!ID.test(p.id || "")) return t("req.err.id");
+    if (projectIds.includes(p.id)) return t("req.err.projectExists", { id: p.id });
+    if (pendingSame(state, "project", p.id)) return t("req.err.pending", { id: p.id });
     return null;
   }
-  return "Unknown request type.";
+  return t("req.err.type");
 }
 
 /** The viewer's requests, newest first, each with `done` once the data carries it. */

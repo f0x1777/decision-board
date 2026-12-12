@@ -322,6 +322,8 @@ export function writeSectionsCollapsed(projectId, sectionKeys, collapsed) {
 }
 
 const VIEW_FIELDS = ["sprint", "lane", "agent", "rigor"];
+// eslint-disable-next-line no-control-regex
+const ROUTE_VALUE = /^[^\u0000-\u001f\u007f]{1,128}$/;
 
 function viewMap(raw) {
   const out = {};
@@ -329,7 +331,8 @@ function viewMap(raw) {
   for (const [id, view] of Object.entries(raw)) {
     if (!SECTION_ID.test(id) || !view || typeof view !== "object" || Array.isArray(view)) continue;
     const clean = {};
-    for (const field of VIEW_FIELDS) if (typeof view[field] === "string" && SECTION_ID.test(view[field])) clean[field] = view[field];
+    // Any value the address accepts (sprint ids with spaces, rigor labels like "A+B"); the route re-checks it on use.
+    for (const field of VIEW_FIELDS) if (typeof view[field] === "string" && ROUTE_VALUE.test(view[field])) clean[field] = view[field];
     if (Object.keys(clean).length) out[id] = clean;
   }
   return out;

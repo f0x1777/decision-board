@@ -5072,6 +5072,19 @@ const EN = {
   "set.projects.addTitle": "Add a project",
   "set.projects.add": "Request project",
   "proj.add": "Add project…",
+  "req.err.missing": "Sprint is missing.",
+  "req.err.name": "Name is required.",
+  "req.err.nameLong": "Name is 60 characters at most.",
+  "req.err.length": "Length is 1–8 weeks or a whole month.",
+  "req.err.start": "Start date must be YYYY-MM-DD.",
+  "req.err.keyDate": "Key date must be YYYY-MM-DD.",
+  "req.err.id": "The id uses letters, digits, dot, dash or underscore (64 at most).",
+  "req.err.sprintExists": "The board already has the sprint {id}.",
+  "req.err.startAfter": "The next sprint has to start after {name} starts.",
+  "req.err.pending": "{id} is already requested and waiting for the coordinator.",
+  "req.err.projectExists": "This page already has the project {id}.",
+  "req.err.type": "Unknown request type.",
+  "side.planned": "Planned",
   "set.pings": "Board pings",
   "set.pingsHint": "Every few seconds, look for a new item that blocks other work. This browser can show a notification. The board JSON is not written.",
   "set.pingsInline": "This page has the board inline, so there is nothing to poll.",
@@ -5496,6 +5509,19 @@ const ES = {
   "set.projects.addTitle": "Agregar un proyecto",
   "set.projects.add": "Pedir proyecto",
   "proj.add": "Agregar proyecto…",
+  "req.err.missing": "Falta el sprint.",
+  "req.err.name": "El nombre es obligatorio.",
+  "req.err.nameLong": "El nombre tiene 60 caracteres como máximo.",
+  "req.err.length": "La duración es de 1 a 8 semanas o un mes completo.",
+  "req.err.start": "La fecha de inicio tiene que ser AAAA-MM-DD.",
+  "req.err.keyDate": "La fecha clave tiene que ser AAAA-MM-DD.",
+  "req.err.id": "El id usa letras, números, punto, guion o guion bajo (64 como máximo).",
+  "req.err.sprintExists": "El tablero ya tiene el sprint {id}.",
+  "req.err.startAfter": "El próximo sprint tiene que empezar después de que empiece {name}.",
+  "req.err.pending": "{id} ya está pedido y espera al coordinador.",
+  "req.err.projectExists": "Esta página ya tiene el proyecto {id}.",
+  "req.err.type": "Tipo de pedido desconocido.",
+  "side.planned": "Planificado",
   "set.pings": "Avisos del tablero",
   "set.pingsHint": "Cada tantos segundos busca un ítem nuevo que bloquee otro trabajo. Este navegador puede mostrar una notificación. El JSON del tablero no se escribe.",
   "set.pingsInline": "Esta página trae el tablero adentro, así que no hay nada que consultar.",
@@ -7756,7 +7782,8 @@ return { mergeBoards, agentTree, flattenAgents, countLabel, blockingItems, annot
 
 // src/sprints.js
 __mods["src/sprints.js"] = (() => {
-const { addDays, isoDay, sprintRange, validateSprint } = __mods["src/model.js"];
+const { addDays, isoDay, sprintRange } = __mods["src/model.js"];
+const { t } = __mods["src/i18n.js"];
 // Sprint switching and operator requests. Pure: nothing here writes the board.
 //
 // A sprint's role comes from the board's `currentSprint`, which the agents own:
@@ -7780,7 +7807,8 @@ function sprintRole(sprint, state) {
   if (sprint.id === state?.currentSprint) return "current";
   const cur = (state?.sprints || []).find((s) => s.id === state?.currentSprint);
   if (!cur) return "past";
-  return byStart(sprint, cur) > 0 ? "planned" : "past";
+  // Start date alone: a sprint that starts the same day as the current one is not planned.
+  return String(sprint.start || "") > String(cur.start || "") ? "planned" : "past";
 }
 
 /**
@@ -7854,25 +7882,46 @@ function slugId(name) {
     .slice(0, 64);
 }
 
-/** Why a request cannot be sent, or null. `projectIds` are the projects this page knows. */
+/** Localized sprint field errors (the same rules as validateSprint in model.js). */
+function sprintErrors(s) {
+  const errors = [];
+  if (!s || typeof s !== "object") return [t("req.err.missing")];
+  if (!String(s.name || "").trim()) errors.push(t("req.err.name"));
+  if (String(s.name || "").length > 60) errors.push(t("req.err.nameLong"));
+  if (!(s.length === "month" || (Number.isInteger(s.length) && s.length >= 1 && s.length <= 8))) errors.push(t("req.err.length"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.start || "")) errors.push(t("req.err.start"));
+  if (s.keyDate?.date && !/^\d{4}-\d{2}-\d{2}$/.test(s.keyDate.date)) errors.push(t("req.err.keyDate"));
+  return errors;
+}
+
+function pendingSame(state, type, id) {
+  const sprintIds = new Set((state?.sprints || []).map((s) => s.id));
+  return (state?.requests || []).some((r) => r?.type === type && (type === "sprint" ? r.sprint?.id === id && !sprintIds.has(id) : r.project?.id === id));
+}
+
+/** Why a request cannot be sent, or null. `projectIds` are the projects this page knows. Messages follow the board language. */
 function requestRefusal(input, state, projectIds = []) {
   if (input?.type === "sprint") {
     const s = input.sprint || {};
-    const errors = validateSprint(s);
+    const errors = sprintErrors(s);
     if (errors.length) return errors.join(" ");
-    if (!ID.test(s.id || "")) return "The sprint id uses letters, digits, dot, dash or underscore (64 at most).";
-    if ((state?.sprints || []).some((x) => x.id === s.id)) return `The board already has the sprint ${s.id}.`;
+    if (!ID.test(s.id || "")) return t("req.err.id");
+    if ((state?.sprints || []).some((x) => x.id === s.id)) return t("req.err.sprintExists", { id: s.id });
+    const cur = (state?.sprints || []).find((x) => x.id === state?.currentSprint);
+    if (cur && !(String(s.start) > String(cur.start))) return t("req.err.startAfter", { name: cur.name });
+    if (pendingSame(state, "sprint", s.id)) return t("req.err.pending", { id: s.id });
     return null;
   }
   if (input?.type === "project") {
     const p = input.project || {};
-    if (!String(p.name || "").trim()) return "Name is required.";
-    if (String(p.name).length > 60) return "Name is 60 characters at most.";
-    if (!ID.test(p.id || "")) return "The project id uses letters, digits, dot, dash or underscore (64 at most).";
-    if (projectIds.includes(p.id)) return `This page already has the project ${p.id}.`;
+    if (!String(p.name || "").trim()) return t("req.err.name");
+    if (String(p.name).length > 60) return t("req.err.nameLong");
+    if (!ID.test(p.id || "")) return t("req.err.id");
+    if (projectIds.includes(p.id)) return t("req.err.projectExists", { id: p.id });
+    if (pendingSame(state, "project", p.id)) return t("req.err.pending", { id: p.id });
     return null;
   }
-  return "Unknown request type.";
+  return t("req.err.type");
 }
 
 /** The viewer's requests, newest first, each with `done` once the data carries it. */
@@ -7897,7 +7946,7 @@ function rememberedView(saved, state) {
   return out;
 }
 
-return { sprintRole, sprintChoices, nextSprintDraft, slugId, requestRefusal, pendingRequests, rememberedView };
+return { sprintRole, sprintChoices, nextSprintDraft, slugId, sprintErrors, requestRefusal, pendingRequests, rememberedView };
 })();
 
 // src/store.js
@@ -8624,7 +8673,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     },
 
     async confirm(itemId, object) {
-      const it = requireItem(itemId);
+      const it = requireCurrentItem(itemId);
       refuseCancelled(it);
       const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
@@ -8639,7 +8688,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     },
 
     async decide(itemId, decision, note = "") {
-      refuseCancelled(requireItem(itemId));
+      refuseCancelled(requireCurrentItem(itemId));
       const id = eventId("d");
       const entry = { id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) };
       overlay.decisions.push(entry);
@@ -8650,7 +8699,9 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     async answer(questionId, choice, text = "") {
       const q = state.questions.find((x) => x.id === questionId);
       if (!q) throw new Error(`Unknown question ${questionId}`);
-      refuseCancelled(state.items.find((x) => x.id === q.item || x.question === q.id));
+      const owner = state.items.find((x) => x.id === q.item || x.question === q.id);
+      if (owner) requireCurrentItem(owner.id);
+      refuseCancelled(owner);
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
       const id = eventId("a");
       const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };
@@ -8707,7 +8758,7 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
     },
 
     async setStatus(itemId, status) {
-      requireItem(itemId);
+      requireCurrentItem(itemId);
       if (!(status in STATUSES)) throw new Error(`Unknown status ${status}`);
       const id = eventId("s");
       overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
@@ -8754,7 +8805,8 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 
     async revoke(targetId, itemId, label) {
       overlay.revocations ||= [];
-      const entry = { id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() };
+      // A request or other item-less entry: no `item` key at all (the inbox schema wants a string when present).
+      const entry = { id: eventId("r"), target: targetId, ...(itemId == null ? {} : { item: itemId }), label, at: nowIso() };
       overlay.revocations.push(entry);
       return commitAndSync("revocations", entry);
     },
@@ -10553,6 +10605,8 @@ function writeSectionsCollapsed(projectId, sectionKeys, collapsed) {
 }
 
 const VIEW_FIELDS = ["sprint", "lane", "agent", "rigor"];
+// eslint-disable-next-line no-control-regex
+const ROUTE_VALUE = /^[^\u0000-\u001f\u007f]{1,128}$/;
 
 function viewMap(raw) {
   const out = {};
@@ -10560,7 +10614,8 @@ function viewMap(raw) {
   for (const [id, view] of Object.entries(raw)) {
     if (!SECTION_ID.test(id) || !view || typeof view !== "object" || Array.isArray(view)) continue;
     const clean = {};
-    for (const field of VIEW_FIELDS) if (typeof view[field] === "string" && SECTION_ID.test(view[field])) clean[field] = view[field];
+    // Any value the address accepts (sprint ids with spaces, rigor labels like "A+B"); the route re-checks it on use.
+    for (const field of VIEW_FIELDS) if (typeof view[field] === "string" && ROUTE_VALUE.test(view[field])) clean[field] = view[field];
     if (Object.keys(clean).length) out[id] = clean;
   }
   return out;
@@ -18545,7 +18600,7 @@ const { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } = __mods["s
 const { armSound, playSound } = __mods["src/sound.js"];
 const { replayTour } = __mods["src/tour.js"];
 const { confirmInPlace, shortDay, sprintBanner } = __mods["src/views/common.js"];
-const { nextSprintDraft, pendingRequests, slugId, sprintRole } = __mods["src/sprints.js"];
+const { nextSprintDraft, pendingRequests, slugId, sprintErrors, sprintRole } = __mods["src/sprints.js"];
 const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
 
@@ -18571,7 +18626,7 @@ function settingsView(ctx) {
       "aria-label": tn("set.formAria", { name: s.name }),
       onsubmit: (e) => {
         e.preventDefault();
-        const errors = validateSprint(draft);
+        const errors = sprintErrors(draft);
         if (errors.length) {
           msg.textContent = errors.join(" ");
           msg.className = "msg err";
@@ -18610,7 +18665,7 @@ function settingsView(ctx) {
         "a.hrow",
         { role: "listitem", href: ctx.href("settings", null, { sprint: isCur ? null : sp.id }), aria: { current: sp.id === s.id ? "true" : null } },
         h(isCur ? "b" : "span", null, sp.name),
-        h("span.sub.mono", null, `${fmtDay(r.start)} – ${fmtDay(r.end)}`),
+        h("span.sub.mono", null, `${shortDay(r.start)} – ${shortDay(r.end)}`),
         h(isCur ? "span.pill.sig" : "span.pill", { dataset: { sprintRole: role } }, tn(`set.pill.${role}`)),
       );
     }),
@@ -18692,7 +18747,12 @@ function settingsView(ctx) {
 const projectIds = (ctx) => (ctx.projects || []).map((p) => p.id).filter(Boolean);
 
 function sendRequest(ctx, input, done) {
-  ctx.act(() => ctx.store.request(input, projectIds(ctx)), tn("set.req.saved")).then(done);
+  // The draft is cleared only when the request was recorded; a refusal keeps what the viewer typed.
+  ctx.act(async () => {
+    await ctx.store.request(input, projectIds(ctx));
+    done();
+    ctx.redraw();
+  }, tn("set.req.saved"));
 }
 
 /** A planned sprint after the current one, or a form that requests the next one. */
@@ -18767,7 +18827,7 @@ function projectsBox(ctx) {
           "li.srow",
           null,
           h("span", null, h("b", null, p.name || p.id), " ", h("span.sub.mono", null, p.id)),
-          p.id === ctx.state.project.id ? h("span.pill.sig", null, tn("set.projects.this")) : h("a.textbtn", { href: ctx.projectHref(p.id, "overview", null, { sprint: null, lane: null, tab: null, agent: null, rigor: null }) }, tn("set.projects.open")),
+          p.id === ctx.state.project.id ? h("span.pill.sig", null, tn("set.projects.this")) : h("a.textbtn", { href: ctx.projectEntryHref ? ctx.projectEntryHref(p.id) : ctx.projectHref(p.id, "overview", null, { sprint: null, lane: null, tab: null, agent: null, rigor: null }) }, tn("set.projects.open")),
         ),
       ),
     ),
@@ -18872,7 +18932,17 @@ function row(label, control) {
 function rangeText(d) {
   if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return tn("set.range.pick");
   const r = sprintRange(d);
-  return tn("set.range", { start: fmtDayLong(r.start), end: fmtDay(r.end), n: r.days });
+  return tn("set.range", { start: longDay(r.start), end: shortDay(r.end), n: r.days });
+}
+
+/** "Dec 1, 2026" / "1 dic 2026", calendar day in UTC. */
+function longDay(d) {
+  if (getLocale() === "en") return fmtDayLong(d);
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(d).replace(/\./g, "");
+  } catch {
+    return fmtDayLong(d);
+  }
 }
 
 function lengthText(len) {
@@ -19219,7 +19289,7 @@ const { collectRegister } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
 const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
-const { rememberedView } = __mods["src/sprints.js"];
+const { rememberedView, sprintRole } = __mods["src/sprints.js"];
 const { sprintSteps } = __mods["src/views/sprintswitch.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
@@ -19260,7 +19330,13 @@ let booted = false;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } };
+// Unsent drafts and view state, one set per project: two boards can share item and sprint ids.
+const uiByProject = new Map();
+function uiFor(projectId) {
+  const key = projectId || "";
+  if (!uiByProject.has(key)) uiByProject.set(key, { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } });
+  return uiByProject.get(key);
+}
 
 // ---------- routing ----------
 // One project: #view[/itemId][?sprint=&lane=&tab=]
@@ -19328,9 +19404,9 @@ function buildCtx() {
   const lanes = new Map(state.lanes.map((l) => [l.id, l]));
   const items = new Map(state.items.map((i) => [i.id, i]));
 
-  // An item link from another sprint switches the sprint in view.
+  // An item link opens that item's sprint, whatever ?sprint= says, so read-only follows the item.
   let sprintId = route.sprint || state.currentSprint;
-  if (route.id && items.get(route.id) && !route.sprint) sprintId = items.get(route.id).sprint || sprintId;
+  if (route.id && items.get(route.id)?.sprint) sprintId = items.get(route.id).sprint;
   const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
 
   const turnCache = new Map();
@@ -19345,7 +19421,7 @@ function buildCtx() {
     store,
     acks,
     route,
-    ui,
+    ui: uiFor(state.project?.id),
     sprint,
     readOnly: sprint.id !== state.currentSprint,
     now: nowFor(state),
@@ -19364,6 +19440,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
+    projectEntryHref: (projectId) => projectEntryHash(projects.find((p) => p.id === projectId)),
     itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
@@ -19837,7 +19914,7 @@ function renderSide(ctx) {
         "div.row.sub",
         null,
         h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
-        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t("side.closed")) : null,
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),

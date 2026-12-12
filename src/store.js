@@ -720,7 +720,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     },
 
     async confirm(itemId, object) {
-      const it = requireItem(itemId);
+      const it = requireCurrentItem(itemId);
       refuseCancelled(it);
       const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
@@ -735,7 +735,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     },
 
     async decide(itemId, decision, note = "") {
-      refuseCancelled(requireItem(itemId));
+      refuseCancelled(requireCurrentItem(itemId));
       const id = eventId("d");
       const entry = { id, item: itemId, at: nowIso(), decision: String(decision), note: String(note).slice(0, 2000) };
       overlay.decisions.push(entry);
@@ -746,7 +746,9 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     async answer(questionId, choice, text = "") {
       const q = state.questions.find((x) => x.id === questionId);
       if (!q) throw new Error(`Unknown question ${questionId}`);
-      refuseCancelled(state.items.find((x) => x.id === q.item || x.question === q.id));
+      const owner = state.items.find((x) => x.id === q.item || x.question === q.id);
+      if (owner) requireCurrentItem(owner.id);
+      refuseCancelled(owner);
       if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
       const id = eventId("a");
       const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };
@@ -803,7 +805,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     },
 
     async setStatus(itemId, status) {
-      requireItem(itemId);
+      requireCurrentItem(itemId);
       if (!(status in STATUSES)) throw new Error(`Unknown status ${status}`);
       const id = eventId("s");
       overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
@@ -850,7 +852,8 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
     async revoke(targetId, itemId, label) {
       overlay.revocations ||= [];
-      const entry = { id: eventId("r"), target: targetId, item: itemId, label, at: nowIso() };
+      // A request or other item-less entry: no `item` key at all (the inbox schema wants a string when present).
+      const entry = { id: eventId("r"), target: targetId, ...(itemId == null ? {} : { item: itemId }), label, at: nowIso() };
       overlay.revocations.push(entry);
       return commitAndSync("revocations", entry);
     },

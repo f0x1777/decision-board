@@ -137,3 +137,46 @@ test("the single-file bundle switches sprints and lists its embedded projects wi
   await expect(page.locator("[data-projects] li")).toHaveCount(2);
   expect(requests.filter((url) => !url.startsWith(fileUrl.split("#")[0]) && !url.startsWith("data:"))).toEqual([]);
 });
+
+test("request drafts stay with their project", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#/p/quarry/settings");
+  await ready(page);
+  const quarryStart = await page.locator("#ns-start").inputValue();
+  await page.locator("#ns-note").fill("only for Quarry");
+  await page.locator("#np-name").fill("Quarry child");
+  await page.goto("/#/p/lumen/settings");
+  await expect(page.locator("#ns-note")).toHaveValue("");
+  await expect(page.locator("#np-name")).toHaveValue("");
+  expect(await page.locator("#ns-start").inputValue()).not.toBe(quarryStart);
+  await page.goto("/#/p/quarry/settings");
+  await expect(page.locator("#ns-note")).toHaveValue("only for Quarry");
+});
+
+test("opening a project from the Projects list keeps its saved view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#/p/lumen/inbox?lane=app");
+  await ready(page);
+  await page.goto("/#/p/quarry/settings");
+  await page.locator("[data-projects] li", { hasText: "Lumen" }).getByRole("link").click();
+  await expect(page).toHaveURL(/#\/p\/lumen\/overview\?lane=app$/);
+});
+
+test("an item link from a past sprint opens read-only even when the address names the current sprint", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#/p/quarry/inbox/PLT-4?sprint=s-2026-12");
+  await ready(page);
+  await expect(page.locator("#detail-title")).toBeVisible();
+  await expect(page.locator("[data-sprint-banner='past']")).toBeVisible();
+  for (const select of await page.locator("[data-fk='status-PLT-4']").all()) await expect(select).toBeDisabled();
+  await expect(page.locator("[data-fk='status-PLT-4']").first()).toBeVisible();
+});
+
+test("the sidebar says Planned for a planned sprint", async ({ page }) => {
+  await withJanuary(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/#/p/quarry/overview?sprint=s-2027-01");
+  await ready(page);
+  await expect(page.locator(".sprintcard .row.sub")).toContainText("Planned");
+  await expect(page.locator(".sprintcard .row.sub")).not.toContainText("Closed");
+});

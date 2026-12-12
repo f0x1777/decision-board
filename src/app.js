@@ -19,7 +19,7 @@ import { collectRegister } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
 import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
-import { rememberedView } from "./sprints.js";
+import { rememberedView, sprintRole } from "./sprints.js";
 import { sprintSteps } from "./views/sprintswitch.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
@@ -61,7 +61,13 @@ let booted = false;
 let prevRoute = null;
 let navSource = null; // "list" when the user moved within the inbox list
 let pendingFocus = null; // "confirm" | "detail" | "list" | data-fk value
-const ui = { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } };
+// Unsent drafts and view state, one set per project: two boards can share item and sprint ids.
+const uiByProject = new Map();
+function uiFor(projectId) {
+  const key = projectId || "";
+  if (!uiByProject.has(key)) uiByProject.set(key, { notes: {}, answers: {}, sprintDrafts: {}, attachError: {}, attachLinkOpen: {}, attachDraft: {}, analytics: { day: null, slot: null } });
+  return uiByProject.get(key);
+}
 
 // ---------- routing ----------
 // One project: #view[/itemId][?sprint=&lane=&tab=]
@@ -129,9 +135,9 @@ function buildCtx() {
   const lanes = new Map(state.lanes.map((l) => [l.id, l]));
   const items = new Map(state.items.map((i) => [i.id, i]));
 
-  // An item link from another sprint switches the sprint in view.
+  // An item link opens that item's sprint, whatever ?sprint= says, so read-only follows the item.
   let sprintId = route.sprint || state.currentSprint;
-  if (route.id && items.get(route.id) && !route.sprint) sprintId = items.get(route.id).sprint || sprintId;
+  if (route.id && items.get(route.id)?.sprint) sprintId = items.get(route.id).sprint;
   const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
 
   const turnCache = new Map();
@@ -146,7 +152,7 @@ function buildCtx() {
     store,
     acks,
     route,
-    ui,
+    ui: uiFor(state.project?.id),
     sprint,
     readOnly: sprint.id !== state.currentSprint,
     now: nowFor(state),
@@ -165,6 +171,7 @@ function buildCtx() {
     projectAccent: (id) => accentFor(id),
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
+    projectEntryHref: (projectId) => projectEntryHash(projects.find((p) => p.id === projectId)),
     itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
@@ -638,7 +645,7 @@ function renderSide(ctx) {
         "div.row.sub",
         null,
         h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
-        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t("side.closed")) : null,
+        key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),

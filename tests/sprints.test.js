@@ -147,3 +147,81 @@ test("filters and the sprint in view are remembered per project and dropped when
   assert.deepEqual(rememberedView({ sprint: "s-2026-12" }, board()), { sprint: null, lane: null, agent: null, rigor: null });
   assert.deepEqual(rememberedView(undefined, board()), { sprint: null, lane: null, agent: null, rigor: null });
 });
+
+// ---------- review round 1 (#55) ----------
+
+function localStore(b = board()) {
+  const data = {};
+  const local = { getItem: (k) => data[k] ?? null, setItem: (k, v) => (data[k] = String(v)), removeItem: (k) => delete data[k] };
+  return createLocalStore({ board: b, env: { storage: undefined, localStorage: local } });
+}
+
+test("withdrawing a request emits a revocation the inbox schema accepts (no item: null)", async () => {
+  const { default: Ajv2020 } = await import("ajv/dist/2020.js");
+  const { default: addFormats } = await import("ajv-formats");
+  const { entryDocument } = await import("../src/dbsync.js");
+  const fs = await import("node:fs");
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajv);
+  const validate = ajv.compile(JSON.parse(fs.readFileSync(new URL("../schema/inbox-entry.schema.json", import.meta.url), "utf8")));
+  const store = localStore();
+  await store.load();
+  await store.request({ type: "project", project: { id: "salud", name: "Salud" } });
+  const target = store.lastCommitted();
+  await store.revoke(target, null, "request Salud");
+  const exp = store.exportAnswers(AT);
+  assert.equal("item" in exp.revocations[0], false);
+  const doc = entryDocument("revocations", exp.revocations[0], { projectId: "licitar", by: null, writtenAt: AT });
+  assert.equal(validate(doc), true, JSON.stringify(validate.errors));
+  assert.equal(validate(entryDocument("requests", exp.requests[0], { projectId: "licitar", by: null, writtenAt: AT })), true, JSON.stringify(validate.errors));
+});
+
+test("items outside the current sprint refuse status changes, confirmations and decisions", async () => {
+  const b = board({
+    items: [
+      { id: "A-1", title: "One", lane: "a", sprint: "s-2026-12", status: "todo" },
+      { id: "N-1", title: "Old", lane: "a", sprint: "s-2026-11", status: "todo", kind: "decision" },
+      { id: "J-1", title: "Next", lane: "a", sprint: "s-2027-01", status: "todo", kind: "confirm" },
+    ],
+    packages: [{ id: "p1", item: "J-1", object: { a: 1 } }],
+  });
+  const store = localStore(b);
+  await store.load();
+  await store.setStatus("A-1", "done");
+  await assert.rejects(store.setStatus("N-1", "done"), /read-only/);
+  await assert.rejects(store.setStatus("J-1", "done"), /read-only/);
+  await assert.rejects(store.decide("N-1", "not_yet"), /read-only/);
+  await assert.rejects(store.confirm("J-1", { a: 1 }), /read-only/);
+});
+
+test("a next-sprint request must start after the current sprint and not repeat a pending one", () => {
+  const b = board();
+  const before = { type: "sprint", sprint: { id: "s-2026-10", name: "Octubre", start: "2026-10-01", length: "month" } };
+  assert.match(requestRefusal(before, b), /after/);
+  const feb = { type: "sprint", sprint: { id: "s-2027-02", name: "Febrero 2027", start: "2027-02-01", length: "month" } };
+  const pending = { ...b, requests: [{ id: "q1", at: AT, ...feb }] };
+  assert.match(requestRefusal(feb, pending), /already requested/);
+  const proj = { type: "project", project: { id: "salud", name: "Salud" } };
+  assert.match(requestRefusal(proj, { ...b, requests: [{ id: "q2", at: AT, ...proj }] }, ["licitar"]), /already requested/);
+});
+
+test("a sprint starting the same day as the current one is not planned", () => {
+  const b = board({ sprints: months(["s-2026-12", "2026-12-01"], ["z-same", "2026-12-01"]) });
+  assert.equal(sprintRole(b.sprints[1], b), "past");
+});
+
+test("saved views keep any route value the address accepts", () => {
+  writeProjectView("quarry", { sprint: "sprint 2026 11", lane: "data", agent: "group-a", rigor: "A+B" });
+  assert.deepEqual(readProjectViews().quarry, { sprint: "sprint 2026 11", lane: "data", agent: "group-a", rigor: "A+B" });
+});
+
+test("request refusals follow the board language", async () => {
+  const { setLocale } = await import("../src/i18n.js");
+  setLocale("es");
+  try {
+    assert.match(requestRefusal({ type: "project", project: { id: "licitar", name: "Otra" } }, board(), ["licitar"]), /ya tiene/);
+    assert.match(requestRefusal({ type: "sprint", sprint: { id: "x", name: "", start: "2027-03-01", length: "month" } }, board()), /nombre/i);
+  } finally {
+    setLocale("en");
+  }
+});

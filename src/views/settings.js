@@ -6,7 +6,7 @@ import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../m
 import { armSound, playSound } from "../sound.js";
 import { replayTour } from "../tour.js";
 import { confirmInPlace, shortDay, sprintBanner } from "./common.js";
-import { nextSprintDraft, pendingRequests, slugId, sprintRole } from "../sprints.js";
+import { nextSprintDraft, pendingRequests, slugId, sprintErrors, sprintRole } from "../sprints.js";
 import { sprintSwitch } from "./sprintswitch.js";
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
@@ -33,7 +33,7 @@ export function settingsView(ctx) {
       "aria-label": tn("set.formAria", { name: s.name }),
       onsubmit: (e) => {
         e.preventDefault();
-        const errors = validateSprint(draft);
+        const errors = sprintErrors(draft);
         if (errors.length) {
           msg.textContent = errors.join(" ");
           msg.className = "msg err";
@@ -72,7 +72,7 @@ export function settingsView(ctx) {
         "a.hrow",
         { role: "listitem", href: ctx.href("settings", null, { sprint: isCur ? null : sp.id }), aria: { current: sp.id === s.id ? "true" : null } },
         h(isCur ? "b" : "span", null, sp.name),
-        h("span.sub.mono", null, `${fmtDay(r.start)} – ${fmtDay(r.end)}`),
+        h("span.sub.mono", null, `${shortDay(r.start)} – ${shortDay(r.end)}`),
         h(isCur ? "span.pill.sig" : "span.pill", { dataset: { sprintRole: role } }, tn(`set.pill.${role}`)),
       );
     }),
@@ -154,7 +154,12 @@ export function settingsView(ctx) {
 const projectIds = (ctx) => (ctx.projects || []).map((p) => p.id).filter(Boolean);
 
 function sendRequest(ctx, input, done) {
-  ctx.act(() => ctx.store.request(input, projectIds(ctx)), tn("set.req.saved")).then(done);
+  // The draft is cleared only when the request was recorded; a refusal keeps what the viewer typed.
+  ctx.act(async () => {
+    await ctx.store.request(input, projectIds(ctx));
+    done();
+    ctx.redraw();
+  }, tn("set.req.saved"));
 }
 
 /** A planned sprint after the current one, or a form that requests the next one. */
@@ -229,7 +234,7 @@ function projectsBox(ctx) {
           "li.srow",
           null,
           h("span", null, h("b", null, p.name || p.id), " ", h("span.sub.mono", null, p.id)),
-          p.id === ctx.state.project.id ? h("span.pill.sig", null, tn("set.projects.this")) : h("a.textbtn", { href: ctx.projectHref(p.id, "overview", null, { sprint: null, lane: null, tab: null, agent: null, rigor: null }) }, tn("set.projects.open")),
+          p.id === ctx.state.project.id ? h("span.pill.sig", null, tn("set.projects.this")) : h("a.textbtn", { href: ctx.projectEntryHref ? ctx.projectEntryHref(p.id) : ctx.projectHref(p.id, "overview", null, { sprint: null, lane: null, tab: null, agent: null, rigor: null }) }, tn("set.projects.open")),
         ),
       ),
     ),
@@ -334,7 +339,17 @@ function row(label, control) {
 function rangeText(d) {
   if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return tn("set.range.pick");
   const r = sprintRange(d);
-  return tn("set.range", { start: fmtDayLong(r.start), end: fmtDay(r.end), n: r.days });
+  return tn("set.range", { start: longDay(r.start), end: shortDay(r.end), n: r.days });
+}
+
+/** "Dec 1, 2026" / "1 dic 2026", calendar day in UTC. */
+function longDay(d) {
+  if (getLocale() === "en") return fmtDayLong(d);
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(d).replace(/\./g, "");
+  } catch {
+    return fmtDayLong(d);
+  }
 }
 
 function lengthText(len) {
