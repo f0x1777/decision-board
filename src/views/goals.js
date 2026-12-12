@@ -26,6 +26,9 @@ function trendChip(goal) {
   return h(`span.gtrend${tr.delta === 0 ? "" : tr.better ? ".up" : ".down"}`, { dataset: { trend: tr.better ? "better" : tr.delta === 0 ? "flat" : "worse" } }, text, h("span.sub", null, since));
 }
 
+/** A value longer than a short figure reads as a sentence: no monospace. */
+const prose = (text) => String(text).length > 28;
+
 function goalRow(ctx, g) {
   const lane = g.lane ? ctx.lane(g.lane) : null;
   const numeric = goalProgress(g);
@@ -43,8 +46,8 @@ function goalRow(ctx, g) {
     h(
       "div.goal-nums",
       null,
-      h("div.goal-cur", null, h("span.sub", null, tn("goal.current")), h("b", null, goalValueText(g.current, g.unit))),
-      h("div.goal-tgt", null, h("span.sub", null, tn("goal.target")), h("span", null, goalTargetText(g))),
+      h(`div.goal-cur${prose(goalValueText(g.current, g.unit)) ? ".prose" : ""}`, null, h("span.sub", null, tn("goal.current")), h("b", null, goalValueText(g.current, g.unit))),
+      h(`div.goal-tgt${prose(goalTargetText(g)) ? ".prose" : ""}`, null, h("span.sub", null, tn("goal.target")), h("span", null, goalTargetText(g))),
       trendChip(g),
       g.updatedAt ? h("span.sub.goal-upd", null, tn("goal.updated"), " ", relTimeEl(g.updatedAt, ctx) || g.updatedAt) : null,
     ),

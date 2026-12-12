@@ -196,7 +196,8 @@ function laneShareSection(ctx, chart) {
   const head = h("h2", null, tn("an.share.title"), h("span", null, range));
   if (!total) return h("section.an-sec.an-share", { "aria-label": tn("an.share.title"), dataset: { share: "" } }, head, h("p.an-note", null, tn("an.share.empty")));
   const name = (key) => (key === "__other" ? tn("an.share.other") : key ? ctx.lane(key)?.name || key : tn("an.share.noLane"));
-  const color = (key) => (key === "__other" || !key ? "var(--faint)" : safeColor(ctx.lane(key)?.color));
+  // No lane and Other are both neutral, in two distinct steps; lanes keep their own color.
+  const color = (key) => (key === "__other" ? "color-mix(in srgb,var(--ink) 28%,var(--panel))" : !key ? "color-mix(in srgb,var(--ink) 55%,var(--panel))" : safeColor(ctx.lane(key)?.color));
   const R = 52;
   const r = 34;
   const C = 60;

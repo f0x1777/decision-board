@@ -31,7 +31,7 @@ function row(ctx, r) {
     const it = ctx.item(id);
     return it ? h("a.iid", { href: ctx.itemHref(it), title: it.title, "aria-label": `${it.id}: ${it.title}` }, it.id) : h("span.iid", null, id);
   });
-  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.number != null ? `#${r.pr.number}` : "PR") : h("span.iid.pr", null, r.pr.number != null ? `#${r.pr.number}` : "PR")) : null;
+  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.label) : h("span.iid.pr", null, r.pr.label)) : null;
   return h(
     "li.au",
     { dataset: { kind: r.kind, who: r.who } },

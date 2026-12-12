@@ -151,3 +151,40 @@ test("a source that is not an http(s) URL stays plain text", () => {
   assert.equal(by.S2.sourceUrl, null);
   assert.equal(by.S3.sourceUrl, "https://example.org/x");
 });
+
+test("a decision's status comes from its items: executed when every linked item is done, else answered", async () => {
+  const { decisionStatus } = await import("../src/register.js");
+  const state = { items: [{ id: "A", status: "done" }, { id: "B", status: "in_progress" }, { id: "C", status: "cancelled" }] };
+  assert.equal(decisionStatus({ items: ["A"] }, state), "executed");
+  assert.equal(decisionStatus({ items: ["A", "C"] }, state), "executed");
+  assert.equal(decisionStatus({ items: ["A", "B"] }, state), "answered");
+  // A name that is not on the board keeps it answered: nothing proves that part ran.
+  assert.equal(decisionStatus({ items: ["ZZ"] }, state), "answered");
+  assert.equal(decisionStatus({ items: ["A", "ZZ"] }, state), "answered");
+  assert.equal(decisionStatus({ items: [] }, state), "answered");
+});
+
+test("parseChoice reads an option letter with a quoted label and fails closed otherwise", async () => {
+  const { parseChoice } = await import("../src/register.js");
+  assert.deepEqual(parseChoice("OPERATOR (board) q-1: C «Keep them» — then remove"), { id: "C", label: "Keep them" });
+  assert.deepEqual(parseChoice('Picked B "Ship behind a flag" after review'), { id: "B", label: "Ship behind a flag" });
+  assert.deepEqual(parseChoice("decided: A"), { id: "A", label: "" });
+  assert.equal(parseChoice("Freeze the scope for the release."), null);
+  assert.equal(parseChoice("A plan with «quotes» but no option"), null);
+});
+
+test("pendingDecisions lists the decisions and confirmations that wait on the operator", async () => {
+  const { pendingDecisions } = await import("../src/register.js");
+  const state = {
+    project: { operator: "you" },
+    items: [
+      { id: "Q1", kind: "decision", title: "Keep the importer?", status: "todo", askedAt: "2026-12-08T10:00:00Z", question: "q1", owner: "you" },
+      { id: "T1", kind: "task", title: "A task", status: "todo", owner: "you" },
+      { id: "Q2", kind: "decision", title: "Old one", status: "done" },
+    ],
+    questions: [{ id: "q1", item: "Q1", options: [{ id: "A", label: "Keep" }, { id: "B", label: "Drop" }], recommended: "B" }],
+  };
+  const rows = pendingDecisions(state, (it) => (it.status === "done" ? "resolved" : it.owner === "you" ? "you" : "waiting"));
+  assert.equal(rows.length, 1);
+  assert.deepEqual([rows[0].id, rows[0].status, rows[0].options, rows[0].recommended], ["Q1", "pending", 2, "Drop"]);
+});

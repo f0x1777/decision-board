@@ -2,7 +2,7 @@
 // plus what the operator decided on the board (confirmations, answers, choices).
 // Pure. No DOM.
 
-import { addDays, explicitUrl, isoDay, parseDay } from "./model.js";
+import { addDays, explicitUrl, isoDay, parseDay, questionFor } from "./model.js";
 import { isHumanDecision, zonedParts } from "./analytics.js";
 
 export const RANGES = [
@@ -169,4 +169,56 @@ export function decisionsForItem(entries, itemId) {
 /** Show the register in the nav only when it has something. */
 export function hasRegister(state) {
   return Array.isArray(state?.register) ? state.register.length > 0 : false;
+}
+
+const CLOSED = new Set(["done", "cancelled"]);
+
+/**
+ * "executed" when the entry names at least one item, every name is a board
+ * item, and each is done or cancelled; otherwise "answered". A name that is
+ * not on the board keeps it answered: nothing proves that part ran.
+ */
+export function decisionStatus(entry, state) {
+  const byId = new Map((state?.items || []).map((it) => [it.id, it]));
+  const known = (entry?.items || []).map((id) => byId.get(id)).filter(Boolean);
+  return known.length && known.length === (entry?.items || []).length && known.every((it) => CLOSED.has(it.status)) ? "executed" : "answered";
+}
+
+/**
+ * The chosen option when the text names it: an option letter followed by a
+ * quoted label (« », “ ” or " "), or "decided: X". Null otherwise: a guess
+ * would put words in the operator's mouth.
+ */
+export function parseChoice(text) {
+  const s = String(text || "");
+  const quoted = s.match(/(?:^|[\s:(])([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);
+  if (quoted) return { id: quoted[1], label: quoted[2].trim() };
+  const decided = s.match(/^decided:\s*([A-Z])\b/);
+  if (decided) return { id: decided[1], label: "" };
+  return null;
+}
+
+/**
+ * Board decisions and confirmations waiting on the operator, oldest ask first:
+ * { id, status: "pending", at, title, kind, options, recommended, item }.
+ * `turnOf(item)` is the board's turn function.
+ */
+export function pendingDecisions(state, turnOf) {
+  return (state?.items || [])
+    .filter((it) => it && (it.kind === "decision" || it.kind === "confirm") && turnOf(it) === "you")
+    .map((it) => {
+      const q = questionFor(it, state);
+      const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;
+      return {
+        id: it.id,
+        status: "pending",
+        at: it.askedAt || it.updatedAt || null,
+        title: it.title,
+        kind: it.kind,
+        options: Array.isArray(q?.options) ? q.options.length : 0,
+        recommended: rec?.label || q?.recommended || "",
+        item: it.id,
+      };
+    })
+    .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
 }
