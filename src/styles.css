@@ -596,10 +596,11 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .proj-list .srow{padding:10px 16px}
 .srow-h{padding:12px 16px 4px;border-top:1px solid var(--edge)}
 .seg .seg-tag{margin-left:6px;font-size:11px;color:var(--mute);font-weight:500}
-.sprintcard .sp-nav{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
-.sprintcard .row:has(.sp-nav){align-items:center}
-.sprintcard .row:has(.sp-nav)>.sub{flex:none;white-space:nowrap}
-.sprintcard .sp-nav b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprintcard .sp-head{align-items:center}
+.sprintcard .sp-head b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprintcard .sp-nav{display:flex;align-items:center;gap:2px;flex:none;margin-right:-4px}
+span.sp-step{opacity:.35}
+.sprintcard .row.sub{flex-wrap:wrap;row-gap:2px}
 .sp-step{display:inline-flex;align-items:center;justify-content:center;width:18px;height:20px;border-radius:6px;color:var(--mute);flex:none}
 a.sp-step:hover{background:var(--wash);color:var(--ink)}
 .sp-step .i{width:14px;height:14px}

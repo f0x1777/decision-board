@@ -101,6 +101,16 @@ export function topbar(title, crumb, ...right) {
   return h("div.top", null, h("h1", null, title), crumb ? h("span.crumb", null, `· ${crumb}`) : null, h("span.sp"), ...right);
 }
 
+/** "Dec 14" in English, "14 dic" in Spanish (calendar days, UTC). */
+function shortDay(d) {
+  if (getLocale() === "en") return fmtDay(d);
+  try {
+    return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short" }).format(d).replace(/\.$/, "");
+  } catch {
+    return fmtDay(d);
+  }
+}
+
 /** Banner when a past or planned sprint is in view: both are read-only, agents write to the current one. */
 export function sprintBanner(ctx) {
   if (!ctx.readOnly) return null;
@@ -117,7 +127,7 @@ export function sprintBanner(ctx) {
       "span",
       null,
       h("b", null, t(planned ? "banner.planned" : "banner.past")),
-      ` · ${ctx.sprint.name} · ${fmtDay(r.start)} – ${fmtDay(r.end)} · `,
+      ` · ${ctx.sprint.name} · ${shortDay(r.start)} – ${shortDay(r.end)} · `,
       planned ? t("banner.plannedNote", { name: curName }) : t("banner.readOnly"),
     ),
     h("a", { href: ctx.href(view, null, { sprint: null }) }, t("banner.back", { name: curName })),

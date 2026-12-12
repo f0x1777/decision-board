@@ -32,7 +32,7 @@ export function sprintSwitch(ctx, view) {
   return h("nav.seg", { "aria-label": t("ui.sprint"), dataset: { sprintSwitch: view } }, links);
 }
 
-/** Previous and next sprint links for the sidebar card, in date order. Null at either end. */
+/** Previous and next sprint links for the sidebar card, in date order. A missing end is a disabled step, so the pair never shifts. */
 export function sprintSteps(ctx) {
   const list = [...ctx.state.sprints].sort((a, b) => String(a.start).localeCompare(String(b.start)) || String(a.id).localeCompare(String(b.id)));
   const i = list.findIndex((s) => s.id === ctx.sprint?.id);
@@ -49,6 +49,6 @@ export function sprintSteps(ctx) {
           },
           icon(dir === "prev" ? "back" : "next"),
         )
-      : null;
+      : h("span.sp-step", { "aria-hidden": "true", dataset: { sprintStep: `${dir}-none` } }, icon(dir === "prev" ? "back" : "next"));
   return [step(list[i - 1], "prev"), step(list[i + 1], "next")];
 }

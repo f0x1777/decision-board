@@ -626,7 +626,7 @@ function renderSide(ctx) {
     h(
       "div.sprintcard",
       null,
-      h("div.row", null, h("span.sp-nav", { role: "group", "aria-label": t("ui.sprint") }, sprintSteps(ctx)[0], h("b", null, ctx.sprint.name), sprintSteps(ctx)[1]), h("span.mono.sub", null, `${dayN} / ${r.days}`)),
+      h("div.row.sp-head", null, h("b", { title: ctx.sprint.name }, ctx.sprint.name), h("span.sp-nav", { role: "group", "aria-label": t("ui.sprint") }, ...sprintSteps(ctx))),
       h(
         "div.meter",
         { role: "img", "aria-label": t("side.done", { n: done }) },
@@ -637,7 +637,7 @@ function renderSide(ctx) {
       h(
         "div.row.sub",
         null,
-        h("span", null, t("side.done", { n: done })),
+        h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t("side.closed")) : null,
       ),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
@@ -1702,7 +1702,7 @@ function openProj(anchor) {
           },
           h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
           h("span.nm", null, project.name),
-          project.id === mainId ? h("span.main", null, "Main") : null,
+          project.id === mainId ? h("span.main", null, t("proj.main")) : null,
           h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
         ),
         h(
@@ -1724,8 +1724,8 @@ function openProj(anchor) {
     );
   });
   const set = state.project.id === mainId
-    ? h("p.proj-note", null, "This is the main project")
-    : h("button.proj-set", { type: "button", onclick: () => setMain(state.project.id) }, "Set as main");
+    ? h("p.proj-note", null, t("proj.isMain"))
+    : h("button.proj-set", { type: "button", onclick: () => setMain(state.project.id) }, t("proj.setMain"));
   const add = h(
     "button.proj-add",
     {

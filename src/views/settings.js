@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { getLocale, t as tn } from "../i18n.js";
-import { fmtDay, fmtDayLong, lengthLabel, parseDay, sprintPhase, sprintRange, validateSprint } from "../model.js";
+import { fmtDay, fmtDayLong, parseDay, sprintRange, validateSprint } from "../model.js";
 import { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } from "../prefs.js";
 import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../mermaid.js";
 import { armSound, playSound } from "../sound.js";
@@ -18,11 +18,11 @@ export function settingsView(ctx) {
   draft.keyDate ||= { date: "", label: "" };
 
   const endsNote = h("small", null, rangeText(draft));
-  const msg = h("span.msg", { role: "status" }, ro ? "Past sprints are read-only." : "");
+  const msg = h("span.msg", { role: "status" }, ro ? tn("set.ro") : "");
   const update = (fn) => (e) => {
     fn(e.target);
     endsNote.textContent = rangeText(draft);
-    msg.textContent = "Unsaved changes";
+    msg.textContent = tn("set.unsaved");
     msg.className = "msg";
   };
   const id = (k) => `sp-${k}`;
@@ -30,7 +30,7 @@ export function settingsView(ctx) {
   const form = h(
     "form.sbox",
     {
-      "aria-label": `Settings for ${s.name}`,
+      "aria-label": tn("set.formAria", { name: s.name }),
       onsubmit: (e) => {
         e.preventDefault();
         const errors = validateSprint(draft);
@@ -41,39 +41,39 @@ export function settingsView(ctx) {
         }
         const clean = { ...draft, name: draft.name.trim() };
         if (!clean.keyDate?.date) delete clean.keyDate;
-        ctx.act(() => ctx.store.saveSprint(clean), "Sprint saved").then(() => delete ctx.ui.sprintDrafts[s.id]);
+        ctx.act(() => ctx.store.saveSprint(clean), tn("set.saved")).then(() => delete ctx.ui.sprintDrafts[s.id]);
       },
     },
-    row(h("label", { for: id("name") }, "Name", h("small", null, "Shown in the sidebar and the history")),
+    row(h("label", { for: id("name") }, tn("set.field.name"), h("small", null, tn("set.nameHint"))),
       h("input.sel", { id: id("name"), type: "text", maxlength: 60, value: draft.name, disabled: ro, required: true, oninput: update((t) => (draft.name = t.value)) })),
-    row(h("label", { for: id("len") }, "Length", h("small", null, "Lays out the weeks, calendar and roadmap")),
+    row(h("label", { for: id("len") }, tn("set.field.length"), h("small", null, tn("set.lenHint"))),
       h("select.sel", { id: id("len"), disabled: ro, onchange: update((t) => (draft.length = t.value === "month" ? "month" : Number(t.value))) },
-        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthLabel(l))))),
-    row(h("label", { for: id("start") }, "Starts", endsNote),
+        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthText(l))))),
+    row(h("label", { for: id("start") }, tn("set.field.start"), endsNote),
       h("input.sel.mono", { id: id("start"), type: "date", value: draft.start, disabled: ro, required: true, oninput: update((t) => (draft.start = t.value)) })),
-    row(h("label", { for: id("key") }, "Key date", h("small", null, "Counted down in the overview")),
+    row(h("label", { for: id("key") }, tn("set.keyDate"), h("small", null, tn("set.keyHint"))),
       h("input.sel.mono", { id: id("key"), type: "date", value: draft.keyDate.date || "", disabled: ro, oninput: update((t) => (draft.keyDate.date = t.value)) })),
-    row(h("label", { for: id("keyl") }, "Key date label", h("small", null, "What happens on the key date")),
+    row(h("label", { for: id("keyl") }, tn("set.keyLabel"), h("small", null, tn("set.keyLabelHint"))),
       h("input.sel", { id: id("keyl"), type: "text", maxlength: 60, value: draft.keyDate.label || "", disabled: ro, oninput: update((t) => (draft.keyDate.label = t.value)) })),
-    row(h("label", { for: id("auto") }, "Auto-create the next sprint", h("small", null, "Carries open items forward when this one ends")),
+    row(h("label", { for: id("auto") }, tn("set.auto"), h("small", null, tn("set.autoHint"))),
       h("input.toggle", { id: id("auto"), type: "checkbox", role: "switch", checked: Boolean(draft.autoNext), disabled: ro, onchange: update((t) => (draft.autoNext = t.checked)) })),
-    h("div.sform-f", null, msg, ro ? null : h("button.btn.sig", { type: "submit" }, "Save sprint")),
+    h("div.sform-f", null, msg, ro ? null : h("button.btn.sig", { type: "submit" }, tn("set.save"))),
   );
 
   const sprints = [...ctx.state.sprints].sort((a, b) => b.start.localeCompare(a.start));
   const history = h(
     "div.sbox",
-    { role: "list", "aria-label": "Sprint history" },
+    { role: "list", "aria-label": tn("set.historyAria") },
     sprints.map((sp) => {
       const r = sprintRange(sp);
       const isCur = sp.id === ctx.state.currentSprint;
-      const phase = sprintPhase(sp, ctx.today);
+      const role = sprintRole(sp, ctx.state);
       return h(
         "a.hrow",
         { role: "listitem", href: ctx.href("settings", null, { sprint: isCur ? null : sp.id }), aria: { current: sp.id === s.id ? "true" : null } },
         h(isCur ? "b" : "span", null, sp.name),
         h("span.sub.mono", null, `${fmtDay(r.start)} – ${fmtDay(r.end)}`),
-        isCur ? h("span.pill.sig", null, "Current") : h("span.pill", null, phase === "upcoming" ? "Upcoming" : "Closed"),
+        h(isCur ? "span.pill.sig" : "span.pill", { dataset: { sprintRole: role } }, tn(`set.pill.${role}`)),
       );
     }),
   );
@@ -90,26 +90,26 @@ export function settingsView(ctx) {
         "div.set",
         null,
         h("h2", { id: "h-set" }, s.name),
-        h("p", null, "Time-boxed windows for the board. Past sprints stay readable; agents write to the current one."),
+        h("p", null, tn("set.lead")),
         form,
-        h("h3", null, "History"),
+        h("h3", null, tn("set.history")),
         history,
         h("h3", { id: "next-sprint-h" }, tn("set.next.title")),
         nextSprintBox(ctx),
         h("h3", { id: "projects-h" }, tn("set.projects.title")),
         projectsBox(ctx),
         requestList(ctx),
-        h("h3", null, "Local data"),
+        h("h3", null, tn("set.local")),
         h(
           "div.sbox",
           { "data-tour": "settings" },
           row(
-            h("div.lbl", null, "Guided tour", h("small", null, "A short walk through the board. You can skip it.")),
-            h("button.btn", { type: "button", onclick: () => replayTour() }, "Replay the guided tour"),
+            h("div.lbl", null, tn("set.tour"), h("small", null, tn("set.tourHint"))),
+            h("button.btn", { type: "button", onclick: () => replayTour() }, tn("set.tourReplay")),
           ),
           pingRows(ctx),
           row(
-            h("label", { for: "sound-on" }, "Feedback sounds", h("small", null, "Quiet tones when you confirm, decline, or attach a file. Off until you turn them on.")),
+            h("label", { for: "sound-on" }, tn("set.sound"), h("small", null, tn("set.soundHint"))),
             h("input.toggle", {
               id: "sound-on",
               type: "checkbox",
@@ -142,8 +142,8 @@ export function settingsView(ctx) {
             }),
           ),
           row(
-            h("div.lbl", null, "Clear your local decisions", h("small", null, "Removes confirmations, answers and notes stored on this host. The board JSON is not touched.")),
-            h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: "Clear everything?", commit: () => ctx.act(() => ctx.store.reset(), "Local decisions cleared") }) }, "Clear"),
+            h("div.lbl", null, tn("set.clear"), h("small", null, tn("set.clearHint"))),
+            h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: tn("set.clearAsk"), commit: () => ctx.act(() => ctx.store.reset(), tn("set.cleared")) }) }, tn("set.clearBtn")),
           ),
         ),
       ),
@@ -195,7 +195,7 @@ function nextSprintBox(ctx) {
       h("input.sel.mono", { id: id("start"), type: "date", required: true, value: draft.start, oninput: (e) => (draft.start = e.target.value) })),
     row(h("label", { for: id("len") }, tn("set.field.length")),
       h("select.sel", { id: id("len"), onchange: (e) => (draft.length = e.target.value === "month" ? "month" : Number(e.target.value)) },
-        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthLabel(l))))),
+        LENGTHS.map((l) => h("option", { value: String(l), selected: String(draft.length) === String(l) }, lengthText(l))))),
     row(h("label", { for: id("note") }, tn("set.field.note"), h("small", null, tn("set.field.noteHint"))),
       h("input.sel", { id: id("note"), type: "text", maxlength: 300, value: draft.text, oninput: (e) => (draft.text = e.target.value) })),
     h("div.sform-f", null, msg, h("button.btn.sig", { type: "submit", dataset: { fk: "request-sprint" } }, tn("set.next.request"))),
@@ -332,7 +332,12 @@ function row(label, control) {
 }
 
 function rangeText(d) {
-  if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return "Pick a start date and length";
+  if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return tn("set.range.pick");
   const r = sprintRange(d);
-  return `${fmtDayLong(r.start)} · ends ${fmtDay(r.end)} · ${r.days} days`;
+  return tn("set.range", { start: fmtDayLong(r.start), end: fmtDay(r.end), n: r.days });
+}
+
+function lengthText(len) {
+  if (len === "month") return tn("set.len.month");
+  return tn(Number(len) === 1 ? "set.len.week" : "set.len.weeks", { n: len });
 }
