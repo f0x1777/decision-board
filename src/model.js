@@ -326,6 +326,92 @@ export function prMergeStatus(item) {
   return null;
 }
 
+/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
+export function detectWorkUrl(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\./, "").toLowerCase();
+  if (host === "github.com") {
+    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
+    if (!match) return null;
+    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
+  }
+  if (host === "linear.app") {
+    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
+    if (!match) return { type: "linear", label: "Linear" };
+    return { type: "linear", label: match[1].toUpperCase() };
+  }
+  return null;
+}
+
+export function linkKind(link) {
+  const explicit = link?.type;
+  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
+  return detectWorkUrl(link?.url)?.type || "url";
+}
+
+/** One key per issue: a URL without its fragment or trailing slash (a comment link is its issue; the query stays, as some trackers put the id there), else `#number`. */
+function issueKey(link) {
+  if (typeof link.url === "string" && link.url.trim()) {
+    try {
+      const url = new URL(link.url.trim());
+      return `${url.origin.toLowerCase()}${url.pathname.replace(/\/+$/, "")}${url.search}`;
+    } catch {
+      return link.url.trim();
+    }
+  }
+  return Number.isInteger(link.number) ? `#${link.number}` : null;
+}
+
+/** Issue coverage buckets, most advanced first. */
+export const ISSUE_ORDER = ["closed", "merged", "in_pr", "no_pr"];
+const MOVING_PR = new Set(["open", "draft", "review", "queued"]);
+
+/**
+ * Where one issue link stands: `closed` when the issue is closed; else `merged` when one of its
+ * pull requests (`link.prs`) merged; else `in_pr` when one is still open; else `no_pr`
+ * (no pull request, only closed ones, or `prs` absent).
+ */
+export function issueStatus(link) {
+  if (link?.state === "closed") return "closed";
+  const prs = Array.isArray(link?.prs) ? link.prs : [];
+  if (prs.some((pr) => pr?.state === "merged")) return "merged";
+  if (prs.some((pr) => MOVING_PR.has(pr?.state))) return "in_pr";
+  return "no_pr";
+}
+
+/**
+ * Issue coverage over one item or many: how many issue links, and how many are closed,
+ * have a merged pull request, have only open ones, or have none. An issue linked from two
+ * items counts once, at its most advanced bucket.
+ */
+export function issueCoverage(items) {
+  const list = Array.isArray(items) ? items : [items];
+  const best = new Map();
+  for (const item of list) {
+    for (const link of item?.links || []) {
+      if (!link || linkKind(link) !== "issue") continue;
+      const key = issueKey(link);
+      const status = issueStatus(link);
+      if (!key) {
+        best.set(Symbol("issue"), status);
+        continue;
+      }
+      const prev = best.get(key);
+      if (!prev || ISSUE_ORDER.indexOf(status) < ISSUE_ORDER.indexOf(prev)) best.set(key, status);
+    }
+  }
+  const counts = { closed: 0, merged: 0, in_pr: 0, no_pr: 0 };
+  for (const status of best.values()) counts[status] += 1;
+  return { total: best.size, counts };
+}
+
 /** "2 merged / 1 in review" */
 export function linkStateSummary(item) {
   const counts = {};

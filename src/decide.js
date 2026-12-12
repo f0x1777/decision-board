@@ -1,7 +1,9 @@
 // Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
 // No DOM. The page only reads these fields. Absent fields render nothing.
 
-import { ago, nowFor, packageFor, questionFor, turn } from "./model.js";
+import { ago, detectWorkUrl, linkKind, nowFor, packageFor, questionFor, turn } from "./model.js";
+
+export { detectWorkUrl, linkKind };
 
 export const DEFAULT_BLOCKED_HOURS = 4;
 
@@ -193,36 +195,6 @@ export function diffRows(before, after) {
 }
 
 const WORK_TYPES = new Set(["pr", "issue", "linear", "url"]);
-
-/** GitHub issue/PR and Linear identifiers taken from the URL text. No network. */
-export function detectWorkUrl(raw) {
-  const text = String(raw ?? "").trim();
-  if (!text) return null;
-  let url;
-  try {
-    url = new URL(text);
-  } catch {
-    return null;
-  }
-  const host = url.hostname.replace(/^www\./, "").toLowerCase();
-  if (host === "github.com") {
-    const match = url.pathname.match(/^\/[^/]+\/([^/]+)\/(issues|pull)\/(\d+)\/?$/);
-    if (!match) return null;
-    return { type: match[2] === "pull" ? "pr" : "issue", label: `${match[1]}#${match[3]}` };
-  }
-  if (host === "linear.app") {
-    const match = url.pathname.match(/([A-Za-z][A-Za-z0-9]+-\d+)/);
-    if (!match) return { type: "linear", label: "Linear" };
-    return { type: "linear", label: match[1].toUpperCase() };
-  }
-  return null;
-}
-
-export function linkKind(link) {
-  const explicit = link?.type;
-  if (explicit === "pr" || explicit === "issue" || explicit === "linear") return explicit;
-  return detectWorkUrl(link?.url)?.type || "url";
-}
 
 export function linkLabel(link) {
   const detected = detectWorkUrl(link?.url);

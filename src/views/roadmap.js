@@ -1,7 +1,7 @@
 import { h, icon } from "../h.js";
 import { t as tn } from "../i18n.js";
-import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
-import { laneDot, sprintBanner } from "./common.js";
+import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, prMergeStatus, previewDataset, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
+import { issueBar, issueDetail, laneDot, sprintBanner } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../prefs.js";
 import { pipelineView, roadmapModeSeg } from "./pipeline.js";
@@ -152,7 +152,7 @@ export function roadmapView(ctx) {
   ];
   visible.forEach((group, index) => {
     if (mode !== "none") {
-      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name))));
+      cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name), issueBar(group.items, group.name))));
     }
     for (const it of group.items) {
       const lane = ctx.lane(it.lane);
@@ -164,7 +164,7 @@ export function roadmapView(ctx) {
       const data = cardData(it);
       const barClass = ["bar", it.status === "done" ? "done" : "", merge?.kind === "merged" ? "merged" : ""].filter(Boolean).join(".");
       cells.push(
-        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("span.mono", null, it.id)),
+        h("div.rm-l", null, h(`a${it.status === "cancelled" ? ".is-cancelled" : ""}`, { href, tabindex: "-1", dataset: data }, laneDot(lane), h("b", null, it.title)), h("div.rm-meta", null, h("span.mono", null, it.id), issueBar(it, it.id, { compact: true }))),
         h(
           "div.rm-r",
           null,
@@ -221,6 +221,10 @@ export function roadmapView(ctx) {
       ),
     ),
   );
+  const visibleIssues = issueBar(visibleItems, tn("rm.all"));
+  const issuesLine = visibleIssues
+    ? h("div.rm-line.rm-sum.rm-iss", null, h("span.lbl", null, tn("rm.issues")), visibleIssues, h("span.rm-legend", { "aria-hidden": "true" }, issueDetail(issueCoverage(visibleItems))))
+    : null;
   const summary = shown.length
     ? h(
         "div.rm-line.rm-sum",
@@ -297,7 +301,7 @@ export function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? summary : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? [summary, issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
         )
       : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(

@@ -2,9 +2,9 @@ import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { countPhrase } from "../analytics.js";
 import { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
-import { explicitUrl, safeColor } from "../model.js";
+import { explicitUrl, issueCoverage, safeColor } from "../model.js";
 import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
-import { laneDot, sprintBanner, statusPill } from "./common.js";
+import { issueBar, laneDot, sprintBanner, statusPill } from "./common.js";
 import { sprintSeg } from "./overview.js";
 
 /** Timeline | Pipeline switch for the Roadmap. Pipeline is `?tab=pipeline`. */
@@ -147,11 +147,13 @@ export function pipelineView(ctx) {
     for (const item of group.items.slice().sort((a, b) => a.id.localeCompare(b.id))) {
       const all = prLinks(item);
       const prs = filterByStage(all, stages, selected);
-      if (!all.length) {
+      // An item with issues but no pull request links still shows its issue coverage, unless a stage filter is on.
+      const issuesOnly = !all.length && !selected.size && issueCoverage(item).total > 0;
+      if (!all.length && !issuesOnly) {
         quiet += 1;
         continue;
       }
-      if (!prs.length) continue;
+      if (!prs.length && !issuesOnly) continue;
       rows.push(
         h(
           "li.pl-it",
@@ -163,8 +165,9 @@ export function pipelineView(ctx) {
             h("a.pl-it-t", { href: ctx.itemHref(item) }, item.title),
             statusPill(item.status),
             h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
+            issueBar(item, item.id, { compact: true }),
           ),
-          h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))),
+          prs.length ? h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))) : null,
         ),
       );
     }
@@ -181,7 +184,7 @@ export function pipelineView(ctx) {
     );
   }
 
-  const empty = !everything.length;
+  const empty = !everything.length && !ctx.sprintItems.some((item) => issueCoverage(item).total > 0);
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
