@@ -2,6 +2,7 @@
 // A thrown storage (private mode, some canvases) falls back to this session.
 
 import { sanitizeColor } from "./model.js";
+import { normalizeChartPrefs } from "./chartaxis.js";
 
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
@@ -12,9 +13,10 @@ const COLOR_KEY = "decision-board:project-colors";
 const ROADMAP_GROUP_KEY = "decision-board:roadmap-group";
 const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
+const CHART_KEY = "decision-board:delivery-chart";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null };
 
 function readRaw(key) {
   try {
@@ -223,6 +225,26 @@ export function writeRoadmapScope(value) {
   const next = ROADMAP_SCOPES.has(value) ? value : "sprint";
   memory.roadmapScope = next;
   writeRaw(ROADMAP_SCOPE_KEY, next);
+  return next;
+}
+
+/** Delivery chart settings: range, series shown, hour average, table. Local only. */
+export function readChartPrefs() {
+  const raw = readRaw(CHART_KEY);
+  if (raw.ok && raw.value) {
+    try {
+      return normalizeChartPrefs(JSON.parse(raw.value));
+    } catch {
+      // A broken value falls through to the defaults.
+    }
+  }
+  return normalizeChartPrefs(memory.chart);
+}
+
+export function writeChartPrefs(value) {
+  const next = normalizeChartPrefs(value);
+  memory.chart = next;
+  writeRaw(CHART_KEY, JSON.stringify(next));
   return next;
 }
 
