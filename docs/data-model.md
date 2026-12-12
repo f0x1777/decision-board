@@ -273,8 +273,8 @@ Item ids are unique, compared after trimming spaces; `check-refs` fails on a rep
 
 A task's `status` must agree with its pull request links
 (`evidenceStatus` in `src/evidence.js`); decisions, confirmations and
-operator tasks (`needs: "you"`) close with the operator's answer,
-confirmation or action, never with a PR. When every `type: "pr"` link is
+operator tasks (`needs: "you"`, the default when `needs` is absent) close
+with the operator's answer, confirmation or action, never with a PR. When every `type: "pr"` link is
 `merged` or `closed` and at least one is merged, the item is `done`. Set
 `until` when merged is not the end:
 
@@ -290,7 +290,7 @@ you build the board instead of editing it by hand.
 
 An open item whose `updatedAt` is older than `project.itemStaleAfterHours`
 (default 24) shows a **Stale** chip in the list, and the Overview's Sprint
-progress card counts them. `check-refs` lists them as warnings without
+progress card counts them. Both update on the page's minute tick. `check-refs` lists them as warnings without
 failing. An item without `updatedAt` is never marked stale.
 
 ### Roadmap

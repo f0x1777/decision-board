@@ -8,7 +8,7 @@ import { duplicateIds, evidenceStatus, isStaleItem, itemStaleAfterHours, staleIt
 import { checkRefs, staleWarnings } from "../scripts/check-refs.mjs";
 
 const pr = (n, state, stage) => ({ type: "pr", number: n, title: `PR ${n}`, state, ...(stage ? { stage } : {}) });
-const task = (extra) => ({ id: "T-1", kind: "task", title: "t", status: "in_progress", ...extra });
+const task = (extra) => ({ id: "T-1", kind: "task", title: "t", status: "in_progress", needs: "agent", ...extra });
 
 test("evidenceStatus: every PR merged or closed, one merged, is done", () => {
   const r = evidenceStatus(task({ links: [pr(1, "merged"), pr(2, "closed"), { type: "issue", number: 3, state: "open", title: "i" }] }));
@@ -107,6 +107,10 @@ test("review fixes: a done until-prod item with an unreleased merged PR is not d
 
 test("review fixes: an operator task is never completed by its PRs", () => {
   assert.equal(evidenceStatus(task({ needs: "you", links: [pr(1, "merged")] })), null);
+  assert.equal(evidenceStatus(task({ needs: undefined, links: [pr(1, "merged")] })), null, "no needs: the page shows it under Needs you");
+  const problems = checkRefs({ items: [{ id: "O", kind: "task", title: "Sign the release", status: "todo", askedAt: "2026-12-09T10:00:00Z",
+    action: { text: "Sign", how: "do" }, links: [pr(1, "merged")] }] });
+  assert.deepEqual(problems, []);
 });
 
 test("review fixes: odd itemStaleAfterHours or updatedAt values never throw", () => {

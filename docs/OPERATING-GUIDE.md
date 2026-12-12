@@ -46,9 +46,9 @@ On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the
    merge `ackAt`/`ackBy` into the entry (with the store's version check when
    it has one).
 4. Update your source file: status and summary of the item. Keep an answered
-   question or executed package while a closed item still points at it, or
-   drop the item's `question`/`package` pointer with it: `check-refs` fails
-   on a pointer to a record that is gone.
+   question or executed package as long as its item is on the board:
+   `check-refs` fails a decision or confirmation whose record is gone, open
+   or closed.
 5. Rebuild the board, run `npm run check-refs -- <board file>` until it is
    clean, and **republish**. Until you republish, answered cards come back.
 
@@ -58,8 +58,8 @@ On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the
   `type: "pr"`). Your build derives status from those links
   (`evidenceStatus` in `src/evidence.js`): all merged or closed, at least
   one merged, means done. `check-refs` fails an item whose status disagrees.
-  Tasks for the operator (`needs: "you"`) close when the operator does them,
-  not when a PR merges.
+  Only agent tasks (`needs: "agent"`) are derived; a task without `needs` is
+  the operator's and closes when the operator does it, not when a PR merges.
 - **Production gate.** Set `until: "prod"` on an item that is done only in
   production: it stays blocked until every merged PR has
   `stage: "released"`, and it is not done while one is not. Set `until: "manual"` on work no PR can finish

@@ -9114,6 +9114,91 @@ function chainSyncs(list) {
 return { DEFAULT_LOCAL_PORT, PROBE_TIMEOUT_MS, REQUEST_TIMEOUT_MS, POLL_MS, TOKEN_KEY_PREFIX, localInboxConfig, shouldProbe, localInboxUrl, isLocalPage, probeLocalInbox, readLocalToken, writeLocalToken, createLocalInboxSync, chainSyncs };
 })();
 
+// src/evidence.js
+__mods["src/evidence.js"] = (() => {
+// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
+// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
+
+const TERMINAL = new Set(["merged", "closed"]);
+
+/**
+ * The status an item's pull request links prove, or null when they prove nothing.
+ *
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done and not marked
+ *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
+ *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
+ *   it, never with a PR.
+ * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
+ * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
+ *   no PR links, or only closed-unmerged PRs: null.
+ * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
+ *   item is `blocked`, with a reason naming how many are released.
+ *
+ * Returns { status: "done" | "blocked", reason }.
+ */
+function evidenceStatus(item) {
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual") return null;
+  if (item.status === "done" && item.until !== "prod") return null;
+  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
+  const waiting = (list) => {
+    const released = list.filter((l) => l.stage === "released").length;
+    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
+  };
+  if (item.status === "done") {
+    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
+    const merged = prs.filter((l) => l.state === "merged");
+    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
+  }
+  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
+  const merged = prs.filter((l) => l.state === "merged");
+  if (!merged.length) return null;
+  if (item.until === "prod") {
+    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
+    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
+  }
+  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
+}
+
+/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
+function itemStaleAfterHours(project) {
+  const v = project?.itemStaleAfterHours;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
+}
+
+/**
+ * An open item whose `updatedAt` is older than itemStaleAfterHours. Done items and items without a valid
+ * `updatedAt` are never stale (no evidence either way).
+ */
+function isStaleItem(item, project, now) {
+  if (!item || item.status === "done" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
+  const t = new Date(item.updatedAt).getTime();
+  if (Number.isNaN(t)) return false;
+  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
+}
+
+/** Stale open items, oldest update first. */
+function staleItems(items, project, now) {
+  return (Array.isArray(items) ? items : [])
+    .filter((it) => isStaleItem(it, project, now))
+    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+}
+
+/** Item ids that appear more than once, in first-seen order. */
+function duplicateIds(items) {
+  const seen = new Set();
+  const dup = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
+    if (id == null || id === "") continue;
+    if (seen.has(id) && !dup.includes(id)) dup.push(id);
+    seen.add(id);
+  }
+  return dup;
+}
+
+return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
+})();
+
 // src/prefs.js
 __mods["src/prefs.js"] = (() => {
 const { sanitizeColor } = __mods["src/model.js"];
@@ -11388,90 +11473,6 @@ function bindHoverPreview(doc = document, resolveItem = () => null) {
 }
 
 return { bindHoverPreview };
-})();
-
-// src/evidence.js
-__mods["src/evidence.js"] = (() => {
-// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
-// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
-
-const TERMINAL = new Set(["merged", "closed"]);
-
-/**
- * The status an item's pull request links prove, or null when they prove nothing.
- *
- * - Only tasks (`kind` "task" or absent) that are not done, not marked `until: "manual"` and not the operator's
- *   (`needs: "you"`) are derived. A decision closes with its answer, a confirmation with its confirmation and an
- *   operator task when the operator does it, never with a PR.
- * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
- * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
- *   no PR links, or only closed-unmerged PRs: null.
- * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
- *   item is `blocked`, with a reason naming how many are released.
- *
- * Returns { status: "done" | "blocked", reason }.
- */
-function evidenceStatus(item) {
-  if (!item || (item.kind && item.kind !== "task") || item.needs === "you" || item.until === "manual") return null;
-  if (item.status === "done" && item.until !== "prod") return null;
-  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
-  const waiting = (list) => {
-    const released = list.filter((l) => l.stage === "released").length;
-    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
-  };
-  if (item.status === "done") {
-    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
-    const merged = prs.filter((l) => l.state === "merged");
-    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
-  }
-  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
-  const merged = prs.filter((l) => l.state === "merged");
-  if (!merged.length) return null;
-  if (item.until === "prod") {
-    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
-    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
-  }
-  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
-}
-
-/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
-function itemStaleAfterHours(project) {
-  const v = project?.itemStaleAfterHours;
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
-}
-
-/**
- * An open item whose `updatedAt` is older than itemStaleAfterHours. Done items and items without a valid
- * `updatedAt` are never stale (no evidence either way).
- */
-function isStaleItem(item, project, now) {
-  if (!item || item.status === "done" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
-  const t = new Date(item.updatedAt).getTime();
-  if (Number.isNaN(t)) return false;
-  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
-}
-
-/** Stale open items, oldest update first. */
-function staleItems(items, project, now) {
-  return (Array.isArray(items) ? items : [])
-    .filter((it) => isStaleItem(it, project, now))
-    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
-}
-
-/** Item ids that appear more than once, in first-seen order. */
-function duplicateIds(items) {
-  const seen = new Set();
-  const dup = [];
-  for (const it of Array.isArray(items) ? items : []) {
-    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
-    if (id == null || id === "") continue;
-    if (seen.has(id) && !dup.includes(id)) dup.push(id);
-    seen.add(id);
-  }
-  return dup;
-}
-
-return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
 })();
 
 // src/analytics.js
@@ -17189,6 +17190,7 @@ const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = 
 const { connectTransport } = __mods["src/transport.js"];
 const { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } = __mods["src/localinbox.js"];
 const { forgetToken, githubConfig, saveToken } = __mods["src/github.js"];
+const { staleItems } = __mods["src/evidence.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -17488,6 +17490,10 @@ function renderToasts() {
 
 const hoverPreview = bindHoverPreview(document, (id) => state?.items?.find((it) => it.id === id) || null);
 
+// Stale items on screen, so the minute tick redraws only when that set changes.
+let renderedStaleKey = "";
+const staleKey = (st) => staleItems(st.items, st.project, nowFor(st)).map((it) => it.id).join("\n");
+
 function render() {
   hoverPreview.hide();
   if (projState) closeProj(false);
@@ -17497,6 +17503,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
+  renderedStaleKey = staleKey(state);
   document.documentElement.lang = setLocale(state.project?.locale);
   paintAccent();
   const ctx = buildCtx();
@@ -19011,7 +19018,9 @@ async function boot() {
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
   setInterval(() => {
-    if (state) refreshRelTimes(document, nowFor(state), getLocale());
+    if (!state) return;
+    refreshRelTimes(document, nowFor(state), getLocale());
+    if (staleKey(state) !== renderedStaleKey) render(); // an item crossed the stale threshold: redraw its chip and the count
   }, 60000);
   render();
   syncPings();

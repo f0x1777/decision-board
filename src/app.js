@@ -3,6 +3,7 @@ import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } f
 import { connectTransport } from "./transport.js";
 import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
 import { forgetToken, githubConfig, saveToken } from "./github.js";
+import { staleItems } from "./evidence.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -303,6 +304,10 @@ function renderToasts() {
 
 const hoverPreview = bindHoverPreview(document, (id) => state?.items?.find((it) => it.id === id) || null);
 
+// Stale items on screen, so the minute tick redraws only when that set changes.
+let renderedStaleKey = "";
+const staleKey = (st) => staleItems(st.items, st.project, nowFor(st)).map((it) => it.id).join("\n");
+
 function render() {
   hoverPreview.hide();
   if (projState) closeProj(false);
@@ -312,6 +317,7 @@ function render() {
   store = rec.store;
   state = rec.state;
   if (!state) return;
+  renderedStaleKey = staleKey(state);
   document.documentElement.lang = setLocale(state.project?.locale);
   paintAccent();
   const ctx = buildCtx();
@@ -1826,7 +1832,9 @@ async function boot() {
   mainId = chooseMain(projects.map((p) => p.id), readLastProject());
   booted = true;
   setInterval(() => {
-    if (state) refreshRelTimes(document, nowFor(state), getLocale());
+    if (!state) return;
+    refreshRelTimes(document, nowFor(state), getLocale());
+    if (staleKey(state) !== renderedStaleKey) render(); // an item crossed the stale threshold: redraw its chip and the count
   }, 60000);
   render();
   syncPings();

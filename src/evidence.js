@@ -6,9 +6,10 @@ const TERMINAL = new Set(["merged", "closed"]);
 /**
  * The status an item's pull request links prove, or null when they prove nothing.
  *
- * - Only tasks (`kind` "task" or absent) that are not done, not marked `until: "manual"` and not the operator's
- *   (`needs: "you"`) are derived. A decision closes with its answer, a confirmation with its confirmation and an
- *   operator task when the operator does it, never with a PR.
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done and not marked
+ *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
+ *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
+ *   it, never with a PR.
  * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
  * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
  *   no PR links, or only closed-unmerged PRs: null.
@@ -18,7 +19,7 @@ const TERMINAL = new Set(["merged", "closed"]);
  * Returns { status: "done" | "blocked", reason }.
  */
 export function evidenceStatus(item) {
-  if (!item || (item.kind && item.kind !== "task") || item.needs === "you" || item.until === "manual") return null;
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual") return null;
   if (item.status === "done" && item.until !== "prod") return null;
   const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
   const waiting = (list) => {
