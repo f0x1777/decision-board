@@ -29,7 +29,7 @@ export const TOUR_STEPS = [
   {
     id: "list",
     title: "The list",
-    body: "Each row is one ask. j and k move, Enter opens. Open is yours. Waiting on agent is in their court. Resolved is done.",
+    body: "Each row is one ask. j and k move, Enter opens. Open is yours. Waiting is in someone else's court, grouped by who. Resolved is done.",
     hook: "list",
     go: "inbox",
     sheet: "close",

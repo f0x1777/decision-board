@@ -296,6 +296,10 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .copyblock pre{margin:0;padding:10px 12px;border-radius:10px;background:var(--wash);font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .act-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .asked-line,.item .asked{color:var(--mute);margin:0 0 14px}
+.waiton-line{margin:0 0 14px;color:var(--mute);overflow-wrap:anywhere}
+.waiton-line b,.prop .waiton b{color:var(--ink);font-weight:600}
+.waiton a{color:var(--signal);overflow-wrap:anywhere}
+.waiton a:hover{text-decoration:underline}
 .item .asked{margin:0}
 .focus-card .act-head{font-weight:500;color:var(--ink)}
 .slab-note.quiet{background:var(--panel);border:1px solid var(--edge)}

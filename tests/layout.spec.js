@@ -109,13 +109,13 @@ test("a blocked, overdue operator task is in the risk card, and the card does no
   expect(late).toBeGreaterThan(0);
 });
 
-test("the home attention card lists only the operator's items and links the rest as waiting on agents", async ({ page }) => {
+test("the home attention card lists only the operator's items and links the rest as waiting on others", async ({ page }) => {
   await open(page, { mutate: (b) => { b.items.find((i) => i.id === "H-1").status = "blocked"; b.items.find((i) => i.needs === "agent" && i.kind === "task").status = "blocked"; } });
   const risk = page.locator("[data-home-section='attention']");
   await expect(risk.locator(".qrow[data-preview-id='H-1']")).toHaveCount(1);
   await expect(risk.locator(".qrow.rk")).toHaveCount(1);
   await expect(risk.locator("[data-risk-count='blocked']")).toHaveText("1");
-  await expect(risk.locator(".card-foot")).toContainText("waiting on agents");
+  await expect(risk.locator(".card-foot")).toContainText("waiting on something other than you");
   expect(Number(await page.locator("[data-kpi='blocked'] b").textContent())).toBeGreaterThan(1);
 });
 
@@ -149,10 +149,10 @@ test("when every blocked item is the operator's, the blocked tile opens the oper
   await expect(tile).toHaveText(/1/);
   expect(await tile.getAttribute("href")).not.toMatch(/tab=waiting/);
   await expect(tile.locator("[data-dest]")).toHaveText("→ Open");
-  // With an agent-side blocker the tile opens Waiting on agent, named in text too.
+  // With an agent-side blocker the tile opens Waiting, named in text too.
   await open(page);
   await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=waiting/);
-  await expect(page.locator("[data-kpi='blocked'] [data-dest]")).toHaveText("→ Waiting on agent");
+  await expect(page.locator("[data-kpi='blocked'] [data-dest]")).toHaveText("→ Waiting");
 });
 
 test("Delivery dates a merge by mergedAt, like Analytics, for both the headline and the bars", async ({ page }) => {
@@ -174,7 +174,7 @@ test("the home attention card does not say nothing is blocked while items wait o
   await open(page, { mutate: (b) => { b.items.forEach((i) => { if (i.id === "H-1") i.status = "done"; }); } });
   const risk = page.locator("[data-home-section='attention']");
   await expect(risk.locator(".qrow.rk")).toHaveCount(0);
-  await expect(risk.locator(".card-foot")).toContainText("waiting on agents");
+  await expect(risk.locator(".card-foot")).toContainText("waiting on something other than you");
   await expect(risk).not.toContainText("Nothing is blocked");
 });
 
@@ -191,7 +191,7 @@ test("Delivery shows a merge dated in the sprint by mergedAt even when its updat
   await expect(card.locator(".minibars span[data-day='2026-12-05']")).toHaveAttribute("data-n", "1");
 });
 
-test("the blocked tile opens Resolved, not Waiting on agent, for an answered decision that is still blocked", async ({ page }) => {
+test("the blocked tile opens Resolved, not Waiting, for an answered decision that is still blocked", async ({ page }) => {
   await open(page, {
     mutate: (b) => {
       b.items.forEach((i) => { if (i.status === "blocked") i.status = "todo"; });

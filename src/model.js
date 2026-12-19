@@ -233,6 +233,51 @@ export const questionFor = (item, state) => resolveRef(item, state?.questions, "
 export const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
+ * Who or what an open item waits on. `waitingOn.kind` names it; the page groups the Waiting tab by it.
+ * Order here is display order.
+ */
+export const WAIT_KINDS = ["operator", "third", "card", "pr", "codex", "promotion", "agent", "queued"];
+/** Derived group for an item with no `waitingOn`: it cannot say more than its status does. */
+export const WAIT_UNSPECIFIED = "unspecified";
+export const WAIT_REF_MAX = 200;
+export const WAIT_NOTE_MAX = 300;
+export const WAIT_NEEDS_REF = ["card", "pr"];
+
+/** The valid `waitingOn` of an item, or null. Never throws; callers that need the reasons use waitingOnProblems. */
+export function waitingOnOf(item) {
+  const w = item?.waitingOn;
+  if (!w || typeof w !== "object" || Array.isArray(w) || !WAIT_KINDS.includes(w.kind)) return null;
+  const ref = typeof w.ref === "string" && w.ref.trim() ? w.ref.trim().slice(0, WAIT_REF_MAX) : "";
+  const note = typeof w.note === "string" && w.note.trim() ? w.note.trim().slice(0, WAIT_NOTE_MAX) : "";
+  return { kind: w.kind, ...(ref ? { ref } : {}), ...(note ? { note } : {}) };
+}
+
+/** Why a `waitingOn` value is not usable, as short messages. Empty means valid (or absent). */
+export function waitingOnProblems(w) {
+  if (w == null) return [];
+  if (typeof w !== "object" || Array.isArray(w)) return ["waitingOn must be an object with a kind."];
+  const out = [];
+  if (!WAIT_KINDS.includes(w.kind)) out.push(`waitingOn.kind must be one of ${WAIT_KINDS.join(", ")}.`);
+  for (const key of Object.keys(w)) if (!["kind", "ref", "note"].includes(key)) out.push(`waitingOn.${key} is not a known field.`);
+  if (w.ref != null && (typeof w.ref !== "string" || w.ref.length > WAIT_REF_MAX)) out.push(`waitingOn.ref must be text up to ${WAIT_REF_MAX} characters.`);
+  if (w.note != null && (typeof w.note !== "string" || w.note.length > WAIT_NOTE_MAX)) out.push(`waitingOn.note must be text up to ${WAIT_NOTE_MAX} characters.`);
+  if (WAIT_NEEDS_REF.includes(w.kind) && !(typeof w.ref === "string" && w.ref.trim())) out.push(`waitingOn.ref is required when kind is ${w.kind}.`);
+  return out;
+}
+
+/**
+ * The wait group of an item the page lists as waiting. An explicit `waitingOn` wins; without one the group comes from
+ * status only ("agent" when work started, "queued" when it did not, "unspecified" for a blocked item that says nothing).
+ */
+export function waitKind(item) {
+  const w = waitingOnOf(item);
+  if (w) return w.kind;
+  if (item?.status === "blocked") return WAIT_UNSPECIFIED;
+  if (item?.status === "todo") return "queued";
+  return "agent";
+}
+
+/**
  * Whose turn is it?  "you" | "waiting" | "resolved" | "cancelled" (never in the inbox)
  * Drives the inbox tabs and every "needs you" count.
  */

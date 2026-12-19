@@ -419,6 +419,20 @@
         { "required": ["url"] }
       ]
     },
+    "waitingOn": {
+      "type": "object",
+      "description": "Who or what an open item waits on, so a blocked or waiting card does not read as \"waiting for an agent\". Optional. The Waiting tab groups by kind; an item without it is grouped by status. operator: the person. third: someone outside the team. card: another item (ref is its id). pr: a pull request (ref is a number, owner/repo#n or an https URL). codex: a Codex review or run. promotion: a release or promotion to production. agent: an agent is working on it. queued: not started.",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["operator", "third", "card", "pr", "codex", "promotion", "agent", "queued"] },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Required for card and pr. A card id links to the item; an https URL becomes a link; anything else is text." },
+        "note": { "type": "string", "maxLength": 300, "description": "Plain text: who exactly, or what exactly is awaited." }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "enum": ["card", "pr"] } }, "required": ["kind"] }, "then": { "required": ["ref"] } }
+      ],
+      "additionalProperties": false
+    },
     "recommendation": {
       "type": "object",
       "description": "The agent's preferred option. Shown only when present. Accepting a confirmation still stores a copy of the exact object.",
@@ -786,6 +800,7 @@
           "additionalProperties": false
         },
         "blockedSince": { "type": "string", "format": "date-time", "description": "When this item started blocking other work. Highlighted after project.blockedAfterHours (default 4)." },
+        "waitingOn": { "$ref": "#/$defs/waitingOn" },
         "recommendation": { "$ref": "#/$defs/recommendation" },
         "diff": { "$ref": "#/$defs/jsonDiff" },
         "package": { "type": "string", "description": "Package id. Required for kind=confirm." },

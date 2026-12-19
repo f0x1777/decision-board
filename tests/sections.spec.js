@@ -101,11 +101,11 @@ test("the choice stays on one project, and other inbox tabs use the same header"
 
   await page.goto("/#/p/quarry/inbox?tab=waiting");
   await ready(page);
-  const waiting = header(page, "Waiting on agent");
+  const waiting = header(page, "In progress by an agent");
   await expect(waiting).toHaveAttribute("aria-expanded", "true");
   await waiting.click();
   await expect(waiting).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator("#g-waiting-items .item").first()).toBeHidden();
+  await expect(page.locator("#g-wait-agent-items .item").first()).toBeHidden();
   await expect(waiting).toContainText(/· \d+/);
 });
 

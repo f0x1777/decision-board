@@ -3,7 +3,8 @@ import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
-  issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
+  issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
+  WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
@@ -22,7 +23,7 @@ import { itemDecisions } from "./register.js";
 
 const TABS = [
   ["open", "Open"],
-  ["waiting", "Waiting on agent"],
+  ["waiting", "Waiting"],
   ["resolved", "Resolved"],
 ];
 const TAB_OF_TURN = { you: "open", waiting: "waiting", resolved: "resolved" };
@@ -66,7 +67,11 @@ export function inboxGroups(ctx) {
   }
   if (tab === "waiting") {
     const order = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
-    return [{ key: "waiting", title: "Waiting on agent", sub: "", items: items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b)) }].filter((g) => g.items.length);
+    const sorted = items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b));
+    // One section per reason, in a fixed order: what waits on the operator comes first, "not started" last.
+    return [...WAIT_KINDS, WAIT_UNSPECIFIED]
+      .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: sorted.filter((it) => waitKind(it) === kind) }))
+      .filter((g) => g.items.length);
   }
   return [{ key: "resolved", title: "Resolved", sub: "", items }].filter((g) => g.items.length);
 }
@@ -223,7 +228,7 @@ function listPane(ctx, groups, sel, tab) {
   if (!groups.length) {
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
-      waiting: ["Nothing is waiting on an agent", "Everything open is in your hands."],
+      waiting: ["Nothing is waiting", "Everything open is in your hands."],
       resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
     }[tab];
     if (tab === "open" && getActionFilter()) {
@@ -306,6 +311,7 @@ function readPane(ctx, it) {
     ),
     h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
+    waitingOnOf(it) && ctx.turn(it) !== "resolved" ? h("p.waiton-line", { dataset: { waitingOn: "" } }, h("span", null, `${tx("wait.on")}: `), waitingOnLine(ctx, it)) : null,
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
@@ -732,6 +738,15 @@ function depLink(ctx, id) {
   return h("a", { href: ctx.itemHref(dep), dataset: { dep: id }, title: dep.title }, `${id} · ${dep.title}`, dep.status === "done" ? " (done)" : "");
 }
 
+/** "Waiting on a pull request · #12 · note". The ref is a link only when it is an item id or an http(s) URL. */
+export function waitingOnLine(ctx, it) {
+  const w = waitingOnOf(it);
+  if (!w) return null;
+  const url = w.ref ? explicitUrl(w.ref) : null;
+  const ref = !w.ref ? null : w.kind === "card" && ctx.item(w.ref) ? depLink(ctx, w.ref) : url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, w.ref) : h("span.mono", null, w.ref);
+  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.group.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
+}
+
 export function propsPane(ctx, it) {
   const owner = ctx.person(it.owner);
   const t = ctx.turn(it);
@@ -775,6 +790,7 @@ export function propsPane(ctx, it) {
       byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
+      waitingOnOf(it) ? h("div.prop.top-a", { dataset: { prop: "waiting-on" } }, h("span", null, tx("wait.on")), h("span.v", null, waitingOnLine(ctx, it))) : null,
       it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
       it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
       it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,

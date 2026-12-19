@@ -288,7 +288,15 @@ under Needs you. `node scripts/check-refs.mjs <board.json>` lists
 these problems before you publish.
 
 - **`task`** — work. `needs: "you"` puts it in your inbox; `needs: "agent"`
-  puts it under *Waiting on agent*.
+  puts it under *Waiting*, grouped by `waitingOn` (below).
+
+**`waitingOn`** (optional, any item) says who or what an open item waits on, so a blocked card does not read as "waiting for an agent":
+
+```json
+"waitingOn": { "kind": "card", "ref": "DAT-7", "note": "needs the language column" }
+```
+
+`kind` is one of `operator` (you), `third` (someone outside the team), `card` (another item; `ref` is its id and links to it), `pr` (a pull request; `ref` is a number, `owner/repo#n` or an https URL), `codex` (a Codex review or run), `promotion` (a release or promotion to production), `agent` (an agent is working on it) or `queued` (not started). `ref` is required for `card` and `pr`, up to 200 characters; `note` is plain text up to 300. An https URL in `ref` becomes a link, anything else is text. The **Waiting** tab (was "Waiting on agent") has one collapsible section per kind, in that order, titled "Waiting on you / a third party / another card / a pull request / Codex / a promotion", "In progress by an agent" and "Not started" (Spanish: "Espera a vos / a un tercero / a otra tarjeta / a un PR / a Codex / a una promoción", "En curso por un agente", "Sin empezar"). The reading pane shows a "Waiting on" line, the properties a row, and the Overview's Blocked and stale card names the reason. Without `waitingOn` an item is grouped by status: `todo` is *Not started*, `in_progress` and `in_review` are *In progress by an agent*, and a `blocked` one is *Blocked, no reason given*. `waitingOn` never changes whose turn it is (`turn()` is unchanged). `check-refs` fails an invalid `waitingOn`, a `card` ref that is not on the board, a task with `needs: "you"` whose kind is not `operator`, and an open task with kind `operator` and `needs` not `you` (so it would hide from Open); it warns about each `blocked` item that has none.
 
 `status` is one of `todo`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled`.
 `cancelled` means descoped or superseded: the item stays on the board (muted and struck through, labelled "Cancelled") but is excluded from progress, both the done count and the total, and it never shows in the operator inbox. Keep a one-line reason in `summary` (for example "Replaced by X-12").
@@ -474,7 +482,7 @@ browser setting, not a field on the board: see [VISUALS.md](VISUALS.md).
 The inbox tabs come from one pure function, `turn(item, state)` in
 [`src/model.js`](../src/model.js):
 
-| Kind | You | Waiting on agent | Resolved |
+| Kind | You | Waiting | Resolved |
 |---|---|---|---|
 | `confirm` | package ready, not confirmed, or confirmation expired | no package yet, or you said *not yet* after it was prepared | confirmation valid, or `status: done` |
 | `decision` | no answer and `needs` is not `agent` | `needs: "agent"` | answered, or `status: done` |
