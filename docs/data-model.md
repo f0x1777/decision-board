@@ -154,6 +154,15 @@ compares it to the wall clock. When it is older than `project.staleAfterHours`
 board was updated. A missing `updatedAt` shows nothing. It does not feed
 `nowFor`.
 
+`project.density` is optional: `"compact"` (default) or `"full"`. Compact shows
+what the operator needs to decide and to see progress: the Overview keeps the
+asks, blockers and per-lane progress (everything else is behind "Show more"),
+the inbox folds the properties column into a Details disclosure, the Models
+page folds per-model guidance, and the Roadmap leaves out the issues bar.
+`"full"` shows every panel. A viewer's own choice in that browser
+(`localStorage["decision-board:density"]`) wins over the board. See
+[`docs/audit/2026-12-ux-density.md`](audit/2026-12-ux-density.md).
+
 Both fields are in [`schema/board.schema.json`](../schema/board.schema.json).
 A board that only has `project.id`, `project.name`, and items of `id` plus
 `title` is described by [`schema/board-lite.schema.json`](../schema/board-lite.schema.json).
