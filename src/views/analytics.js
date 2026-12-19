@@ -53,6 +53,8 @@ export function analyticsView(ctx) {
   const chartEvents = ui.chart.range === "sprint" ? events : filterEvents(collectActivity(ctx.state, { start: win.start, end: win.end, tz: ctx.tz }), { type, group: laneId });
   // The charts show when the sprint or the last 14 days have activity, so an empty sprint still reaches Last 7 days.
   const recent = all.length || undated.length || collectActivity(ctx.state, { ...chartWindow({ start, end, today: todayIso, range: "14" }), tz: ctx.tz }).length;
+  // A date-specific hour selection that the new range no longer shows is dropped.
+  if (ui.slot?.day && !win.days.includes(ui.slot.day)) ui.slot = null;
   const chart = { events: chartEvents, byDay: summarize(chartEvents).days, days: win.days, day: selectedDay(ui, win.days, todayIso), prefs: ui.chart, todayIso };
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
 
@@ -78,7 +80,11 @@ export function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
         recent ? chartBlock(ctx, chart, { type, laneId }) : null,
-        events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
+        events.length || undated.length
+          ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type })
+          : ui.slot?.day
+            ? listSection(ctx, listFor(chart.events, ui.slot), events, ui, type) // an hour picked on the chart lists its events even when the sprint is empty
+            : null,
         rosterBlock(ctx),
       ),
     ),
@@ -642,7 +648,8 @@ function seriesPhrase(cell, series = ALL_SERIES) {
   const parts = [];
   if (series.pr) parts.push(countPhrase(cell.prs, "pull request"));
   if (series.commit) parts.push(countPhrase(cell.commits, "commit"));
-  if (series.you && cell.yours) parts.push(countPhrase(cell.yours, "decision"));
+  // With only decisions visible a zero still gets its count, so the name never ends in a bare separator.
+  if (series.you && (cell.yours || (!series.pr && !series.commit))) parts.push(countPhrase(cell.yours, "decision"));
   return parts.join(" · ");
 }
 
