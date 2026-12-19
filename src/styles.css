@@ -728,7 +728,7 @@ a.sp-step:hover{background:var(--wash);color:var(--ink)}
 .an-tip .row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .an-legend{margin-top:8px}
 .an-legend i.off-key{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.an-legend i.today-key{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 45%,transparent)}
+.legend i.today-key,.an-legend i.today-key{display:inline-block;width:10px;height:10px;border-radius:3px;background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 45%,transparent)}
 .an-table{width:100%;margin-top:10px;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .an-table caption{text-align:left;color:var(--mute);padding-bottom:4px}
 .an-table th,.an-table td{padding:4px 8px;border-top:1px solid var(--edge);text-align:right;font-weight:400}
@@ -815,6 +815,14 @@ span.rg-src{color:var(--mute);font-weight:400}
 .pl-n{font:500 12px "Geist Mono",monospace;color:var(--signal);flex:none}
 span.pl-n{color:var(--mute)}
 .pl-t{flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
+.fl-chart{position:relative}
+.fl-plot{position:relative;height:88px}
+.fl-plot .an-bars{height:100%}
+.fl-x{margin-left:0}
+.fl-x span.future,.fl-col.future .an-bar{opacity:.4}
+.fl-col.future .fl-avg{opacity:.3}
+.fl-col.today{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 45%,transparent)}
+.fl-col:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
 .fl-bars{position:relative}
 .fl-col{position:relative;cursor:default}
 .fl-avg{position:absolute;left:50%;width:6px;height:6px;margin:0 0 -3px -3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--panel)}
@@ -1615,3 +1623,4 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
   .hk{padding:10px 12px}
   .hk small{display:none}
 }
+.an-tip .row i.fl-key{width:6px;height:6px;border-radius:50%}

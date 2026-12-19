@@ -115,3 +115,26 @@ test("fmtValue keeps sparse hourly averages visible with two decimals", () => {
   assert.equal(fmtValue(7), "7");
   assert.equal(fmtValue(0), "0");
 });
+
+test("fmtAxisDay: dd/mm in Spanish, month name otherwise", async () => {
+  const { fmtAxisDay } = await import("../src/chartaxis.js");
+  assert.equal(fmtAxisDay("2026-12-05", "es"), "05/12");
+  assert.equal(fmtAxisDay("2026-12-05", "es-AR"), "05/12");
+  assert.equal(fmtAxisDay("2026-12-05", "en"), "Dec 5");
+});
+
+test("labelPlan labels every bar with room, thins narrow axes, and keeps first, last and today", async () => {
+  const { labelPlan } = await import("../src/chartaxis.js");
+  const wide = labelPlan(7, 700, { must: [3] });
+  assert.ok(wide.every(Boolean));
+  const narrow = labelPlan(31, 330, { must: [18] });
+  assert.equal(narrow[0], true);
+  assert.equal(narrow[30], true);
+  assert.equal(narrow[18], true);
+  const shown = narrow.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+  assert.ok(shown.length < 31 && shown.length >= 4);
+  // 44px labels over a 330px axis: no two printed labels closer than 44px.
+  const slot = 330 / 31;
+  for (let i = 1; i < shown.length; i += 1) assert.ok((shown[i] - shown[i - 1]) * slot >= 44, `gap ${shown[i - 1]}->${shown[i]}`);
+  assert.deepEqual(labelPlan(0, 300), []);
+});
