@@ -315,7 +315,7 @@ export function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? [summary, issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? [summary, ctx.density === "compact" ? null : issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
         )
       : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(

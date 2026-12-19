@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
+const MODELS = JSON.parse(readFileSync(new URL("../data/models-demo.json", import.meta.url), "utf8"));
 const DEMO = JSON.parse(readFileSync(new URL("../data/home-demo.json", import.meta.url), "utf8"));
 
 // The config opts every other spec into density=full; these tests choose their own.
-async function open(page, { density = null, project = null, hash = "#overview", width = 1400 } = {}) {
-  const board = JSON.parse(JSON.stringify(DEMO));
+async function open(page, { density = null, project = null, hash = "#overview", width = 1400, demo = DEMO } = {}) {
+  const board = JSON.parse(JSON.stringify(demo));
   if (project) Object.assign(board.project, project);
   await page.addInitScript((value) => {
     if (value) localStorage.setItem("decision-board:density", value);
@@ -73,4 +74,37 @@ test("density=full keeps the properties column and the model chips in the inbox"
   await expect(page.locator(".inbox")).not.toHaveClass(/compact/);
   await expect(page.locator("aside.props")).toBeVisible();
   await expect(page.locator("details[data-props-fold]")).toHaveCount(0);
+});
+
+test("compact Models: the tier guard and the extra guidance fold; full prints them", async ({ page }) => {
+  await open(page, { demo: MODELS, hash: "#models", project: { locale: "en" } });
+  const folds = page.locator("details.mg-more");
+  expect(await folds.count()).toBeGreaterThan(0);
+  await expect(folds.first()).not.toHaveAttribute("open", "");
+  await open(page, { demo: MODELS, hash: "#models", project: { locale: "en", density: "full" } });
+  await expect(page.locator("details.mg-more")).toHaveCount(0);
+  await expect(page.locator(".mg-facts").first()).toBeVisible();
+});
+
+test("compact Roadmap leaves out the issues bar; full keeps it", async ({ page }) => {
+  // The quarry board links issues to PRs, so the overall issues bar exists.
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("decision-board:density", "compact"));
+  await page.goto("/#/p/quarry/roadmap");
+  await page.reload();
+  await page.waitForSelector(".rm-grid");
+  await expect(page.locator(".rm-iss")).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem("decision-board:density", "full"));
+  await page.reload();
+  await page.waitForSelector(".rm-grid");
+  await expect(page.locator(".rm-iss .iss-prog")).toBeVisible();
+});
+
+test("on a phone the compact views do not scroll sideways", async ({ page }) => {
+  for (const hash of ["#overview", "#inbox", "#roadmap", "#models"]) {
+    await open(page, { hash, width: 390 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), hash).toBe(true);
+  }
+  await open(page, { hash: "#inbox", width: 390 });
+  await expect(page.locator(".top [data-focus-open='header']")).toBeHidden();
 });

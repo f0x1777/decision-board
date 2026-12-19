@@ -118,7 +118,11 @@ function tierCard(ctx, g, today, usage) {
     { dataset: { tier: g.key || "none" }, "aria-label": g.label ? `${title} · ${g.label}` : title },
     h("header.mg-tier-h", null, h("span.mg-tier-key", null, title), g.label ? h("b", null, g.label) : null),
     g.summary ? h("p.mg-tier-sum", null, g.summary) : null,
-    g.guard ? h("p.mg-guard", null, h("span", null, `${t("mg.guard")} · `), g.guard) : null,
+    g.guard
+      ? ctx.density === "compact"
+        ? h("details.mg-more", { dataset: { mgMore: "true" } }, h("summary", null, t("mg.guard")), h("p.mg-guard", null, g.guard))
+        : h("p.mg-guard", null, h("span", null, `${t("mg.guard")} · `), g.guard)
+      : null,
     h("div.mg-models", null, g.models.map((m) => modelCard(ctx, m, today, usage))),
     g.use?.length
       ? h("details.mg-uses", null, h("summary", null, t("mg.uses", { n: g.use.length })), h("ul.plist", null, g.use.map((u) => h("li", null, u))))
@@ -160,8 +164,16 @@ function modelCard(ctx, m, today, usage) {
       m.status === "trial" ? h("span.chip", null, t("mg.trial")) : null,
       usage.idle.has(m.id) ? h("span.pill.amb", { title: t("usage.idleWhy"), dataset: { idle: "true" } }, t("usage.idle")) : null,
     ),
-    facts.length ? h("dl.mg-facts", null, facts.map(([k, v]) => [h("dt", null, k), h("dd", null, v)])) : null,
+    factsBlock(ctx, facts),
   );
+}
+
+/** Compact: the first fact (best for) stays, the rest opens on demand. */
+function factsBlock(ctx, facts) {
+  if (!facts.length) return null;
+  const dl = (list) => h("dl.mg-facts", null, list.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+  if (ctx.density !== "compact" || facts.length < 2) return dl(facts);
+  return [dl(facts.slice(0, 1)), h("details.mg-more", { dataset: { mgMore: "true" } }, h("summary", null, t("mg.moreFacts")), dl(facts.slice(1)))];
 }
 
 function policyText(p) {

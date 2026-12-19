@@ -1595,3 +1595,23 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .props-fold>summary::before{content:"";width:6px;height:6px;margin-right:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
 .props-fold[open]>summary::before{transform:rotate(45deg)}
 .props-fold[open]>summary{margin-bottom:12px}
+
+.mg-more>summary{cursor:pointer;color:var(--mute);font-size:12px;font-weight:500;min-height:28px;display:flex;align-items:center}
+.mg-more>summary:hover{color:var(--ink)}
+.mg-more[open]>summary{margin-bottom:4px}
+
+/* Phones: less chrome above the first decision, titles that can tell two asks apart. */
+@media (max-width:900px){
+  .top [data-focus-open="header"]{display:none}
+  .rigorbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .rigorbar::-webkit-scrollbar{display:none}
+  .rigorbar>*{flex:none}
+  .item .t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+  .ov-h{align-items:flex-start}
+  .ov-h .btn.pri{min-height:44px}
+}
+@media (max-width:600px){
+  .hk-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .hk{padding:10px 12px}
+  .hk small{display:none}
+}

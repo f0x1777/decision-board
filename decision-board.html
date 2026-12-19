@@ -1623,6 +1623,26 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .props-fold[open]>summary::before{transform:rotate(45deg)}
 .props-fold[open]>summary{margin-bottom:12px}
 
+.mg-more>summary{cursor:pointer;color:var(--mute);font-size:12px;font-weight:500;min-height:28px;display:flex;align-items:center}
+.mg-more>summary:hover{color:var(--ink)}
+.mg-more[open]>summary{margin-bottom:4px}
+
+/* Phones: less chrome above the first decision, titles that can tell two asks apart. */
+@media (max-width:900px){
+  .top [data-focus-open="header"]{display:none}
+  .rigorbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .rigorbar::-webkit-scrollbar{display:none}
+  .rigorbar>*{flex:none}
+  .item .t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+  .ov-h{align-items:flex-start}
+  .ov-h .btn.pri{min-height:44px}
+}
+@media (max-width:600px){
+  .hk-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .hk{padding:10px 12px}
+  .hk small{display:none}
+}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -5409,6 +5429,7 @@ const EN = {
   "mg.noTier": "No tier",
   "mg.guard": "Guard",
   "mg.uses": "Typical uses ({n})",
+  "mg.moreFacts": "When to use it",
   "mg.version": "version {v}",
   "mg.avail.available": "Available",
   "mg.avail.limited": "Limited",
@@ -6056,6 +6077,7 @@ const ES = {
   "mg.noTier": "Sin tier",
   "mg.guard": "Guarda",
   "mg.uses": "Usos típicos ({n})",
+  "mg.moreFacts": "Cuándo usarlo",
   "mg.version": "versión {v}",
   "mg.avail.available": "Disponible",
   "mg.avail.limited": "Limitado",
@@ -17495,7 +17517,11 @@ function tierCard(ctx, g, today, usage) {
     { dataset: { tier: g.key || "none" }, "aria-label": g.label ? `${title} · ${g.label}` : title },
     h("header.mg-tier-h", null, h("span.mg-tier-key", null, title), g.label ? h("b", null, g.label) : null),
     g.summary ? h("p.mg-tier-sum", null, g.summary) : null,
-    g.guard ? h("p.mg-guard", null, h("span", null, `${t("mg.guard")} · `), g.guard) : null,
+    g.guard
+      ? ctx.density === "compact"
+        ? h("details.mg-more", { dataset: { mgMore: "true" } }, h("summary", null, t("mg.guard")), h("p.mg-guard", null, g.guard))
+        : h("p.mg-guard", null, h("span", null, `${t("mg.guard")} · `), g.guard)
+      : null,
     h("div.mg-models", null, g.models.map((m) => modelCard(ctx, m, today, usage))),
     g.use?.length
       ? h("details.mg-uses", null, h("summary", null, t("mg.uses", { n: g.use.length })), h("ul.plist", null, g.use.map((u) => h("li", null, u))))
@@ -17537,8 +17563,16 @@ function modelCard(ctx, m, today, usage) {
       m.status === "trial" ? h("span.chip", null, t("mg.trial")) : null,
       usage.idle.has(m.id) ? h("span.pill.amb", { title: t("usage.idleWhy"), dataset: { idle: "true" } }, t("usage.idle")) : null,
     ),
-    facts.length ? h("dl.mg-facts", null, facts.map(([k, v]) => [h("dt", null, k), h("dd", null, v)])) : null,
+    factsBlock(ctx, facts),
   );
+}
+
+/** Compact: the first fact (best for) stays, the rest opens on demand. */
+function factsBlock(ctx, facts) {
+  if (!facts.length) return null;
+  const dl = (list) => h("dl.mg-facts", null, list.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+  if (ctx.density !== "compact" || facts.length < 2) return dl(facts);
+  return [dl(facts.slice(0, 1)), h("details.mg-more", { dataset: { mgMore: "true" } }, h("summary", null, t("mg.moreFacts")), dl(facts.slice(1)))];
 }
 
 function policyText(p) {
@@ -20650,7 +20684,7 @@ function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? [summary, issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? [summary, ctx.density === "compact" ? null : issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
         )
       : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(
