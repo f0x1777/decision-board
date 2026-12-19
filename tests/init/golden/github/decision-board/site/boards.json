@@ -1,0 +1,9 @@
+{
+  "boards": [
+    {
+      "id": "field-notes",
+      "name": "Field notes",
+      "src": "data/field-notes.json"
+    }
+  ]
+}

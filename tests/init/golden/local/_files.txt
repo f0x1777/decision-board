@@ -1,0 +1,6 @@
+decision-board/index.html
+decision-board/scripts/inbox-server.mjs
+decision-board/boards.json
+decision-board/data/field-notes.json
+decision-board/.gitignore
+decision-board/AGENT_INSTRUCTIONS.md

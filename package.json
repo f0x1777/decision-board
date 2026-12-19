@@ -3,6 +3,12 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "decision-board": "bin/decision-board.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "description": "One board where AI agents file questions, approvals and exact confirmations, and a human decides.",
   "license": "MIT",
   "scripts": {
