@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "project": {
+    "id": "field-notes",
+    "name": "Field notes",
+    "tagline": "Questions and approvals for my agents",
+    "operator": "you",
+    "timezone": "UTC",
+    "locale": "en",
+    "updatedAt": "2026-12-19T00:00:00Z"
+  },
+  "currentSprint": "s-2026-12",
+  "sprints": [
+    {
+      "id": "s-2026-12",
+      "name": "2026-12",
+      "start": "2026-12-19",
+      "length": 2
+    }
+  ],
+  "lanes": [
+    {
+      "id": "main",
+      "name": "Main",
+      "color": "#2231dd"
+    }
+  ],
+  "people": [
+    {
+      "id": "you",
+      "name": "You",
+      "kind": "human",
+      "role": "Operator",
+      "initials": "Y",
+      "color": "ink"
+    },
+    {
+      "id": "agent",
+      "name": "agent",
+      "kind": "agent",
+      "role": "Agent",
+      "lane": "main",
+      "initials": "A",
+      "color": "#2231dd"
+    }
+  ],
+  "items": [
+    {
+      "id": "WELCOME-1",
+      "askedAt": "2026-12-19T00:00:00Z",
+      "kind": "decision",
+      "title": "Confirm the board works",
+      "summary": "Answer this question to see the answer reach your agent",
+      "lede": "This is the first card your agent filed. Pick an option, then ask the agent to read the answer.",
+      "lane": "main",
+      "owner": "agent",
+      "agent": "agent",
+      "sprint": "s-2026-12",
+      "status": "todo",
+      "needs": "you",
+      "question": "q-welcome-1"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-welcome-1",
+      "item": "WELCOME-1",
+      "askedBy": "agent",
+      "askedAt": "2026-12-19T00:00:00Z",
+      "prompt": "Did this card appear on your board?",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Yes, it works",
+          "detail": "The agent will close this card."
+        },
+        {
+          "id": "no",
+          "label": "No, something is off",
+          "detail": "Say what you saw in a note; the agent will investigate."
+        }
+      ],
+      "recommended": "yes"
+    }
+  ],
+  "localInbox": {
+    "port": 4999
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "project": {
+    "id": "field-notes",
+    "name": "Field notes",
+    "tagline": "Preguntas y aprobaciones para mis agentes",
+    "operator": "you",
+    "timezone": "UTC",
+    "locale": "es",
+    "updatedAt": "2026-12-19T00:00:00Z"
+  },
+  "currentSprint": "s-2026-12",
+  "sprints": [
+    {
+      "id": "s-2026-12",
+      "name": "2026-12",
+      "start": "2026-12-19",
+      "length": 2
+    }
+  ],
+  "lanes": [
+    {
+      "id": "main",
+      "name": "Principal",
+      "color": "#2231dd"
+    }
+  ],
+  "people": [
+    {
+      "id": "you",
+      "name": "Vos",
+      "kind": "human",
+      "role": "Operador",
+      "initials": "Y",
+      "color": "ink"
+    },
+    {
+      "id": "agent",
+      "name": "agent",
+      "kind": "agent",
+      "role": "Agent",
+      "lane": "main",
+      "initials": "A",
+      "color": "#2231dd"
+    }
+  ],
+  "items": [
+    {
+      "id": "WELCOME-1",
+      "askedAt": "2026-12-19T00:00:00Z",
+      "kind": "decision",
+      "title": "Confirmá que el tablero funciona",
+      "summary": "Respondé esta pregunta y mirá cómo la respuesta llega a tu agente",
+      "lede": "Es la primera tarjeta que cargó tu agente. Elegí una opción y pedile al agente que lea la respuesta.",
+      "lane": "main",
+      "owner": "agent",
+      "agent": "agent",
+      "sprint": "s-2026-12",
+      "status": "todo",
+      "needs": "you",
+      "question": "q-welcome-1"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-welcome-1",
+      "item": "WELCOME-1",
+      "askedBy": "agent",
+      "askedAt": "2026-12-19T00:00:00Z",
+      "prompt": "¿Apareció esta tarjeta en tu tablero?",
+      "options": [
+        {
+          "id": "yes",
+          "label": "Sí, funciona",
+          "detail": "El agente va a cerrar esta tarjeta."
+        },
+        {
+          "id": "no",
+          "label": "No, hay algo mal",
+          "detail": "Contá en una nota qué viste; el agente lo va a investigar."
+        }
+      ],
+      "recommended": "yes"
+    }
+  ]
+}

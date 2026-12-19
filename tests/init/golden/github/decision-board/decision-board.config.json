@@ -1,0 +1,6 @@
+{
+  "owner": "acme",
+  "repo": "notes",
+  "operator": "ada",
+  "boardFile": "site/data/field-notes.json"
+}

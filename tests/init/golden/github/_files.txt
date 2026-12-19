@@ -1,0 +1,9 @@
+decision-board/scripts/gh-ack.mjs
+decision-board/scripts/gh-inbox.mjs
+decision-board/scripts/gh-lib.mjs
+decision-board/site/index.html
+decision-board/site/boards.json
+decision-board/site/data/field-notes.json
+decision-board/decision-board.config.json
+.github/workflows/decision-board-pages.yml
+decision-board/AGENT_INSTRUCTIONS.md
