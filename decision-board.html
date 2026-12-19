@@ -1120,6 +1120,19 @@ body.focus-on{overflow:hidden}
 }
 .sync-note{margin:2px 10px 4px;color:var(--mute);font-size:11px;line-height:1.35}
 .ack-line{margin:10px 0 0;color:var(--green);font-size:12px;font-weight:500}
+.delivery{margin:12px 0 0;padding:10px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--wash);font-size:12px}
+.delivery[data-delivery="pending"]{border-color:var(--amber)}
+.delivery-list{margin:0;padding:0;list-style:none}
+.delivery-row{padding:2px 0;color:var(--mute)}
+.delivery-row.is-pending .st{color:var(--ink);font-weight:600}
+.delivery-row.is-sent .st{color:var(--green);font-weight:500}
+.delivery-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn.cta{background:var(--signal);color:var(--signal-ink);font-weight:600}
+.banner.warn .btn.cta{background:var(--signal);color:var(--signal-ink)}
+.delivery-banner .btn{margin-left:0}
+.delivery-banner .btn.cta{margin-left:auto}
+.unsent{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:color-mix(in srgb,var(--amber) 22%,var(--panel));color:var(--ink);font-size:11px;font-weight:600;white-space:nowrap}
+.side-delivery{color:var(--ink);font-weight:600}
 
 /* home: summary strip, panels, goals, rigor filter */
 .c-h{grid-column:span 6}
@@ -5449,6 +5462,26 @@ const EN = {
   "side.focus": "Focus",
   "side.send": "Send answers to agent",
   "side.github": "Open as GitHub issue",
+  "delivery.notsent": "Not sent to the agent",
+  "delivery.sent": "Sent",
+  "delivery.sentat": "Sent · {when}",
+  "delivery.connect": "Connect GitHub inbox",
+  "delivery.sendnow": "Send {n} now",
+  "delivery.retry": "Retry sending",
+  "delivery.export": "Export answers",
+  "delivery.banner.one": "{n} entry is saved only in this browser. The agent has not received it.",
+  "delivery.banner.many": "{n} entries are saved only in this browser. The agent has not received them.",
+  "delivery.banner.ready": "Connected. Send them to the agent now.",
+  "delivery.banner.failed": "The last send failed. Retry, or export the answers.",
+  "delivery.sending": "Sending…",
+  "delivery.done": "Sent {n} to the agent",
+  "delivery.fail": "Could not send. {n} still not sent.",
+  "delivery.kind.notes": "Note",
+  "delivery.kind.answers": "Answer",
+  "delivery.kind.decisions": "Decision",
+  "delivery.kind.confirmations": "Confirmation",
+  "delivery.kind.attachments": "Attachment",
+  "delivery.heading": "Delivery to the agent",
   "side.agents": "Agents",
   "side.done": "{n}% done",
   "side.keyIn": "{label} in {n}d",
@@ -6062,6 +6095,26 @@ const ES = {
   "side.focus": "Foco",
   "side.send": "Enviar respuestas al agente",
   "side.github": "Abrir como issue de GitHub",
+  "delivery.notsent": "No enviado al agente",
+  "delivery.sent": "Enviado",
+  "delivery.sentat": "Enviado · {when}",
+  "delivery.connect": "Conectá la bandeja de GitHub",
+  "delivery.sendnow": "Enviar {n} ahora",
+  "delivery.retry": "Reintentar el envío",
+  "delivery.export": "Exportar respuestas",
+  "delivery.banner.one": "{n} entrada está guardada solo en este navegador. El agente no la recibió.",
+  "delivery.banner.many": "{n} entradas están guardadas solo en este navegador. El agente no las recibió.",
+  "delivery.banner.ready": "Conectado. Enviálas al agente ahora.",
+  "delivery.banner.failed": "El último envío falló. Reintentá o exportá las respuestas.",
+  "delivery.sending": "Enviando…",
+  "delivery.done": "{n} enviadas al agente",
+  "delivery.fail": "No se pudo enviar. Quedan {n} sin enviar.",
+  "delivery.kind.notes": "Nota",
+  "delivery.kind.answers": "Respuesta",
+  "delivery.kind.decisions": "Decisión",
+  "delivery.kind.confirmations": "Confirmación",
+  "delivery.kind.attachments": "Adjunto",
+  "delivery.heading": "Entrega al agente",
   "side.agents": "Agentes",
   "side.done": "{n}% hecho",
   "side.keyIn": "{label} en {n} d",
@@ -8906,6 +8959,57 @@ function annotateAnswers(payload, board) {
 return { mergeBoards, agentTree, flattenAgents, countLabel, blockingItems, annotateAnswers };
 })();
 
+// src/delivery.js
+__mods["src/delivery.js"] = (() => {
+// Delivery state of what the viewer saved: sent to the agent or only in this browser.
+//
+// An entry is "sent" when the host channel created it (the store records that in
+// `overlay.delivered`) or when the agent already acked it. Everything else is
+// "not sent": it exists only in this browser's overlay and in the export.
+// Pure functions only; app.js and views/inbox.js draw the result.
+
+/** Entry kinds that carry what the operator tells the agent. */
+const TRACKED_KINDS = ["confirmations", "decisions", "answers", "notes", "attachments"];
+
+/**
+ * Every tracked entry in an export with its delivery state.
+ * @param exp the store export (exportAnswers)
+ * @param delivered overlay.delivered: { entryId: iso }
+ * @param acks Map<entryId, {ackAt}> or null
+ * @param state resolved board state (questions map an answer to its item)
+ * @returns [{ id, kind, itemId, at, deliveredAt, sent }]
+ */
+function deliveryEntries(exp, delivered, acks, state) {
+  const out = [];
+  const marks = delivered && typeof delivered === "object" ? delivered : {};
+  const questionItem = new Map();
+  for (const q of state?.questions || []) {
+    const owner = (state.items || []).find((it) => it.id === q.item || it.question === q.id);
+    questionItem.set(q.id, owner?.id || q.item || null);
+  }
+  for (const kind of TRACKED_KINDS) {
+    for (const entry of exp?.[kind] || []) {
+      if (!entry || typeof entry.id !== "string") continue;
+      const itemId = kind === "answers" ? questionItem.get(entry.question) || null : entry.item || null;
+      const ack = acks instanceof Map ? acks.get(entry.id) : null;
+      const deliveredAt = (typeof marks[entry.id] === "string" && marks[entry.id]) || (ack && typeof ack.ackAt === "string" ? ack.ackAt : null);
+      out.push({ id: entry.id, kind, itemId, at: entry.at || null, deliveredAt, sent: Boolean(deliveredAt) });
+    }
+  }
+  return out;
+}
+
+function pendingEntries(entries) {
+  return entries.filter((e) => !e.sent);
+}
+
+function entriesForItem(entries, itemId) {
+  return entries.filter((e) => e.itemId === itemId);
+}
+
+return { TRACKED_KINDS, deliveryEntries, pendingEntries, entriesForItem };
+})();
+
 // src/sprints.js
 __mods["src/sprints.js"] = (() => {
 const { addDays, isoDay, sprintRange } = __mods["src/model.js"];
@@ -9081,6 +9185,7 @@ const { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, saf
 const { normalizeBoard } = __mods["src/lite.js"];
 const { annotateAnswers, mergeBoards } = __mods["src/writers.js"];
 const { routingChange } = __mods["src/stack.js"];
+const { TRACKED_KINDS } = __mods["src/delivery.js"];
 const { requestRefusal } = __mods["src/sprints.js"];
 // Storage adapters for the decision board.
 //
@@ -9134,6 +9239,7 @@ function emptyOverlay() {
     revocations: [],
     routingOverrides: [],
     requests: [],
+    delivered: {},
   };
 }
 
@@ -9270,6 +9376,7 @@ function parseOverlay(raw) {
   for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides", "requests"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
+  if (!overlay.delivered || typeof overlay.delivered !== "object" || Array.isArray(overlay.delivered)) overlay.delivered = {};
   return overlay;
 }
 
@@ -9739,10 +9846,20 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
   function syncEntry(kind, entry) {
     if (!sync || !entry) return;
     try {
-      Promise.resolve(sync.write(kind, clone(entry))).catch(() => {});
+      Promise.resolve(sync.write(kind, clone(entry)))
+        .then((ok) => (ok === true ? markDelivered(entry.id) : false))
+        .catch(() => {});
     } catch {
       /* the export still carries this entry */
     }
+  }
+
+  /** Record that the host channel took this entry. Keeps the overlay and tells the listeners. */
+  async function markDelivered(entryId) {
+    if (typeof entryId !== "string" || overlay.delivered[entryId]) return false;
+    overlay.delivered[entryId] = nowIso();
+    await commit();
+    return true;
   }
 
   async function commitAndSync(kind, entry) {
@@ -10015,6 +10132,41 @@ function createLocalStore({ url = "data/sample.json", board: providedBoard, boar
 
     syncing() {
       return Boolean(sync);
+    },
+
+    /** { entryId: iso } of what a host channel took. Read-only copy. */
+    deliveredMap() {
+      return { ...overlay.delivered };
+    },
+
+    /**
+     * Write again every tracked entry that no channel took, in the order saved.
+     * `skip` holds ids the agent already acked. Resolves { sent, failed, total };
+     * with no channel connected nothing is attempted (sent 0, failed total).
+     */
+    async resendPending({ skip = new Set() } = {}) {
+      const rows = [];
+      for (const kind of TRACKED_KINDS) {
+        for (const entry of overlay[kind] || []) {
+          if (entry && typeof entry.id === "string" && !overlay.delivered[entry.id] && !skip.has(entry.id)) rows.push({ kind, entry });
+        }
+      }
+      rows.sort((a, b) => String(a.entry.at || "").localeCompare(String(b.entry.at || "")));
+      if (!sync) return { sent: 0, failed: rows.length, total: rows.length };
+      let sent = 0;
+      for (const { kind, entry } of rows) {
+        let ok = false;
+        try {
+          ok = (await sync.write(kind, clone(entry))) === true;
+        } catch {
+          ok = false;
+        }
+        if (!ok) break;
+        overlay.delivered[entry.id] = nowIso();
+        sent += 1;
+      }
+      if (sent) await commit();
+      return { sent, failed: rows.length - sent, total: rows.length };
     },
 
     lastCommitted() {
@@ -14967,6 +15119,7 @@ return { itemLinks, registerEntry, registerView, itemDecisions };
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
+const { entriesForItem, pendingEntries } = __mods["src/delivery.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
@@ -15218,6 +15371,7 @@ function listRow(ctx, it, sel) {
   const blocking = blockingMark(it, ctx.state, ctx.now);
   const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
+  const unsent = ctx.delivery?.applies && pendingEntries(entriesForItem(ctx.delivery.entries, it.id)).length ? h("span.unsent", { dataset: { delivery: "pending" } }, tx("delivery.notsent")) : null;
   const stale = isStaleItem(it, ctx.state.project, ctx.now)
     ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
     : null;
@@ -15233,7 +15387,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    lc || asked || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
+    lc || asked || unsent || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -15243,6 +15397,7 @@ function listRow(ctx, it, sel) {
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
           asked,
+          unsent,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
           stale,
@@ -15281,12 +15436,54 @@ function readPane(ctx, it) {
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
     ackLine(ctx, it),
+    deliveryBlock(ctx, it),
     recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
     itemDecisions(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
+  );
+}
+
+/**
+ * What was saved on this item and whether the agent has it. A not-sent entry says so
+ * next to the one action that fixes it; a sent one shows when. Text only.
+ */
+function deliveryBlock(ctx, it) {
+  const d = ctx.delivery;
+  if (!d?.applies) return null;
+  const rows = entriesForItem(d.entries, it.id);
+  if (!rows.length) return null;
+  const pending = pendingEntries(rows);
+  return h(
+    "section.delivery",
+    { "aria-label": tx("delivery.heading"), dataset: { delivery: pending.length ? "pending" : "sent" } },
+    h(
+      "ul.delivery-list",
+      null,
+      rows.map((e) =>
+        h(
+          `li.delivery-row${e.sent ? ".is-sent" : ".is-pending"}`,
+          { dataset: { entry: e.id } },
+          h("span.k", null, tx(`delivery.kind.${e.kind}`)),
+          " · ",
+          e.sent
+            ? h("span.st", null, tx("delivery.sent"), " · ", relTimeEl(e.deliveredAt, ctx))
+            : h("span.st", null, tx("delivery.notsent")),
+        ),
+      ),
+    ),
+    pending.length
+      ? h(
+          "div.delivery-acts",
+          null,
+          d.canConnect
+            ? h("button.btn.cta", { type: "button", id: "delivery-connect-detail", onclick: () => ctx.deliveryAct.connect() }, tx("delivery.connect"))
+            : h("button.btn.cta", { type: "button", id: "delivery-send-detail", disabled: d.ui.sending, onclick: () => ctx.deliveryAct.send() }, tx("delivery.sendnow", { n: d.pending.length })),
+          h("button.btn", { type: "button", onclick: () => ctx.deliveryAct.exportAnswers() }, tx("delivery.export")),
+        )
+      : null,
   );
 }
 
@@ -21429,6 +21626,7 @@ const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = 
 const { connectTransport } = __mods["src/transport.js"];
 const { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } = __mods["src/localinbox.js"];
 const { forgetToken, githubConfig, saveToken } = __mods["src/github.js"];
+const { deliveryEntries, pendingEntries } = __mods["src/delivery.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -21578,6 +21776,8 @@ function buildCtx() {
     state,
     store,
     acks,
+    delivery: deliveryState(acks),
+    deliveryAct: { connect: () => connectGithubFromUi(), send: () => sendPending(), exportAnswers: () => sendAnswers() },
     route,
     ui: uiFor(state.project?.id),
     sprint,
@@ -21767,6 +21967,8 @@ function render() {
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   const banners = [];
   if (memory) banners.push(memoryBanner());
+  const deliveryNode = deliveryBanner(ctx);
+  if (deliveryNode) banners.push(deliveryNode);
   const issues = issuesBanner();
   if (issues) banners.push(issues);
   const stale = staleLine();
@@ -22093,10 +22295,23 @@ function answerActions() {
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), t("side.send")),
     ...syncNotes(),
+    sideDelivery(),
     githubInboxControl(),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), t("side.github"))
       : null,
+  );
+}
+
+/** Sidebar badge: how many entries only this browser holds, with the one action that sends them. */
+function sideDelivery() {
+  const d = deliveryState(projects.find((p) => p.store === store)?.acks || null);
+  if (!d.applies || !d.pending.length) return null;
+  return h(
+    "button.nav.side-delivery",
+    { type: "button", id: "side-delivery", onclick: () => (d.canConnect ? connectGithubFromUi() : sendPending()) },
+    icon("issue"),
+    `${t("delivery.notsent")} · ${d.pending.length}`,
   );
 }
 
@@ -22144,27 +22359,84 @@ function githubInboxControl() {
       "Forget GitHub token",
     );
   }
+  return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), "Connect GitHub inbox");
+}
+
+/** Ask once for the fine-grained token and connect the GitHub inbox. Resolves true when it connected. */
+async function connectGithubFromUi() {
+  const cfg = githubConfig(state?.project);
+  if (!cfg) return false;
+  const token = window.prompt(
+    `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
+      "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
+  );
+  if (token == null) return false;
+  if (!saveToken(browserStorage(), cfg, token)) {
+    window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
+    return false;
+  }
+  await startDbSync();
+  if (transport?.name !== "github") {
+    window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
+    return false;
+  }
+  return true;
+}
+
+// ---------- delivery to the agent ----------
+
+const deliveryUi = { sending: false, failed: false };
+
+/**
+ * What reached the agent and what is only in this browser. Applies when the board
+ * names a GitHub inbox or any channel is connected; a board that is export-only by
+ * design shows nothing.
+ */
+function deliveryState(acks) {
+  const none = { applies: false, connected: false, canConnect: false, entries: [], pending: [], ui: deliveryUi };
+  if (!store || !state || typeof store.deliveredMap !== "function" || typeof store.exportAnswers !== "function") return none;
+  const cfg = githubConfig(state.project);
+  const connected = typeof store.syncing === "function" && store.syncing();
+  if (!cfg && !connected) return none;
+  const entries = deliveryEntries(store.exportAnswers(), store.deliveredMap(), acks, state);
+  return { applies: true, connected, canConnect: Boolean(cfg) && !connected, entries, pending: pendingEntries(entries), ui: deliveryUi };
+}
+
+async function sendPending() {
+  if (!state || deliveryUi.sending) return;
+  const info = deliveryState(projects.find((p) => p.store === store)?.acks || null);
+  if (!info.connected || !info.pending.length) return;
+  deliveryUi.sending = true;
+  render();
+  const skip = new Set(info.entries.filter((e) => e.sent).map((e) => e.id));
+  const result = await store.resendPending({ skip });
+  deliveryUi.sending = false;
+  deliveryUi.failed = result.failed > 0;
+  render();
+  const text = result.failed ? t("delivery.fail", { n: result.failed }) : t("delivery.done", { n: result.sent });
+  announce(text);
+  showToast({ text, isError: result.failed > 0 });
+}
+
+/** The persistent notice: how many entries live only in this browser, and the one action that fixes it. */
+function deliveryBanner(ctx) {
+  const d = ctx.delivery;
+  if (!d.applies || !d.pending.length) return null;
+  const n = d.pending.length;
+  const message = d.connected ? (d.ui.failed ? t("delivery.banner.failed") : t("delivery.banner.ready")) : n === 1 ? t("delivery.banner.one", { n }) : t("delivery.banner.many", { n });
+  const cta = d.canConnect
+    ? h("button.btn.cta", { type: "button", id: "delivery-connect", onclick: () => connectGithubFromUi() }, t("delivery.connect"))
+    : h(
+        "button.btn.cta",
+        { type: "button", id: "delivery-send", disabled: d.ui.sending, onclick: () => sendPending() },
+        d.ui.sending ? t("delivery.sending") : d.ui.failed ? t("delivery.retry") : t("delivery.sendnow", { n }),
+      );
   return h(
-    "button.nav",
-    {
-      type: "button",
-      id: "github-inbox-connect",
-      onclick: async () => {
-        const token = window.prompt(
-          `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
-            "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
-        );
-        if (token == null) return;
-        if (!saveToken(browserStorage(), cfg, token)) {
-          window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
-          return;
-        }
-        await startDbSync();
-        if (transport?.name !== "github") window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
-      },
-    },
-    icon("issue"),
-    "Connect GitHub inbox",
+    "div.banner.warn.delivery-banner",
+    { id: "delivery-banner", role: "status", dataset: { pending: String(n) } },
+    h("span", null, h("b", null, `${n} · ${t("delivery.notsent")}`), " — ", message),
+    cta,
+    h("button.btn", { type: "button", id: "delivery-export", onclick: () => sendAnswers() }, t("delivery.export")),
   );
 }
 

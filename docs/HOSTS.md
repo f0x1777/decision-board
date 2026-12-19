@@ -44,7 +44,7 @@ the overlay by itself. The human sends it with **Send answers to agent**.
 2. **`localStorage`** — browsers and GitHub Pages, and any webview that actually persists it. A host that allows reads and throws on writes is skipped.
 3. **Memory** — this page only. Reloading clears it.
 
-The key is always `decision-board:overlay:<project.id>`. The value is version 1: `v`, `confirmations`, `decisions`, `answers`, `notes`, `attachments`, `statuses`, `sprints`, `revocations`. Human attachments live only in this overlay.
+The key is always `decision-board:overlay:<project.id>`. The value is version 1: `v`, `confirmations`, `decisions`, `answers`, `notes`, `attachments`, `statuses`, `sprints`, `revocations`. Human attachments live only in this overlay. The overlay also keeps `delivered` (`{ entryId: iso }`): when a host channel took an entry. The page uses it to mark every other entry **Not sent to the agent**, and it is never part of the export.
 
 When the page is on memory, a banner stays up: **Not saved here — copy your answers before closing**, with an Export button. It does not block the board.
 

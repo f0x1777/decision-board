@@ -38,6 +38,7 @@ import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, sa
 import { normalizeBoard } from "./lite.js";
 import { annotateAnswers, mergeBoards } from "./writers.js";
 import { routingChange } from "./stack.js";
+import { TRACKED_KINDS } from "./delivery.js";
 import { requestRefusal } from "./sprints.js";
 
 const OVERLAY_VERSION = 1;
@@ -55,6 +56,7 @@ export function emptyOverlay() {
     revocations: [],
     routingOverrides: [],
     requests: [],
+    delivered: {},
   };
 }
 
@@ -191,6 +193,7 @@ export function parseOverlay(raw) {
   for (const name of ["confirmations", "decisions", "answers", "notes", "attachments", "statuses", "sprints", "revocations", "routingOverrides", "requests"]) {
     if (!Array.isArray(overlay[name])) overlay[name] = [];
   }
+  if (!overlay.delivered || typeof overlay.delivered !== "object" || Array.isArray(overlay.delivered)) overlay.delivered = {};
   return overlay;
 }
 
@@ -660,10 +663,20 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
   function syncEntry(kind, entry) {
     if (!sync || !entry) return;
     try {
-      Promise.resolve(sync.write(kind, clone(entry))).catch(() => {});
+      Promise.resolve(sync.write(kind, clone(entry)))
+        .then((ok) => (ok === true ? markDelivered(entry.id) : false))
+        .catch(() => {});
     } catch {
       /* the export still carries this entry */
     }
+  }
+
+  /** Record that the host channel took this entry. Keeps the overlay and tells the listeners. */
+  async function markDelivered(entryId) {
+    if (typeof entryId !== "string" || overlay.delivered[entryId]) return false;
+    overlay.delivered[entryId] = nowIso();
+    await commit();
+    return true;
   }
 
   async function commitAndSync(kind, entry) {
@@ -936,6 +949,41 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
     syncing() {
       return Boolean(sync);
+    },
+
+    /** { entryId: iso } of what a host channel took. Read-only copy. */
+    deliveredMap() {
+      return { ...overlay.delivered };
+    },
+
+    /**
+     * Write again every tracked entry that no channel took, in the order saved.
+     * `skip` holds ids the agent already acked. Resolves { sent, failed, total };
+     * with no channel connected nothing is attempted (sent 0, failed total).
+     */
+    async resendPending({ skip = new Set() } = {}) {
+      const rows = [];
+      for (const kind of TRACKED_KINDS) {
+        for (const entry of overlay[kind] || []) {
+          if (entry && typeof entry.id === "string" && !overlay.delivered[entry.id] && !skip.has(entry.id)) rows.push({ kind, entry });
+        }
+      }
+      rows.sort((a, b) => String(a.entry.at || "").localeCompare(String(b.entry.at || "")));
+      if (!sync) return { sent: 0, failed: rows.length, total: rows.length };
+      let sent = 0;
+      for (const { kind, entry } of rows) {
+        let ok = false;
+        try {
+          ok = (await sync.write(kind, clone(entry))) === true;
+        } catch {
+          ok = false;
+        }
+        if (!ok) break;
+        overlay.delivered[entry.id] = nowIso();
+        sent += 1;
+      }
+      if (sent) await commit();
+      return { sent, failed: rows.length - sent, total: rows.length };
     },
 
     lastCommitted() {
