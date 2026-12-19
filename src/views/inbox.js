@@ -356,7 +356,9 @@ function deliveryBlock(ctx, it) {
           " · ",
           e.sent
             ? h("span.st", null, tx("delivery.sent"), " · ", relTimeEl(e.deliveredAt, ctx))
-            : h("span.st", null, tx("delivery.notsent")),
+            : d.link
+              ? h("span.st", { dataset: { link: d.link.opened(e) ? "opened" : "pending" } }, d.link.opened(e) ? tx("delivery.link.opened") : tx("delivery.link.pending"))
+              : h("span.st", null, tx("delivery.notsent")),
         ),
       ),
     ),
@@ -364,13 +366,23 @@ function deliveryBlock(ctx, it) {
       ? h(
           "div.delivery-acts",
           null,
-          d.canConnect
+          d.link
+            ? linkAnchor(ctx, it, pending)
+            : d.canConnect
             ? h("button.btn.cta", { type: "button", id: "delivery-connect-detail", onclick: () => ctx.deliveryAct.connect() }, tx("delivery.connect"))
             : h("button.btn.cta", { type: "button", id: "delivery-send-detail", disabled: d.ui.sending, onclick: () => ctx.deliveryAct.send() }, tx("delivery.sendnow", { n: d.pending.length })),
           h("button.btn", { type: "button", onclick: () => ctx.deliveryAct.exportAnswers() }, tx("delivery.export")),
         )
       : null,
   );
+}
+
+/** Link channel: the prefilled GitHub "new issue" link for this item's pending entries. */
+function linkAnchor(ctx, it, pending) {
+  const plan = ctx.delivery.link.byItem.get(it.id)?.[0];
+  const href = plan && safeUrl(plan.url);
+  if (!href) return h("span.btn.cta", { id: "delivery-link-detail", "aria-disabled": "true" }, tx("delivery.sending"));
+  return h("a.btn.cta", { id: "delivery-link-detail", href, target: ctx.delivery.link.mobile ? "_self" : "_blank", rel: "noopener noreferrer", onclick: () => ctx.deliveryAct.opened(plan.ids) }, tx("delivery.link.submit", { n: pending.length }));
 }
 
 /** The agent read an answer on this item from the artifact database. Text only: db values are untrusted. */

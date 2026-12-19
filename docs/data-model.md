@@ -544,3 +544,7 @@ stays in its list. Agents skip a revoked id. See [AGENTS-lite.md](AGENTS-lite.md
 
 Agents read human actions from the answer export when they cannot see this
 storage. See [adapters.md](adapters.md) and [HOSTS.md](HOSTS.md).
+
+## `project.github` (optional)
+
+`{ owner, repo, issue?, agents?, acks? }` names the GitHub repository that receives the operator's entries. Without a token the page uses the issue link channel; with one it posts comments. `acks` is `[{ entry, at, by? }]`: entries the agent already read from `decision-board-entry` issues. The page cannot read a private repository, so an entry stays pending until it is listed here and the board is published. See [INSTALL-FOR-AGENTS.md section 5d](../INSTALL-FOR-AGENTS.md).

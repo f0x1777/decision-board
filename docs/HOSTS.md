@@ -403,6 +403,10 @@ after the deploy. The overlay in the operator's browser is untouched.
 | Agent reads `localStorage` from the published site | Not available. The agent sees the repository, not the browser. |
 | **GitHub inbox**: each entry becomes a comment on an inbox issue, written from the browser with a token the operator pastes once | Available when the board JSON has `project.github: { owner, repo }`. See below. |
 
+#### GitHub issue link (default with `project.github`, no token)
+
+Nothing is stored on the device. Each saved entry opens `https://github.com/<owner>/<repo>/issues/new` prefilled (title, label `decision-board-entry`, body) in a new tab, or the same tab on a phone; GitHub's own session authenticates and the operator taps Submit new issue. The page makes no API call. Links stay under 7,000 characters (GitHub's limit is about 8 KB); bigger entries are sent compact with a sha256 of the cut fields. Delivery cannot be observed from a static page, so entries stay pending until the agent lists them in `project.github.acks`. Agent side: [INSTALL-FOR-AGENTS.md § 5d](../INSTALL-FOR-AGENTS.md).
+
 #### GitHub inbox (automatic, no paste)
 
 Pages has no backend, so the browser calls the GitHub REST API itself.

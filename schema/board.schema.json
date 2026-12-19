@@ -32,7 +32,21 @@
             "owner": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$" },
             "repo": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" },
             "issue": { "type": "integer", "minimum": 1, "description": "Inbox issue number. Absent: the page finds or creates an open issue labelled decision-board-inbox for this project." },
-            "agents": { "type": "array", "items": { "type": "string" }, "description": "GitHub logins whose decision-board-ack lines the page shows. Absent: any commenter's." }
+            "agents": { "type": "array", "items": { "type": "string" }, "description": "GitHub logins whose decision-board-ack lines the page shows. Absent: any commenter's." },
+            "acks": {
+              "type": "array",
+              "description": "Issue link channel (the default when no token is connected): entries the agent already read from `decision-board-entry` issues. The page cannot read a private repository, so it shows an entry as 'Received by agent' only once the agent lists it here and publishes the board.",
+              "items": {
+                "type": "object",
+                "required": ["entry", "at"],
+                "properties": {
+                  "entry": { "type": "string", "description": "The entry id." },
+                  "at": { "type": "string", "format": "date-time" },
+                  "by": { "type": "string", "description": "Agent or run id." }
+                },
+                "additionalProperties": false
+              }
+            }
           },
           "additionalProperties": false
         },
