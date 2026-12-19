@@ -228,3 +228,20 @@ test("attachment removal posts the full document with removedAt; inline data is 
 test("the adapter is registered under the github name", () => {
   assert.equal(githubAdapter.name, "github");
 });
+
+test("tokenless board: a stored token is ignored, the transport is github-link, and nothing connects with a token", async () => {
+  const tokenless = { id: "demo", github: { owner: "octo-org", repo: "board", tokenless: true } };
+  const s = memStorage();
+  // Store a token the way a browser that used the token channel earlier would have it.
+  saveToken(s, githubConfig(cfgProject), TOKEN);
+  assert.equal(detectTransport({ win: {}, storage: s, projects: [cfgProject] }), "github", "tokenless absent: unchanged");
+  assert.equal(githubConfig(tokenless).tokenless, true);
+  assert.equal(githubConfig(cfgProject).tokenless, undefined);
+  assert.equal(readToken(s, githubConfig(tokenless)), null);
+  assert.equal(saveToken(s, githubConfig(tokenless), TOKEN), false);
+  assert.equal(detectTransport({ win: {}, storage: s, projects: [tokenless] }), "github-link");
+  const gh = fakeGithub();
+  const conn = await connectTransport({ win: {}, storage: s, projects: [tokenless], fetch: gh.fetchImpl, timers });
+  assert.equal(conn.name, "github-link");
+  assert.equal(gh.requests.length, 0, "no request reaches api.github.com");
+});

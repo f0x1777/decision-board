@@ -135,3 +135,23 @@ test("no project.github and no channel: nothing about delivery appears", async (
   await expect(page.locator("#delivery-banner")).toHaveCount(0);
   await expect(page.locator(".delivery")).toHaveCount(0);
 });
+
+test("tokenless board: a stored token is ignored and no token entry point renders; the link send stays", async ({ page }) => {
+  await fakeGithub(page);
+  await page.route("**/data/sample.json", async (route) => {
+    const res = await route.fetch();
+    const board = await res.json();
+    board.project.github = { owner: "octo-org", repo: "board", issue: 5, tokenless: true };
+    await route.fulfill({ response: res, json: board });
+  }, { times: 1 });
+  await page.addInitScript((t) => localStorage.setItem("decision-board:github-token:octo-org/board", t), TOKEN);
+  await page.goto("/#/p/quarry/inbox/WEB-9");
+  await page.waitForSelector(".app");
+  await addNote(page, "left from my phone");
+  await expect(page.locator("#delivery-banner")).toHaveAttribute("data-channel", "link");
+  await expect(page.locator("#delivery-link-send")).toHaveAttribute("href", /^https:\/\/github\.com\/octo-org\/board\/issues\/new\?/);
+  await expect(page.locator("#delivery-export")).toBeVisible();
+  for (const id of ["delivery-token", "github-inbox-connect", "delivery-connect", "delivery-connect-detail", "github-inbox-forget"]) {
+    await expect(page.locator(`#${id}`)).toHaveCount(0);
+  }
+});

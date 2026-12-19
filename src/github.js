@@ -39,7 +39,10 @@ export function githubConfig(project) {
   if (!OWNER.test(owner) || !REPO.test(repo) || repo === "." || repo === "..") return null;
   const issue = Number.isInteger(cfg.issue) && cfg.issue > 0 ? cfg.issue : null;
   const agents = Array.isArray(cfg.agents) ? cfg.agents.filter((a) => typeof a === "string" && LOGIN.test(a)).map((a) => a.toLowerCase()) : null;
-  return { owner, repo, issue, agents: agents && agents.length ? agents : null };
+  const out = { owner, repo, issue, agents: agents && agents.length ? agents : null };
+  // tokenless: never offer, read or use a personal access token; answers go only through the issue link channel.
+  if (cfg.tokenless === true) out.tokenless = true;
+  return out;
 }
 
 function repoKey(cfg) {
@@ -65,7 +68,7 @@ function safeSet(storage, key, value) {
 }
 
 export function readToken(storage, cfg) {
-  if (!cfg) return null;
+  if (!cfg || cfg.tokenless) return null;
   const token = safeGet(storage, TOKEN_PREFIX + repoKey(cfg));
   return typeof token === "string" && TOKEN_SHAPE.test(token) ? token : null;
 }
@@ -73,7 +76,7 @@ export function readToken(storage, cfg) {
 /** Keep a pasted token for this repo in this browser. Returns false for anything that is not a fine-grained token. */
 export function saveToken(storage, cfg, token) {
   const clean = String(token || "").trim();
-  if (!cfg || !TOKEN_SHAPE.test(clean)) return false;
+  if (!cfg || cfg.tokenless || !TOKEN_SHAPE.test(clean)) return false;
   return safeSet(storage, TOKEN_PREFIX + repoKey(cfg), clean);
 }
 

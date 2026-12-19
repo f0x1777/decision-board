@@ -720,7 +720,7 @@ function browserStorage() {
 /** project.github set: connect a token once (kept in this browser only), or forget it. */
 function githubInboxControl() {
   const cfg = githubConfig(state.project);
-  if (!cfg) return null;
+  if (!cfg || cfg.tokenless) return null;
   if (transport && transport.name !== "github" && transport.name !== "github-link") return null;
   const project = projects.find((p) => p.store === store);
   if (transport?.name === "github" && project?.transports?.includes("github")) {
@@ -745,7 +745,7 @@ function githubInboxControl() {
 /** Ask once for the fine-grained token and connect the GitHub inbox. Resolves true when it connected. */
 async function connectGithubFromUi() {
   const cfg = githubConfig(state?.project);
-  if (!cfg) return false;
+  if (!cfg || cfg.tokenless) return false;
   const token = window.prompt(
     `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
       "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
@@ -782,7 +782,7 @@ function deliveryState(acks) {
   const pending = pendingEntries(entries);
   const linkMode = Boolean(cfg) && Boolean(projects.find((p) => p.store === store)?.transports?.includes("github-link")) && !projects.find((p) => p.store === store)?.transports?.includes("github");
   if (linkMode) return { applies: true, connected: true, canConnect: false, entries, pending, ui: deliveryUi, link: linkState(cfg, entries, pending) };
-  return { applies: true, connected, canConnect: Boolean(cfg) && !connected, entries, pending, ui: deliveryUi };
+  return { applies: true, connected, canConnect: Boolean(cfg) && !cfg.tokenless && !connected, entries, pending, ui: deliveryUi };
 }
 
 // ---------- issue link channel (ghlink.js) ----------
@@ -917,7 +917,7 @@ function linkBanner(d, n) {
     h("span", null, h("b", null, `${n} · ${t("delivery.notsent")}`), " — ", t("delivery.link.banner")),
     cta,
     more > 0 ? h("span.sub", { id: "delivery-link-more" }, t("delivery.link.more", { n: more })) : null,
-    h("button.btn", { type: "button", id: "delivery-token", onclick: () => connectGithubFromUi() }, t("delivery.token")),
+    githubConfig(state?.project)?.tokenless ? null : h("button.btn", { type: "button", id: "delivery-token", onclick: () => connectGithubFromUi() }, t("delivery.token")),
     h("button.btn", { type: "button", id: "delivery-export", onclick: () => sendAnswers() }, t("delivery.export")),
   );
 }

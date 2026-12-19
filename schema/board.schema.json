@@ -32,6 +32,7 @@
             "owner": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$" },
             "repo": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" },
             "issue": { "type": "integer", "minimum": 1, "description": "Inbox issue number. Absent: the page finds or creates an open issue labelled decision-board-inbox for this project." },
+            "tokenless": { "type": "boolean", "default": false, "description": "When true the board never offers, reads or uses a GitHub personal access token: no token buttons render, any token stored in the browser is ignored, and answers go only through the issue link channel (a prefilled new-issue link authenticated by the viewer's GitHub login). Export stays as the fallback." },
             "agents": { "type": "array", "items": { "type": "string" }, "description": "GitHub logins whose decision-board-ack lines the page shows. Absent: any commenter's." },
             "acks": {
               "type": "array",
