@@ -4848,12 +4848,13 @@ function issueStatus(link) {
 /**
  * Issue coverage over one item or many: how many issue links, and how many are closed,
  * have a merged pull request, have only open ones, or have none. An issue linked from two
- * items counts once, at its most advanced bucket.
+ * items counts once, at its most advanced bucket. Cancelled items add nothing.
  */
 function issueCoverage(items) {
   const list = Array.isArray(items) ? items : [items];
   const best = new Map();
   for (const item of list) {
+    if (item?.status === "cancelled") continue; // a cancelled item drops out of every count
     for (const link of item?.links || []) {
       if (!link || linkKind(link) !== "issue") continue;
       const key = issueKey(link);
@@ -14956,7 +14957,8 @@ function currentTab(ctx) {
 function selectedItem(ctx) {
   const explicit = ctx.route.id && ctx.item(ctx.route.id);
   const only = getActionFilter();
-  const hidden = explicit && only && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
+  // A cancelled item is never in the inbox lists, so a link to it stays selected whatever the filter.
+  const hidden = explicit && only && explicit.status !== "cancelled" && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
   if (explicit && !hidden) return explicit;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
@@ -15545,8 +15547,8 @@ function taskCard(ctx, it) {
       : it.summary
         ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
         : null,
-    done ? null : actionBody(it),
-    done ? null : noActionNotice(it, ctx),
+    done || it.status === "cancelled" ? null : actionBody(it),
+    done || it.status === "cancelled" ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",
       null,
@@ -18149,6 +18151,8 @@ function analyticsView(ctx) {
   const chartEvents = ui.chart.range === "sprint" ? events : filterEvents(collectActivity(ctx.state, { start: win.start, end: win.end, tz: ctx.tz }), { type, group: laneId });
   // The charts show when the sprint or the last 14 days have activity, so an empty sprint still reaches Last 7 days.
   const recent = all.length || undated.length || collectActivity(ctx.state, { ...chartWindow({ start, end, today: todayIso, range: "14" }), tz: ctx.tz }).length;
+  // A date-specific hour selection that the new range no longer shows is dropped.
+  if (ui.slot?.day && !win.days.includes(ui.slot.day)) ui.slot = null;
   const chart = { events: chartEvents, byDay: summarize(chartEvents).days, days: win.days, day: selectedDay(ui, win.days, todayIso), prefs: ui.chart, todayIso };
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
 
@@ -18174,7 +18178,11 @@ function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
         recent ? chartBlock(ctx, chart, { type, laneId }) : null,
-        events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
+        events.length || undated.length
+          ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type })
+          : ui.slot?.day
+            ? listSection(ctx, listFor(chart.events, ui.slot), events, ui, type) // an hour picked on the chart lists its events even when the sprint is empty
+            : null,
         rosterBlock(ctx),
       ),
     ),
@@ -18738,7 +18746,8 @@ function seriesPhrase(cell, series = ALL_SERIES) {
   const parts = [];
   if (series.pr) parts.push(countPhrase(cell.prs, "pull request"));
   if (series.commit) parts.push(countPhrase(cell.commits, "commit"));
-  if (series.you && cell.yours) parts.push(countPhrase(cell.yours, "decision"));
+  // With only decisions visible a zero still gets its count, so the name never ends in a bare separator.
+  if (series.you && (cell.yours || (!series.pr && !series.commit))) parts.push(countPhrase(cell.yours, "decision"));
   return parts.join(" · ");
 }
 

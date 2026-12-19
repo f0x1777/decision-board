@@ -80,3 +80,26 @@ test("a cancelled confirmation, decision and task offer no action and a cancelle
   await page.waitForSelector(".app");
   await expect(page.locator(".read-in")).toBeVisible();
 });
+
+test("a cancelled task shows no Copy or Open", async ({ page }) => {
+  const board = JSON.parse(JSON.stringify(SAMPLE));
+  board.items.find((i) => i.id === "PLT-18").status = "cancelled";
+  await page.route("**/data/variant.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
+  await page.goto("about:blank");
+  await page.goto("/?data=data/variant.json#inbox/PLT-18");
+  await page.waitForSelector(".app");
+  await expect(page.locator(".read-in")).toContainText("PLT-18");
+  await expect(page.locator(".read-in .act-body")).toHaveCount(0);
+  await expect(page.locator(".read-in").getByRole("button", { name: /^Copy/ })).toHaveCount(0);
+});
+
+test("a link to a cancelled item stays selected under an action-type filter", async ({ page }) => {
+  const board = JSON.parse(JSON.stringify(SAMPLE));
+  board.items.find((i) => i.id === "PLT-18").status = "cancelled";
+  await page.route("**/data/variant.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
+  await page.goto("about:blank");
+  await page.goto("/?data=data/variant.json#inbox/PLT-18");
+  await page.waitForSelector(".app");
+  await page.locator("[data-act-filter='confirm']").first().click();
+  await expect(page.locator("#detail-title")).toHaveText(board.items.find((i) => i.id === "PLT-18").title);
+});
