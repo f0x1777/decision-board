@@ -178,3 +178,11 @@ test("a PR is identified by its normalized URL, with the number as the fallback"
   };
   assert.deepEqual(workCounts(item).prs, { merged: 2, total: 3 });
 });
+
+test("cancelled items add no issues to the coverage", () => {
+  const live = { status: "todo", links: [{ type: "issue", url: "https://example.org/o/r/issues/1", state: "open" }] };
+  const gone = { status: "cancelled", links: [{ type: "issue", url: "https://example.org/o/r/issues/2", state: "open" }] };
+  assert.equal(issueCoverage([live, gone]).total, 1);
+  assert.equal(issueCoverage(gone).total, 0);
+  assert.equal(workCounts([live, gone]).issues.total, 1);
+});
