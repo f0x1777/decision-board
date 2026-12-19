@@ -53,14 +53,14 @@ test("not connected: a saved note is marked not sent, counted in a banner, with 
   await expect(banner).toBeVisible();
   await expect(banner).toHaveAttribute("data-pending", "1");
   await expect(banner).toContainText("1 · Not sent to the agent");
-  await expect(banner.getByRole("button", { name: "Connect GitHub inbox" })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Use a token instead" })).toBeVisible();
   await expect(banner.getByRole("button", { name: "Export answers" })).toBeVisible();
   // The card (list row) and the side panel (reading pane) both say it.
   await expect(page.locator('a.item[data-id="WEB-9"] .unsent')).toHaveText("Not sent to the agent");
   const block = page.locator(".read .delivery");
   await expect(block).toHaveAttribute("data-delivery", "pending");
-  await expect(block.locator(".delivery-row.is-pending")).toContainText("Note · Not sent to the agent");
-  await expect(block.getByRole("button", { name: "Connect GitHub inbox" })).toBeVisible();
+  await expect(block.locator(".delivery-row.is-pending")).toContainText("Note · Opened in GitHub — submit it there");
+  await expect(block.locator("#delivery-link-detail")).toBeVisible();
   await expect(page.locator("#side-delivery")).toContainText("Not sent to the agent · 1");
   // The export fallback is still the existing button, and it still works.
   await expect(page.getByRole("button", { name: "Send answers to agent" }).first()).toBeVisible();
@@ -77,7 +77,7 @@ test("connecting offers the pending entries; one click sends them and they show 
   await expect(page.locator("#delivery-banner")).toHaveAttribute("data-pending", "2");
 
   page.on("dialog", (d) => (d.type() === "prompt" ? d.accept(TOKEN) : d.accept()));
-  await page.locator("#delivery-connect").click();
+  await page.locator("#delivery-token").click();
   // Connected, but nothing is sent on its own: the page offers it.
   const send = page.locator("#delivery-send");
   await expect(send).toHaveText("Send 2 now");
@@ -123,7 +123,7 @@ test("a board in Spanish shows the Spanish wording", async ({ page }) => {
   await page.locator(".compose button[type=submit]").click();
   const banner = page.locator("#delivery-banner");
   await expect(banner).toContainText("No enviado al agente");
-  await expect(banner.getByRole("button", { name: "Conectá la bandeja de GitHub" })).toBeVisible();
+  await expect(banner.getByRole("button", { name: "Usar un token" })).toBeVisible();
 });
 
 test("no project.github and no channel: nothing about delivery appears", async ({ page }) => {

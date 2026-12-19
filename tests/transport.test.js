@@ -11,8 +11,8 @@ const fakeAdapter = (name, { detect = true, conn = { note: name, forProject: () 
   connect: async () => conn,
 });
 
-test("the order is artifact-db, chatgpt, github, export-only", () => {
-  assert.deepEqual(TRANSPORT_ORDER, ["artifact-db", "chatgpt", "github", "export-only"]);
+test("the order is artifact-db, chatgpt, github, github-link, export-only", () => {
+  assert.deepEqual(TRANSPORT_ORDER, ["artifact-db", "chatgpt", "github", "github-link", "export-only"]);
   assert.ok(ADAPTERS.includes(artifactDbAdapter));
 });
 

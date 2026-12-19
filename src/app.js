@@ -4,6 +4,7 @@ import { connectTransport } from "./transport.js";
 import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
 import { forgetToken, githubConfig, saveToken } from "./github.js";
 import { deliveryEntries, pendingEntries } from "./delivery.js";
+import { docsForPending, planIssues } from "./ghlink.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -155,7 +156,7 @@ function buildCtx() {
     store,
     acks,
     delivery: deliveryState(acks),
-    deliveryAct: { connect: () => connectGithubFromUi(), send: () => sendPending(), exportAnswers: () => sendAnswers() },
+    deliveryAct: { connect: () => connectGithubFromUi(), send: () => sendPending(), exportAnswers: () => sendAnswers(), opened: (ids) => markLinkOpened(ids) },
     route,
     ui: uiFor(state.project?.id),
     sprint,
@@ -687,7 +688,7 @@ function sideDelivery() {
   if (!d.applies || !d.pending.length) return null;
   return h(
     "button.nav.side-delivery",
-    { type: "button", id: "side-delivery", onclick: () => (d.canConnect ? connectGithubFromUi() : sendPending()) },
+    { type: "button", id: "side-delivery", onclick: () => (d.link ? openLinkPlan(d.link.plans[0]) : d.canConnect ? connectGithubFromUi() : sendPending()) },
     icon("issue"),
     `${t("delivery.notsent")} · ${d.pending.length}`,
   );
@@ -699,7 +700,7 @@ function syncNotes() {
   const port = project?.localPort;
   const out = [];
   const hostChannel = transport && names.includes(transport.name);
-  if (hostChannel) out.push(h("p.sync-note", { id: "db-sync-note", "data-transport": transport.name }, `Answers also reach the agent through ${transport.note || "this host"}.`));
+  if (hostChannel) out.push(h("p.sync-note", { id: "db-sync-note", "data-transport": transport.name }, transport.name === "github-link" ? t("delivery.link.note") : `Answers also reach the agent through ${transport.note || "this host"}.`));
   if (names.includes("local")) {
     out.push(h("p.sync-note", { id: "local-sync-note" }, hostChannel ? `If that fails, they go to the local inbox on 127.0.0.1:${port}.` : `Answers also go to the local inbox on 127.0.0.1:${port}.`));
   } else if (project?.localNeedsToken) {
@@ -720,7 +721,7 @@ function browserStorage() {
 function githubInboxControl() {
   const cfg = githubConfig(state.project);
   if (!cfg) return null;
-  if (transport && transport.name !== "github") return null;
+  if (transport && transport.name !== "github" && transport.name !== "github-link") return null;
   const project = projects.find((p) => p.store === store);
   if (transport?.name === "github" && project?.transports?.includes("github")) {
     return h(
@@ -737,6 +738,7 @@ function githubInboxControl() {
       "Forget GitHub token",
     );
   }
+  if (transport?.name === "github-link") return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), t("delivery.token"));
   return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), "Connect GitHub inbox");
 }
 
@@ -777,7 +779,89 @@ function deliveryState(acks) {
   const connected = typeof store.syncing === "function" && store.syncing();
   if (!cfg && !connected) return none;
   const entries = deliveryEntries(store.exportAnswers(), store.deliveredMap(), acks, state);
-  return { applies: true, connected, canConnect: Boolean(cfg) && !connected, entries, pending: pendingEntries(entries), ui: deliveryUi };
+  const pending = pendingEntries(entries);
+  const linkMode = Boolean(cfg) && Boolean(projects.find((p) => p.store === store)?.transports?.includes("github-link")) && !projects.find((p) => p.store === store)?.transports?.includes("github");
+  if (linkMode) return { applies: true, connected: true, canConnect: false, entries, pending, ui: deliveryUi, link: linkState(cfg, entries, pending) };
+  return { applies: true, connected, canConnect: Boolean(cfg) && !connected, entries, pending, ui: deliveryUi };
+}
+
+// ---------- issue link channel (ghlink.js) ----------
+
+const linkUi = { key: "", plans: [], byItem: new Map(), opened: new Set() };
+
+/**
+ * The prefilled "new issue" links for what is still pending. Building them hashes
+ * big fields, which is async, so the links are computed after a render and cached
+ * by the pending ids; the next render draws them.
+ */
+function linkState(cfg, entries, pending) {
+  const key = `${state.project?.id}|${pending.map((e) => `${e.id}@${e.at}`).join(",")}`;
+  if (key !== linkUi.key && pending.length) {
+    linkUi.key = key;
+    const exp = store.exportAnswers();
+    const projectId = String(state.project?.id || "default");
+    const compute = async () => {
+      const all = await planIssues(cfg, docsForPending(exp, pending, { projectId }));
+      const byItem = new Map();
+      for (const it of new Set(pending.map((e) => e.itemId).filter(Boolean))) {
+        const subset = pending.filter((e) => e.itemId === it);
+        byItem.set(it, await planIssues(cfg, docsForPending(exp, subset, { projectId })));
+      }
+      if (linkUi.key !== key) return;
+      linkUi.plans = all;
+      linkUi.byItem = byItem;
+      render();
+    };
+    compute().catch(() => {});
+  }
+  const opened = (e) => linkUi.opened.has(e.id);
+  return { plans: linkUi.key === key ? linkUi.plans : [], byItem: linkUi.key === key ? linkUi.byItem : new Map(), opened, mobile: isMobileViewport() };
+}
+
+function isMobileViewport() {
+  try {
+    return Boolean(window.matchMedia?.("(pointer: coarse) and (max-width: 820px)").matches);
+  } catch {
+    return false;
+  }
+}
+
+function markLinkOpened(ids) {
+  for (const id of ids || []) linkUi.opened.add(id);
+  setTimeout(() => render(), 0);
+}
+
+/** Open one prepared link: a new tab, or this tab on a phone. Returns false when the browser blocked it. */
+function openLinkPlan(plan) {
+  if (!plan) return false;
+  const href = safeUrl(plan.url);
+  if (!href) return false;
+  if (isMobileViewport()) {
+    markLinkOpened(plan.ids);
+    window.location.assign(href);
+    return true;
+  }
+  // "noopener" in the features makes window.open return null even on success, so
+  // cut the opener by hand and keep the return value to detect a blocked tab.
+  const tab = window.open(href, "_blank");
+  if (!tab) return false;
+  try {
+    tab.opener = null;
+  } catch {
+    /* a cross-origin tab already has no opener access */
+  }
+  markLinkOpened(plan.ids);
+  return true;
+}
+
+/** The operator just saved an entry: open its issue link right away (best effort; the banner keeps the link if the browser blocks it). */
+async function openEntryLink(cfg, doc) {
+  try {
+    const [plan] = await planIssues(cfg, [doc]);
+    if (!openLinkPlan(plan)) showToast({ text: t("delivery.link.blocked"), isError: true });
+  } catch {
+    /* the banner still offers the link */
+  }
 }
 
 async function sendPending() {
@@ -801,6 +885,7 @@ function deliveryBanner(ctx) {
   const d = ctx.delivery;
   if (!d.applies || !d.pending.length) return null;
   const n = d.pending.length;
+  if (d.link) return linkBanner(d, n);
   const message = d.connected ? (d.ui.failed ? t("delivery.banner.failed") : t("delivery.banner.ready")) : n === 1 ? t("delivery.banner.one", { n }) : t("delivery.banner.many", { n });
   const cta = d.canConnect
     ? h("button.btn.cta", { type: "button", id: "delivery-connect", onclick: () => connectGithubFromUi() }, t("delivery.connect"))
@@ -814,6 +899,25 @@ function deliveryBanner(ctx) {
     { id: "delivery-banner", role: "status", dataset: { pending: String(n) } },
     h("span", null, h("b", null, `${n} · ${t("delivery.notsent")}`), " — ", message),
     cta,
+    h("button.btn", { type: "button", id: "delivery-export", onclick: () => sendAnswers() }, t("delivery.export")),
+  );
+}
+
+/** Link channel: one anchor (a real click, so no pop-up blocker) that opens GitHub with the entries prefilled. */
+function linkBanner(d, n) {
+  const first = d.link.plans[0];
+  const more = d.link.plans.length - 1;
+  const label = first && first.ids.length < n ? t("delivery.link.some", { k: first.ids.length, n }) : t("delivery.link.all", { n });
+  const cta = first
+    ? h("a.btn.cta", { id: "delivery-link-send", href: safeUrl(first.url) || "#", target: d.link.mobile ? "_self" : "_blank", rel: "noopener noreferrer", onclick: () => markLinkOpened(first.ids) }, label)
+    : h("span.btn.cta", { id: "delivery-link-send", "aria-disabled": "true" }, t("delivery.sending"));
+  return h(
+    "div.banner.warn.delivery-banner",
+    { id: "delivery-banner", role: "status", dataset: { pending: String(n), channel: "link", links: String(d.link.plans.length) } },
+    h("span", null, h("b", null, `${n} · ${t("delivery.notsent")}`), " — ", t("delivery.link.banner")),
+    cta,
+    more > 0 ? h("span.sub", { id: "delivery-link-more" }, t("delivery.link.more", { n: more })) : null,
+    h("button.btn", { type: "button", id: "delivery-token", onclick: () => connectGithubFromUi() }, t("delivery.token")),
     h("button.btn", { type: "button", id: "delivery-export", onclick: () => sendAnswers() }, t("delivery.export")),
   );
 }
@@ -2026,6 +2130,10 @@ function attachTransports() {
         }),
       );
     }
+    if (typeof project.stopEntry === "function") project.stopEntry();
+    project.stopEntry = null;
+    const linkSync = list.find((s) => s.name === "github-link");
+    if (linkSync) project.stopEntry = linkSync.onEntry((doc) => openEntryLink(linkSync.cfg, doc));
     if (typeof project.stopAcks === "function") project.stopAcks();
     project.stopAcks = null;
     if (typeof project.stopStatuses === "function") project.stopStatuses();

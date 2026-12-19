@@ -8,7 +8,8 @@
 // Order (first adapter whose detect() is true and whose connect() succeeds):
 //   artifact-db  window.claude.use present (Claude Artifact with `db`)
 //   chatgpt      window.openai present (ChatGPT app component)
-//   github       board project.github {owner, repo} and a token in this browser
+//   github       board project.github {owner, repo} and a token in this browser (power users)
+//   github-link  board project.github {owner, repo}: a prefilled "new issue" link, no token
 //   export-only  nothing else: the export button is the only channel
 //
 // The local inbox (localinbox.js, scripts/inbox-server.mjs) is not in this
@@ -18,8 +19,9 @@
 import { connectArtifactDb, createDbSync } from "./dbsync.js";
 import { chatgptAdapter } from "./chatgpt.js";
 import { githubAdapter } from "./github.js";
+import { githubLinkAdapter } from "./ghlink.js";
 
-export const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "export-only"];
+export const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "github-link", "export-only"];
 
 /**
  * Adapter contract:
@@ -44,7 +46,7 @@ export const artifactDbAdapter = {
   },
 };
 
-export const ADAPTERS = [artifactDbAdapter, chatgptAdapter, githubAdapter];
+export const ADAPTERS = [artifactDbAdapter, chatgptAdapter, githubAdapter, githubLinkAdapter];
 
 /** The name of the first adapter that applies to this environment, or "export-only". */
 export function detectTransport(env = {}, adapters = ADAPTERS) {

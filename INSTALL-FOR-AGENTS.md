@@ -169,7 +169,39 @@ Give the user the token the server prints. They paste it once in **Connect local
 
 ### 5d. Optional: answers reach you through a GitHub issue (GitHub Pages or any static host)
 
-Add `"github": { "owner": "<owner>", "repo": "<repo>" }` to `project` in the board JSON (optional: `"issue": <number>`, `"agents": ["<your login>"]`). Never put a token in the JSON. Tell the operator to click **Connect GitHub inbox** once and paste a fine-grained personal access token limited to that one repository with only **Issues: Read and write** and a short expiry. It stays in their browser's `localStorage` and goes only to `api.github.com`. Full rationale and sources: [docs/HOSTS.md § GitHub inbox](docs/HOSTS.md#github-inbox-automatic-no-paste).
+Add `"github": { "owner": "<owner>", "repo": "<repo>" }` to `project` in the board JSON (optional: `"issue": <number>`, `"agents": ["<your login>"]`). Never put a token in the JSON. There are two channels. The **issue link** is the default and needs nothing on the operator's device. The **token** channel is the optional power-user mode below.
+
+#### Issue link channel (default, no token)
+
+Nothing to configure per device. When the operator answers, confirms, adds a note or marks a status, the page opens (a new tab; the same tab on a phone) `https://github.com/<owner>/<repo>/issues/new?title=…&labels=decision-board-entry&body=…`. GitHub's logged-in session is the authentication; the operator taps **Submit new issue**. The body is the same `<!-- decision-board-entry v1 -->` marker plus fenced `json` entry the token channel posts. **Send all pending** opens one issue holding up to 10 entries, as many as fit the link limit. One-time setup: create the label once with `gh label create decision-board-entry --repo <owner>/<repo>` (without it GitHub still opens the form; the label is just not applied).
+
+The page cannot read a private repository, so it cannot know the issue was submitted. An entry shows **Pending: tap Submit on GitHub** (and **Opened in GitHub — submit it there** once the link was opened) until you ack it in the board data: add `{ "entry": "<entryId>", "at": "<iso time>", "by": "<run id>" }` to `project.github.acks` and publish. On the next load the page shows it as sent (**Received by agent**). Keep acks for at least a week.
+
+A link is capped at 7,000 characters (GitHub rejects about 8 KB). An entry that does not fit is **compact**: `"compact": true`, each big field removed or cut and replaced by the sha256 of the full value (`objectSha256` for a confirmation's `object`; `<field>Sha256` plus a cut `<field>` and `"truncated": ["<field>"]` for a long note). The hash is the sha256 of the canonical JSON: keys sorted, no whitespace (`jq -cS .`). The full object is not in the issue; you already have it in the board data you published (the package's `object`).
+
+Read, verify, act, ack, close:
+
+```bash
+OPERATOR=<operator login>
+gh api --paginate "repos/<owner>/<repo>/issues?labels=decision-board-entry&state=open&per_page=100" \
+  --jq ".[] | select(.user.login == \"$OPERATOR\" and (.pull_request | not)) | {number, body}" > /tmp/entry-issues.jsonl
+
+# For each issue: split the body on the marker, take each fenced json block (the fence can be longer than three backticks).
+# Confirmation check, compact or full:
+#   compact: doc.objectSha256 must equal sha256(canonical(package.object)) for the CURRENT package of doc.item
+#   full:    canonical(doc.object) must equal canonical(package.object)   (same as jsonEqual)
+jq -cS . package-object.json | tr -d '\n' | shasum -a 256
+
+# Act oldest `at` first, then ack in the issue and close it:
+gh issue comment <n> --repo <owner>/<repo> --body 'decision-board-ack <entryId> by <run id>'
+gh issue close   <n> --repo <owner>/<repo>
+```
+
+Rules: keep only issues whose author login is the operator (anyone can open an issue on a public repository); never act on a confirmation whose hash does not match the current package object, and answer the mismatch in the board instead; a truncated note is only a prefix, so ask the operator again if the missing text matters (its `textSha256` identifies the full text); then publish `project.github.acks` for every entry you handled. A reader in code is `parseEntryIssue(body)` and `confirmationMatches(doc, currentObject)` in `src/ghlink.js`.
+
+#### Token channel (optional, power users)
+
+Tell the operator to click **Use a token instead** (**Connect GitHub inbox**) once and paste a fine-grained personal access token limited to that one repository with only **Issues: Read and write** and a short expiry. It stays in their browser's `localStorage` and goes only to `api.github.com`. Full rationale and sources: [docs/HOSTS.md § GitHub inbox](docs/HOSTS.md#github-inbox-automatic-no-paste).
 
 - **Where.** One open issue per project, labelled `decision-board-inbox`, with `<!-- decision-board-inbox project=<projectId> -->` in its body (or the `issue` you configured). One comment per entry.
 - **Read.**

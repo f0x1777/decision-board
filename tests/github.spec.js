@@ -70,6 +70,7 @@ test("GitHub inbox: with a stored token, a decision becomes one issue comment; a
   await page.addInitScript((t) => localStorage.setItem("decision-board:github-token:octo-org/board", t), TOKEN);
   await page.goto("/#/p/quarry/inbox/WEB-9");
   await page.waitForSelector(".app");
+  await expect(page.locator("#db-sync-note")).toHaveAttribute("data-transport", "github");
   await expect(page.locator("#db-sync-note")).toContainText("a GitHub issue");
   await expect(page.locator("#github-inbox-forget")).toBeVisible();
   const posts = () => gh.requests.filter((r) => r.method === "POST").length;
@@ -96,7 +97,7 @@ test("GitHub inbox: without a token the page offers to connect, and rejects a cl
   const gh = await fakeGithub(page);
   await page.goto("/#/p/quarry/inbox/WEB-9");
   await page.waitForSelector(".app");
-  await expect(page.locator("#db-sync-note")).toHaveCount(0);
+  await expect(page.locator("#db-sync-note")).toHaveAttribute("data-transport", "github-link");
   const connect = page.locator("#github-inbox-connect");
   await expect(connect).toBeVisible();
   const dialogs = [];

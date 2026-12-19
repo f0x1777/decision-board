@@ -91,10 +91,10 @@ test("token: only fine-grained tokens are kept, per repo, and can be forgotten",
   assert.equal(readToken(throwing, cfg), null);
 });
 
-test("detect: github only with a configured repo and a stored token, after claude and openai", () => {
+test("detect: github (token) first, then the github-link default, after claude and openai", () => {
   const s = memStorage();
   const env = { win: {}, storage: s, projects: [cfgProject] };
-  assert.equal(detectTransport(env), "export-only");
+  assert.equal(detectTransport(env), "github-link");
   saveToken(s, githubConfig(cfgProject), TOKEN);
   assert.equal(detectTransport(env), "github");
   assert.equal(detectTransport({ ...env, win: { claude: { use: () => null } } }), "artifact-db");
@@ -112,7 +112,7 @@ test("connect checks the token once per repo and gives up on 401", async () => {
   assert.ok(conn.forProject(cfgProject));
   assert.equal(conn.forProject({ id: "nogh" }), null);
   const bad = fakeGithub({ status: { "GET /repos/octo-org/board": 401 } });
-  assert.equal(await connectTransport({ win: {}, storage: s, projects: [cfgProject], fetch: bad.fetchImpl, timers }), null);
+  assert.equal((await connectTransport({ win: {}, storage: s, projects: [cfgProject], fetch: bad.fetchImpl, timers })).name, "github-link", "a refused token falls back to the issue link channel");
 });
 
 test("every request goes to api.github.com with the token only in Authorization, no cookies", async () => {
