@@ -1576,3 +1576,13 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .rg-pick:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 .rg-e:has(.rg-pick):hover{background:var(--wash)}
 .hk small .dest{color:var(--mute)}
+
+/* Density: compact shows decisions, per-lane progress and blockers; the rest sits behind one control. */
+.ov-more{margin-top:12px}
+.ov-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;font-size:13px;font-weight:500;color:var(--signal)}
+.ov-more>summary::-webkit-details-marker{display:none}
+.ov-more>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.ov-more[open]>summary::before{transform:rotate(45deg)}
+.ov-more>.bento{margin-top:8px}
+.ov-density{display:flex;justify-content:flex-end;margin-top:12px}
+.bento[data-density="compact"]{margin-bottom:0}

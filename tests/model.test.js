@@ -636,3 +636,14 @@ describe("actionType", () => {
     assert.deepEqual(actionCounts(items, state), { answer: 1, confirm: 1, do: 1, total: 3 });
   });
 });
+
+it("densityOf: compact unless the project or the viewer asks for full", async () => {
+  const { densityOf } = await import("../src/model.js");
+  assert.equal(densityOf({}), "compact");
+  assert.equal(densityOf(undefined), "compact");
+  assert.equal(densityOf({ density: "full" }), "full");
+  assert.equal(densityOf({ density: "bogus" }), "compact");
+  assert.equal(densityOf({ density: "full" }, "compact"), "compact");
+  assert.equal(densityOf({ density: "compact" }, "full"), "full");
+  assert.equal(densityOf({ density: "full" }, "nope"), "full");
+});
