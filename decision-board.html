@@ -17443,7 +17443,8 @@ function riskCard(ctx, items, stale) {
   const overdue = yours(all.overdue);
   const staleOpen = yours(staleAll);
   const lateBlocked = blocked.filter(late).length;
-  const agentN = all.blocked.length + all.overdue.length + staleAll.length - blocked.length - overdue.length - staleOpen.length;
+  // Only items that wait on an agent are in the Waiting tab the footer links to; a resolved item still marked blocked is not.
+  const agentN = [...all.blocked, ...all.overdue, ...staleAll].filter((i) => ctx.turn(i) === "waiting").length;
   const hours = itemStaleAfterHours(ctx.state.project);
   const row = (it, right) => {
     const owner = ctx.person(it.agent || it.owner);
@@ -17470,7 +17471,7 @@ function riskCard(ctx, items, stale) {
     mine0(ctx, items) ? "section.card.c-risk.c-w" : "section.card.c-risk",
     { "aria-labelledby": "h-risk", dataset: { homeSection: "attention" } },
     h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", null, String(blocked.length + overdue.length + staleOpen.length))),
-    empty ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
+    empty && !agentN ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
     blocked.length
       ? h("div", { dataset: { risk: "blocked" } },
           h("h4.sub-h", null, tn("ov.risk.blocked"), h("span.mono", { dataset: { riskCount: "blocked" } }, String(blocked.length)), lateBlocked ? h("span.mono.late-n", null, `· ${tn("ov.kpi.overdue", { n: lateBlocked })}`) : null),

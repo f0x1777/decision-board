@@ -169,3 +169,11 @@ test("Delivery dates a merge by mergedAt, like Analytics, for both the headline 
   await expect(card.locator(".minibars span[data-day='2026-12-04']")).toHaveAttribute("data-n", "1");
   await expect(card.locator(".minibars span[data-day='2026-12-08']")).toHaveAttribute("data-n", "0");
 });
+
+test("the home attention card does not say nothing is blocked while items wait on agents", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.items.forEach((i) => { if (i.id === "H-1") i.status = "done"; }); } });
+  const risk = page.locator("[data-home-section='attention']");
+  await expect(risk.locator(".qrow.rk")).toHaveCount(0);
+  await expect(risk.locator(".card-foot")).toContainText("waiting on agents");
+  await expect(risk).not.toContainText("Nothing is blocked");
+});
