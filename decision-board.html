@@ -1615,7 +1615,7 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .bento[data-density="compact"]{margin-bottom:0}
 
 /* Compact inbox: two columns; the properties live in a Details disclosure under the card. */
-.inbox.compact{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}
+@media (min-width:901px){.inbox.compact{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}}
 @media (min-width:1281px){.inbox.compact .props-fold{display:block;margin-top:28px;padding-top:12px;border-top:1px solid var(--edge)}}
 .props-fold>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:500;color:var(--signal);min-height:36px;display:flex;align-items:center}
 .props-fold>summary::-webkit-details-marker{display:none}
