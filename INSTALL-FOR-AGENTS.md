@@ -6,6 +6,10 @@ The board is a static page. Agents write JSON files. The page never writes those
 
 Read [AGENTS-lite.md](AGENTS-lite.md) for the minimum rules and [docs/data-model.md](docs/data-model.md) for the fields. This file is the runbook.
 
+## Fast path
+
+Run `npx github:f0x1777/decision-board init` (add `--yes --host <vercel|github|artifact|local> --name "<name>"` and the flags in README § Install to run it without prompts). It writes the layout, the board JSON and `AGENT_INSTRUCTIONS.md`, and prints the next commands; it deploys nothing without `--deploy`. The sections below are the same procedure by hand.
+
 ## 1. Pick the host
 
 Use the first one the user can open.

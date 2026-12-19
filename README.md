@@ -24,6 +24,47 @@ When several agents work on a project, the questions they need answered end up s
 
 It is a static page: plain ES modules, no build step, no runtime dependencies. You don’t install a package — you fork the template, or you paste one HTML file. The sample board is a fictional project called Quarry.
 
+## Install (any agent, one command)
+
+```bash
+npx github:f0x1777/decision-board init
+```
+
+The wizard asks where the board lives, which agents read the answers (Claude Code, Codex, Cursor or another) and a few names, then writes the board JSON, the hosting scaffold and `decision-board/AGENT_INSTRUCTIONS.md` with the exact commands for post, read and ack. Node 20 or later, no dependencies. It never deploys or creates anything in the cloud unless you pass `--deploy`; otherwise it prints the next commands.
+
+Agents can run it themselves:
+
+```bash
+npx github:f0x1777/decision-board init --yes --host vercel --agents claude,codex \
+  --name "My project" --scope my-team --channel decision-board
+# --host vercel|github|artifact|local   --out <dir>   --dry-run   --force   --deploy
+```
+
+| | Vercel + Vercel Board | GitHub Pages | Claude artifact | Local only |
+|---|---|---|---|---|
+| Setup effort | Medium: Vercel project, private channel, deployment protection (about 10 minutes) | Low: push, enable Pages, one label | Lowest: one HTML file | Lowest: one command |
+| Login per device | Once, with Vercel; nothing to paste | None for the page; GitHub login to tap Submit | Claude login | None, but the inbox token is pasted once |
+| Where answers live | Vercel Board threads (stored in the US) | `decision-board-entry` issues | Artifact database | Files in `.decision-board/inbox/` |
+| Agents read with | `vercel board` or `scripts/vboard-inbox.mjs`, any agent | `gh` or `scripts/gh-inbox.mjs`, any agent | ArtifactData tool, Claude sessions | Files or `curl` on localhost, any agent on that machine |
+| Answers reach the agent | Automatically, the page shows "Received by agent" | After the operator taps Submit on the prefilled issue | Automatically | Automatically, same machine only |
+| Works on a phone | Yes | Yes | Yes (Claude app) | No |
+| Needs a server | Yes (Vercel, free tier works) | No | No | Local process |
+
+The scaffolds live in [`templates/vercel-board`](templates/vercel-board) and [`templates/github-pages`](templates/github-pages); the runbook the wizard automates is [INSTALL-FOR-AGENTS.md](INSTALL-FOR-AGENTS.md).
+
+**Vercel Board.** Enable Vercel Authentication for **all** deployments (Project, Settings, Deployment Protection): the default leaves the production `.vercel.app` domain public, and the app writes to your board for anyone who can reach it. Use a private channel and grant only this project (`vercel board channels create <channel> --private`, then `vercel board grants create -p <project> -e production --can '<channel>=read,post,react,label'`). Needs Vercel CLI 69.4 or later; Vercel Board is experimental.
+
+### Troubleshooting
+
+- **`No terminal to ask questions on`**: pass `--yes` and the flags (`--host` is required).
+- **`Kept N existing files`**: the wizard never overwrites. Move the old folder or pass `--force`.
+- **Vercel: answers stay "Not sent"**: open `/api/acks` in the browser; a 401 means Deployment Protection is blocking your session (log in again), a 502 `board_unavailable` is usually a missing grant for the project on the channel (`vercel board grants explain -p <project> <channel>`).
+- **Vercel: `vercel board` is unknown**: update the CLI (`npm i -g vercel@latest`, 69.4 or later).
+- **Vercel: an answer is posted but the agent sees nothing**: `scripts/vboard-inbox.mjs` keeps a cursor in `.vboard-cursor.json`; run it with `--all`.
+- **GitHub: entries show "Pending: tap Submit on GitHub" forever**: the page cannot read the repository. Run `scripts/gh-ack.mjs <entryId>` and push the board file.
+- **GitHub: the new issue has no label**: run `gh label create decision-board-entry --repo <owner>/<repo>` once.
+- **Local: the page does not find the inbox**: start `scripts/inbox-server.mjs`, paste the printed token in **Connect local inbox**; Safari and Claude artifacts cannot reach localhost (see [Local inbox](#local-inbox)).
+
 ## 60-second quickstart
 
 ### Option A — GitHub Pages (fork or template)
