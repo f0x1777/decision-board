@@ -52,7 +52,10 @@ export function analyticsView(ctx) {
   const win = chartWindow({ start, end, today: todayIso, range: ui.chart.range });
   const chartEvents = ui.chart.range === "sprint" ? events : filterEvents(collectActivity(ctx.state, { start: win.start, end: win.end, tz: ctx.tz }), { type, group: laneId });
   // The charts show when the sprint or the last 14 days have activity, so an empty sprint still reaches Last 7 days.
-  const recent = all.length || undated.length || collectActivity(ctx.state, { ...chartWindow({ start, end, today: todayIso, range: "14" }), tz: ctx.tz }).length;
+  const recentWin = chartWindow({ start, end, today: todayIso, range: "14" });
+  // A merge dated by mergedAt inside the window shows the charts and the lane share even when its `updated` time is elsewhere.
+  const mergedRecent = () => collectPrRecords(ctx.state).some((r) => { const d = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null; return d && recentWin.days.includes(d); });
+  const recent = all.length || undated.length || collectActivity(ctx.state, { ...recentWin, tz: ctx.tz }).length || mergedRecent();
   const chart = { events: chartEvents, byDay: summarize(chartEvents).days, days: win.days, day: selectedDay(ui, win.days, todayIso), prefs: ui.chart, todayIso };
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
 

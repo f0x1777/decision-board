@@ -94,3 +94,9 @@ test("explicit zero counts and missing counts read differently", async ({ page }
   await open(page, { mutate: (b) => { b.usage = [{ date: "2026-12-08", member: "opus", runs: 2 }]; } });
   await expect(page.locator(".tm-tokens .none")).toHaveText("No token counts reported this sprint.");
 });
+
+test("a zero reported total still warns about members with no token count", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.usage = [{ date: "2026-12-08", member: "opus", runs: 2, tokens: 0 }, { date: "2026-12-08", member: "grok", runs: 1 }]; } });
+  await expect(page.locator(".tm-tokens .none")).toHaveText("Zero tokens reported this sprint.");
+  await expect(page.locator(".tm-tokens .tm-unknown")).toContainText("Grok (none)");
+});
