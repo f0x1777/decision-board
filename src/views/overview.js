@@ -205,9 +205,18 @@ function heroRow(ctx, it) {
 /** Blocked items, the ones that hold up the most work first, then items that went quiet. */
 function riskCard(ctx, items, stale) {
   if (ctx.readOnly) return null;
-  const { blocked, lateBlocked, overdue, late } = riskSets(ctx, items);
-  const shown = new Set([...blocked, ...overdue].map((i) => i.id));
-  const staleOpen = stale.filter((i) => !shown.has(i.id));
+  const all = riskSets(ctx, items);
+  const { late } = all;
+  const shownAll = new Set([...all.blocked, ...all.overdue].map((i) => i.id));
+  // The home card lists only what is the operator's turn; items waiting on agents are counted and linked.
+  const yours = (arr) => arr.filter((i) => ctx.turn(i) === "you");
+  const staleAll = stale.filter((i) => !shownAll.has(i.id));
+  const blocked = yours(all.blocked);
+  const overdue = yours(all.overdue);
+  const staleOpen = yours(staleAll);
+  const lateBlocked = blocked.filter(late).length;
+  // Only items that wait on an agent are in the Waiting tab the footer links to; a resolved item still marked blocked is not.
+  const agentN = [...all.blocked, ...all.overdue, ...staleAll].filter((i) => ctx.turn(i) === "waiting").length;
   const hours = itemStaleAfterHours(ctx.state.project);
   const row = (it, right) => {
     const owner = ctx.person(it.agent || it.owner);
@@ -230,24 +239,22 @@ function riskCard(ctx, items, stale) {
   const staleRight = (it) => (it.updatedAt ? h("span.sub.nowrap", null, relTimeEl(it.updatedAt, ctx)) : null);
   const dueRight = (it) => h("span.due.late", { title: it.due }, dueLabel(dueIn(it, ctx.today)));
   const empty = !blocked.length && !staleOpen.length && !overdue.length;
-  // The Waiting on agent tab holds only the blocked items that are not the operator's.
-  const waiting = blocked.filter((i) => ctx.turn(i) !== "you").length;
   return h(
     mine0(ctx, items) ? "section.card.c-risk.c-w" : "section.card.c-risk",
     { "aria-labelledby": "h-risk", dataset: { homeSection: "attention" } },
     h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", null, String(blocked.length + overdue.length + staleOpen.length))),
-    empty ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
+    empty && !agentN ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
     blocked.length
       ? h("div", { dataset: { risk: "blocked" } },
           h("h4.sub-h", null, tn("ov.risk.blocked"), h("span.mono", { dataset: { riskCount: "blocked" } }, String(blocked.length)), lateBlocked ? h("span.mono.late-n", null, `· ${tn("ov.kpi.overdue", { n: lateBlocked })}`) : null),
           blocked.slice(0, 4).map((it) => row(it, blockedRight(it))),
-          blocked.length > 4 && waiting ? h("a.card-foot", { href: ctx.href("inbox", null, { tab: "waiting" }) }, tn("ov.risk.allWaiting", { n: waiting })) : null,
         )
       : null,
     overdue.length ? h("h4.sub-h", null, tn("ov.risk.overdue"), h("span.mono", null, String(overdue.length))) : null,
     overdue.slice(0, 3).map((it) => row(it, dueRight(it))),
     staleOpen.length ? h("h4.sub-h", null, tn("ov.risk.stale", { h: hours }), h("span.mono", null, String(staleOpen.length))) : null,
     staleOpen.slice(0, 3).map((it) => row(it, staleRight(it))),
+    agentN ? h("a.card-foot", { href: ctx.href("inbox", null, { tab: "waiting" }) }, tn("ov.risk.agentOnly", { n: agentN })) : null,
   );
 }
 

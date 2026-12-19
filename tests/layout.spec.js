@@ -94,16 +94,29 @@ for (const scheme of ["light", "dark"]) {
   });
 }
 
-test("a blocked, overdue operator task is in the risk card, and its counts match the blocked tile", async ({ page }) => {
+test("a blocked, overdue operator task is in the risk card, and the card does not list agent-owned blocked items", async ({ page }) => {
   // H-1 is the operator's task, due Dec 10; the board's clock is Dec 9 10:20, so move the due date back.
   await open(page, { mutate: (b) => { const t = b.items.find((i) => i.id === "H-1"); t.status = "blocked"; t.due = "2026-12-05"; } });
   const risk = page.locator("[data-home-section='attention']");
   await expect(risk).not.toContainText("Nothing is blocked");
   await expect(risk.locator(".qrow[data-preview-id='H-1']")).toHaveCount(1);
-  const blocked = await page.locator("[data-kpi='blocked'] b").textContent();
-  await expect(risk.locator("[data-risk-count='blocked']")).toHaveText(blocked);
+  // The card lists the operator's blocked items; the tile counts every blocked item, agents' too.
+  const tile = Number(await page.locator("[data-kpi='blocked'] b").textContent());
+  const listed = Number(await risk.locator("[data-risk-count='blocked']").textContent());
+  expect(listed).toBe(await risk.locator("[data-risk='blocked'] .qrow.rk").count());
+  expect(tile).toBeGreaterThanOrEqual(listed);
   const late = await risk.locator("[data-risk='blocked'] .due.late").count();
-  await expect(page.locator("[data-kpi='blocked'] small")).toContainText(`${late} overdue`);
+  expect(late).toBeGreaterThan(0);
+});
+
+test("the home attention card lists only the operator's items and links the rest as waiting on agents", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.items.find((i) => i.id === "H-1").status = "blocked"; b.items.find((i) => i.needs === "agent" && i.kind === "task").status = "blocked"; } });
+  const risk = page.locator("[data-home-section='attention']");
+  await expect(risk.locator(".qrow[data-preview-id='H-1']")).toHaveCount(1);
+  await expect(risk.locator(".qrow.rk")).toHaveCount(1);
+  await expect(risk.locator("[data-risk-count='blocked']")).toHaveText("1");
+  await expect(risk.locator(".card-foot")).toContainText("waiting on agents");
+  expect(Number(await page.locator("[data-kpi='blocked'] b").textContent())).toBeGreaterThan(1);
 });
 
 test("the Delivery headline counts the same dated merges as its bars", async ({ page }) => {
@@ -155,6 +168,14 @@ test("Delivery dates a merge by mergedAt, like Analytics, for both the headline 
   await expect(card.locator(".minibars span[data-day='2026-12-05']")).toHaveAttribute("data-n", "1");
   await expect(card.locator(".minibars span[data-day='2026-12-04']")).toHaveAttribute("data-n", "1");
   await expect(card.locator(".minibars span[data-day='2026-12-08']")).toHaveAttribute("data-n", "0");
+});
+
+test("the home attention card does not say nothing is blocked while items wait on agents", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.items.forEach((i) => { if (i.id === "H-1") i.status = "done"; }); } });
+  const risk = page.locator("[data-home-section='attention']");
+  await expect(risk.locator(".qrow.rk")).toHaveCount(0);
+  await expect(risk.locator(".card-foot")).toContainText("waiting on agents");
+  await expect(risk).not.toContainText("Nothing is blocked");
 });
 
 test("Delivery shows a merge dated in the sprint by mergedAt even when its updated time is later", async ({ page }) => {
