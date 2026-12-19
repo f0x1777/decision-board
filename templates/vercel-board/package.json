@@ -1,0 +1,19 @@
+{
+  "name": "decision-board-vercel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Decision board served on Vercel, answers stored in Vercel Board.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@vercel/board": "^0.84.0",
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
