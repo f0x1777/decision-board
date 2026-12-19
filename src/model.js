@@ -424,12 +424,13 @@ export function issueStatus(link) {
 /**
  * Issue coverage over one item or many: how many issue links, and how many are closed,
  * have a merged pull request, have only open ones, or have none. An issue linked from two
- * items counts once, at its most advanced bucket.
+ * items counts once, at its most advanced bucket. Cancelled items add nothing.
  */
 export function issueCoverage(items) {
   const list = Array.isArray(items) ? items : [items];
   const best = new Map();
   for (const item of list) {
+    if (item?.status === "cancelled") continue; // a cancelled item drops out of every count
     for (const link of item?.links || []) {
       if (!link || linkKind(link) !== "issue") continue;
       const key = issueKey(link);

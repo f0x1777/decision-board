@@ -81,7 +81,8 @@ export function currentTab(ctx) {
 export function selectedItem(ctx) {
   const explicit = ctx.route.id && ctx.item(ctx.route.id);
   const only = getActionFilter();
-  const hidden = explicit && only && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
+  // A cancelled item is never in the inbox lists, so a link to it stays selected whatever the filter.
+  const hidden = explicit && only && explicit.status !== "cancelled" && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
   if (explicit && !hidden) return explicit;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
@@ -670,8 +671,8 @@ function taskCard(ctx, it) {
       : it.summary
         ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
         : null,
-    done ? null : actionBody(it),
-    done ? null : noActionNotice(it, ctx),
+    done || it.status === "cancelled" ? null : actionBody(it),
+    done || it.status === "cancelled" ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",
       null,
