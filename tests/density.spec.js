@@ -55,3 +55,22 @@ test("the viewer's own choice beats the project and can be switched back", async
   await page.locator("button[data-density='compact']").click();
   await expect(page.locator("[data-home]")).toHaveAttribute("data-density", "compact");
 });
+
+test("compact inbox: no properties column, one age per row, Details opens the properties", async ({ page }) => {
+  await open(page, { hash: "#inbox" });
+  await expect(page.locator(".inbox")).toHaveClass(/compact/);
+  await expect(page.locator("aside.props")).toHaveCount(0);
+  await expect(page.locator(".list .item .lc .mdl")).toHaveCount(0);
+  const fold = page.locator("details[data-props-fold]");
+  await expect(fold).toHaveCount(1);
+  await expect(fold).not.toHaveAttribute("open", "");
+  await fold.locator("summary").click();
+  await expect(fold.getByText("Status", { exact: true })).toBeVisible();
+});
+
+test("density=full keeps the properties column and the model chips in the inbox", async ({ page }) => {
+  await open(page, { project: { density: "full" }, hash: "#inbox" });
+  await expect(page.locator(".inbox")).not.toHaveClass(/compact/);
+  await expect(page.locator("aside.props")).toBeVisible();
+  await expect(page.locator("details[data-props-fold]")).toHaveCount(0);
+});
