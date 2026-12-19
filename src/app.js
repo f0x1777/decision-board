@@ -6,7 +6,7 @@ import { forgetToken, githubConfig as rawGithubConfig, saveToken } from "./githu
 import { apiConfig } from "./sameorigin.js";
 import { deliveryEntries, pendingEntries } from "./delivery.js";
 import { docsForPending, planIssues } from "./ghlink.js";
-import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
+import { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
 import { armSound, playSound } from "./sound.js";
@@ -21,7 +21,7 @@ import { registerView } from "./views/register.js";
 import { collectRegister, pendingDecisions } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
-import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
+import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readDensityPref, readLastProject, readPings, readProjectColors, readProjectViews, writeDensityPref, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
 import { rememberedView, sprintRole } from "./sprints.js";
 import { sprintSteps } from "./views/sprintswitch.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
@@ -179,6 +179,11 @@ function buildCtx() {
     turn: (it) => {
       if (!turnCache.has(it.id)) turnCache.set(it.id, turn(it, state));
       return turnCache.get(it.id);
+    },
+    density: densityOf(state.project, readDensityPref()),
+    setDensity: (value) => {
+      writeDensityPref(value);
+      render();
     },
     projects,
     projectAccent: (id) => accentFor(id),

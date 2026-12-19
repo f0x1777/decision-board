@@ -15,9 +15,10 @@ const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 const CHART_KEY = "decision-board:delivery-chart";
 const VIEWS_KEY = "decision-board:project-views";
+const DENSITY_KEY = "decision-board:density";
 export const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null, views: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null, views: null, density: null };
 
 function readRaw(key) {
   try {
@@ -411,4 +412,18 @@ export function checklistItems(state, flags) {
     { id: "note", label: "Leave a note", done: noted, href: "#inbox" },
     { id: "send", label: "Send answers to the agent", done: Boolean(flags.sent) },
   ];
+}
+
+/** This browser's own choice of "compact" or "full", or null when it has not chosen (the board's project.density applies). */
+export function readDensityPref() {
+  const raw = readRaw(DENSITY_KEY);
+  const value = raw.ok ? raw.value : memory.density;
+  return value === "compact" || value === "full" ? value : null;
+}
+
+export function writeDensityPref(value) {
+  const next = value === "compact" || value === "full" ? value : null;
+  memory.density = next;
+  writeRaw(DENSITY_KEY, next);
+  return next;
 }

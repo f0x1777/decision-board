@@ -1604,6 +1604,16 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .rg-e:has(.rg-pick):hover{background:var(--wash)}
 .hk small .dest{color:var(--mute)}
 
+/* Density: compact shows decisions, per-lane progress and blockers; the rest sits behind one control. */
+.ov-more{margin-top:12px}
+.ov-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;font-size:13px;font-weight:500;color:var(--signal)}
+.ov-more>summary::-webkit-details-marker{display:none}
+.ov-more>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.ov-more[open]>summary::before{transform:rotate(45deg)}
+.ov-more>.bento{margin-top:8px}
+.ov-density{display:flex;justify-content:flex-end;margin-top:12px}
+.bento[data-density="compact"]{margin-bottom:0}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -5187,7 +5197,16 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, WAIT_KINDS, WAIT_UNSPECIFIED, WAIT_REF_MAX, WAIT_NOTE_MAX, WAIT_NEEDS_REF, waitingOnOf, waitingOnProblems, waitKind, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+/** How much the board shows. "compact" (default): what the operator needs to decide and to see progress. "full": every panel. */
+const DENSITIES = ["compact", "full"];
+
+/** The viewer's own choice wins over project.density; anything unknown is "compact". */
+function densityOf(project, pref = null) {
+  if (DENSITIES.includes(pref)) return pref;
+  return project?.density === "full" ? "full" : "compact";
+}
+
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, WAIT_KINDS, WAIT_UNSPECIFIED, WAIT_REF_MAX, WAIT_NOTE_MAX, WAIT_NEEDS_REF, waitingOnOf, waitingOnProblems, waitKind, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount, DENSITIES, densityOf };
 })();
 
 // src/action.js
@@ -5734,6 +5753,9 @@ const EN = {
   "ov.pr.closed": "Closed",
   "ov.delivery.peak": "Merged per day · max {n} ({day})",
   "ov.kpi.summary": "Summary",
+  "ov.more": "Show more: delivery, trend, calendar, activity, models",
+  "ov.density.full": "Show the full board",
+  "ov.density.compact": "Show less",
   "ov.risk.agentOnly": "{n} blocked, overdue or quiet items are waiting on something other than you",
   "ov.heading.none": "Nothing needs you right now",
   "ov.heading.one": "1 thing needs you",
@@ -6377,6 +6399,9 @@ const ES = {
   "ov.pr.closed": "Cerrados",
   "ov.delivery.peak": "Mergeados por día · máx. {n} ({day})",
   "ov.kpi.summary": "Resumen",
+  "ov.more": "Ver más: entregas, tendencia, calendario, actividad, modelos",
+  "ov.density.full": "Ver el tablero completo",
+  "ov.density.compact": "Ver menos",
   "ov.risk.agentOnly": "{n} bloqueadas, vencidas o sin novedades esperan a otra cosa, no a vos",
   "ov.heading.none": "Nada te necesita ahora",
   "ov.heading.one": "1 cosa te necesita",
@@ -8417,6 +8442,10 @@ function normalizeBoard(raw, now = new Date()) {
       issue(issues, "/project/staleAfterHours", "staleAfterHours must be a positive number of hours.");
       delete project.staleAfterHours;
     }
+  }
+  if (project.density != null && project.density !== "compact" && project.density !== "full") {
+    issue(issues, "/project/density", 'density must be "compact" or "full".');
+    delete project.density;
   }
   if (project.blockedAfterHours != null && project.blockedAfterHours !== "") {
     if (positiveHours(project.blockedAfterHours) == null) {
@@ -11986,9 +12015,10 @@ const ROADMAP_SCOPE_KEY = "decision-board:roadmap-scope";
 const SECTIONS_KEY = "decision-board:collapsed-sections";
 const CHART_KEY = "decision-board:delivery-chart";
 const VIEWS_KEY = "decision-board:project-views";
+const DENSITY_KEY = "decision-board:density";
 const LAST_PROJECT_KEY = "decision-board:last-project";
 
-const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null, views: null };
+const memory = { onboarded: false, sound: false, mermaid: null, check: { dismissed: false, inbox: false, sent: false }, lastProject: null, lastSet: false, pings: null, colors: null, roadmapGroup: null, roadmapScope: null, sections: null, chart: null, views: null, density: null };
 
 function readRaw(key) {
   try {
@@ -12384,7 +12414,21 @@ function checklistItems(state, flags) {
   ];
 }
 
-return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readChartPrefs, writeChartPrefs, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectViews, writeProjectView, readProjectColors, writeProjectColor, formatTitle, checklistItems };
+/** This browser's own choice of "compact" or "full", or null when it has not chosen (the board's project.density applies). */
+function readDensityPref() {
+  const raw = readRaw(DENSITY_KEY);
+  const value = raw.ok ? raw.value : memory.density;
+  return value === "compact" || value === "full" ? value : null;
+}
+
+function writeDensityPref(value) {
+  const next = value === "compact" || value === "full" ? value : null;
+  memory.density = next;
+  writeRaw(DENSITY_KEY, next);
+  return next;
+}
+
+return { LAST_PROJECT_KEY, isOnboarded, setOnboarded, clearOnboarded, readLastProject, writeLastProject, soundEnabled, setSoundEnabled, readPings, writePings, mermaidChoice, setMermaidChoice, readChecklist, writeChecklist, noteChecklist, readRoadmapGroup, writeRoadmapGroup, readRoadmapScope, writeRoadmapScope, readChartPrefs, writeChartPrefs, readCollapsedSections, isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed, readProjectViews, writeProjectView, readProjectColors, writeProjectColor, formatTitle, checklistItems, readDensityPref, writeDensityPref };
 })();
 
 // src/mermaid.js
@@ -17988,6 +18032,19 @@ function overviewView(ctx) {
   const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
   const sp = sprintProgress(items);
   const stale = staleItems(items, ctx.state.project, ctx.now);
+  const compact = ctx.density === "compact";
+  // Everything below the three cards that answer "what do you need to decide, what is stuck, how far along are we".
+  const secondary = [
+    prCard(ctx),
+    trendCard(ctx, items, r),
+    goalsCard(ctx),
+    doingCard(ctx, items),
+    feedCard(ctx, items),
+    calendarCard(ctx, r),
+    groupCard(ctx, items),
+    modelsCard(ctx),
+    panelsFor(ctx.state, "home").map((p) => homePanel(p, ctx)),
+  ];
 
   return h(
     "section.view",
@@ -18001,31 +18058,24 @@ function overviewView(ctx) {
       h(
         "div.ov",
         null,
-        header(ctx, items, mine, r),
-        kpiStrip(ctx, items, mine, sp, stale, r),
+        header(ctx, items, mine, r, compact),
+        kpiStrip(ctx, items, mine, sp, stale, r, compact),
         h(
           "div.bento",
-          { dataset: { home: "true" } },
+          { dataset: { home: "true", density: compact ? "compact" : "full" } },
           heroCard(ctx, mine),
           riskCard(ctx, items, stale),
-          progressCard(ctx, items, sp, stale),
-          prCard(ctx),
-          trendCard(ctx, items, r),
-          goalsCard(ctx),
-          doingCard(ctx, items),
-          feedCard(ctx, items),
-          calendarCard(ctx, r),
-          groupCard(ctx, items),
-          modelsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => homePanel(p, ctx)),
+          progressCard(ctx, items, sp, stale, compact),
+          ...(compact ? [] : secondary),
         ),
+        compact ? moreSection(ctx, secondary) : densityToggle(ctx),
         progressChecklist(ctx),
       ),
     ),
   );
 }
 
-function header(ctx, items, mine, r) {
+function header(ctx, items, mine, r, compact = false) {
   let heading;
   let lead;
   if (ctx.readOnly) {
@@ -18044,7 +18094,7 @@ function header(ctx, items, mine, r) {
     const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
     const parts = [
       tn("ov.lead.day", { n: dayN, days: r.days }),
-      `${tn("ov.lead.week", { n: week })}${weekLabel ? `: ${weekLabel}` : ""}`,
+      compact ? null : `${tn("ov.lead.week", { n: week })}${weekLabel ? `: ${weekLabel}` : ""}`,
       key?.label && keyIn != null && keyIn >= 0 ? (keyIn === 0 ? tn("ov.lead.keyToday", { label: key.label }) : tn("ov.lead.key", { label: key.label, n: keyIn })) : null,
       freshness(ctx),
     ].filter(Boolean);
@@ -18231,7 +18281,9 @@ const STATUS_COLS = [
 ];
 
 /** One row per lane: a status bar and the counts behind it, numbers right-aligned. */
-function progressCard(ctx, items, sp, stale) {
+function progressCard(ctx, items, sp, stale, compact = false) {
+  // Compact shows done, blocked and % per lane; the review, in-progress and to-do counts stay in Analytics.
+  const cols = compact ? STATUS_COLS.filter(([s]) => s === "done" || s === "blocked") : STATUS_COLS;
   const staleN = stale.length;
   const rows = ctx.state.lanes
     .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
@@ -18246,7 +18298,7 @@ function progressCard(ctx, items, sp, stale) {
       { dataset: { lane: key } },
       h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
-      ...STATUS_COLS.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
+      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
     );
   };
@@ -18270,7 +18322,7 @@ function progressCard(ctx, items, sp, stale) {
             h(
               "thead",
               null,
-              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...STATUS_COLS.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
+              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
             ),
             h(
               "tbody",
@@ -18474,7 +18526,7 @@ function feedCard(ctx, items) {
 
 // ---------- home sections ----------
 
-function kpiStrip(ctx, items, mine, sp, stale, r) {
+function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
   const goals = ctx.state.goals || [];
   // Done delta against the newest snapshot before today, when there is one.
   const todayIso = isoDay(ctx.today);
@@ -18494,7 +18546,9 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
     { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
     { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: blockedDest.href, dest: blockedDest.label },
   ];
-  if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
+  // Compact keeps the two numbers the heading does not give: how far along, and what is stuck.
+  if (compact) tiles.splice(0, tiles.length, ...tiles.filter((tile) => tile.k === "done" || tile.k === "blocked"));
+  else if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
   return h(
     "div.hk-row",
     { dataset: { homeKpis: "true" } },
@@ -18631,6 +18685,22 @@ function homePanel(panel, ctx) {
     }
   });
   return card;
+}
+
+/** Compact: the rest of the Overview behind one control, closed until the viewer asks. */
+function moreSection(ctx, cards) {
+  return h(
+    "details.ov-more",
+    { dataset: { homeMore: "true" } },
+    h("summary", null, tn("ov.more")),
+    h("div.bento", { dataset: { homeSecondary: "true" } }, ...cards),
+    h("div.ov-density", null, h("button.btn.ghost", { type: "button", dataset: { density: "full" }, onclick: () => ctx.setDensity("full") }, tn("ov.density.full"))),
+  );
+}
+
+/** Full: the way back to compact, shown only when the viewer can change it. */
+function densityToggle(ctx) {
+  return h("div.ov-density", null, h("button.btn.ghost", { type: "button", dataset: { density: "compact" }, onclick: () => ctx.setDensity("compact") }, tn("ov.density.compact")));
 }
 
 return { sprintSeg, overviewView };
@@ -22045,7 +22115,7 @@ const { forgetToken, githubConfig: rawGithubConfig, saveToken } = __mods["src/gi
 const { apiConfig } = __mods["src/sameorigin.js"];
 const { deliveryEntries, pendingEntries } = __mods["src/delivery.js"];
 const { docsForPending, planIssues } = __mods["src/ghlink.js"];
-const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -22060,7 +22130,7 @@ const { registerView } = __mods["src/views/register.js"];
 const { collectRegister, pendingDecisions } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
-const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readLastProject, readPings, readProjectColors, readProjectViews, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
+const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readDensityPref, readLastProject, readPings, readProjectColors, readProjectViews, writeDensityPref, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
 const { rememberedView, sprintRole } = __mods["src/sprints.js"];
 const { sprintSteps } = __mods["src/views/sprintswitch.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
@@ -22217,6 +22287,11 @@ function buildCtx() {
     turn: (it) => {
       if (!turnCache.has(it.id)) turnCache.set(it.id, turn(it, state));
       return turnCache.get(it.id);
+    },
+    density: densityOf(state.project, readDensityPref()),
+    setDensity: (value) => {
+      writeDensityPref(value);
+      render();
     },
     projects,
     projectAccent: (id) => accentFor(id),

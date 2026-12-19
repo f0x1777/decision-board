@@ -737,3 +737,12 @@ export function formatByteCount(n) {
   const mb = bytes / 1048576;
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
+
+/** How much the board shows. "compact" (default): what the operator needs to decide and to see progress. "full": every panel. */
+export const DENSITIES = ["compact", "full"];
+
+/** The viewer's own choice wins over project.density; anything unknown is "compact". */
+export function densityOf(project, pref = null) {
+  if (DENSITIES.includes(pref)) return pref;
+  return project?.density === "full" ? "full" : "compact";
+}

@@ -19,6 +19,7 @@
         "timezone": { "type": "string", "description": "IANA zone used to show times. Default UTC." },
         "asOf": { "type": "string", "format": "date-time", "description": "Freeze 'now' for demos and snapshots. Omit in real use." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "When an agent last published this board. The page may show a stale hint from the wall clock. It does not change nowFor." },
+        "density": { "type": "string", "enum": ["compact", "full"], "default": "compact", "description": "How much the board shows. compact (default): the operator's decisions, per-lane progress and blockers; delivery charts, trend, calendar, feed, groups and model usage sit behind a \"Show more\" control, and the inbox properties pane is collapsed. full: every panel, as before. A viewer can switch in their browser." },
         "staleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours before updatedAt counts as stale. Default 24." },
         "blockedAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after blockedSince before a blocking item is highlighted. Default 4." },
         "itemStaleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after an open item's updatedAt before it is marked Stale. Default 24." },
