@@ -199,3 +199,40 @@ test("the lane share donut shows a merge dated by mergedAt even when nothing els
   await expect(page.locator("[data-share] .an-note")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("an hour picked in an empty sprint still lists its events", async ({ page }) => {
+  const board = bareBoard();
+  board.project.asOf = "2026-12-03T12:00:00Z";
+  board.repoActivity = [{ type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", title: "Pre-sprint fix", url: "https://example.org/o/r/commit/abc1234" }];
+  const errors = await openBoard(page, board);
+  await page.locator("button[data-range='7']").click();
+  await page.locator("[data-hour-controls] select").selectOption("2026-11-30");
+  await hour(page).locator(".an-col").nth(9).click();
+  await expect(page.locator(".an-ev .tt")).toHaveText("Pre-sprint fix");
+  expect(errors).toEqual([]);
+});
+
+test("narrowing the range clears an hour picked outside it", async ({ page }) => {
+  const board = flowBoard();
+  board.repoActivity = [...board.repoActivity, { type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", title: "Pre-sprint fix" }];
+  const errors = await openBoard(page, board);
+  await page.locator("button[data-range='14']").click();
+  await page.locator("[data-hour-controls] select").selectOption("2026-11-30");
+  await hour(page).locator(".an-col").nth(9).click();
+  await expect(page.locator(".an-ev .tt")).toHaveText("Pre-sprint fix");
+  await page.locator("button[data-range='7']").click();
+  await expect(page.locator("#an-list")).not.toContainText("Nov 30");
+  await expect(page.locator(".an-ev .tt", { hasText: "Pre-sprint fix" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("with only decisions visible an empty hour is named with its zero count", async ({ page }) => {
+  const errors = await open(page);
+  await page.locator("button[data-series='commit']").click();
+  await page.locator("button[data-series='pr']").click();
+  const names = await hour(page).locator(".an-col").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  expect(names.length).toBe(24);
+  for (const name of names) expect(name).not.toMatch(/[·]\s*$/);
+  expect(names.some((n) => /0 decisions/.test(n))).toBe(true);
+  expect(errors).toEqual([]);
+});
