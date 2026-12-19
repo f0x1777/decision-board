@@ -1586,3 +1586,12 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .ov-more>.bento{margin-top:8px}
 .ov-density{display:flex;justify-content:flex-end;margin-top:12px}
 .bento[data-density="compact"]{margin-bottom:0}
+
+/* Compact inbox: two columns; the properties live in a Details disclosure under the card. */
+@media (min-width:901px){.inbox.compact{grid-template-columns:minmax(280px,360px) minmax(0,1fr)}}
+@media (min-width:1281px){.inbox.compact .props-fold{display:block;margin-top:28px;padding-top:12px;border-top:1px solid var(--edge)}}
+.props-fold>summary{cursor:pointer;list-style:none;font-size:13px;font-weight:500;color:var(--signal);min-height:36px;display:flex;align-items:center}
+.props-fold>summary::-webkit-details-marker{display:none}
+.props-fold>summary::before{content:"";width:6px;height:6px;margin-right:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.props-fold[open]>summary::before{transform:rotate(45deg)}
+.props-fold[open]>summary{margin-bottom:12px}

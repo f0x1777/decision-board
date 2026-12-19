@@ -136,11 +136,12 @@ export function inboxView(ctx) {
     sprintBanner(ctx),
     rigorBar(ctx),
     h(
-      `div.inbox${ctx.route.id ? ".has-detail" : ""}`,
+      `div.inbox${ctx.route.id ? ".has-detail" : ""}${ctx.density === "compact" ? ".compact" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
       h("div.read", { role: "region", "aria-label": "Selected item", "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
-      sel ? h("aside.props", { "aria-label": "Properties" }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": "Properties" }),
+      // Compact folds the properties into a Details disclosure under the card, so the decision gets the width.
+      ctx.density === "compact" ? null : sel ? h("aside.props", { "aria-label": "Properties" }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": "Properties" }),
     ),
   );
   return view;
@@ -258,6 +259,7 @@ function listRow(ctx, it, sel) {
   const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
   const unsent = ctx.delivery?.applies && pendingEntries(entriesForItem(ctx.delivery.entries, it.id)).length ? h("span.unsent", { dataset: { delivery: "pending" } }, tx("delivery.notsent")) : null;
+  const compact = ctx.density === "compact";
   const stale = isStaleItem(it, ctx.state.project, ctx.now)
     ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
     : null;
@@ -273,12 +275,12 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    lc || asked || unsent || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
+    (!compact && (lc || it.model || it.updatedAt)) || asked || unsent || files || blocking || stale || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
-          it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
-          lc ? h("span", null, lc) : null,
+          !compact && it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
+          !compact && lc ? h("span", null, lc) : null,
           files
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
@@ -287,7 +289,8 @@ function listRow(ctx, it, sel) {
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
           stale,
-          it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
+          // The asked age already says how long it has waited; a second age next to it only repeats it.
+          !compact && it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
         )
       : null,
   );
@@ -327,7 +330,9 @@ function readPane(ctx, it) {
     linkedWork(ctx, it),
     itemDecisions(ctx, it),
     attachmentsBlock(ctx, it),
-    h("div.props-inline", null, propsPane(ctx, it)),
+    ctx.density === "compact"
+      ? h("details.props-inline.props-fold", { dataset: { propsFold: "true" } }, h("summary", null, tn("inbox.details")), propsPane(ctx, it))
+      : h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
   );
 }
