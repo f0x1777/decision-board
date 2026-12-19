@@ -3,6 +3,7 @@ import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } f
 import { connectTransport } from "./transport.js";
 import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
 import { forgetToken, githubConfig, saveToken } from "./github.js";
+import { deliveryEntries, pendingEntries } from "./delivery.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -153,6 +154,8 @@ function buildCtx() {
     state,
     store,
     acks,
+    delivery: deliveryState(acks),
+    deliveryAct: { connect: () => connectGithubFromUi(), send: () => sendPending(), exportAnswers: () => sendAnswers() },
     route,
     ui: uiFor(state.project?.id),
     sprint,
@@ -342,6 +345,8 @@ function render() {
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   const banners = [];
   if (memory) banners.push(memoryBanner());
+  const deliveryNode = deliveryBanner(ctx);
+  if (deliveryNode) banners.push(deliveryNode);
   const issues = issuesBanner();
   if (issues) banners.push(issues);
   const stale = staleLine();
@@ -668,10 +673,23 @@ function answerActions() {
     null,
     h("button.nav", { type: "button", "data-tour": "send", onclick: () => sendAnswers() }, icon("copy"), t("side.send")),
     ...syncNotes(),
+    sideDelivery(),
     githubInboxControl(),
     githubRepoTarget(state.project?.repo)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), t("side.github"))
       : null,
+  );
+}
+
+/** Sidebar badge: how many entries only this browser holds, with the one action that sends them. */
+function sideDelivery() {
+  const d = deliveryState(projects.find((p) => p.store === store)?.acks || null);
+  if (!d.applies || !d.pending.length) return null;
+  return h(
+    "button.nav.side-delivery",
+    { type: "button", id: "side-delivery", onclick: () => (d.canConnect ? connectGithubFromUi() : sendPending()) },
+    icon("issue"),
+    `${t("delivery.notsent")} · ${d.pending.length}`,
   );
 }
 
@@ -719,27 +737,84 @@ function githubInboxControl() {
       "Forget GitHub token",
     );
   }
+  return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), "Connect GitHub inbox");
+}
+
+/** Ask once for the fine-grained token and connect the GitHub inbox. Resolves true when it connected. */
+async function connectGithubFromUi() {
+  const cfg = githubConfig(state?.project);
+  if (!cfg) return false;
+  const token = window.prompt(
+    `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
+      "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
+  );
+  if (token == null) return false;
+  if (!saveToken(browserStorage(), cfg, token)) {
+    window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
+    return false;
+  }
+  await startDbSync();
+  if (transport?.name !== "github") {
+    window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
+    return false;
+  }
+  return true;
+}
+
+// ---------- delivery to the agent ----------
+
+const deliveryUi = { sending: false, failed: false };
+
+/**
+ * What reached the agent and what is only in this browser. Applies when the board
+ * names a GitHub inbox or any channel is connected; a board that is export-only by
+ * design shows nothing.
+ */
+function deliveryState(acks) {
+  const none = { applies: false, connected: false, canConnect: false, entries: [], pending: [], ui: deliveryUi };
+  if (!store || !state || typeof store.deliveredMap !== "function" || typeof store.exportAnswers !== "function") return none;
+  const cfg = githubConfig(state.project);
+  const connected = typeof store.syncing === "function" && store.syncing();
+  if (!cfg && !connected) return none;
+  const entries = deliveryEntries(store.exportAnswers(), store.deliveredMap(), acks, state);
+  return { applies: true, connected, canConnect: Boolean(cfg) && !connected, entries, pending: pendingEntries(entries), ui: deliveryUi };
+}
+
+async function sendPending() {
+  if (!state || deliveryUi.sending) return;
+  const info = deliveryState(projects.find((p) => p.store === store)?.acks || null);
+  if (!info.connected || !info.pending.length) return;
+  deliveryUi.sending = true;
+  render();
+  const skip = new Set(info.entries.filter((e) => e.sent).map((e) => e.id));
+  const result = await store.resendPending({ skip });
+  deliveryUi.sending = false;
+  deliveryUi.failed = result.failed > 0;
+  render();
+  const text = result.failed ? t("delivery.fail", { n: result.failed }) : t("delivery.done", { n: result.sent });
+  announce(text);
+  showToast({ text, isError: result.failed > 0 });
+}
+
+/** The persistent notice: how many entries live only in this browser, and the one action that fixes it. */
+function deliveryBanner(ctx) {
+  const d = ctx.delivery;
+  if (!d.applies || !d.pending.length) return null;
+  const n = d.pending.length;
+  const message = d.connected ? (d.ui.failed ? t("delivery.banner.failed") : t("delivery.banner.ready")) : n === 1 ? t("delivery.banner.one", { n }) : t("delivery.banner.many", { n });
+  const cta = d.canConnect
+    ? h("button.btn.cta", { type: "button", id: "delivery-connect", onclick: () => connectGithubFromUi() }, t("delivery.connect"))
+    : h(
+        "button.btn.cta",
+        { type: "button", id: "delivery-send", disabled: d.ui.sending, onclick: () => sendPending() },
+        d.ui.sending ? t("delivery.sending") : d.ui.failed ? t("delivery.retry") : t("delivery.sendnow", { n }),
+      );
   return h(
-    "button.nav",
-    {
-      type: "button",
-      id: "github-inbox-connect",
-      onclick: async () => {
-        const token = window.prompt(
-          `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
-            "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
-        );
-        if (token == null) return;
-        if (!saveToken(browserStorage(), cfg, token)) {
-          window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
-          return;
-        }
-        await startDbSync();
-        if (transport?.name !== "github") window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
-      },
-    },
-    icon("issue"),
-    "Connect GitHub inbox",
+    "div.banner.warn.delivery-banner",
+    { id: "delivery-banner", role: "status", dataset: { pending: String(n) } },
+    h("span", null, h("b", null, `${n} · ${t("delivery.notsent")}`), " — ", message),
+    cta,
+    h("button.btn", { type: "button", id: "delivery-export", onclick: () => sendAnswers() }, t("delivery.export")),
   );
 }
 

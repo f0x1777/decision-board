@@ -1,4 +1,5 @@
 import { h, icon } from "../h.js";
+import { entriesForItem, pendingEntries } from "../delivery.js";
 import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
@@ -256,6 +257,7 @@ function listRow(ctx, it, sel) {
   const blocking = blockingMark(it, ctx.state, ctx.now);
   const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
+  const unsent = ctx.delivery?.applies && pendingEntries(entriesForItem(ctx.delivery.entries, it.id)).length ? h("span.unsent", { dataset: { delivery: "pending" } }, tx("delivery.notsent")) : null;
   const stale = isStaleItem(it, ctx.state.project, ctx.now)
     ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
     : null;
@@ -271,7 +273,7 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    lc || asked || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
+    lc || asked || unsent || files || blocking || stale || it.model || it.updatedAt || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
@@ -281,6 +283,7 @@ function listRow(ctx, it, sel) {
             ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
             : null,
           asked,
+          unsent,
           blocking,
           cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
           stale,
@@ -319,12 +322,54 @@ function readPane(ctx, it) {
     renderMermaid(it.mermaid),
     actionCard(ctx, it),
     ackLine(ctx, it),
+    deliveryBlock(ctx, it),
     recordedDecisionVisuals(ctx, it),
     linkedWork(ctx, it),
     itemDecisions(ctx, it),
     attachmentsBlock(ctx, it),
     h("div.props-inline", null, propsPane(ctx, it)),
     thread(ctx, it),
+  );
+}
+
+/**
+ * What was saved on this item and whether the agent has it. A not-sent entry says so
+ * next to the one action that fixes it; a sent one shows when. Text only.
+ */
+function deliveryBlock(ctx, it) {
+  const d = ctx.delivery;
+  if (!d?.applies) return null;
+  const rows = entriesForItem(d.entries, it.id);
+  if (!rows.length) return null;
+  const pending = pendingEntries(rows);
+  return h(
+    "section.delivery",
+    { "aria-label": tx("delivery.heading"), dataset: { delivery: pending.length ? "pending" : "sent" } },
+    h(
+      "ul.delivery-list",
+      null,
+      rows.map((e) =>
+        h(
+          `li.delivery-row${e.sent ? ".is-sent" : ".is-pending"}`,
+          { dataset: { entry: e.id } },
+          h("span.k", null, tx(`delivery.kind.${e.kind}`)),
+          " · ",
+          e.sent
+            ? h("span.st", null, tx("delivery.sent"), " · ", relTimeEl(e.deliveredAt, ctx))
+            : h("span.st", null, tx("delivery.notsent")),
+        ),
+      ),
+    ),
+    pending.length
+      ? h(
+          "div.delivery-acts",
+          null,
+          d.canConnect
+            ? h("button.btn.cta", { type: "button", id: "delivery-connect-detail", onclick: () => ctx.deliveryAct.connect() }, tx("delivery.connect"))
+            : h("button.btn.cta", { type: "button", id: "delivery-send-detail", disabled: d.ui.sending, onclick: () => ctx.deliveryAct.send() }, tx("delivery.sendnow", { n: d.pending.length })),
+          h("button.btn", { type: "button", onclick: () => ctx.deliveryAct.exportAnswers() }, tx("delivery.export")),
+        )
+      : null,
   );
 }
 
