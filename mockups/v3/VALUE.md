@@ -87,3 +87,4 @@ Quedan abiertos:
 7. **Fuentes del sistema.** No se cargó una tipografía propia. El resultado cambia entre sistemas.
 8. **Gráficos con SVG a mano.** Tienen título, tabla alternativa en «Progreso» y colores con patrón, pero el de flujo no tiene tabla alternativa.
 9. **Se verificó en Chromium, no en Safari de iPhone.** Falta probar la barra inferior con el teclado abierto y el área segura.
+10. **Gráfico de merges en 390 px.** El SVG se escala y las etiquetas de fecha quedan de unos 6 px. En el teléfono habría que mostrar sólo 7 días o dejar la tabla como vista principal.
