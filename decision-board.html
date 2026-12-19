@@ -323,6 +323,10 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .copyblock pre{margin:0;padding:10px 12px;border-radius:10px;background:var(--wash);font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .act-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .asked-line,.item .asked{color:var(--mute);margin:0 0 14px}
+.waiton-line{margin:0 0 14px;color:var(--mute);overflow-wrap:anywhere}
+.waiton-line b,.prop .waiton b{color:var(--ink);font-weight:600}
+.waiton a{color:var(--signal);overflow-wrap:anywhere}
+.waiton a:hover{text-decoration:underline}
 .item .asked{margin:0}
 .focus-card .act-head{font-weight:500;color:var(--ink)}
 .slab-note.quiet{background:var(--panel);border:1px solid var(--edge)}
@@ -2522,6 +2526,9 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     {
       "id": "DAT-9",
       "kind": "task",
+      "waitingOn": {
+        "kind": "agent"
+      },
       "title": "Detect the language of imported documents",
       "summary": "Detector merged · tuning short texts",
       "lede": "Every new document gets a language tag at import time. Short documents under 40 characters are still misclassified about 9% of the time.",
@@ -2805,6 +2812,11 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     {
       "id": "DAT-13",
       "kind": "task",
+      "waitingOn": {
+        "kind": "card",
+        "ref": "DAT-7",
+        "note": "needs the language column from the backfill"
+      },
       "title": "Nightly index compaction",
       "summary": "Blocked by DAT-7 · needs the language column",
       "lede": "Compaction rewrites index segments by language. It waits for the backfill in DAT-7 so it does not compact twice.",
@@ -4657,6 +4669,51 @@ const questionFor = (item, state) => resolveRef(item, state?.questions, "questio
 const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
+ * Who or what an open item waits on. `waitingOn.kind` names it; the page groups the Waiting tab by it.
+ * Order here is display order.
+ */
+const WAIT_KINDS = ["operator", "third", "card", "pr", "codex", "promotion", "agent", "queued"];
+/** Derived group for an item with no `waitingOn`: it cannot say more than its status does. */
+const WAIT_UNSPECIFIED = "unspecified";
+const WAIT_REF_MAX = 200;
+const WAIT_NOTE_MAX = 300;
+const WAIT_NEEDS_REF = ["card", "pr"];
+
+/** The valid `waitingOn` of an item, or null. Never throws; callers that need the reasons use waitingOnProblems. */
+function waitingOnOf(item) {
+  const w = item?.waitingOn;
+  if (!w || typeof w !== "object" || Array.isArray(w) || !WAIT_KINDS.includes(w.kind)) return null;
+  const ref = typeof w.ref === "string" && w.ref.trim() ? w.ref.trim().slice(0, WAIT_REF_MAX) : "";
+  const note = typeof w.note === "string" && w.note.trim() ? w.note.trim().slice(0, WAIT_NOTE_MAX) : "";
+  return { kind: w.kind, ...(ref ? { ref } : {}), ...(note ? { note } : {}) };
+}
+
+/** Why a `waitingOn` value is not usable, as short messages. Empty means valid (or absent). */
+function waitingOnProblems(w) {
+  if (w == null) return [];
+  if (typeof w !== "object" || Array.isArray(w)) return ["waitingOn must be an object with a kind."];
+  const out = [];
+  if (!WAIT_KINDS.includes(w.kind)) out.push(`waitingOn.kind must be one of ${WAIT_KINDS.join(", ")}.`);
+  for (const key of Object.keys(w)) if (!["kind", "ref", "note"].includes(key)) out.push(`waitingOn.${key} is not a known field.`);
+  if (w.ref != null && (typeof w.ref !== "string" || w.ref.length > WAIT_REF_MAX)) out.push(`waitingOn.ref must be text up to ${WAIT_REF_MAX} characters.`);
+  if (w.note != null && (typeof w.note !== "string" || w.note.length > WAIT_NOTE_MAX)) out.push(`waitingOn.note must be text up to ${WAIT_NOTE_MAX} characters.`);
+  if (WAIT_NEEDS_REF.includes(w.kind) && !(typeof w.ref === "string" && w.ref.trim())) out.push(`waitingOn.ref is required when kind is ${w.kind}.`);
+  return out;
+}
+
+/**
+ * The wait group of an item the page lists as waiting. An explicit `waitingOn` wins; without one the group comes from
+ * status only ("agent" when work started, "queued" when it did not, "unspecified" for a blocked item that says nothing).
+ */
+function waitKind(item) {
+  const w = waitingOnOf(item);
+  if (w) return w.kind;
+  if (item?.status === "blocked") return WAIT_UNSPECIFIED;
+  if (item?.status === "todo") return "queued";
+  return "agent";
+}
+
+/**
  * Whose turn is it?  "you" | "waiting" | "resolved" | "cancelled" (never in the inbox)
  * Drives the inbox tabs and every "needs you" count.
  */
@@ -5117,7 +5174,7 @@ function formatByteCount(n) {
   return `${mb >= 10 ? Math.ceil(mb) : mb.toFixed(1)} MB`;
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, WAIT_KINDS, WAIT_UNSPECIFIED, WAIT_REF_MAX, WAIT_NOTE_MAX, WAIT_NEEDS_REF, waitingOnOf, waitingOnProblems, waitKind, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount };
 })();
 
 // src/action.js
@@ -5500,7 +5557,17 @@ const EN = {
   "set.pill.past": "Closed",
   "set.pill.planned": "Planned",
   "inbox.tab.open": "Open",
-  "inbox.tab.waiting": "Waiting on agent",
+  "inbox.tab.waiting": "Waiting",
+  "wait.on": "Waiting on",
+  "wait.group.operator": "Waiting on you",
+  "wait.group.third": "Waiting on a third party",
+  "wait.group.card": "Waiting on another card",
+  "wait.group.pr": "Waiting on a pull request",
+  "wait.group.codex": "Waiting on Codex",
+  "wait.group.promotion": "Waiting on a promotion",
+  "wait.group.agent": "In progress by an agent",
+  "wait.group.queued": "Not started",
+  "wait.group.unspecified": "Blocked, no reason given",
   "inbox.tab.resolved": "Resolved",
   "dec.pendingCount": "{n} pending",
   "dec.source": "Source",
@@ -5624,7 +5691,7 @@ const EN = {
   "ov.pr.closed": "Closed",
   "ov.delivery.peak": "Merged per day · max {n} ({day})",
   "ov.kpi.summary": "Summary",
-  "ov.risk.agentOnly": "{n} blocked, overdue or quiet items are waiting on agents, not on you",
+  "ov.risk.agentOnly": "{n} blocked, overdue or quiet items are waiting on something other than you",
   "ov.heading.none": "Nothing needs you right now",
   "ov.heading.one": "1 thing needs you",
   "ov.heading.many": "{n} things need you",
@@ -6103,7 +6170,17 @@ const ES = {
   "set.pill.past": "Cerrado",
   "set.pill.planned": "Planificado",
   "inbox.tab.open": "Abiertas",
-  "inbox.tab.waiting": "Esperando al agente",
+  "inbox.tab.waiting": "En espera",
+  "wait.on": "Espera a",
+  "wait.group.operator": "Espera a vos",
+  "wait.group.third": "Espera a un tercero",
+  "wait.group.card": "Espera a otra tarjeta",
+  "wait.group.pr": "Espera a un PR",
+  "wait.group.codex": "Espera a Codex",
+  "wait.group.promotion": "Espera a una promoción",
+  "wait.group.agent": "En curso por un agente",
+  "wait.group.queued": "Sin empezar",
+  "wait.group.unspecified": "Bloqueada, sin motivo",
   "inbox.tab.resolved": "Resueltas",
   "dec.pendingCount": "{n} pendientes",
   "dec.source": "Fuente",
@@ -6227,7 +6304,7 @@ const ES = {
   "ov.pr.closed": "Cerrados",
   "ov.delivery.peak": "Mergeados por día · máx. {n} ({day})",
   "ov.kpi.summary": "Resumen",
-  "ov.risk.agentOnly": "{n} bloqueadas, vencidas o sin novedades esperan a los agentes, no a vos",
+  "ov.risk.agentOnly": "{n} bloqueadas, vencidas o sin novedades esperan a otra cosa, no a vos",
   "ov.heading.none": "Nada te necesita ahora",
   "ov.heading.one": "1 cosa te necesita",
   "ov.heading.many": "{n} cosas te necesitan",
@@ -8112,7 +8189,7 @@ return { EFFORTS, cleanStack, hasStack, byList, rosterName, shown, latestOverrid
 
 // src/lite.js
 __mods["src/lite.js"] = (() => {
-const { isoDay, sanitizeColor } = __mods["src/model.js"];
+const { isoDay, sanitizeColor, waitingOnOf, waitingOnProblems } = __mods["src/model.js"];
 const { ACTION_HOW, ACTION_TEXT_MAX } = __mods["src/action.js"];
 const { cleanStack } = __mods["src/stack.js"];
 const { cleanModels } = __mods["src/providers.js"];
@@ -8168,6 +8245,16 @@ function checkDecideFields(item, path, issues) {
       issue(issues, `${path}/blockedSince`, "blockedSince must be an ISO-8601 time.");
       delete item.blockedSince;
     }
+  }
+  if (item.waitingOn != null) {
+    const problems = waitingOnProblems(item.waitingOn);
+    if (problems.length) {
+      for (const m of problems) issue(issues, `${path}/waitingOn`, m);
+      const kept = waitingOnOf(item);
+      // An unusable value is dropped; the item then lists by status, like any item without the field.
+      if (kept && !problems.some((m) => /required|kind must/.test(m))) item.waitingOn = kept;
+      else delete item.waitingOn;
+    } else item.waitingOn = waitingOnOf(item);
   }
   if (item.askedAt != null && item.askedAt !== "") {
     if (typeof item.askedAt !== "string" || Number.isNaN(Date.parse(item.askedAt))) {
@@ -14882,7 +14969,7 @@ __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, stepsByWho, turn, detailBrief, subline, taskBlockers } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -14898,7 +14985,7 @@ const { rigorValues } = __mods["src/panels.js"];
 const { itemDecisions } = __mods["src/views/register.js"];
 const TABS = [
   ["open", "Open"],
-  ["waiting", "Waiting on agent"],
+  ["waiting", "Waiting"],
   ["resolved", "Resolved"],
 ];
 const TAB_OF_TURN = { you: "open", waiting: "waiting", resolved: "resolved" };
@@ -14942,7 +15029,11 @@ function inboxGroups(ctx) {
   }
   if (tab === "waiting") {
     const order = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
-    return [{ key: "waiting", title: "Waiting on agent", sub: "", items: items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b)) }].filter((g) => g.items.length);
+    const sorted = items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b));
+    // One section per reason, in a fixed order: what waits on the operator comes first, "not started" last.
+    return [...WAIT_KINDS, WAIT_UNSPECIFIED]
+      .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: sorted.filter((it) => waitKind(it) === kind) }))
+      .filter((g) => g.items.length);
   }
   return [{ key: "resolved", title: "Resolved", sub: "", items }].filter((g) => g.items.length);
 }
@@ -15099,7 +15190,7 @@ function listPane(ctx, groups, sel, tab) {
   if (!groups.length) {
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
-      waiting: ["Nothing is waiting on an agent", "Everything open is in your hands."],
+      waiting: ["Nothing is waiting", "Everything open is in your hands."],
       resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
     }[tab];
     if (tab === "open" && getActionFilter()) {
@@ -15182,6 +15273,7 @@ function readPane(ctx, it) {
     ),
     h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
     blockingMark(it, ctx.state, ctx.now),
+    waitingOnOf(it) && ctx.turn(it) !== "resolved" ? h("p.waiton-line", { dataset: { waitingOn: "" } }, h("span", null, `${tx("wait.on")}: `), waitingOnLine(ctx, it)) : null,
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
@@ -15608,6 +15700,15 @@ function depLink(ctx, id) {
   return h("a", { href: ctx.itemHref(dep), dataset: { dep: id }, title: dep.title }, `${id} · ${dep.title}`, dep.status === "done" ? " (done)" : "");
 }
 
+/** "Waiting on a pull request · #12 · note". The ref is a link only when it is an item id or an http(s) URL. */
+function waitingOnLine(ctx, it) {
+  const w = waitingOnOf(it);
+  if (!w) return null;
+  const url = w.ref ? explicitUrl(w.ref) : null;
+  const ref = !w.ref ? null : w.kind === "card" && ctx.item(w.ref) ? depLink(ctx, w.ref) : url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, w.ref) : h("span.mono", null, w.ref);
+  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.group.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
+}
+
 function propsPane(ctx, it) {
   const owner = ctx.person(it.owner);
   const t = ctx.turn(it);
@@ -15651,6 +15752,7 @@ function propsPane(ctx, it) {
       byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
       it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
       it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
+      waitingOnOf(it) ? h("div.prop.top-a", { dataset: { prop: "waiting-on" } }, h("span", null, tx("wait.on")), h("span.v", null, waitingOnLine(ctx, it))) : null,
       it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
       it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
       it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
@@ -16094,7 +16196,7 @@ function attachmentsBlock(ctx, it) {
   );
 }
 
-return { inboxGroups, currentTab, selectedItem, inboxView, propsPane };
+return { inboxGroups, currentTab, selectedItem, inboxView, waitingOnLine, propsPane };
 })();
 
 // src/flow.js
@@ -17231,7 +17333,7 @@ return { sprintSwitch, sprintSteps };
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { getLocale, t: tn } = __mods["src/i18n.js"];
-const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } = __mods["src/model.js"];
+const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } = __mods["src/model.js"];
 const { blockImpact, comparePending } = __mods["src/decide.js"];
 const { itemStaleAfterHours, staleItems } = __mods["src/evidence.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -17455,7 +17557,7 @@ function riskCard(ctx, items, stale) {
       "div.qrow.rk",
       { dataset: previewDataset(it) },
       statusIcon(it.status),
-      h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+      h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name, waitingOnOf(it) ? tn(`wait.group.${waitingOnOf(it).kind}`) : null].filter(Boolean).join(" · "))),
       right,
     );
   };
@@ -17768,7 +17870,7 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
-  // Agent-side blockers live in Waiting on agent, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
+  // Agent-side blockers live in Waiting, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
   const turns = risk.blocked.map((i) => ctx.turn(i));
   const blockedTab = !turns.length || turns.includes("waiting") ? "waiting" : turns.includes("you") ? null : "resolved";
   const blockedDest = { href: ctx.href("inbox", null, blockedTab ? { tab: blockedTab } : {}), label: tn(`inbox.tab.${blockedTab || "open"}`) };
@@ -20172,7 +20274,7 @@ const TOUR_STEPS = [
   {
     id: "list",
     title: "The list",
-    body: "Each row is one ask. j and k move, Enter opens. Open is yours. Waiting on agent is in their court. Resolved is done.",
+    body: "Each row is one ask. j and k move, Enter opens. Open is yours. Waiting is in someone else's court, grouped by who. Resolved is done.",
     hook: "list",
     go: "inbox",
     sheet: "close",

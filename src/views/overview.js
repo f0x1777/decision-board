@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { getLocale, t as tn } from "../i18n.js";
-import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline } from "../model.js";
+import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } from "../model.js";
 import { blockImpact, comparePending } from "../decide.js";
 import { itemStaleAfterHours, staleItems } from "../evidence.js";
 import { blockingMark } from "./signals.js";
@@ -225,7 +225,7 @@ function riskCard(ctx, items, stale) {
       "div.qrow.rk",
       { dataset: previewDataset(it) },
       statusIcon(it.status),
-      h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name].filter(Boolean).join(" · "))),
+      h("div", { style: "min-width:0" }, h("a.stretch", { href: ctx.itemHref(it) }, h("div.t", null, it.title)), h("div.s", null, lane ? laneDot(lane) : null, [it.id, owner?.name, waitingOnOf(it) ? tn(`wait.group.${waitingOnOf(it).kind}`) : null].filter(Boolean).join(" · "))),
       right,
     );
   };
@@ -538,7 +538,7 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
-  // Agent-side blockers live in Waiting on agent, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
+  // Agent-side blockers live in Waiting, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
   const turns = risk.blocked.map((i) => ctx.turn(i));
   const blockedTab = !turns.length || turns.includes("waiting") ? "waiting" : turns.includes("you") ? null : "resolved";
   const blockedDest = { href: ctx.href("inbox", null, blockedTab ? { tab: blockedTab } : {}), label: tn(`inbox.tab.${blockedTab || "open"}`) };

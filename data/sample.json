@@ -354,6 +354,7 @@
     {
       "id": "DAT-9",
       "kind": "task",
+      "waitingOn": { "kind": "agent" },
       "title": "Detect the language of imported documents",
       "summary": "Detector merged · tuning short texts",
       "lede": "Every new document gets a language tag at import time. Short documents under 40 characters are still misclassified about 9% of the time.",
@@ -456,6 +457,7 @@
     {
       "id": "DAT-13",
       "kind": "task",
+      "waitingOn": { "kind": "card", "ref": "DAT-7", "note": "needs the language column from the backfill" },
       "title": "Nightly index compaction",
       "summary": "Blocked by DAT-7 · needs the language column",
       "lede": "Compaction rewrites index segments by language. It waits for the backfill in DAT-7 so it does not compact twice.",

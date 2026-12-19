@@ -7,7 +7,7 @@
 
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { nowFor, packageFor, questionFor } from "../src/model.js";
+import { nowFor, packageFor, questionFor, waitingOnProblems } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
 import { duplicateIds, evidenceStatus, itemStaleAfterHours, staleItems } from "../src/evidence.js";
 
@@ -55,6 +55,17 @@ export function checkRefs(board) {
         }
       }
     }
+    if (it.waitingOn != null) {
+      for (const m of waitingOnProblems(it.waitingOn)) problems.push(`item ${it.id}: ${m}`);
+      const w = it.waitingOn;
+      if (w && typeof w === "object" && w.kind === "card" && typeof w.ref === "string" && w.ref.trim() && !itemIds.has(w.ref.trim())) {
+        problems.push(`item ${it.id}: waitingOn.ref "${w.ref}" is not an item on this board (kind card)`);
+      }
+      if (it.kind === "task" && it.status !== "done" && it.status !== "cancelled" && w && typeof w === "object") {
+        if (it.needs === "you" && w.kind !== "operator") problems.push(`task ${it.id}: needs "you" but waitingOn.kind is "${w.kind}" (a task the operator must do waits on "operator")`);
+        if (w.kind === "operator" && it.needs !== "you") problems.push(`task ${it.id}: waitingOn.kind is "operator" but needs is not "you" (set needs, askedAt and action so it shows under Open)`);
+      }
+    }
     if (it.question && qIds.has(it.question)) {
       const q = questions.find((x) => x.id === it.question);
       if (q.item && q.item !== it.id) problems.push(`item ${it.id}: question "${q.id}" belongs to item "${q.item}"`);
@@ -78,6 +89,13 @@ export function staleWarnings(board, now = nowFor({ project: board?.project })) 
   );
 }
 
+/** Blocked items that do not say what they wait on. A warning: boards without `waitingOn` stay valid. */
+export function waitingWarnings(board) {
+  return (Array.isArray(board?.items) ? board.items : [])
+    .filter((it) => it && it.status === "blocked" && it.waitingOn == null)
+    .map((it) => `blocked: ${it.id} has no waitingOn (say who or what it waits on, or the Waiting tab lists it as "no reason given")`);
+}
+
 function main(files) {
   if (!files.length) {
     console.error("usage: node scripts/check-refs.mjs <board.json> [more.json ...]");
@@ -97,6 +115,11 @@ function main(files) {
     if (stale.length) {
       console.log(`${file}: ${stale.length} stale open item${stale.length === 1 ? "" : "s"} (warning)`);
       for (const w of stale) console.log(`  - ${w}`);
+    }
+    const waits = waitingWarnings(board);
+    if (waits.length) {
+      console.log(`${file}: ${waits.length} blocked item${waits.length === 1 ? "" : "s"} without waitingOn (warning)`);
+      for (const w of waits) console.log(`  - ${w}`);
     }
     if (problems.length) {
       failed = true;

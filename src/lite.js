@@ -6,7 +6,7 @@
 // that nowFor uses: project.asOf stays the frozen "today", and project.updatedAt
 // is only a liveness stamp.
 
-import { isoDay, sanitizeColor } from "./model.js";
+import { isoDay, sanitizeColor, waitingOnOf, waitingOnProblems } from "./model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX } from "./action.js";
 import { cleanStack } from "./stack.js";
 import { cleanModels } from "./providers.js";
@@ -54,6 +54,16 @@ function checkDecideFields(item, path, issues) {
       issue(issues, `${path}/blockedSince`, "blockedSince must be an ISO-8601 time.");
       delete item.blockedSince;
     }
+  }
+  if (item.waitingOn != null) {
+    const problems = waitingOnProblems(item.waitingOn);
+    if (problems.length) {
+      for (const m of problems) issue(issues, `${path}/waitingOn`, m);
+      const kept = waitingOnOf(item);
+      // An unusable value is dropped; the item then lists by status, like any item without the field.
+      if (kept && !problems.some((m) => /required|kind must/.test(m))) item.waitingOn = kept;
+      else delete item.waitingOn;
+    } else item.waitingOn = waitingOnOf(item);
   }
   if (item.askedAt != null && item.askedAt !== "") {
     if (typeof item.askedAt !== "string" || Number.isNaN(Date.parse(item.askedAt))) {
