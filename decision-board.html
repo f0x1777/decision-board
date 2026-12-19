@@ -11300,12 +11300,137 @@ const githubLinkAdapter = {
 return { LINK_LABEL, URL_LIMIT, BATCH_MAX, canonicalJson, sha256Hex, objectSha256, compactDoc, issueUrl, issueBody, planIssues, parseEntryIssue, confirmationMatches, boardAcks, docsForPending, createGithubLinkSync, githubLinkAdapter };
 })();
 
+// src/sameorigin.js
+__mods["src/sameorigin.js"] = (() => {
+const { SYNC_KINDS, entryDocument } = __mods["src/dbsync.js"];
+// Same-origin API channel: the board is served by a backend that also exposes a
+// tiny JSON API on the same origin. The backend's own access control (a login
+// wall, a proxy) authenticates the viewer, so the page holds no token and the
+// operator takes no extra step.
+//
+// Enabled by the board data: project.api = { base: "/api" }.
+//   write(kind, entry)  POST <base>/entries  body = dbsync.js entryDocument(...)
+//                       2xx = delivered (the entry counts as sent); anything else
+//                       leaves it pending, and the export keeps working.
+//   onAcks(fn)          GET <base>/acks every 30 s -> { <entryId>: { at, by, text } }
+//
+// The backend decides where entries go. The template is not tied to one backend.
+
+
+const ACK_POLL_MS = 30000;
+const BASE = /^\/[A-Za-z0-9_\-./]*$/;
+
+/** project.api -> { base } or null. The base must be a same-origin absolute path. */
+function apiConfig(project) {
+  const api = project && typeof project.api === "object" && project.api ? project.api : null;
+  if (!api || typeof api.base !== "string") return null;
+  const base = api.base.replace(/\/+$/, "");
+  if (!base || base.startsWith("//") || base.includes("..") || !BASE.test(base)) return null;
+  return { base };
+}
+
+/** {entryId: {at, by, text}} (or the same wrapped in {acks}) -> Map<entryId, {ackAt, ackBy, text}>. Bad rows are skipped. */
+function parseAcks(body) {
+  const out = new Map();
+  const src = body && typeof body === "object" && body.acks && typeof body.acks === "object" ? body.acks : body;
+  if (!src || typeof src !== "object" || Array.isArray(src)) return out;
+  for (const [id, row] of Object.entries(src).slice(0, 2000)) {
+    if (!row || typeof row !== "object" || typeof row.at !== "string" || Number.isNaN(Date.parse(row.at))) continue;
+    out.set(id, { ackAt: row.at, ackBy: typeof row.by === "string" ? row.by.slice(0, 120) : "", text: typeof row.text === "string" ? row.text.slice(0, 500) : "" });
+  }
+  return out;
+}
+
+/** Same surface as dbsync.js createDbSync. write() never throws. */
+function createSameOriginSync({
+  cfg,
+  project,
+  fetchImpl = (...a) => globalThis.fetch(...a),
+  now = () => new Date().toISOString(),
+  setIntervalImpl = (...a) => globalThis.setInterval(...a),
+  clearIntervalImpl = (...a) => globalThis.clearInterval(...a),
+  pollMs = ACK_POLL_MS,
+}) {
+  let lastError = null;
+  return {
+    name: "same-origin-api",
+    cfg,
+    async write(kind, entry) {
+      if (!entry || typeof entry.id !== "string" || !SYNC_KINDS.includes(kind)) return false;
+      try {
+        const doc = entryDocument(kind, entry, { projectId: String(project?.id || "default"), by: null, writtenAt: now() });
+        const res = await fetchImpl(`${cfg.base}/entries`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(doc),
+        });
+        if (res && res.ok) {
+          lastError = null;
+          return true;
+        }
+        lastError = `http_${res?.status ?? "none"}`;
+        return false;
+      } catch {
+        lastError = "unavailable";
+        return false;
+      }
+    },
+    markRemoved() {
+      return Promise.resolve(false);
+    },
+    onAcks(fn) {
+      let stopped = false;
+      const poll = async () => {
+        try {
+          const res = await fetchImpl(`${cfg.base}/acks`, { credentials: "same-origin", headers: { accept: "application/json" } });
+          if (!res || !res.ok || stopped) return;
+          const map = parseAcks(await res.json());
+          if (!stopped) fn(map);
+        } catch {
+          /* acks stay as they were; the next poll retries */
+        }
+      };
+      poll();
+      const timer = setIntervalImpl(poll, pollMs);
+      return () => {
+        stopped = true;
+        clearIntervalImpl(timer);
+      };
+    },
+    status() {
+      return { readOnly: false, lastError };
+    },
+  };
+}
+
+const sameOriginAdapter = {
+  name: "same-origin-api",
+  detect(env) {
+    return (env?.projects || []).some((project) => apiConfig(project));
+  },
+  async connect(env) {
+    if (!(env?.projects || []).some((project) => apiConfig(project))) return null;
+    return {
+      note: "this board's server",
+      forProject(project) {
+        const cfg = apiConfig(project);
+        return cfg ? createSameOriginSync({ cfg, project, fetchImpl: env.fetch || undefined }) : null;
+      },
+    };
+  },
+};
+
+return { ACK_POLL_MS, apiConfig, parseAcks, createSameOriginSync, sameOriginAdapter };
+})();
+
 // src/transport.js
 __mods["src/transport.js"] = (() => {
 const { connectArtifactDb, createDbSync } = __mods["src/dbsync.js"];
 const { chatgptAdapter } = __mods["src/chatgpt.js"];
 const { githubAdapter } = __mods["src/github.js"];
 const { githubLinkAdapter } = __mods["src/ghlink.js"];
+const { sameOriginAdapter } = __mods["src/sameorigin.js"];
 // Transport seam: how the viewer's entries reach the agent without a paste.
 //
 // Every adapter carries the same entry (dbsync.js entryDocument: the export
@@ -11314,6 +11439,7 @@ const { githubLinkAdapter } = __mods["src/ghlink.js"];
 // adds a second channel.
 //
 // Order (first adapter whose detect() is true and whose connect() succeeds):
+//   same-origin-api  board project.api {base}: the serving backend takes the entries (sameorigin.js)
 //   artifact-db  window.claude.use present (Claude Artifact with `db`)
 //   chatgpt      window.openai present (ChatGPT app component)
 //   github       board project.github {owner, repo} and a token in this browser (power users)
@@ -11325,7 +11451,7 @@ const { githubLinkAdapter } = __mods["src/ghlink.js"];
 // so an entry the host channel fails to write still reaches the agent.
 
 
-const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "github-link", "export-only"];
+const TRANSPORT_ORDER = ["same-origin-api", "artifact-db", "chatgpt", "github", "github-link", "export-only"];
 
 /**
  * Adapter contract:
@@ -11350,7 +11476,7 @@ const artifactDbAdapter = {
   },
 };
 
-const ADAPTERS = [artifactDbAdapter, chatgptAdapter, githubAdapter, githubLinkAdapter];
+const ADAPTERS = [sameOriginAdapter, artifactDbAdapter, chatgptAdapter, githubAdapter, githubLinkAdapter];
 
 /** The name of the first adapter that applies to this environment, or "export-only". */
 function detectTransport(env = {}, adapters = ADAPTERS) {
@@ -21915,7 +22041,8 @@ const { h, icon } = __mods["src/h.js"];
 const { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } = __mods["src/store.js"];
 const { connectTransport } = __mods["src/transport.js"];
 const { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } = __mods["src/localinbox.js"];
-const { forgetToken, githubConfig, saveToken } = __mods["src/github.js"];
+const { forgetToken, githubConfig: rawGithubConfig, saveToken } = __mods["src/github.js"];
+const { apiConfig } = __mods["src/sameorigin.js"];
 const { deliveryEntries, pendingEntries } = __mods["src/delivery.js"];
 const { docsForPending, planIssues } = __mods["src/ghlink.js"];
 const { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
@@ -21950,6 +22077,12 @@ const { referenceView } = __mods["src/views/panels.js"];
 const { goalsView } = __mods["src/views/goals.js"];
 const { modelsView } = __mods["src/views/models.js"];
 const { readRemoteOnboarded, writeRemoteOnboarded } = __mods["src/onboardsync.js"];
+/** A board served with its own API (project.api) delivers by itself: no GitHub link or token UI. */
+function githubConfig(project) {
+  return apiConfig(project) ? null : rawGithubConfig(project);
+}
+const showIssueLink = (project) => !apiConfig(project) && Boolean(githubRepoTarget(project?.repo));
+
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, models: modelsView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
 const openIssues = new Set();
@@ -22588,7 +22721,7 @@ function answerActions() {
     ...syncNotes(),
     sideDelivery(),
     githubInboxControl(),
-    githubRepoTarget(state.project?.repo)
+    showIssueLink(state.project)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), t("side.github"))
       : null,
   );
@@ -22851,7 +22984,7 @@ function renderMbar(ctx) {
       h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
       workspaceBlock(state.project.name, ctx.sprint.name, "bar"),
       h("button.ib", { type: "button", "aria-label": "Send answers to agent", "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
-      githubRepoTarget(state.project?.repo)
+      showIssueLink(state.project)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
         : null,
       h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
@@ -23059,7 +23192,7 @@ function paletteEntries() {
     })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
   ];
-  if (githubRepoTarget(state.project?.repo)) {
+  if (showIssueLink(state.project)) {
     entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: "Open as GitHub issue", hint: "prefilled", hay: "open as github issue export answers" });
   }
   if (multi) {
