@@ -1,8 +1,10 @@
 import { h } from "../h.js";
-import { WEEKDAYS, countPhrase, weekdayOf } from "../analytics.js";
+import { WEEKDAYS, countPhrase, weekdayOf, zonedParts } from "../analytics.js";
 import { computeFlow, fmtHours, fmtMinutes } from "../flow.js";
 import { fmtDay, isoDay, parseDay, safeColor, sprintProgress } from "../model.js";
 import { laneDot, relTimeEl } from "./common.js";
+import { fmtAxisDay, labelPlan } from "../chartaxis.js";
+import { getLocale } from "../i18n.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -18,11 +20,56 @@ function missing(text, id) {
   return h("p.an-note.fl-missing", { dataset: { missing: id } }, `Nothing to show yet. Needs ${text}.`);
 }
 
-/** Merged per day, with the 7-day average as a dot over each column. */
-function mergedSection(flow) {
+/** Merged per day, with the 7-day average as a dot over each column and a dated x axis. */
+function mergedSection(flow, todayIso) {
   const { days, total, missing: miss } = flow.merged;
   const max = Math.max(1, ...days.map((d) => Math.max(d.merged, d.avg7)));
+  const locale = getLocale();
   const cap = h("p.an-cap", null, miss ? "" : `${countPhrase(total, "pull request")} merged in this sprint. The dot is the average of the last 7 days.`);
+  const todayIdx = days.findIndex((d) => d.day === todayIso);
+  const tip = h("div.an-tip.fl-tip", { hidden: true, "aria-hidden": "true" });
+  const n = days.length;
+  const tipText = (d) => `${WEEKDAYS[weekdayOf(d.day)]} ${fmtAxisDay(d.day, locale)} · ${countPhrase(d.merged, "merged pull request")} · 7-day average ${d.avg7}`;
+  const show = (i) => {
+    const d = days[i];
+    tip.replaceChildren(h("b", null, String(d.merged)), h("span.when", null, `${WEEKDAYS[weekdayOf(d.day)]} ${fmtAxisDay(d.day, locale)}${d.day === todayIso ? " · today" : d.day > todayIso ? " · no data yet" : ""}`), h("span.row", null, h("i.fl-key"), h("span", null, "7-day average"), h("b", null, String(d.avg7))));
+    const left = ((i + 0.5) / n) * 100;
+    tip.style.left = `${left}%`;
+    tip.style.bottom = `calc(${Math.min(100, (Math.max(d.merged, d.avg7) / max) * 100)}% + 8px)`;
+    tip.dataset.edge = left < 18 ? "start" : left > 82 ? "end" : "";
+    tip.hidden = false;
+  };
+  const hide = () => {
+    tip.hidden = true;
+  };
+  const cols = days.map((d, i) => {
+    const label = tipText(d);
+    const future = d.day > todayIso;
+    const cls = [d.day === todayIso ? "today" : "", future ? "future" : ""].filter(Boolean).join(".");
+    return h(
+      `span.an-col.fl-col${cls ? "." + cls : ""}`,
+      { role: "img", tabindex: "0", "aria-label": label, title: label, dataset: { day: d.day }, onfocus: () => show(i), onblur: hide, onpointerenter: () => show(i), onpointerleave: hide },
+      h("span.an-bar", { style: { height: `${(d.merged / max) * 100}%` }, "aria-hidden": "true" }, d.merged ? h("i.pr", { style: { flex: "1" } }) : null),
+      h("i.fl-avg", { style: { bottom: `${(d.avg7 / max) * 100}%` }, "aria-hidden": "true" }),
+    );
+  });
+  const labels = days.map((d, i) => h(`span${i === todayIdx ? ".today" : ""}${d.day > todayIso ? ".future" : ""}`, { dataset: { day: d.day } }, fmtAxisDay(d.day, locale)));
+  const xs = h("div.an-x.fl-x", { "aria-hidden": "true" }, labels);
+  const fit = () => {
+    const plan = labelPlan(n, xs.clientWidth, { must: [todayIdx] });
+    labels.forEach((el, i) => {
+      el.style.visibility = plan[i] ? "" : "hidden";
+    });
+  };
+  if (!miss) {
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(() => {
+        if (!xs.isConnected) return ro.disconnect();
+        fit();
+      });
+      ro.observe(xs);
+    } else requestAnimationFrame(fit);
+  }
   return h(
     "section.an-sec",
     { "aria-labelledby": "fl-merged", dataset: { flow: "merged" } },
@@ -33,25 +80,13 @@ function mergedSection(flow) {
           "div",
           null,
           cap,
-          h(
-            "div.an-bars.fl-bars",
-            { role: "group", "aria-label": "Pull requests merged per day" },
-            days.map((d) => {
-              const label = `${WEEKDAYS[weekdayOf(d.day)]} ${fmtDay(parseDay(d.day))} · ${countPhrase(d.merged, "merged pull request")} · 7-day average ${d.avg7}`;
-              return h(
-                "span.an-col.fl-col",
-                { role: "img", "aria-label": label, title: label },
-                h("span.an-bar", { style: { height: `${(d.merged / max) * 100}%` }, "aria-hidden": "true" }, d.merged ? h("i.pr", { style: { flex: "1" } }) : null),
-                h("i.fl-avg", { style: { bottom: `${(d.avg7 / max) * 100}%` }, "aria-hidden": "true" }),
-              );
-            }),
-          ),
-          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--signal)" } }), "Merged"), h("span", null, h("i.fl-key", null), "7-day average")),
+          h("div.fl-chart", null, h("div.fl-plot", null, h("div.an-bars.fl-bars", { role: "group", "aria-label": "Pull requests merged per day" }, cols), tip), xs),
+          h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i", { style: { background: "var(--signal)" } }), "Merged"), h("span", null, h("i.fl-key", null), "7-day average"), todayIdx >= 0 ? h("span", null, h("i.today-key"), "Today") : null),
           h(
             "table.sr-only",
             null,
             h("caption", null, "Pull requests merged per day"),
-            h("thead", null, h("tr", null, ["Day", "Merged", "7-day average"].map((n) => h("th", { scope: "col" }, n)))),
+            h("thead", null, h("tr", null, ["Day", "Merged", "7-day average"].map((nm) => h("th", { scope: "col" }, nm)))),
             h("tbody", null, days.map((d) => h("tr", null, h("th", { scope: "row" }, d.day), h("td", null, String(d.merged)), h("td", null, String(d.avg7))))),
           ),
         ),
@@ -186,5 +221,5 @@ export function flowSections(ctx, { start, end, laneId }) {
   const progress = sprintProgress(ctx.sprintItems);
   const live = progress.total ? { date: isoDay(ctx.today), total: progress.total, done: progress.done } : null;
   const flow = computeFlow(ctx.state, { start, end, tz: ctx.tz, lane: laneId, live });
-  return h("div.fl", { dataset: { flowRoot: "" } }, burnupSection(ctx, flow), mergedSection(flow), timesSection(flow), laneSection(ctx, flow), funnelSection(flow));
+  return h("div.fl", { dataset: { flowRoot: "" } }, burnupSection(ctx, flow), mergedSection(flow, zonedParts(ctx.now, ctx.tz)?.day || isoDay(ctx.today)), timesSection(flow), laneSection(ctx, flow), funnelSection(flow));
 }

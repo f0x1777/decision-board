@@ -120,3 +120,35 @@ export function normalizeChartPrefs(raw) {
   if (!CHART_SERIES.some((key) => series[key])) for (const key of CHART_SERIES) series[key] = true;
   return { range, series, avg: src.avg === true, table: src.table === true };
 }
+
+/**
+ * A calendar day as an axis label. Spanish reads "dd/mm", every other locale
+ * "Dec 7". `iso` is YYYY-MM-DD.
+ */
+export function fmtAxisDay(iso, locale = "en") {
+  const d = parseDay(iso);
+  if (String(locale).toLowerCase().split(/[-_]/)[0] === "es") {
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  }
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(d);
+}
+
+/**
+ * Which of `count` evenly spaced x labels to print in `width` pixels. The
+ * `must` indexes (first, last, today) always print; every other label prints
+ * only when it sits on the stride and leaves a full label's width to every
+ * `must` label. Returns an array of booleans.
+ */
+export function labelPlan(count, width, { must = [], labelPx = 44, steps = [1, 2, 3, 7, 14] } = {}) {
+  const keep = new Set(must.filter((i) => i >= 0 && i < count));
+  keep.add(0);
+  if (count > 0) keep.add(count - 1);
+  const stride = labelStride(count, width, labelPx, steps);
+  const gap = width > 0 && count > 0 ? Math.ceil(labelPx / (width / count)) : stride;
+  const musts = [...keep];
+  return Array.from({ length: count }, (_, i) => {
+    if (keep.has(i)) return true;
+    if (i % stride !== 0) return false;
+    return musts.every((m) => Math.abs(i - m) >= gap);
+  });
+}

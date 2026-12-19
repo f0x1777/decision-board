@@ -390,3 +390,40 @@ test("a single open issue reads singular, the burn-up caption names the live poi
   await expect(page.locator("[data-flow='burnup'] .an-cap")).not.toContainText("snapshot");
   expect(errors).toEqual([]);
 });
+
+test("merged per day has dated x labels, marks today, dims future days and thins on a phone", async ({ page }) => {
+  const errors = await open(page, flowBoard(), "/#analytics");
+  const merged = page.locator("[data-flow='merged']");
+  const labels = merged.locator(".fl-x span");
+  await expect(labels).toHaveCount(31);
+  await expect(labels.first()).toHaveText("Dec 1");
+  await expect(labels.last()).toHaveText("Dec 31");
+  await expect(labels.first()).toBeVisible();
+  await expect(labels.last()).toBeVisible();
+  await expect(merged.locator(".fl-x span.today")).toHaveText("Dec 9");
+  await expect(merged.locator(".fl-col.today")).toHaveCount(1);
+  await expect(merged.locator(".fl-col.future")).toHaveCount(22);
+  await expect(merged.locator(".fl-col").nth(4)).toHaveAttribute("aria-label", /Sat Dec 5 · 1 merged pull request · 7-day average 0.43/);
+  // hover shows date, count and average.
+  await merged.locator(".fl-col").nth(4).hover();
+  await expect(merged.locator(".fl-tip")).toContainText("Dec 5");
+  await expect(merged.locator(".fl-tip")).toContainText("0.43");
+
+  // phone: thinned, first/last/today stay, none overlap.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(merged.locator(".fl-x span.today")).toBeVisible();
+  const boxes = await labels.evaluateAll((els) => els.filter((el) => getComputedStyle(el).visibility !== "hidden").map((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const b = r.getBoundingClientRect();
+    return { l: b.left, r: b.right, day: el.dataset.day };
+  }));
+  expect(boxes.length).toBeLessThan(31);
+  expect(boxes.length).toBeGreaterThanOrEqual(4);
+  expect(boxes[0].day).toBe("2026-12-01");
+  expect(boxes.at(-1).day).toBe("2026-12-31");
+  boxes.sort((a, b) => a.l - b.l);
+  for (let i = 1; i < boxes.length; i += 1) expect(boxes[i].l).toBeGreaterThanOrEqual(boxes[i - 1].r - 0.5);
+  await noSideways(page);
+  expect(errors).toEqual([]);
+});
