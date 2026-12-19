@@ -345,7 +345,9 @@ function prCard(ctx) {
   const range = sprintRange(ctx.sprint);
   const win = { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz };
   // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
-  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, win);
+  const totals = prTotals(ctx.state, ctx.sprint.id, win);
+  const byState = { ...totals.byState };
+  let total = totals.total;
   const c = (s) => byState[s] || 0;
   // The merge date rule Analytics uses (collectPrRecords): mergedAt, else a pr_merged event's time, else a merged link's updated.
   const perDay = new Map();
@@ -353,6 +355,11 @@ function prCard(ctx) {
     const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
     if (day && day >= win.start && day <= win.end) perDay.set(day, (perDay.get(day) || 0) + 1);
   }
+  // A merge dated in the sprint by mergedAt counts even when its `updated` time falls outside the window.
+  const mergedInSprint = [...perDay.values()].reduce((n, v) => n + v, 0);
+  const missing = Math.max(0, mergedInSprint - (byState.merged || 0));
+  byState.merged = (byState.merged || 0) + missing;
+  total += missing;
   const todayIso = isoDay(ctx.today);
   const days = [];
   for (let i = 0; i < range.days; i++) {
@@ -524,9 +531,10 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
-  // Agent-side blockers live in Waiting on agent; when every blocker is the operator's, they are in Open.
-  const agentBlocked = risk.blocked.some((i) => ctx.turn(i) !== "you");
-  const blockedDest = agentBlocked || !risk.blocked.length ? { href: ctx.href("inbox", null, { tab: "waiting" }), label: tn("inbox.tab.waiting") } : { href: ctx.href("inbox", null, {}), label: tn("inbox.tab.open") };
+  // Agent-side blockers live in Waiting on agent, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
+  const turns = risk.blocked.map((i) => ctx.turn(i));
+  const blockedTab = !turns.length || turns.includes("waiting") ? "waiting" : turns.includes("you") ? null : "resolved";
+  const blockedDest = { href: ctx.href("inbox", null, blockedTab ? { tab: blockedTab } : {}), label: tn(`inbox.tab.${blockedTab || "open"}`) };
   const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
     { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
