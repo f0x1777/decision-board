@@ -6,6 +6,7 @@
 // adds a second channel.
 //
 // Order (first adapter whose detect() is true and whose connect() succeeds):
+//   same-origin-api  board project.api {base}: the serving backend takes the entries (sameorigin.js)
 //   artifact-db  window.claude.use present (Claude Artifact with `db`)
 //   chatgpt      window.openai present (ChatGPT app component)
 //   github       board project.github {owner, repo} and a token in this browser (power users)
@@ -20,8 +21,9 @@ import { connectArtifactDb, createDbSync } from "./dbsync.js";
 import { chatgptAdapter } from "./chatgpt.js";
 import { githubAdapter } from "./github.js";
 import { githubLinkAdapter } from "./ghlink.js";
+import { sameOriginAdapter } from "./sameorigin.js";
 
-export const TRANSPORT_ORDER = ["artifact-db", "chatgpt", "github", "github-link", "export-only"];
+export const TRANSPORT_ORDER = ["same-origin-api", "artifact-db", "chatgpt", "github", "github-link", "export-only"];
 
 /**
  * Adapter contract:
@@ -46,7 +48,7 @@ export const artifactDbAdapter = {
   },
 };
 
-export const ADAPTERS = [artifactDbAdapter, chatgptAdapter, githubAdapter, githubLinkAdapter];
+export const ADAPTERS = [sameOriginAdapter, artifactDbAdapter, chatgptAdapter, githubAdapter, githubLinkAdapter];
 
 /** The name of the first adapter that applies to this environment, or "export-only". */
 export function detectTransport(env = {}, adapters = ADAPTERS) {

@@ -24,6 +24,15 @@
         "itemStaleAfterHours": { "type": "number", "exclusiveMinimum": 0, "description": "Hours after an open item's updatedAt before it is marked Stale. Default 24." },
         "notesHint": { "type": "string", "description": "Shown under the note box, e.g. how often agents read notes." },
         "color": { "type": "string", "description": "Optional project accent. A hex color (#rgb, #rrggbb, #rrggbbaa) or a named token: ink, faint, mute, signal, panel, green, red, amber, violet, blue. Sanitized the same way as lane and person colors. Absent: a stable color from the project id. A local override in the switcher is not stored here." },
+        "api": {
+          "type": "object",
+          "description": "Optional same-origin API: the server that serves this board also takes the entries. write = POST <base>/entries with the entry document (2xx = delivered), acks = GET <base>/acks polled every 30 s, returning {entryId: {at, by, text}}. The server authenticates the viewer; the page holds no token. When set, all GitHub link and token UI is hidden.",
+          "required": ["base"],
+          "properties": {
+            "base": { "type": "string", "pattern": "^/[A-Za-z0-9_./-]*$", "description": "Absolute path on the same origin, for example /api." }
+          },
+          "additionalProperties": false
+        },
         "github": {
           "type": "object",
           "description": "Optional inbox for a board on GitHub Pages or another static host. With a fine-grained token the viewer pastes once (kept in that browser's localStorage, sent only to api.github.com), each entry becomes a comment on the inbox issue. No token in this file.",
