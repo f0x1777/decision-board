@@ -177,3 +177,53 @@ test("the home attention card does not say nothing is blocked while items wait o
   await expect(risk.locator(".card-foot")).toContainText("waiting on agents");
   await expect(risk).not.toContainText("Nothing is blocked");
 });
+
+test("Delivery shows a merge dated in the sprint by mergedAt even when its updated time is later", async ({ page }) => {
+  await open(page, {
+    mutate: (b) => {
+      b.items.forEach((i) => { i.links = (i.links || []).filter((l) => l.type !== "pr"); });
+      b.repoActivity = [];
+      b.items[1].links = [{ type: "pr", number: 9, state: "merged", mergedAt: "2026-12-05T10:00:00Z", updated: "2027-01-20T10:00:00Z" }];
+    },
+  });
+  const card = page.locator("[data-home-section='delivery']");
+  await expect(card.locator(".big")).toHaveText("1");
+  await expect(card.locator(".minibars span[data-day='2026-12-05']")).toHaveAttribute("data-n", "1");
+});
+
+test("the blocked tile opens Resolved, not Waiting on agent, for an answered decision that is still blocked", async ({ page }) => {
+  await open(page, {
+    mutate: (b) => {
+      b.items.forEach((i) => { if (i.status === "blocked") i.status = "todo"; });
+      b.items.push({ id: "H-9", kind: "decision", title: "Answered but still blocked", status: "blocked", sprint: b.items[0].sprint, needs: "you", question: "q-h9" });
+      b.questions = [{ id: "q-h9", item: "H-9", prompt: "Which?", options: [{ id: "A", label: "A" }, { id: "B", label: "B" }], answer: "A" }];
+    },
+  });
+  await expect(page.locator("[data-kpi='blocked'] b")).toHaveText("1");
+  await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=resolved/);
+});
+
+test("the Delivery headline counts only elapsed days", async ({ page }) => {
+  // The board's clock is Dec 9; a merge dated Dec 12 is a future day and stays out of the headline and the peak.
+  await open(page, {
+    mutate: (b) => {
+      b.items.forEach((i) => { i.links = (i.links || []).filter((l) => l.type !== "pr"); });
+      b.repoActivity = [];
+      b.items[1].links = [
+        { type: "pr", number: 20, state: "merged", mergedAt: "2026-12-05T10:00:00Z", updated: "2026-12-05T10:00:00Z" },
+        { type: "pr", number: 21, state: "merged", mergedAt: "2026-12-12T10:00:00Z", updated: "2026-12-12T10:00:00Z" },
+      ];
+    },
+  });
+  const card = page.locator("[data-home-section='delivery']");
+  await expect(card.locator(".big")).toHaveText("1");
+  await expect(card.locator(".minibars span[data-day='2026-12-12']")).toHaveAttribute("data-n", "0");
+});
+
+test("the Done-vs-scope heading has no live percentage and the Team closed label is translated", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.project.locale = "es"; } });
+  await expect(page.locator("[data-home-section='trend'] h3")).not.toContainText("%");
+  await page.goto("/?data=data/layout.json#team");
+  await page.waitForSelector(".team");
+  await expect(page.locator(".tk-done summary").first()).toContainText("cerradas");
+});

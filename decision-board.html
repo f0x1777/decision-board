@@ -4848,12 +4848,13 @@ function issueStatus(link) {
 /**
  * Issue coverage over one item or many: how many issue links, and how many are closed,
  * have a merged pull request, have only open ones, or have none. An issue linked from two
- * items counts once, at its most advanced bucket.
+ * items counts once, at its most advanced bucket. Cancelled items add nothing.
  */
 function issueCoverage(items) {
   const list = Array.isArray(items) ? items : [items];
   const best = new Map();
   for (const item of list) {
+    if (item?.status === "cancelled") continue; // a cancelled item drops out of every count
     for (const link of item?.links || []) {
       if (!link || linkKind(link) !== "issue") continue;
       const key = issueKey(link);
@@ -14956,7 +14957,8 @@ function currentTab(ctx) {
 function selectedItem(ctx) {
   const explicit = ctx.route.id && ctx.item(ctx.route.id);
   const only = getActionFilter();
-  const hidden = explicit && only && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
+  // A cancelled item is never in the inbox lists, so a link to it stays selected whatever the filter.
+  const hidden = explicit && only && explicit.status !== "cancelled" && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
   if (explicit && !hidden) return explicit;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
@@ -15545,8 +15547,8 @@ function taskCard(ctx, it) {
       : it.summary
         ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
         : null,
-    done ? null : actionBody(it),
-    done ? null : noActionNotice(it, ctx),
+    done || it.status === "cancelled" ? null : actionBody(it),
+    done || it.status === "cancelled" ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",
       null,
@@ -17580,7 +17582,9 @@ function prCard(ctx) {
   const range = sprintRange(ctx.sprint);
   const win = { start: isoDay(range.start), end: isoDay(range.end), tz: ctx.tz };
   // Same source as Analytics: repoActivity in the sprint window plus linked PRs, de-duplicated by number.
-  const { byState, total } = prTotals(ctx.state, ctx.sprint.id, win);
+  const totals = prTotals(ctx.state, ctx.sprint.id, win);
+  const byState = { ...totals.byState };
+  let total = totals.total;
   const c = (s) => byState[s] || 0;
   // The merge date rule Analytics uses (collectPrRecords): mergedAt, else a pr_merged event's time, else a merged link's updated.
   const perDay = new Map();
@@ -17588,6 +17592,11 @@ function prCard(ctx) {
     const day = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null;
     if (day && day >= win.start && day <= win.end) perDay.set(day, (perDay.get(day) || 0) + 1);
   }
+  // A merge dated in the sprint by mergedAt counts even when its `updated` time falls outside the window.
+  const mergedInSprint = [...perDay.values()].reduce((n, v) => n + v, 0);
+  const missing = Math.max(0, mergedInSprint - (byState.merged || 0));
+  byState.merged = (byState.merged || 0) + missing;
+  total += missing;
   const todayIso = isoDay(ctx.today);
   const days = [];
   for (let i = 0; i < range.days; i++) {
@@ -17759,9 +17768,10 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
-  // Agent-side blockers live in Waiting on agent; when every blocker is the operator's, they are in Open.
-  const agentBlocked = risk.blocked.some((i) => ctx.turn(i) !== "you");
-  const blockedDest = agentBlocked || !risk.blocked.length ? { href: ctx.href("inbox", null, { tab: "waiting" }), label: tn("inbox.tab.waiting") } : { href: ctx.href("inbox", null, {}), label: tn("inbox.tab.open") };
+  // Agent-side blockers live in Waiting on agent, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
+  const turns = risk.blocked.map((i) => ctx.turn(i));
+  const blockedTab = !turns.length || turns.includes("waiting") ? "waiting" : turns.includes("you") ? null : "resolved";
+  const blockedDest = { href: ctx.href("inbox", null, blockedTab ? { tab: blockedTab } : {}), label: tn(`inbox.tab.${blockedTab || "open"}`) };
   const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
     { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
@@ -18147,7 +18157,12 @@ function analyticsView(ctx) {
   const win = chartWindow({ start, end, today: todayIso, range: ui.chart.range });
   const chartEvents = ui.chart.range === "sprint" ? events : filterEvents(collectActivity(ctx.state, { start: win.start, end: win.end, tz: ctx.tz }), { type, group: laneId });
   // The charts show when the sprint or the last 14 days have activity, so an empty sprint still reaches Last 7 days.
-  const recent = all.length || undated.length || collectActivity(ctx.state, { ...chartWindow({ start, end, today: todayIso, range: "14" }), tz: ctx.tz }).length;
+  const recentWin = chartWindow({ start, end, today: todayIso, range: "14" });
+  // A merge dated by mergedAt inside the window shows the charts and the lane share even when its `updated` time is elsewhere.
+  const mergedRecent = () => collectPrRecords(ctx.state).some((r) => { const d = r.mergedAt ? zonedParts(r.mergedAt, ctx.tz)?.day : null; return d && recentWin.days.includes(d); });
+  const recent = all.length || undated.length || collectActivity(ctx.state, { ...recentWin, tz: ctx.tz }).length || mergedRecent();
+  // A date-specific hour selection that the new range no longer shows is dropped.
+  if (ui.slot?.day && !win.days.includes(ui.slot.day)) ui.slot = null;
   const chart = { events: chartEvents, byDay: summarize(chartEvents).days, days: win.days, day: selectedDay(ui, win.days, todayIso), prefs: ui.chart, todayIso };
   const maxHeat = Math.max(0, ...summary.heat.flat().map((cell) => cell.total));
 
@@ -18173,7 +18188,11 @@ function analyticsView(ctx) {
         h("p.an-lead", { id: "an-hot", "data-tour": "analytics" }, summary.caption),
         events.length || undated.length ? bodyTop(ctx, summary, windowLabel) : emptyState(all.length, type),
         recent ? chartBlock(ctx, chart, { type, laneId }) : null,
-        events.length || undated.length ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) : null,
+        events.length || undated.length
+          ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type })
+          : ui.slot?.day
+            ? listSection(ctx, listFor(chart.events, ui.slot), events, ui, type) // an hour picked on the chart lists its events even when the sprint is empty
+            : null,
         rosterBlock(ctx),
       ),
     ),
@@ -18737,7 +18756,8 @@ function seriesPhrase(cell, series = ALL_SERIES) {
   const parts = [];
   if (series.pr) parts.push(countPhrase(cell.prs, "pull request"));
   if (series.commit) parts.push(countPhrase(cell.commits, "commit"));
-  if (series.you && cell.yours) parts.push(countPhrase(cell.yours, "decision"));
+  // With only decisions visible a zero still gets its count, so the name never ends in a bare separator.
+  if (series.you && (cell.yours || (!series.pr && !series.commit))) parts.push(countPhrase(cell.yours, "decision"));
   return parts.join(" · ");
 }
 
@@ -19204,7 +19224,7 @@ function tokensCard(ctx) {
           ),
         )
       : h("p.none", null, report.state === "zero" ? tn("team.tokensZero") : tn("team.tokensNone")),
-    gaps.length && slices.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { list: gaps.join(", ") })) : null,
+    gaps.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { list: gaps.join(", ") })) : null,
   );
 }
 
