@@ -218,6 +218,10 @@ Tell the operator to click **Use a token instead** (**Connect GitHub inbox**) on
 
 ChatGPT canvas and Codex use the same file. Tell the user the answers may vanish on reload there, so they should export first.
 
+### 5d-bis. Optional: the server that serves the board takes the answers (same-origin API)
+
+Set `project.api = { "base": "/api" }`. The page POSTs each entry document (the same JSON as § 5d) to `<base>/entries` and polls `GET <base>/acks` every 30 s, expecting `{ "<entryId>": { "at": "<iso>", "by": "<who>", "text": "<note>" } }`. Return 2xx only once the entry is stored where the agent reads it. Authentication is the server's job (a login wall or proxy); the page sends only same-origin cookies. An entry shows as received once its id appears in `/acks`.
+
 ### 5e. Optional: home, reference panels and goals
 
 Set `project.home` (for example `"overview"`) to choose the opening view; without it the Overview opens whenever the board has items, panels or goals. Add `panels` (`table`, `list`, `text`, `cards`; `placement` `home` or `reference`) for reference info, and `goals` (`baseline`, `target`, `current`) for results. Items may carry `rigor`, `deps` and `doneWhen`. Multiple writer files merge `panels` and `goals` by `id`. Shapes are in [docs/data-model.md](docs/data-model.md).

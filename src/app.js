@@ -2,7 +2,8 @@ import { h, icon } from "./h.js";
 import { createLocalStore, formatExport, githubNewIssueUrl, githubRepoTarget } from "./store.js";
 import { connectTransport } from "./transport.js";
 import { chainSyncs, createLocalInboxSync, localInboxConfig, probeLocalInbox, readLocalToken, shouldProbe, writeLocalToken } from "./localinbox.js";
-import { forgetToken, githubConfig, saveToken } from "./github.js";
+import { forgetToken, githubConfig as rawGithubConfig, saveToken } from "./github.js";
+import { apiConfig } from "./sameorigin.js";
 import { deliveryEntries, pendingEntries } from "./delivery.js";
 import { docsForPending, planIssues } from "./ghlink.js";
 import { confirmation, daysBetween, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
@@ -37,6 +38,12 @@ import { referenceView } from "./views/panels.js";
 import { goalsView } from "./views/goals.js";
 import { modelsView } from "./views/models.js";
 import { readRemoteOnboarded, writeRemoteOnboarded } from "./onboardsync.js";
+
+/** A board served with its own API (project.api) delivers by itself: no GitHub link or token UI. */
+function githubConfig(project) {
+  return apiConfig(project) ? null : rawGithubConfig(project);
+}
+const showIssueLink = (project) => !apiConfig(project) && Boolean(githubRepoTarget(project?.repo));
 
 const VIEWS = { inbox: inboxView, overview: overviewView, analytics: analyticsView, models: modelsView, team: teamView, roadmap: roadmapView, register: registerView, log: logView, settings: settingsView, needs: needsView, reference: referenceView, goals: goalsView };
 const dismissedIssues = new Set();
@@ -676,7 +683,7 @@ function answerActions() {
     ...syncNotes(),
     sideDelivery(),
     githubInboxControl(),
-    githubRepoTarget(state.project?.repo)
+    showIssueLink(state.project)
       ? h("button.nav", { type: "button", onclick: () => openGithubIssue() }, icon("issue"), t("side.github"))
       : null,
   );
@@ -939,7 +946,7 @@ function renderMbar(ctx) {
       h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
       workspaceBlock(state.project.name, ctx.sprint.name, "bar"),
       h("button.ib", { type: "button", "aria-label": "Send answers to agent", "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
-      githubRepoTarget(state.project?.repo)
+      showIssueLink(state.project)
         ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
         : null,
       h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
@@ -1147,7 +1154,7 @@ function paletteEntries() {
     })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
   ];
-  if (githubRepoTarget(state.project?.repo)) {
+  if (showIssueLink(state.project)) {
     entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: "Open as GitHub issue", hint: "prefilled", hay: "open as github issue export answers" });
   }
   if (multi) {
