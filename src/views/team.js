@@ -193,7 +193,7 @@ function tokensCard(ctx) {
           ),
         )
       : h("p.none", null, report.state === "zero" ? tn("team.tokensZero") : tn("team.tokensNone")),
-    gaps.length && slices.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { list: gaps.join(", ") })) : null,
+    gaps.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { list: gaps.join(", ") })) : null,
   );
 }
 
