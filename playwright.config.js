@@ -22,7 +22,11 @@ export default defineConfig({
       origins: [
         {
           origin,
-          localStorage: [{ name: "decision-board:onboarded", value: "1" }],
+          localStorage: [
+          { name: "decision-board:onboarded", value: "1" },
+          // The existing specs predate the compact default and look at every panel. density.spec.js opts back in.
+          { name: "decision-board:density", value: "full" },
+        ],
         },
       ],
     },

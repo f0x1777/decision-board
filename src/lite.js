@@ -154,6 +154,10 @@ export function normalizeBoard(raw, now = new Date()) {
       delete project.staleAfterHours;
     }
   }
+  if (project.density != null && project.density !== "compact" && project.density !== "full") {
+    issue(issues, "/project/density", 'density must be "compact" or "full".');
+    delete project.density;
+  }
   if (project.blockedAfterHours != null && project.blockedAfterHours !== "") {
     if (positiveHours(project.blockedAfterHours) == null) {
       issue(issues, "/project/blockedAfterHours", "blockedAfterHours must be a positive number of hours.");

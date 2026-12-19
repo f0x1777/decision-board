@@ -43,6 +43,19 @@ export function overviewView(ctx) {
   const mine = items.filter((it) => ctx.turn(it) === "you").sort((a, b) => comparePending(a, b, ctx.state, ctx.now) || kindRank(a) - kindRank(b) || (a.due || "9").localeCompare(b.due || "9"));
   const sp = sprintProgress(items);
   const stale = staleItems(items, ctx.state.project, ctx.now);
+  const compact = ctx.density === "compact";
+  // Everything below the three cards that answer "what do you need to decide, what is stuck, how far along are we".
+  const secondary = [
+    prCard(ctx),
+    trendCard(ctx, items, r),
+    goalsCard(ctx),
+    doingCard(ctx, items),
+    feedCard(ctx, items),
+    calendarCard(ctx, r),
+    groupCard(ctx, items),
+    modelsCard(ctx),
+    panelsFor(ctx.state, "home").map((p) => homePanel(p, ctx)),
+  ];
 
   return h(
     "section.view",
@@ -56,31 +69,24 @@ export function overviewView(ctx) {
       h(
         "div.ov",
         null,
-        header(ctx, items, mine, r),
-        kpiStrip(ctx, items, mine, sp, stale, r),
+        header(ctx, items, mine, r, compact),
+        kpiStrip(ctx, items, mine, sp, stale, r, compact),
         h(
           "div.bento",
-          { dataset: { home: "true" } },
+          { dataset: { home: "true", density: compact ? "compact" : "full" } },
           heroCard(ctx, mine),
           riskCard(ctx, items, stale),
-          progressCard(ctx, items, sp, stale),
-          prCard(ctx),
-          trendCard(ctx, items, r),
-          goalsCard(ctx),
-          doingCard(ctx, items),
-          feedCard(ctx, items),
-          calendarCard(ctx, r),
-          groupCard(ctx, items),
-          modelsCard(ctx),
-          panelsFor(ctx.state, "home").map((p) => homePanel(p, ctx)),
+          progressCard(ctx, items, sp, stale, compact),
+          ...(compact ? [] : secondary),
         ),
+        compact ? moreSection(ctx, secondary) : densityToggle(ctx),
         progressChecklist(ctx),
       ),
     ),
   );
 }
 
-function header(ctx, items, mine, r) {
+function header(ctx, items, mine, r, compact = false) {
   let heading;
   let lead;
   if (ctx.readOnly) {
@@ -99,7 +105,7 @@ function header(ctx, items, mine, r) {
     const keyIn = key?.date ? daysBetween(ctx.today, parseDay(key.date)) : null;
     const parts = [
       tn("ov.lead.day", { n: dayN, days: r.days }),
-      `${tn("ov.lead.week", { n: week })}${weekLabel ? `: ${weekLabel}` : ""}`,
+      compact ? null : `${tn("ov.lead.week", { n: week })}${weekLabel ? `: ${weekLabel}` : ""}`,
       key?.label && keyIn != null && keyIn >= 0 ? (keyIn === 0 ? tn("ov.lead.keyToday", { label: key.label }) : tn("ov.lead.key", { label: key.label, n: keyIn })) : null,
       freshness(ctx),
     ].filter(Boolean);
@@ -286,7 +292,9 @@ const STATUS_COLS = [
 ];
 
 /** One row per lane: a status bar and the counts behind it, numbers right-aligned. */
-function progressCard(ctx, items, sp, stale) {
+function progressCard(ctx, items, sp, stale, compact = false) {
+  // Compact shows done, blocked and % per lane; the review, in-progress and to-do counts stay in Analytics.
+  const cols = compact ? STATUS_COLS.filter(([s]) => s === "done" || s === "blocked") : STATUS_COLS;
   const staleN = stale.length;
   const rows = ctx.state.lanes
     .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
@@ -301,7 +309,7 @@ function progressCard(ctx, items, sp, stale) {
       { dataset: { lane: key } },
       h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
-      ...STATUS_COLS.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
+      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
     );
   };
@@ -325,7 +333,7 @@ function progressCard(ctx, items, sp, stale) {
             h(
               "thead",
               null,
-              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...STATUS_COLS.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
+              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
             ),
             h(
               "tbody",
@@ -529,7 +537,7 @@ function feedCard(ctx, items) {
 
 // ---------- home sections ----------
 
-function kpiStrip(ctx, items, mine, sp, stale, r) {
+function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
   const goals = ctx.state.goals || [];
   // Done delta against the newest snapshot before today, when there is one.
   const todayIso = isoDay(ctx.today);
@@ -549,7 +557,9 @@ function kpiStrip(ctx, items, mine, sp, stale, r) {
     { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
     { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: blockedDest.href, dest: blockedDest.label },
   ];
-  if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
+  // Compact keeps the two numbers the heading does not give: how far along, and what is stuck.
+  if (compact) tiles.splice(0, tiles.length, ...tiles.filter((tile) => tile.k === "done" || tile.k === "blocked"));
+  else if (goals.length) tiles.push({ k: "goals", value: `${goals.filter((g) => g.status === "achieved").length}/${goals.length}`, label: tn("ov.kpi.goals"), sub: atRisk ? tn("ov.kpi.atRisk", { n: atRisk }) : null, tone: null, href: ctx.href("goals", null, { lane: null, tab: null }) });
   return h(
     "div.hk-row",
     { dataset: { homeKpis: "true" } },
@@ -686,4 +696,20 @@ function homePanel(panel, ctx) {
     }
   });
   return card;
+}
+
+/** Compact: the rest of the Overview behind one control, closed until the viewer asks. */
+function moreSection(ctx, cards) {
+  return h(
+    "details.ov-more",
+    { dataset: { homeMore: "true" } },
+    h("summary", null, tn("ov.more")),
+    h("div.bento", { dataset: { homeSecondary: "true" } }, ...cards),
+    h("div.ov-density", null, h("button.btn.ghost", { type: "button", dataset: { density: "full" }, onclick: () => ctx.setDensity("full") }, tn("ov.density.full"))),
+  );
+}
+
+/** Full: the way back to compact, shown only when the viewer can change it. */
+function densityToggle(ctx) {
+  return h("div.ov-density", null, h("button.btn.ghost", { type: "button", dataset: { density: "compact" }, onclick: () => ctx.setDensity("compact") }, tn("ov.density.compact")));
 }
