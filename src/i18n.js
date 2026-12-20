@@ -643,6 +643,15 @@ const EN = {
   "an.chart.today": "Today",
   "an.chart.upcoming": "upcoming",
   "an.chart.off": "Weekend or day off",
+  "nest.title": "Sub-cards",
+  "nest.progress": "{done}/{total} answered",
+  "nest.ready": "Ready to continue",
+  "nest.part": "Part of",
+  "nest.open": "Open sub-card",
+  "nest.group": "{n} sub-cards · {done}/{total}",
+  "nest.options": "Options",
+  "nest.answered": "Answered",
+  "nest.needs": "Needs: {who}",
 };
 
 const ES = {
@@ -1285,6 +1294,15 @@ const ES = {
   "rm.iss.merged": "{n} con PR mergeado",
   "rm.iss.in_pr": "{n} con PR abierto",
   "rm.iss.no_pr": "{n} sin PR",
+  "nest.title": "Subtarjetas",
+  "nest.progress": "{done}/{total} respondidas",
+  "nest.ready": "Listo para seguir",
+  "nest.part": "Parte de",
+  "nest.open": "Abrir subtarjeta",
+  "nest.group": "{n} subtarjetas · {done}/{total}",
+  "nest.options": "Opciones",
+  "nest.answered": "Respondida",
+  "nest.needs": "Necesita: {who}",
 };
 
 const DICT = { en: EN, es: ES };

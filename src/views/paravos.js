@@ -6,6 +6,7 @@ import { goalProgress, goalTargetText, goalValueText } from "../panels.js";
 import { confirmButton } from "./confirm.js";
 import { actionOf } from "../action.js";
 import { previewDataset } from "../model.js";
+import { nestedOrder } from "../nested.js";
 
 const CLAMP_AT = 150;
 
@@ -24,7 +25,7 @@ export function expandable(text, { at = CLAMP_AT } = {}) {
   return h("div.expandable", null, p, btn);
 }
 
-function row(ctx, it) {
+function row(ctx, it, nested = false) {
   const a = actionOf(it);
   const dl = deadlineText(it, ctx.now);
   const control = confirmOf(it) ? confirmButton(it, ctx) : h("a.btn", { href: ctx.itemHref(it) }, t("pv.open"));
@@ -43,8 +44,8 @@ function row(ctx, it) {
     toggle.textContent = open ? t("pv.collapse") : t("pv.expand");
   });
   return h(
-    "div.pv-row.qrow",
-    { dataset: { pvRow: it.id, ...previewDataset(it) } },
+    nested ? "div.pv-row.qrow.pv-child" : "div.pv-row.qrow",
+    { dataset: { pvRow: it.id, ...(it.parent ? { pvParent: it.parent } : {}), ...previewDataset(it) } },
     h(
       "div.pv-main",
       null,
@@ -59,12 +60,14 @@ function row(ctx, it) {
 
 /** The strip at the top: only cards waiting on the operator, soonest deadline first. */
 export function paraVosCard(ctx) {
-  const rows = paraVos(ctx.sprintItems, ctx.now);
+  // Children sit under their parent when the parent is in the strip too; otherwise they show on their own.
+  const rows = nestedOrder(paraVos(ctx.sprintItems, ctx.now));
+  const shown = new Set(rows.map((r) => r.id));
   return h(
     rows.length ? "section.card.c-hero.pv" : "section.card.c-hero.c-w.slim.pv",
     { "aria-labelledby": "h-needs", dataset: { paraVos: String(rows.length) } },
     h("h3", { id: "h-needs" }, t("pv.title"), h("span.more", null, t("pv.count", { n: rows.length }))),
-    rows.length ? rows.map((it) => row(ctx, it)) : h("p.empty-card", null, t("pv.empty")),
+    rows.length ? rows.map((it) => row(ctx, it, Boolean(it.parent && shown.has(it.parent)))) : h("p.empty-card", null, t("pv.empty")),
   );
 }
 

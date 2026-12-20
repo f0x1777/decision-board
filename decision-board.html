@@ -1677,6 +1677,21 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .ans-row{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--edge)}
 @media (max-width:640px){.pv-row{grid-template-columns:1fr}.pv-ctl,.confirm-ctl{align-items:flex-start}}
 
+/* Nested cards: sub-card list on the parent, breadcrumb on the child, indented groups in lists. */
+.nest{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:10px 12px;border:1px solid var(--edge);border-radius:8px}
+.nest-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:13px}
+.nest-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.nest-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 0;border-top:1px solid var(--edge)}
+.nest-child:first-child{border-top:0}
+.nest-link{color:inherit;text-decoration:none;min-width:0;overflow-wrap:anywhere}
+.nest-link:hover{text-decoration:underline}
+.nest-ans,.nest-opts{flex-basis:100%}
+.nest-crumb{font-size:12.5px;color:var(--mute);margin:4px 0}
+.nest-grp{margin:0 0 0 14px;padding-left:8px;border-left:2px solid var(--edge)}
+.nest-grp>summary{cursor:pointer;font-size:12px;color:var(--mute);padding:2px 0}
+.nest-sub{list-style:none;margin:0;padding:0}
+.pv-child{margin-left:18px;border-left:2px solid var(--edge);padding-left:10px}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -6013,6 +6028,15 @@ const EN = {
   "an.chart.today": "Today",
   "an.chart.upcoming": "upcoming",
   "an.chart.off": "Weekend or day off",
+  "nest.title": "Sub-cards",
+  "nest.progress": "{done}/{total} answered",
+  "nest.ready": "Ready to continue",
+  "nest.part": "Part of",
+  "nest.open": "Open sub-card",
+  "nest.group": "{n} sub-cards · {done}/{total}",
+  "nest.options": "Options",
+  "nest.answered": "Answered",
+  "nest.needs": "Needs: {who}",
 };
 
 const ES = {
@@ -6655,6 +6679,15 @@ const ES = {
   "rm.iss.merged": "{n} con PR mergeado",
   "rm.iss.in_pr": "{n} con PR abierto",
   "rm.iss.no_pr": "{n} sin PR",
+  "nest.title": "Subtarjetas",
+  "nest.progress": "{done}/{total} respondidas",
+  "nest.ready": "Listo para seguir",
+  "nest.part": "Parte de",
+  "nest.open": "Abrir subtarjeta",
+  "nest.group": "{n} subtarjetas · {done}/{total}",
+  "nest.options": "Opciones",
+  "nest.answered": "Respondida",
+  "nest.needs": "Necesita: {who}",
 };
 
 const DICT = { en: EN, es: ES };
@@ -16014,6 +16047,188 @@ function itemDecisions(ctx, it) {
 return { itemLinks, registerEntry, registerView, itemDecisions };
 })();
 
+// src/nested.js
+__mods["src/nested.js"] = (() => {
+// Nested cards: an item may name another item as its `parent`. Pure helpers, no DOM.
+// The data status is never changed here; "ready to continue" is only derived for display.
+
+const MAX_DEPTH = 2;
+const parentId = (it) => (typeof it?.parent === "string" && it.parent ? it.parent : null);
+
+/** Answered: the answer is newer than the ask and the operator owes nothing. Same rule as the Answered section. */
+function isAnswered(it) {
+  return Boolean(it && it.needs !== "you" && it.lastAnswer?.at && (!it.askedAt || it.lastAnswer.at > it.askedAt));
+}
+
+/** A child counts as settled when it is done or answered. */
+const isSettled = (it) => Boolean(it && (it.status === "done" || isAnswered(it)));
+
+function childrenOf(items, id) {
+  return (items || []).filter((it) => it && parentId(it) === id && it.id !== id);
+}
+
+/** The parent item, or null when there is none or it does not exist. */
+function parentOf(items, it) {
+  const pid = parentId(it);
+  return pid ? (items || []).find((x) => x && x.id === pid) || null : null;
+}
+
+/** { done, total } over the direct children. Cancelled children are not counted. */
+function childProgress(items, id) {
+  const kids = childrenOf(items, id).filter((c) => c.status !== "cancelled");
+  return { done: kids.filter(isSettled).length, total: kids.length };
+}
+
+/** True when the parent has children and every one is done or answered. Display only. */
+function readyToContinue(items, parent) {
+  if (!parent || parent.status === "done" || parent.status === "cancelled") return false;
+  const { done, total } = childProgress(items, parent.id);
+  return total > 0 && done === total;
+}
+
+/** Problems for the board validator: missing parent, self parent, cycle, depth over MAX_DEPTH. */
+function parentProblems(items) {
+  const list = (items || []).filter(Boolean);
+  const byId = new Map(list.map((it) => [it.id, it]));
+  const out = [];
+  for (const it of list) {
+    if (it.parent == null) continue;
+    if (typeof it.parent !== "string" || !it.parent) {
+      out.push(`item ${it.id}: parent must be an item id`);
+      continue;
+    }
+    if (it.parent === it.id) {
+      out.push(`item ${it.id}: parent points at itself (cycle)`);
+      continue;
+    }
+    if (!byId.has(it.parent)) {
+      out.push(`item ${it.id}: parent "${it.parent}" does not exist`);
+      continue;
+    }
+    const seen = new Set([it.id]);
+    let depth = 1;
+    let cur = byId.get(it.parent);
+    let cycle = false;
+    while (cur) {
+      if (seen.has(cur.id)) {
+        cycle = true;
+        break;
+      }
+      seen.add(cur.id);
+      const next = parentId(cur);
+      if (!next) break;
+      depth += 1;
+      cur = byId.get(next);
+    }
+    if (cycle) out.push(`item ${it.id}: parent chain loops back (cycle)`);
+    else if (depth > MAX_DEPTH) out.push(`item ${it.id}: nested ${depth} levels deep (the limit is ${MAX_DEPTH}: a card, its children and their children)`);
+  }
+  return out;
+}
+
+/**
+ * Group a list for display: children follow their parent, in list order. A child whose parent is not in
+ * the list (filtered out, other tab) stays a top-level row. Returns [{ item, children: [{ item, children }] }].
+ */
+function nestRows(list) {
+  const items = (list || []).filter(Boolean);
+  const ids = new Set(items.map((it) => it.id));
+  const kids = new Map();
+  const roots = [];
+  for (const it of items) {
+    const pid = parentId(it);
+    if (pid && pid !== it.id && ids.has(pid)) {
+      if (!kids.has(pid)) kids.set(pid, []);
+      kids.get(pid).push(it);
+    } else roots.push(it);
+  }
+  const seen = new Set();
+  const build = (it) => {
+    seen.add(it.id);
+    return { item: it, children: (kids.get(it.id) || []).filter((c) => !seen.has(c.id)).map(build) };
+  };
+  const rows = roots.map(build);
+  // A cycle leaves its members without a root; show them on their own rather than losing them.
+  for (const it of items) if (!seen.has(it.id)) rows.push(build(it));
+  return rows;
+}
+
+/** nestRows flattened to the order it displays. */
+function nestedOrder(list) {
+  const out = [];
+  const walk = (rows) => {
+    for (const r of rows) {
+      out.push(r.item);
+      walk(r.children);
+    }
+  };
+  walk(nestRows(list));
+  return out;
+}
+
+return { MAX_DEPTH, isAnswered, isSettled, childrenOf, parentOf, childProgress, readyToContinue, parentProblems, nestRows, nestedOrder };
+})();
+
+// src/views/nested.js
+__mods["src/views/nested.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { t } = __mods["src/i18n.js"];
+const { questionFor } = __mods["src/model.js"];
+const { childProgress, childrenOf, isAnswered, parentOf, readyToContinue } = __mods["src/nested.js"];
+const { statusPill } = __mods["src/views/common.js"];
+/** "Part of <parent>" above a child card. Null when the item has no parent on this board. */
+function nestedCrumb(ctx, it) {
+  const parent = parentOf(ctx.state.items, it);
+  if (!parent) return null;
+  return h("nav.nest-crumb", { "aria-label": t("nest.part"), dataset: { nestCrumb: parent.id } }, t("nest.part"), " ", h("a", { href: ctx.itemHref(parent), onclick: () => ctx.setNavSource?.("list") }, h("span.mono", null, parent.id), " ", parent.title));
+}
+
+function childLine(ctx, c) {
+  const q = questionFor(c, ctx.state);
+  const answered = isAnswered(c);
+  const detail = answered
+    ? h("span.sub.nest-ans", null, `${t("nest.answered")}: ${c.lastAnswer.text || ""}`)
+    : q?.options?.length
+      ? h("span.sub.nest-opts", null, `${t("nest.options")}: ${q.options.map((o) => o.label || o.id).join(" / ")}`)
+      : null;
+  return h(
+    "li.nest-child",
+    { dataset: { nestChild: c.id, answered: answered ? "true" : "false" } },
+    h("a.nest-link", { href: ctx.itemHref(c), onclick: () => ctx.setNavSource?.("list"), "aria-label": `${t("nest.open")} ${c.id}` }, h("span.mono", null, c.id), " ", h("b", null, c.title)),
+    statusPill(c.status),
+    c.needs ? h("span.pill.mut", null, t("nest.needs", { who: c.needs })) : null,
+    detail,
+  );
+}
+
+/** On a parent card: children as a compact list with a progress count. Null for an item with no children. */
+function nestedBlock(ctx, it) {
+  const kids = childrenOf(ctx.state.items, it.id);
+  if (!kids.length) return null;
+  const { done, total } = childProgress(ctx.state.items, it.id);
+  return h(
+    "section.nest",
+    { "aria-label": t("nest.title"), dataset: { nest: it.id } },
+    h(
+      "h3.nest-head",
+      null,
+      t("nest.title"),
+      h("span.pill.sig.nest-progress", { dataset: { nestProgress: `${done}/${total}` } }, t("nest.progress", { done, total })),
+      readyToContinue(ctx.state.items, it) ? h("span.pill.grn.nest-ready", { dataset: { nestReady: "" } }, t("nest.ready")) : null,
+    ),
+    h("ul.nest-list", null, kids.map((c) => childLine(ctx, c))),
+  );
+}
+
+/** Summary line of a collapsible group of children in a list. */
+function nestGroupLabel(items, parentItem) {
+  const { done, total } = childProgress(items, parentItem.id);
+  return t("nest.group", { n: total, done, total });
+}
+
+return { nestedCrumb, nestedBlock, nestGroupLabel };
+})();
+
 // src/views/inbox.js
 __mods["src/views/inbox.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -16034,6 +16249,8 @@ const { byList, rosterName } = __mods["src/stack.js"];
 const { modelLabel } = __mods["src/providers.js"];
 const { rigorValues } = __mods["src/panels.js"];
 const { itemDecisions } = __mods["src/views/register.js"];
+const { nestRows, nestedOrder } = __mods["src/nested.js"];
+const { nestGroupLabel, nestedBlock, nestedCrumb } = __mods["src/views/nested.js"];
 const TABS = [
   ["open", "Open"],
   ["waiting", "Waiting"],
@@ -16076,17 +16293,19 @@ function inboxGroups(ctx) {
       { key: "confirm", title: "Confirm", sub: "exact object", items: items.filter((i) => i.kind === "confirm") },
       { key: "decision", title: "Decide", sub: "agent asks", items: items.filter((i) => i.kind === "decision") },
       { key: "task", title: "Yours to do", sub: "", items: items.filter((i) => i.kind === "task") },
-    ].filter((g) => g.items.length);
+    ]
+      .filter((g) => g.items.length)
+      .map((g) => ({ ...g, items: nestedOrder(g.items) }));
   }
   if (tab === "waiting") {
     const order = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
     const sorted = items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b));
     // One section per reason, in a fixed order: what waits on the operator comes first, "not started" last.
     return [...WAIT_KINDS, WAIT_UNSPECIFIED]
-      .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: sorted.filter((it) => waitKind(it) === kind) }))
+      .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: nestedOrder(sorted.filter((it) => waitKind(it) === kind)) }))
       .filter((g) => g.items.length);
   }
-  return [{ key: "resolved", title: "Resolved", sub: "", items }].filter((g) => g.items.length);
+  return [{ key: "resolved", title: "Resolved", sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
 }
 
 function currentTab(ctx) {
@@ -16230,9 +16449,25 @@ function groupBlock(ctx, groups, g, sel) {
             "aria-hidden": collapsed ? "true" : null,
             inert: collapsed ? true : null,
           },
-          g.items.map((it) => h("li", null, listRow(ctx, it, sel))),
+          nestRows(g.items).map((r) => nestedLi(ctx, r, sel)),
         ),
       ),
+    ),
+  );
+}
+
+/** One list entry: the row, and under it its children, indented and collapsible. */
+function nestedLi(ctx, r, sel) {
+  if (!r.children.length) return h("li", null, listRow(ctx, r.item, sel));
+  return h(
+    "li.has-nest",
+    null,
+    listRow(ctx, r.item, sel),
+    h(
+      "details.nest-grp",
+      { open: true, dataset: { nestGroup: r.item.id } },
+      h("summary", null, nestGroupLabel(ctx.state.items, r.item)),
+      h("ul.nest-sub", null, r.children.map((c) => nestedLi(ctx, c, sel))),
     ),
   );
 }
@@ -16317,6 +16552,7 @@ function readPane(ctx, it) {
     "div.read-in",
     null,
     h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), "Inbox"),
+    nestedCrumb(ctx, it),
     h(
       "div.kicker",
       null,
@@ -16335,6 +16571,7 @@ function readPane(ctx, it) {
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
+    nestedBlock(ctx, it),
     actionCard(ctx, it),
     ackLine(ctx, it),
     deliveryBlock(ctx, it),
@@ -17688,6 +17925,7 @@ const { goalProgress, goalTargetText, goalValueText } = __mods["src/panels.js"];
 const { confirmButton } = __mods["src/views/confirm.js"];
 const { actionOf } = __mods["src/action.js"];
 const { previewDataset } = __mods["src/model.js"];
+const { nestedOrder } = __mods["src/nested.js"];
 const CLAMP_AT = 150;
 
 /** Two lines by default and a "see more" that opens the rest. Plain text only; a short text has no button. */
@@ -17705,7 +17943,7 @@ function expandable(text, { at = CLAMP_AT } = {}) {
   return h("div.expandable", null, p, btn);
 }
 
-function row(ctx, it) {
+function row(ctx, it, nested = false) {
   const a = actionOf(it);
   const dl = deadlineText(it, ctx.now);
   const control = confirmOf(it) ? confirmButton(it, ctx) : h("a.btn", { href: ctx.itemHref(it) }, t("pv.open"));
@@ -17724,8 +17962,8 @@ function row(ctx, it) {
     toggle.textContent = open ? t("pv.collapse") : t("pv.expand");
   });
   return h(
-    "div.pv-row.qrow",
-    { dataset: { pvRow: it.id, ...previewDataset(it) } },
+    nested ? "div.pv-row.qrow.pv-child" : "div.pv-row.qrow",
+    { dataset: { pvRow: it.id, ...(it.parent ? { pvParent: it.parent } : {}), ...previewDataset(it) } },
     h(
       "div.pv-main",
       null,
@@ -17740,12 +17978,14 @@ function row(ctx, it) {
 
 /** The strip at the top: only cards waiting on the operator, soonest deadline first. */
 function paraVosCard(ctx) {
-  const rows = paraVos(ctx.sprintItems, ctx.now);
+  // Children sit under their parent when the parent is in the strip too; otherwise they show on their own.
+  const rows = nestedOrder(paraVos(ctx.sprintItems, ctx.now));
+  const shown = new Set(rows.map((r) => r.id));
   return h(
     rows.length ? "section.card.c-hero.pv" : "section.card.c-hero.c-w.slim.pv",
     { "aria-labelledby": "h-needs", dataset: { paraVos: String(rows.length) } },
     h("h3", { id: "h-needs" }, t("pv.title"), h("span.more", null, t("pv.count", { n: rows.length }))),
-    rows.length ? rows.map((it) => row(ctx, it)) : h("p.empty-card", null, t("pv.empty")),
+    rows.length ? rows.map((it) => row(ctx, it, Boolean(it.parent && shown.has(it.parent)))) : h("p.empty-card", null, t("pv.empty")),
   );
 }
 

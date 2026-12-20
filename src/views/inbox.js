@@ -21,6 +21,8 @@ import { modelLabel } from "../providers.js";
 import { t as tx } from "../i18n.js";
 import { rigorValues } from "../panels.js";
 import { itemDecisions } from "./register.js";
+import { nestRows, nestedOrder } from "../nested.js";
+import { nestGroupLabel, nestedBlock, nestedCrumb } from "./nested.js";
 
 const TABS = [
   ["open", "Open"],
@@ -64,17 +66,19 @@ export function inboxGroups(ctx) {
       { key: "confirm", title: "Confirm", sub: "exact object", items: items.filter((i) => i.kind === "confirm") },
       { key: "decision", title: "Decide", sub: "agent asks", items: items.filter((i) => i.kind === "decision") },
       { key: "task", title: "Yours to do", sub: "", items: items.filter((i) => i.kind === "task") },
-    ].filter((g) => g.items.length);
+    ]
+      .filter((g) => g.items.length)
+      .map((g) => ({ ...g, items: nestedOrder(g.items) }));
   }
   if (tab === "waiting") {
     const order = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
     const sorted = items.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || byDue(a, b));
     // One section per reason, in a fixed order: what waits on the operator comes first, "not started" last.
     return [...WAIT_KINDS, WAIT_UNSPECIFIED]
-      .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: sorted.filter((it) => waitKind(it) === kind) }))
+      .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: nestedOrder(sorted.filter((it) => waitKind(it) === kind)) }))
       .filter((g) => g.items.length);
   }
-  return [{ key: "resolved", title: "Resolved", sub: "", items }].filter((g) => g.items.length);
+  return [{ key: "resolved", title: "Resolved", sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
 }
 
 export function currentTab(ctx) {
@@ -218,9 +222,25 @@ function groupBlock(ctx, groups, g, sel) {
             "aria-hidden": collapsed ? "true" : null,
             inert: collapsed ? true : null,
           },
-          g.items.map((it) => h("li", null, listRow(ctx, it, sel))),
+          nestRows(g.items).map((r) => nestedLi(ctx, r, sel)),
         ),
       ),
+    ),
+  );
+}
+
+/** One list entry: the row, and under it its children, indented and collapsible. */
+function nestedLi(ctx, r, sel) {
+  if (!r.children.length) return h("li", null, listRow(ctx, r.item, sel));
+  return h(
+    "li.has-nest",
+    null,
+    listRow(ctx, r.item, sel),
+    h(
+      "details.nest-grp",
+      { open: true, dataset: { nestGroup: r.item.id } },
+      h("summary", null, nestGroupLabel(ctx.state.items, r.item)),
+      h("ul.nest-sub", null, r.children.map((c) => nestedLi(ctx, c, sel))),
     ),
   );
 }
@@ -305,6 +325,7 @@ function readPane(ctx, it) {
     "div.read-in",
     null,
     h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), "Inbox"),
+    nestedCrumb(ctx, it),
     h(
       "div.kicker",
       null,
@@ -323,6 +344,7 @@ function readPane(ctx, it) {
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),
+    nestedBlock(ctx, it),
     actionCard(ctx, it),
     ackLine(ctx, it),
     deliveryBlock(ctx, it),

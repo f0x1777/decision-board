@@ -837,6 +837,7 @@
         },
         "blockedSince": { "type": "string", "format": "date-time", "description": "When this item started blocking other work. Highlighted after project.blockedAfterHours (default 4)." },
         "waitingOn": { "$ref": "#/$defs/waitingOn" },
+        "parent": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Id of the item this card belongs to (a sub-card). The parent must exist, there are no cycles, and nesting goes at most 2 levels deep. The parent shows its children with a progress count." },
         "recommendation": { "$ref": "#/$defs/recommendation" },
         "diff": { "$ref": "#/$defs/jsonDiff" },
         "package": { "type": "string", "description": "Package id. Required for kind=confirm." },
