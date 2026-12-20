@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { apiConfig, createSameOriginSync, parseAcks, sameOriginAdapter } from "../src/sameorigin.js";
+import { apiConfig, canonicalLink, createSameOriginSync, parseAcks, sameOriginAdapter } from "../src/sameorigin.js";
 import { TRANSPORT_ORDER, connectTransport, detectTransport } from "../src/transport.js";
 
 const project = { id: "demo", api: { base: "/api" } };
@@ -92,4 +92,24 @@ test("the adapter connects only for a project with api and hands out a sync per 
   const conn = await sameOriginAdapter.connect({ projects: [project] });
   assert.equal(conn.forProject({ id: "a" }), null);
   assert.equal(conn.forProject(project).name, "same-origin-api");
+});
+
+test("canonical: an absolute http(s) URL without credentials, query or hash; anything else is dropped", () => {
+  assert.deepEqual(apiConfig({ api: { base: "/api", canonical: "https://licitar-board.vercel.app" } }), { base: "/api", canonical: "https://licitar-board.vercel.app/" });
+  for (const canonical of ["javascript:alert(1)", "//x.example", "/relative", "https://u:p@x.example", "https://x.example/?a=1", "https://x.example/#h", 3, ""]) assert.deepEqual(apiConfig({ api: { base: "/api", canonical } }), { base: "/api" }, String(canonical));
+});
+
+test("canonicalLink: origin mismatch gives the canonical URL with the card hash; a match gives null", () => {
+  const cfg = apiConfig({ api: { base: "/api", canonical: "https://licitar-board.vercel.app" } });
+  const pages = { origin: "https://xipher-labs.github.io", hash: "#/p/licitar/inbox/CO-1" };
+  assert.deepEqual(canonicalLink(cfg, pages), { url: "https://licitar-board.vercel.app/#/p/licitar/inbox/CO-1", host: "licitar-board.vercel.app" });
+  assert.equal(canonicalLink(cfg, { origin: "https://licitar-board.vercel.app", hash: "#/x" }), null);
+  assert.equal(canonicalLink({ base: "/api" }, pages), null);
+  assert.equal(canonicalLink(cfg, pages, "bad").url, "https://licitar-board.vercel.app/");
+});
+
+test("the same-origin transport stays off on a copy served from another origin than the canonical one", async () => {
+  const p = { id: "demo", api: { base: "/api", canonical: "https://licitar-board.vercel.app" } };
+  assert.equal(sameOriginAdapter.detect({ projects: [p], win: { location: { origin: "https://xipher-labs.github.io" } } }), false);
+  assert.equal(sameOriginAdapter.detect({ projects: [p], win: { location: { origin: "https://licitar-board.vercel.app" } } }), true);
 });

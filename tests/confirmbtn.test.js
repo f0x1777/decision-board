@@ -37,6 +37,11 @@ test("sendConfirmation posts same-origin and reports a failure instead of succes
   assert.deepEqual(down, { ok: false, error: "offline" });
 });
 
+test("a 405 (a static host) is flagged as the wrong host, not as a retryable error", async () => {
+  const r = await sendConfirmation("/api", {}, async () => ({ ok: false, status: 405, json: async () => ({}) }));
+  assert.deepEqual(r, { ok: false, wrongHost: true, error: "HTTP 405" });
+});
+
 test("times read in Buenos Aires", () => {
   assert.equal(artClock("2026-12-20T18:05:00Z"), "15:05");
   const now = new Date("2026-12-20T12:00:00Z");

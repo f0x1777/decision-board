@@ -5571,6 +5571,8 @@ const EN = {
   "confirm.sent": "Confirmation sent · {time} ART",
   "confirm.error": "Not sent: {error}. Press Confirm to try again.",
   "confirm.noApi": "This board cannot send answers from here.",
+  "confirm.canonical": "Confirm on {host}",
+  "confirm.wrongHost": "This copy of the board cannot receive confirmations. Open it on {host}:",
   "pv.title": "For you",
   "pv.count": "{n} waiting",
   "pv.empty": "Nothing waits on you.",
@@ -6251,6 +6253,8 @@ const ES = {
   "confirm.sent": "Confirmación enviada · {time} ART",
   "confirm.error": "No se envió: {error}. Presioná Confirmar para reintentar.",
   "confirm.noApi": "Este tablero no puede enviar respuestas desde acá.",
+  "confirm.canonical": "Confirmá en {host}",
+  "confirm.wrongHost": "Esta copia del tablero no recibe confirmaciones. Abrila en {host}:",
   "pv.title": "Para vos",
   "pv.count": "{n} esperando",
   "pv.empty": "Nada espera tu respuesta.",
@@ -11480,13 +11484,42 @@ const { SYNC_KINDS, entryDocument } = __mods["src/dbsync.js"];
 const ACK_POLL_MS = 30000;
 const BASE = /^\/[A-Za-z0-9_\-./]*$/;
 
-/** project.api -> { base } or null. The base must be a same-origin absolute path. */
+/** An absolute http(s) URL without credentials, query or hash -> its normalized string; anything else -> null. */
+function canonicalUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const u = new URL(value);
+    if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username || u.password || u.search || u.hash) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * project.api -> { base, canonical? } or null. The base must be a same-origin absolute path.
+ * `canonical` (optional, absolute URL) is the one host that accepts writes; a copy of the board served from
+ * another origin (a static host answers 405 to POST) must send the viewer there instead of posting.
+ */
 function apiConfig(project) {
   const api = project && typeof project.api === "object" && project.api ? project.api : null;
   if (!api || typeof api.base !== "string") return null;
   const base = api.base.replace(/\/+$/, "");
   if (!base || base.startsWith("//") || base.includes("..") || !BASE.test(base)) return null;
-  return { base };
+  const canonical = canonicalUrl(api.canonical);
+  return canonical ? { base, canonical } : { base };
+}
+
+/**
+ * Where this card is writable. null when writes work here (no canonical, or this page IS the canonical origin);
+ * otherwise { url, host } where url is the canonical URL carrying `hash` (the card anchor, "#/p/...").
+ */
+function canonicalLink(cfg, loc = globalThis.location, hash = loc?.hash || "") {
+  if (!cfg || !cfg.canonical) return null;
+  const target = new URL(cfg.canonical);
+  if (loc && loc.origin === target.origin) return null;
+  const frag = typeof hash === "string" && hash.startsWith("#") ? hash : "";
+  return { url: target.href + frag, host: target.host };
 }
 
 /** {entryId: {at, by, text}} (or the same wrapped in {acks}) -> Map<entryId, {ackAt, ackBy, text}>. Bad rows are skipped. */
@@ -11564,24 +11597,30 @@ function createSameOriginSync({
   };
 }
 
+// A project whose api names another canonical origin cannot post from here: leave it to the other channels.
+function writable(project, env) {
+  const cfg = apiConfig(project);
+  return Boolean(cfg) && !canonicalLink(cfg, env?.win?.location ?? globalThis.location, "");
+}
+
 const sameOriginAdapter = {
   name: "same-origin-api",
   detect(env) {
-    return (env?.projects || []).some((project) => apiConfig(project));
+    return (env?.projects || []).some((project) => writable(project, env));
   },
   async connect(env) {
-    if (!(env?.projects || []).some((project) => apiConfig(project))) return null;
+    if (!(env?.projects || []).some((project) => writable(project, env))) return null;
     return {
       note: "this board's server",
       forProject(project) {
-        const cfg = apiConfig(project);
+        const cfg = writable(project, env) ? apiConfig(project) : null;
         return cfg ? createSameOriginSync({ cfg, project, fetchImpl: env.fetch || undefined }) : null;
       },
     };
   },
 };
 
-return { ACK_POLL_MS, apiConfig, parseAcks, createSameOriginSync, sameOriginAdapter };
+return { ACK_POLL_MS, canonicalUrl, apiConfig, canonicalLink, parseAcks, createSameOriginSync, sameOriginAdapter };
 })();
 
 // src/transport.js
@@ -14066,6 +14105,7 @@ async function sendConfirmation(base, doc, fetchImpl = (...a) => globalThis.fetc
       body: JSON.stringify(doc),
     });
     if (res && res.ok) return { ok: true };
+    if (res?.status === 405) return { ok: false, wrongHost: true, error: "HTTP 405" };
     let detail = "";
     try {
       detail = (await res.json())?.error || "";
@@ -14130,7 +14170,7 @@ return { CONFIRM_PKG, CONFIRM_OBJECT_MAX, ARM_MS, ART, confirmOf, confirmText, s
 __mods["src/views/confirm.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { t } = __mods["src/i18n.js"];
-const { apiConfig } = __mods["src/sameorigin.js"];
+const { apiConfig, canonicalLink } = __mods["src/sameorigin.js"];
 const { ARM_MS, artClock, confirmDocument, confirmOf, sendConfirmation } = __mods["src/confirmbtn.js"];
 // Sent confirmations survive a redraw and a reload: the button stays disabled for the same card and object.
 const sent = new Map();
@@ -14149,6 +14189,11 @@ function readSent(projectId, it) {
   return null;
 }
 
+/** "Confirmá en <host>": opens the same card on the host that accepts writes. */
+function canonicalAnchor(link, it) {
+  return h("a.btn.sig", { href: link.url, rel: "noopener", dataset: { confirmCanonical: it.id } }, t("confirm.canonical", { host: link.host }));
+}
+
 /**
  * The "Confirmar" control. Press once: it arms and reads "Reconfirmar" for four seconds. Press again: it sends.
  * Keyboard: Enter or Space twice. States: idle | armed | sending | sent | error. Returns null without a valid
@@ -14160,9 +14205,14 @@ function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
   const project = ctx?.state?.project;
   const api = apiConfig(project);
   if (!api) return h("span.sub", { dataset: { confirmNoApi: "" } }, t("confirm.noApi"));
+  const away = canonicalLink(api, ctx?.location || globalThis.location, ctx?.itemHref ? ctx.itemHref(it) : globalThis.location?.hash || "");
+  if (away) return canonicalAnchor(away, it);
   let state = "idle";
   let timer = null;
   let detail = "";
+  let wrongHost = false;
+  const canonicalHost = api.canonical ? new URL(api.canonical).host : "";
+  const canonicalHref = api.canonical ? new URL(api.canonical).href + (ctx?.itemHref ? ctx.itemHref(it) : "") : "";
   const prior = readSent(project?.id, it);
   if (prior) {
     state = "sent";
@@ -14178,12 +14228,14 @@ function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
     btn.classList.toggle("confirming", state === "armed");
     btn.textContent = state === "armed" ? `${t("confirm.rearm")} · ${c.pkg}` : state === "sending" ? t("confirm.sending") : t("confirm.btn");
     btn.setAttribute("aria-label", state === "armed" ? t("confirm.ariaArmed", { pkg: c.pkg }) : t("confirm.aria", { pkg: c.pkg }));
-    status.textContent = state === "sent" ? t("confirm.sent", { time: detail }) : state === "error" ? t("confirm.error", { error: detail }) : "";
+    status.textContent = state === "sent" ? t("confirm.sent", { time: detail }) : state === "error" && !wrongHost ? t("confirm.error", { error: detail }) : state === "error" ? `${t("confirm.wrongHost", { host: canonicalHost })} ` : "";
     status.classList.toggle("err", state === "error");
+    if (state === "error" && wrongHost) status.append(canonicalAnchor({ url: canonicalHref, host: canonicalHost }, it));
   }
 
   async function send() {
     state = "sending";
+    wrongHost = false;
     paint();
     const at = now().toISOString();
     let result;
@@ -14205,6 +14257,7 @@ function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
     } else {
       state = "error";
       detail = result.error;
+      wrongHost = Boolean(result.wrongHost) && Boolean(api.canonical);
     }
     paint();
   }
