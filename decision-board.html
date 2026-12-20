@@ -1039,6 +1039,11 @@ span.pl-n{color:var(--mute)}
 .advice .chips{display:flex;flex-wrap:wrap;gap:6px}
 .wchips{display:flex;flex-wrap:wrap;gap:8px}
 .wchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:4px 10px;border:1px solid var(--edge);border-radius:999px;background:var(--wash);color:inherit}
+.wchip-wrap{display:flex;flex-direction:column;gap:2px;align-items:flex-start;flex-basis:100%;max-width:100%}
+.wsum{max-width:70ch;font-size:12px;line-height:1.4;color:var(--mute)}
+.wsum summary{cursor:pointer;list-style:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsum summary::-webkit-details-marker{display:none}
+.wsum[open] summary{white-space:normal;overflow:visible}
 .wchip .lab{font-weight:500}
 .wchip .ttl{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .wchip:hover .ttl,.wchip:focus-visible .ttl{max-width:36em;white-space:normal}
@@ -14440,6 +14445,13 @@ function issuePrs(link) {
   );
 }
 
+/** Optional plain-language summary of a linked work item (link.summary, at most 280 characters), as small muted text. A native details element expands it. */
+function linkSummary(link) {
+  const text = typeof link?.summary === "string" ? link.summary.trim().slice(0, 280) : "";
+  if (!text) return null;
+  return h("details.wsum", { dataset: { linkSummary: "" } }, h("summary", { title: text }, text));
+}
+
 function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
@@ -14460,8 +14472,11 @@ function workChips(links, ctx = null) {
         kind === "issue" ? issuePrs(link) : null,
         ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
-      if (!href) return h("span.wchip", { title: tip }, ...body);
-      return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
+      const chip = !href
+        ? h("span.wchip", { title: tip }, ...body)
+        : h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
+      const sum = linkSummary(link);
+      return sum ? h("div.wchip-wrap", null, chip, sum) : chip;
     }),
   );
 }
@@ -14544,7 +14559,7 @@ function noActionNotice(it, ctx) {
   return h("div.slab-note.quiet", { role: "status", dataset: { noAction: "" } }, h("b", null, `${NO_ACTION_TEXT}. `), "Ask it in a note, or wait for the agent to say.");
 }
 
-return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice, copyButton, askedLine, actionBody, NO_ACTION_TEXT, noActionNotice };
+return { blockingMark, adviceNote, diffBlock, linkSummary, workChips, missingRefNotice, copyButton, askedLine, actionBody, NO_ACTION_TEXT, noActionNotice };
 })();
 
 // src/views/focus.js
