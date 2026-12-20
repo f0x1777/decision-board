@@ -1012,6 +1012,11 @@ span.pl-n{color:var(--mute)}
 .advice .chips{display:flex;flex-wrap:wrap;gap:6px}
 .wchips{display:flex;flex-wrap:wrap;gap:8px}
 .wchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:4px 10px;border:1px solid var(--edge);border-radius:999px;background:var(--wash);color:inherit}
+.wchip-wrap{display:flex;flex-direction:column;gap:2px;align-items:flex-start;flex-basis:100%;max-width:100%}
+.wsum{max-width:70ch;font-size:12px;line-height:1.4;color:var(--mute)}
+.wsum summary{cursor:pointer;list-style:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsum summary::-webkit-details-marker{display:none}
+.wsum[open] summary{white-space:normal;overflow:visible}
 .wchip .lab{font-weight:500}
 .wchip .ttl{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .wchip:hover .ttl,.wchip:focus-visible .ttl{max-width:36em;white-space:normal}

@@ -115,6 +115,13 @@ function issuePrs(link) {
   );
 }
 
+/** Optional plain-language summary of a linked work item (link.summary, at most 280 characters), as small muted text. A native details element expands it. */
+export function linkSummary(link) {
+  const text = typeof link?.summary === "string" ? link.summary.trim().slice(0, 280) : "";
+  if (!text) return null;
+  return h("details.wsum", { dataset: { linkSummary: "" } }, h("summary", { title: text }, text));
+}
+
 export function workChips(links, ctx = null) {
   const list = links || [];
   if (!list.length) return null;
@@ -135,8 +142,11 @@ export function workChips(links, ctx = null) {
         kind === "issue" ? issuePrs(link) : null,
         ctx && link?.updated ? relTimeEl(link.updated, ctx) : null,
       ];
-      if (!href) return h("span.wchip", { title: tip }, ...body);
-      return h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
+      const chip = !href
+        ? h("span.wchip", { title: tip }, ...body)
+        : h("a.wchip", { href, title: tip, target: "_blank", rel: "noopener noreferrer" }, ...body);
+      const sum = linkSummary(link);
+      return sum ? h("div.wchip-wrap", null, chip, sum) : chip;
     }),
   );
 }

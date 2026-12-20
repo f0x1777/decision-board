@@ -431,6 +431,7 @@
         "state": { "enum": ["open", "draft", "review", "queued", "merged", "closed"], "description": "Written by the agent. The page does not fetch it." },
         "url": { "type": "string", "format": "uri", "description": "Only http(s) URLs become links, via safeUrl. github.com and linear.app URLs are labeled from the URL text." },
         "lane": { "type": "string" },
+        "summary": { "type": "string", "maxLength": 280, "description": "Optional plain-language summary of what the linked work is about, shown as small muted text under the chip. At most 280 characters." },
         "updated": { "type": "string", "format": "date-time" },
         "stage": { "type": "string", "description": "Pipeline stage id from project.stages, on a pull request. Absent: derived from `state`." },
         "openedAt": { "type": "string", "format": "date-time", "description": "Pull requests: when it was opened." },
