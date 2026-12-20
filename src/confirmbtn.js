@@ -56,6 +56,7 @@ export async function sendConfirmation(base, doc, fetchImpl = (...a) => globalTh
       body: JSON.stringify(doc),
     });
     if (res && res.ok) return { ok: true };
+    if (res?.status === 405) return { ok: false, wrongHost: true, error: "HTTP 405" };
     let detail = "";
     try {
       detail = (await res.json())?.error || "";

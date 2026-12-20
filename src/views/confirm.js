@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { t } from "../i18n.js";
-import { apiConfig } from "../sameorigin.js";
+import { apiConfig, canonicalLink } from "../sameorigin.js";
 import { ARM_MS, artClock, confirmDocument, confirmOf, sendConfirmation } from "../confirmbtn.js";
 
 // Sent confirmations survive a redraw and a reload: the button stays disabled for the same card and object.
@@ -20,6 +20,11 @@ function readSent(projectId, it) {
   return null;
 }
 
+/** "Confirmá en <host>": opens the same card on the host that accepts writes. */
+function canonicalAnchor(link, it) {
+  return h("a.btn.sig", { href: link.url, rel: "noopener", dataset: { confirmCanonical: it.id } }, t("confirm.canonical", { host: link.host }));
+}
+
 /**
  * The "Confirmar" control. Press once: it arms and reads "Reconfirmar" for four seconds. Press again: it sends.
  * Keyboard: Enter or Space twice. States: idle | armed | sending | sent | error. Returns null without a valid
@@ -31,9 +36,14 @@ export function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {
   const project = ctx?.state?.project;
   const api = apiConfig(project);
   if (!api) return h("span.sub", { dataset: { confirmNoApi: "" } }, t("confirm.noApi"));
+  const away = canonicalLink(api, ctx?.location || globalThis.location, ctx?.itemHref ? ctx.itemHref(it) : globalThis.location?.hash || "");
+  if (away) return canonicalAnchor(away, it);
   let state = "idle";
   let timer = null;
   let detail = "";
+  let wrongHost = false;
+  const canonicalHost = api.canonical ? new URL(api.canonical).host : "";
+  const canonicalHref = api.canonical ? new URL(api.canonical).href + (ctx?.itemHref ? ctx.itemHref(it) : "") : "";
   const prior = readSent(project?.id, it);
   if (prior) {
     state = "sent";
@@ -49,12 +59,14 @@ export function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {
     btn.classList.toggle("confirming", state === "armed");
     btn.textContent = state === "armed" ? `${t("confirm.rearm")} · ${c.pkg}` : state === "sending" ? t("confirm.sending") : t("confirm.btn");
     btn.setAttribute("aria-label", state === "armed" ? t("confirm.ariaArmed", { pkg: c.pkg }) : t("confirm.aria", { pkg: c.pkg }));
-    status.textContent = state === "sent" ? t("confirm.sent", { time: detail }) : state === "error" ? t("confirm.error", { error: detail }) : "";
+    status.textContent = state === "sent" ? t("confirm.sent", { time: detail }) : state === "error" && !wrongHost ? t("confirm.error", { error: detail }) : state === "error" ? `${t("confirm.wrongHost", { host: canonicalHost })} ` : "";
     status.classList.toggle("err", state === "error");
+    if (state === "error" && wrongHost) status.append(canonicalAnchor({ url: canonicalHref, host: canonicalHost }, it));
   }
 
   async function send() {
     state = "sending";
+    wrongHost = false;
     paint();
     const at = now().toISOString();
     let result;
@@ -76,6 +88,7 @@ export function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {
     } else {
       state = "error";
       detail = result.error;
+      wrongHost = Boolean(result.wrongHost) && Boolean(api.canonical);
     }
     paint();
   }

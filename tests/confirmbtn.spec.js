@@ -2,12 +2,12 @@ import { test, expect } from "@playwright/test";
 
 // One-action confirmation on a card with `confirm`. /api is a fake behind page.route; nothing leaves the test.
 const OBJECT = "npm -w apps/worker run ai:release-parks -- --apply";
-async function board(page, { postStatus = 200 } = {}) {
+async function board(page, { postStatus = 200, canonical = null } = {}) {
   const posts = [];
   await page.route("**/data/sample.json", async (route) => {
     const res = await route.fetch();
     const b = await res.json();
-    b.project.api = { base: "/api" };
+    b.project.api = canonical ? { base: "/api", canonical } : { base: "/api" };
     b.project.timezone = "America/Argentina/Buenos_Aires";
     const it = b.items.find((i) => i.id === "PLT-18");
     it.needs = "you";
@@ -82,4 +82,36 @@ test("overview: For you strip, deadline in ART, expandable detail, queue panel",
   await expect(page.locator("[data-queue-size]")).toContainText("12");
   await expect(page.locator('[data-window="24h"]')).toContainText("5");
   await page.screenshot({ path: "test-results/overview-para-vos.png", fullPage: true });
+});
+
+const canonicalBoard = (page, canonical, opts = {}) => board(page, { ...opts, canonical });
+
+test("on another origin than api.canonical the card shows a link to the canonical card, not the button", async ({ page }) => {
+  const posts = await canonicalBoard(page, "https://licitar-board.vercel.app");
+  await page.goto("/#/p/quarry/inbox/PLT-18");
+  const link = page.locator('[data-confirm-canonical="PLT-18"]').first();
+  await expect(link).toHaveText("Confirm on licitar-board.vercel.app");
+  await expect(link).toHaveAttribute("href", /^https:\/\/licitar-board\.vercel\.app\/#\/p\/quarry\/inbox\/PLT-18/);
+  await expect(page.locator('[data-confirm-btn="PLT-18"]')).toHaveCount(0);
+  expect(posts).toHaveLength(0);
+});
+
+test("on the canonical origin the button renders as usual", async ({ page, baseURL }) => {
+  await canonicalBoard(page, new URL(baseURL).origin);
+  await page.goto("/#/p/quarry/inbox/PLT-18");
+  await expect(page.locator('[data-confirm-btn="PLT-18"]').first()).toHaveText("Confirm");
+  await expect(page.locator("[data-confirm-canonical]")).toHaveCount(0);
+});
+
+test("a 405 tells the viewer to open the canonical URL instead of retrying", async ({ page, baseURL }) => {
+  await canonicalBoard(page, new URL(baseURL).origin, { postStatus: 405 });
+  await page.goto("/#/p/quarry/inbox/PLT-18");
+  const btn = page.locator('[data-confirm-btn="PLT-18"]').first();
+  await btn.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  const status = page.locator("[data-confirm-status]").first();
+  await expect(status).toContainText("cannot receive confirmations");
+  await expect(status).not.toContainText("try again");
+  await expect(status.locator("a")).toHaveAttribute("href", /#\/p\/quarry\/inbox\/PLT-18/);
 });

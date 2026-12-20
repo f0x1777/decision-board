@@ -16,13 +16,42 @@ import { SYNC_KINDS, entryDocument } from "./dbsync.js";
 export const ACK_POLL_MS = 30000;
 const BASE = /^\/[A-Za-z0-9_\-./]*$/;
 
-/** project.api -> { base } or null. The base must be a same-origin absolute path. */
+/** An absolute http(s) URL without credentials, query or hash -> its normalized string; anything else -> null. */
+export function canonicalUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const u = new URL(value);
+    if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username || u.password || u.search || u.hash) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * project.api -> { base, canonical? } or null. The base must be a same-origin absolute path.
+ * `canonical` (optional, absolute URL) is the one host that accepts writes; a copy of the board served from
+ * another origin (a static host answers 405 to POST) must send the viewer there instead of posting.
+ */
 export function apiConfig(project) {
   const api = project && typeof project.api === "object" && project.api ? project.api : null;
   if (!api || typeof api.base !== "string") return null;
   const base = api.base.replace(/\/+$/, "");
   if (!base || base.startsWith("//") || base.includes("..") || !BASE.test(base)) return null;
-  return { base };
+  const canonical = canonicalUrl(api.canonical);
+  return canonical ? { base, canonical } : { base };
+}
+
+/**
+ * Where this card is writable. null when writes work here (no canonical, or this page IS the canonical origin);
+ * otherwise { url, host } where url is the canonical URL carrying `hash` (the card anchor, "#/p/...").
+ */
+export function canonicalLink(cfg, loc = globalThis.location, hash = loc?.hash || "") {
+  if (!cfg || !cfg.canonical) return null;
+  const target = new URL(cfg.canonical);
+  if (loc && loc.origin === target.origin) return null;
+  const frag = typeof hash === "string" && hash.startsWith("#") ? hash : "";
+  return { url: target.href + frag, host: target.host };
 }
 
 /** {entryId: {at, by, text}} (or the same wrapped in {acks}) -> Map<entryId, {ackAt, ackBy, text}>. Bad rows are skipped. */
@@ -100,17 +129,23 @@ export function createSameOriginSync({
   };
 }
 
+// A project whose api names another canonical origin cannot post from here: leave it to the other channels.
+function writable(project, env) {
+  const cfg = apiConfig(project);
+  return Boolean(cfg) && !canonicalLink(cfg, env?.win?.location ?? globalThis.location, "");
+}
+
 export const sameOriginAdapter = {
   name: "same-origin-api",
   detect(env) {
-    return (env?.projects || []).some((project) => apiConfig(project));
+    return (env?.projects || []).some((project) => writable(project, env));
   },
   async connect(env) {
-    if (!(env?.projects || []).some((project) => apiConfig(project))) return null;
+    if (!(env?.projects || []).some((project) => writable(project, env))) return null;
     return {
       note: "this board's server",
       forProject(project) {
-        const cfg = apiConfig(project);
+        const cfg = writable(project, env) ? apiConfig(project) : null;
         return cfg ? createSameOriginSync({ cfg, project, fetchImpl: env.fetch || undefined }) : null;
       },
     };

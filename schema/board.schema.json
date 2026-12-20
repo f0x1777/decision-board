@@ -30,7 +30,8 @@
           "description": "Optional same-origin API: the server that serves this board also takes the entries. write = POST <base>/entries with the entry document (2xx = delivered), acks = GET <base>/acks polled every 30 s, returning {entryId: {at, by, text}}. The server authenticates the viewer; the page holds no token. When set, all GitHub link and token UI is hidden.",
           "required": ["base"],
           "properties": {
-            "base": { "type": "string", "pattern": "^/[A-Za-z0-9_./-]*$", "description": "Absolute path on the same origin, for example /api." }
+            "base": { "type": "string", "pattern": "^/[A-Za-z0-9_./-]*$", "description": "Absolute path on the same origin, for example /api." },
+            "canonical": { "type": "string", "format": "uri", "pattern": "^https?://[^?#]+$", "description": "Optional absolute URL of the one host that accepts writes. A copy of the board served from another origin (for example a static host that answers 405 to POST) shows a link to the same card on this host instead of the Confirm button, and does not use the API channel." }
           },
           "additionalProperties": false
         },
