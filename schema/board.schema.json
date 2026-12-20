@@ -849,6 +849,7 @@
           },
           "additionalProperties": false
         },
+        "exclusive": { "type": "string", "description": "Why only the operator can do this (needs=you). The For you strip shows it as a muted tag on the row." },
         "question": { "type": "string", "description": "Question id. Required for kind=decision." },
         "milestone": { "type": "string" },
         "steps": {

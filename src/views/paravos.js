@@ -48,7 +48,7 @@ function row(ctx, it) {
     h(
       "div.pv-main",
       null,
-      h("b.pv-title", null, h("span.mono", null, it.id), " ", it.title),
+      h("b.pv-title", null, h("span.mono", null, it.id), " ", it.title, it.exclusive ? h("span.pill.mut.pv-excl", { dataset: { pvExclusive: "" }, title: t("pv.exclusive") }, it.exclusive) : null),
       h("span.sub.pv-act", null, a ? a.text : it.summary || ""),
       h("span.sub.pv-dl", { dataset: { pvDeadline: "" } }, `${t("pv.deadline")}: ${dl || t("pv.noDeadline")}`),
     ),
