@@ -136,7 +136,7 @@ export function focusPanel(ctx, pos, session, actions) {
       taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       actionOf(it) ? h("p.lede.act-head", { dataset: { actionText: "" } }, actionOf(it).text) : null,
       askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : "No deadline"].filter(Boolean).join(" · ")) : null,
-      it.kind === "task" ? actionBody(it) : null,
+      it.kind === "task" ? actionBody(it, ctx) : null,
       it.kind === "task" ? noActionNotice(it, ctx) : null,
       renderVisuals(it.visuals, "item"),
       renderMermaid(it.mermaid),

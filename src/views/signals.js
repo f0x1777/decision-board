@@ -162,6 +162,8 @@ export function missingRefNotice(it) {
 
 // ---------- operator action and time ----------
 
+import { confirmOf } from "../confirmbtn.js";
+import { confirmButton } from "./confirm.js";
 import { actionOf, askedAtOf, askedText, needsOperator, replyOnly } from "../action.js";
 
 /** A Copy button for text the operator pastes elsewhere. The text is only copied, never run. */
@@ -189,20 +191,23 @@ export function askedLine(it, ctx) {
 }
 
 /** The detail of what to do: where, the exact text to paste, a link, the estimate. Null when the item has no action. */
-export function actionBody(it) {
+export function actionBody(it, ctx) {
   const a = actionOf(it);
   if (!a) return null;
+  // A card with `confirm` is answered by its button, never by pasting a phrase.
+  const confirm = ctx && confirmOf(it) ? confirmButton(it, ctx) : null;
   const url = a.url;
   return h(
     "div.act-body",
     { dataset: { actionHow: a.how } },
     a.where || a.minutes ? h("p.act-where", null, [a.where, a.minutes ? `about ${a.minutes} min` : null].filter(Boolean).join(" · ")) : null,
-    a.copy ? h("div.copyblock", null, h("pre.mono", { dataset: { copyText: "" } }, a.copy)) : null,
-    a.copy || url
+    confirm,
+    a.copy && !confirm ? h("div.copyblock", null, h("pre.mono", { dataset: { copyText: "" } }, a.copy)) : null,
+    (a.copy && !confirm) || url
       ? h(
           "div.act-btns",
           null,
-          a.copy ? copyButton(a.copy, { primary: replyOnly(a) }) : null,
+          a.copy && !confirm ? copyButton(a.copy, { primary: replyOnly(a) }) : null,
           url ? h("a.btn", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Open") : null,
         )
       : null,

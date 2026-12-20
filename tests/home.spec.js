@@ -26,7 +26,7 @@ test("with project.home unset and content, the board opens on the Overview as a 
   await expect(page.locator("[data-kpi='goals']")).toContainText("0/3");
   // Needs you comes first, then in progress, recent movement, groups and goals.
   const order = await page.locator("[data-home] > section").evaluateAll((els) => els.map((el) => el.querySelector("h3")?.textContent || ""));
-  expect(order[0]).toMatch(/Needs your decision/);
+  expect(order[0]).toMatch(/For you/);
   expect(order.findIndex((t) => /In progress/.test(t))).toBeGreaterThan(0);
   for (const name of [/Latest/, /Progress by group/, /Goals/, /Sprint calendar/]) expect(order.some((t) => name.test(t))).toBe(true);
   await expect(page.locator("[data-home-section='doing'] .qrow")).toContainText(["Build the import pipeline"]);

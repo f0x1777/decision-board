@@ -739,7 +739,7 @@ function taskCard(ctx, it) {
       : it.summary
         ? h("p.sub", { dataset: { taskSummary: "" }, style: "margin:0;padding:12px 18px 0;border-top:1px solid var(--edge)" }, it.summary)
         : null,
-    done || it.status === "cancelled" ? null : actionBody(it),
+    done || it.status === "cancelled" ? null : actionBody(it, ctx),
     done || it.status === "cancelled" ? null : noActionNotice(it, ctx),
     h(
       "div.slab-f",

@@ -7,6 +7,7 @@ const MIN = 60;
 const HOUR = 3600;
 const DAY = 86400;
 const STAMP = { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" };
+const ART_ZONE = "America/Argentina/Buenos_Aires";
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 const EN = {
@@ -95,6 +96,8 @@ export function absTime(iso, tz, locale = "en") {
   if (Number.isNaN(at)) return "";
   const lang = isEs(locale) ? "es" : "en-US";
   try {
+    // Buenos Aires reads "ART" everywhere (Intl would say GMT-3).
+    if (tz === ART_ZONE) return `${new Intl.DateTimeFormat(lang, { ...STAMP, timeZoneName: undefined, timeZone: tz }).format(new Date(at))} ART`;
     return new Intl.DateTimeFormat(lang, { ...STAMP, timeZone: tz || "UTC" }).format(new Date(at));
   } catch {
     return new Intl.DateTimeFormat(lang, { ...STAMP, timeZone: "UTC" }).format(new Date(at));

@@ -139,7 +139,7 @@ export function sprintBanner(ctx) {
  * "in 1 day") with the absolute date and time as its tooltip. `data-rel` marks it
  * for the 60-second refresh in app.js. Null when the value is not a date.
  */
-export function relTimeEl(iso, ctx, { future = false, abs = false } = {}) {
+export function relTimeEl(iso, ctx, { future = false, abs = true } = {}) {
   const locale = getLocale();
   const text = relTime(iso, ctx.now, locale, { past: !future });
   if (!text) return null;

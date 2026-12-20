@@ -8,6 +8,7 @@ import { checklistItems, readChecklist, writeChecklist } from "../prefs.js";
 import { panelsFor } from "../panels.js";
 import { prTotals, zonedParts } from "../analytics.js";
 import { burnup, collectPrRecords } from "../flow.js";
+import { goalsStrip, paraVosCard, queuePanel, respondidoSection } from "./paravos.js";
 import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
@@ -74,9 +75,12 @@ export function overviewView(ctx) {
         h(
           "div.bento",
           { dataset: { home: "true", density: compact ? "compact" : "full" } },
-          heroCard(ctx, mine),
+          paraVosCard(ctx),
           riskCard(ctx, items, stale),
           progressCard(ctx, items, sp, stale, compact),
+          goalsStrip(ctx),
+          queuePanel(ctx),
+          respondidoSection(ctx),
           ...(compact ? [] : secondary),
         ),
         compact ? moreSection(ctx, secondary) : densityToggle(ctx),
@@ -161,54 +165,6 @@ function progressChecklist(ctx) {
 
 const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
 
-function heroCard(ctx, mine) {
-  const counts = { confirm: 0, decision: 0, task: 0 };
-  for (const it of mine) counts[it.kind] = (counts[it.kind] || 0) + 1;
-  const more = [counts.confirm && tn("ov.needs.confirm", { n: counts.confirm }), counts.decision && tn("ov.needs.decide", { n: counts.decision }), counts.task && tn("ov.needs.yours", { n: counts.task })].filter(Boolean).join(" · ");
-  // With nothing waiting, the card shrinks to one line across the grid instead of leaving a hole.
-  return h(
-    mine.length ? "section.card.c-hero" : "section.card.c-hero.c-w.slim",
-    { "aria-labelledby": "h-needs" },
-    h("h3", { id: "h-needs" }, tn("ov.needs"), more ? h("span.more", null, more) : null),
-    mine.length
-      ? mine.slice(0, 6).map((it) => heroRow(ctx, it))
-      : h("p.empty-card", null, ctx.readOnly ? tn("ov.needs.emptyClosed") : tn("ov.needs.empty")),
-    mine.length > 6 ? h("a.card-foot", { href: ctx.href("inbox", null, {}) }, `+${mine.length - 6} · ${tn("ov.openInbox")}`) : null,
-  );
-}
-
-function heroRow(ctx, it) {
-  const href = ctx.itemHref(it);
-  const owner = ctx.person(it.owner);
-  const d = dueIn(it, ctx.today);
-  let sub;
-  let right;
-  if (it.kind === "confirm") {
-    const cs = confirmation(it, ctx.state);
-    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${cs.state === "expired" ? tn("ov.needs.expired") : tn("ov.needs.ready")}`;
-    right = h(`a.btn${cs.state === "expired" ? "" : ".sig"}`, { href, onclick: () => ctx.setPendingFocus("confirm"), "aria-label": `${tn("ov.needs.review")}: ${it.title}` }, tn("ov.needs.review"));
-  } else if (it.kind === "decision") {
-    const q = questionFor(it, ctx.state);
-    const rec = q?.recommended ? (q.options || []).find((o) => o && o.id === q.recommended) : null;
-    const recText = rec?.label ? tn("ov.needs.recLabel", { id: q.recommended, label: rec.label }) : q?.recommended ? tn("ov.needs.rec", { id: q.recommended }) : "";
-    sub = `${[it.id, owner?.name || it.owner].filter(Boolean).join(" · ")} · ${tn("ov.needs.options", { n: q?.options?.length || 0 })}${recText ? `, ${recText}` : ""}`;
-    right = h("a.btn", { href, "aria-label": `${tn("ov.needs.review")}: ${it.title}` }, tn("ov.needs.review"));
-  } else {
-    sub = subline(it.id, it.summary);
-    right = d != null && d <= 3 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, tn("ov.needs.you"));
-  }
-  const act = actionType(it, ctx.state);
-  const due = it.kind !== "task" && d != null ? h(`span.due${d < 0 ? ".late" : d <= 1 ? ".soon" : ""}`, { title: it.due }, dueLabel(d)) : null;
-  return h(
-    "div.qrow",
-    { dataset: { ...(act ? { act } : {}), ...previewDataset(it) } },
-    kindIcon(it, "you"),
-    h("div", { style: "min-width:0" }, h("a.stretch", { href }, h("div.t", null, it.title)), h("div.s", null, actionBadge(act), due, sub, " ", blockingMark(it, ctx.state, ctx.now))),
-    right,
-  );
-}
-
-/** Blocked items, the ones that hold up the most work first, then items that went quiet. */
 function riskCard(ctx, items, stale) {
   if (ctx.readOnly) return null;
   const all = riskSets(ctx, items);

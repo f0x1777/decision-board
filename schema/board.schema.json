@@ -229,6 +229,16 @@
         }
       }
     },
+    "queueStats": {
+      "type": "object",
+      "description": "Merge queue summary computed when the board is built: size now, merges per hour over 1 h, 6 h, 24 h and 7 d, last blocking cause.",
+      "properties": {
+        "size": { "type": ["integer", "null"], "minimum": 0 },
+        "perHour": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+        "lastBlock": { "type": ["object", "null"], "properties": { "text": { "type": "string" }, "at": { "type": "string" } } },
+        "computedAt": { "type": "string", "format": "date-time" }
+      }
+    },
     "repoActivity": {
       "type": "array",
       "description": "Pull requests and commits for Analytics. This is not the activity log. group is a lane id. The UI only reads this array.",
@@ -829,6 +839,16 @@
         "recommendation": { "$ref": "#/$defs/recommendation" },
         "diff": { "$ref": "#/$defs/jsonDiff" },
         "package": { "type": "string", "description": "Package id. Required for kind=confirm." },
+        "confirm": {
+          "type": "object",
+          "description": "One-action exact confirmation. The card shows a Confirmar button (press twice) that posts a `confirmations` entry carrying confirmedPkg, confirmedObject and its sha256. Only valid on an item that waits on the operator (needs=you).",
+          "required": ["pkg", "object"],
+          "properties": {
+            "pkg": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,120}$", "description": "Package id the operator confirms." },
+            "object": { "type": "string", "minLength": 1, "maxLength": 6000, "description": "The exact object text, copied from the package." }
+          },
+          "additionalProperties": false
+        },
         "question": { "type": "string", "description": "Question id. Required for kind=decision." },
         "milestone": { "type": "string" },
         "steps": {
