@@ -1453,6 +1453,10 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
 .sprintcard .row.sub span{white-space:nowrap}
+.sprintpick{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.sprintpick select{width:100%;height:28px;padding:0 6px;border-radius:6px;background:var(--wash);color:var(--ink);border:0;font:inherit;font-size:12px}
+.sprintpick .sp-back{font-size:12px;color:var(--signal);font-weight:500}
+.sprintpick .sp-back:hover{text-decoration:underline}
 /* roadmap: PRs and issues counted apart, merged drawn solid and pending outlined */
 .rm-work{display:inline-flex;align-items:center;gap:8px}
 .wk-pr{display:inline-flex;align-items:center;gap:3px;font:500 11px "Geist Mono",monospace;color:var(--mute);white-space:nowrap}

@@ -22,8 +22,8 @@ import { collectRegister, pendingDecisions } from "./register.js";
 import { logView } from "./views/log.js";
 import { settingsView } from "./views/settings.js";
 import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readDensityPref, readLastProject, readPings, readProjectColors, readProjectViews, writeDensityPref, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
-import { rememberedView, sprintRole } from "./sprints.js";
-import { sprintSteps } from "./views/sprintswitch.js";
+import { defaultSprintId, rememberedView, sprintParamFor, sprintRole } from "./sprints.js";
+import { sprintPicker, sprintSteps } from "./views/sprintswitch.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
 import { sprintBanner } from "./views/common.js";
@@ -147,9 +147,11 @@ function buildCtx() {
   const items = new Map(state.items.map((i) => [i.id, i]));
 
   // An item link opens that item's sprint, whatever ?sprint= says, so read-only follows the item.
-  let sprintId = route.sprint || state.currentSprint;
+  // No ?sprint=: the sprint that contains today, else the board's currentSprint (sprints.js defaultSprintId).
+  const defaultId = defaultSprintId(state);
+  let sprintId = route.sprint || defaultId;
   if (route.id && items.get(route.id)?.sprint) sprintId = items.get(route.id).sprint;
-  const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
+  const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === defaultId) || state.sprints[0];
 
   const turnCache = new Map();
   const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
@@ -190,7 +192,7 @@ function buildCtx() {
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
     projectEntryHref: (projectId) => projectEntryHash(projects.find((p) => p.id === projectId)),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: sprintParamFor(state, it.sprint), tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
       if (on) requestPingPermission();
@@ -402,6 +404,21 @@ function rememberView(ctx) {
   if (!id || ctx.route.view === "needs") return;
   const r = ctx.route;
   writeProjectView(id, { sprint: r.sprint || null, lane: r.lane || null, agent: r.agent || null, rigor: r.rigor || null });
+}
+
+/**
+ * On a fresh load whose address names no sprint, open the month this viewer last chose on this board
+ * (the choice is kept per board by rememberView). "Back to the current month" forgets it. Runs once, so
+ * clicking that link is never undone.
+ */
+function restoreSprintChoice() {
+  const first = parseLocationHash(location.hash, hashOpts());
+  const at = first.redirect ? parseLocationHash(first.redirect, hashOpts()) : first;
+  if (at.sprint || at.itemId || at.view === "needs") return;
+  const id = at.projectId || mainId;
+  const saved = rememberedView(readProjectViews()[id], projects.find((p) => p.id === id)?.state);
+  if (!saved.sprint) return;
+  replaceHash(formatProjectHash({ multi, projectId: id, view: at.view, sprint: saved.sprint, lane: at.lane, tab: at.tab, agent: at.agent, rigor: at.rigor }));
 }
 
 /** The address that opens a project where the viewer left it: its home view, sprint and filters. */
@@ -669,6 +686,7 @@ function renderSide(ctx) {
         h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
+      sprintPicker(ctx),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
     ),
@@ -1358,7 +1376,7 @@ function choose(i) {
   }
   const ctx = buildCtx();
   const target = e.projectId && e.projectId !== ctx.route.projectId
-    ? ctx.projectHref(e.projectId, "inbox", e.item.id, { sprint: e.item.sprint === projects.find((p) => p.id === e.projectId)?.state.currentSprint ? null : e.item.sprint, tab: null, lane: null })
+    ? ctx.projectHref(e.projectId, "inbox", e.item.id, { sprint: sprintParamFor(projects.find((p) => p.id === e.projectId)?.state, e.item.sprint), tab: null, lane: null })
     : ctx.itemHref(e.item);
   pendingFocus = "detail";
   if (location.hash === target) {
@@ -2068,6 +2086,7 @@ async function boot() {
   setInterval(() => {
     if (state) refreshRelTimes(document, nowFor(state), getLocale());
   }, 60000);
+  restoreSprintChoice();
   render();
   syncPings();
   maybeStartTour();

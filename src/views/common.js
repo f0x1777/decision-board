@@ -2,7 +2,7 @@ import { h, icon } from "../h.js";
 import { getLocale, t } from "../i18n.js";
 import { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } from "../model.js";
 import { absTime, relTime } from "../reltime.js";
-import { sprintRole } from "../sprints.js";
+import { sprintParamFor, sprintRole } from "../sprints.js";
 
 export function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -130,7 +130,7 @@ export function sprintBanner(ctx) {
       ` · ${ctx.sprint.name} · ${shortDay(r.start)} – ${shortDay(r.end)} · `,
       planned ? t("banner.plannedNote", { name: curName }) : t("banner.readOnly"),
     ),
-    h("a", { href: ctx.href(view, null, { sprint: null }) }, t("banner.back", { name: curName })),
+    h("a", { href: ctx.href(view, null, { sprint: cur ? sprintParamFor(ctx.state, cur.id) : null }) }, t("banner.back", { name: curName })),
   );
 }
 
