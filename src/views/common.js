@@ -2,7 +2,8 @@ import { h, icon } from "../h.js";
 import { getLocale, t } from "../i18n.js";
 import { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } from "../model.js";
 import { absTime, relTime } from "../reltime.js";
-import { sprintParamFor, sprintRole } from "../sprints.js";
+import { movedFrom } from "../plan.js";
+import { sprintParamFor, sprintRole, sprintShortName } from "../sprints.js";
 
 export function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
@@ -259,4 +260,24 @@ export function prCount(item) {
 export function workLine(item) {
   const w = workCounts(item);
   return [w.prs.total ? t("rm.prsLabel", w.prs) : "", w.issues.total ? t("rm.issuesLabel", { done: w.issues.resolved, total: w.issues.total }) : ""].filter(Boolean).join(" · ");
+}
+
+/** "Plan original: X de N (Y%) · Movidas a enero: M · Hecho sobre lo que quedó: Z/(N−M) (W%)", or null when nothing moved out. */
+export function planText(ctx, plan) {
+  if (!plan) return null;
+  const to = plan.movedTo.map((id) => sprintShortName(ctx.state.sprints.find((s) => s.id === id), getLocale()) || id).join(", ");
+  return t("plan.line", { done: plan.done, planned: plan.planned, pct: plan.pct, to, moved: plan.moved, keptDone: plan.keptDone, kept: plan.kept, keptPct: plan.keptPct });
+}
+
+/** The same numbers for one lane, short enough for a table cell. */
+export function planLaneText(plan) {
+  return plan ? t("plan.lane", { done: plan.done, planned: plan.planned, moved: plan.moved, keptDone: plan.keptDone, kept: plan.kept, keptPct: plan.keptPct }) : null;
+}
+
+/** "viene de diciembre": the pill on a card that moved in from another sprint. Null for a card that did not move. */
+export function fromPill(ctx, it) {
+  const from = movedFrom(it);
+  if (!from) return null;
+  const name = sprintShortName(ctx.state.sprints.find((s) => s.id === from), getLocale()) || from;
+  return h("span.pill.vio.from", { dataset: { plannedFrom: from }, title: t("plan.fromHint", { name }) }, t("plan.from", { name }));
 }

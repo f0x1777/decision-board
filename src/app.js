@@ -24,6 +24,7 @@ import { settingsView } from "./views/settings.js";
 import { formatTitle, isOnboarded, noteChecklist, setOnboarded, readDensityPref, readLastProject, readPings, readProjectColors, readProjectViews, writeDensityPref, writeLastProject, writePings, writeProjectColor, writeProjectView } from "./prefs.js";
 import { defaultSprintId, rememberedView, sprintParamFor, sprintRole } from "./sprints.js";
 import { sprintPicker, sprintSteps } from "./views/sprintswitch.js";
+import { planProgress } from "./plan.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
 import { sprintBanner } from "./views/common.js";
@@ -686,12 +687,20 @@ function renderSide(ctx) {
         h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
+      sidePlan(ctx),
       sprintPicker(ctx),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
     ),
   ].filter((node) => node instanceof Node),
   );
+}
+
+/** Original plan of the sprint in view, only when cards moved out of it. */
+function sidePlan(ctx) {
+  const p = planProgress(ctx.state.items, ctx.sprint.id);
+  if (!p) return null;
+  return h("div.row.sub.plan-side", { dataset: { planSide: "" }, title: t("plan.sideHint", { moved: p.moved }) }, h("span", null, t("plan.side", { done: p.done, planned: p.planned, pct: p.pct, moved: p.moved })));
 }
 
 function shortLabel(s = "") {

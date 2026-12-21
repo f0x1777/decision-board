@@ -1673,3 +1673,11 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .nest-grp>summary{cursor:pointer;font-size:12px;color:var(--mute);padding:2px 0}
 .nest-sub{list-style:none;margin:0;padding:0}
 .pv-child{margin-left:18px;border-left:2px solid var(--edge);padding-left:10px}
+
+.plan-line{margin:0 0 8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.an-note.plan-line{margin:4px 0 8px}
+.plan-lane{display:block;font-size:11px;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-row .meta .plan-lane{display:inline}
+.sprintcard .plan-side{margin-top:4px}
+.sprintcard .plan-side span{white-space:normal}
+.pill.from{height:20px;font-size:11px}

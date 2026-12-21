@@ -8,7 +8,7 @@ import {
   WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
@@ -280,6 +280,7 @@ function listRow(ctx, it, sel) {
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
   const unsent = ctx.delivery?.applies && pendingEntries(entriesForItem(ctx.delivery.entries, it.id)).length ? h("span.unsent", { dataset: { delivery: "pending" } }, tx("delivery.notsent")) : null;
   const compact = ctx.density === "compact";
+  const moved = fromPill(ctx, it);
   const stale = isStaleItem(it, ctx.state.project, ctx.now)
     ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
     : null;
@@ -295,10 +296,11 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    (!compact && (lc || it.model || it.updatedAt)) || asked || unsent || files || blocking || stale || cs?.state === "expired"
+    (!compact && (lc || it.model || it.updatedAt)) || moved || asked || unsent || files || blocking || stale || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
+          moved,
           !compact && it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
           !compact && lc ? h("span", null, lc) : null,
           files
@@ -862,6 +864,7 @@ export function propsPane(ctx, it) {
       ),
       h("div.prop", null, h("span", null, "Needs"), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? "Agent" : "Nothing")),
       h("div.prop", null, h("span", null, "Owner"), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
+      fromPill(ctx, it) ? h("div.prop", { dataset: { prop: "plannedSprint" } }, h("span", null, tx("plan.prop")), h("span.v", null, fromPill(ctx, it))) : null,
       it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
       it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,

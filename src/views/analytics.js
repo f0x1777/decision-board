@@ -16,7 +16,8 @@ import {
   shareSlices,
 } from "../analytics.js";
 import { addDays, fmtDay, isoDay, parseDay, groupProgress, safeColor, sprintProgress, sprintRange } from "../model.js";
-import { laneDot, linkPill, relTimeEl, sprintBanner, topbar } from "./common.js";
+import { laneDot, linkPill, planLaneText, planText, relTimeEl, sprintBanner, topbar } from "./common.js";
+import { lanesWithMoves, planProgress } from "../plan.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
 import { flowSections } from "./flow.js";
@@ -320,15 +321,29 @@ const scopedItems = (ctx, laneId) => (laneId ? ctx.sprintItems.filter((it) => it
 /** The sprint's item progress, the same count as the Overview. Shown even when there is no PR or commit activity. */
 function sprintLine(ctx, laneId) {
   const progress = sprintProgress(scopedItems(ctx, laneId));
-  if (!progress.total) return null;
+  const plan = planText(ctx, planProgress(ctx.state.items, ctx.sprint.id, { lane: laneId || undefined }));
+  const planNote = plan ? h("p.an-note.plan-line", { dataset: { planLine: "" } }, plan) : null;
+  if (!progress.total) return planNote;
   const vars = { pct: progress.pct, done: progress.done, total: progress.total };
   const lane = laneId ? ctx.lane(laneId) : null;
-  return h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+  const note = h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+  return planNote ? [note, planNote] : note;
+}
+
+/** " · Plan 12/40 · 8 moved · 10/32 (31%)" for a lane that had cards move out of the sprint. */
+function planMeta(ctx, laneId) {
+  const text = planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: laneId }));
+  return text ? h("span.plan-lane", { dataset: { planLane: laneId } }, ` · ${text}`) : null;
 }
 
 /** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
 function progressSection(ctx, laneId) {
   const rows = groupProgress(scopedItems(ctx, laneId), ctx.state.lanes);
+  // A lane whose cards all moved to another sprint still reports its original plan.
+  const moved = laneId ? new Set() : lanesWithMoves(ctx.state.items, ctx.sprint.id);
+  for (const lane of ctx.state.lanes) {
+    if (moved.has(lane.id) && !rows.some((r) => r.lane.id === lane.id)) rows.push({ lane, total: 0, done: 0, pct: 0, openIssues: 0, openPrs: 0 });
+  }
   if (!rows.length) return null;
   return h(
     "section.an-sec",
@@ -348,7 +363,7 @@ function progressSection(ctx, laneId) {
             { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
             PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
           ),
-          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`, planMeta(ctx, r.lane.id)),
         ),
       ),
     ),

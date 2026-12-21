@@ -17,6 +17,16 @@ const MONTHS = {
 
 const byStart = (a, b) => String(a.start || "").localeCompare(String(b.start || "")) || String(a.id).localeCompare(String(b.id));
 
+/** A short name for the month a card moved from or to: "diciembre" / "December" for a month sprint, else the sprint's own name. */
+export function sprintShortName(sprint, locale = "en") {
+  if (!sprint) return "";
+  if (sprint.length === "month" && /^\d{4}-\d{2}/.test(sprint.start || "")) {
+    const name = monthName(locale, Number(sprint.start.slice(5, 7)) - 1);
+    return locale === "es" ? name.toLowerCase() : name;
+  }
+  return sprint.name || sprint.id;
+}
+
 /** "current", "past" or "planned", relative to the board's currentSprint. No current sprint: everything is past. */
 export function sprintRole(sprint, state) {
   if (!sprint) return "past";

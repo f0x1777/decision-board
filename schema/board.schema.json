@@ -811,6 +811,7 @@
         },
         "updatedAt": { "type": "string", "format": "date-time", "description": "When this item last changed. Shown as a relative time (\"5 min ago\") with the exact time on hover. Optional." },
         "sprint": { "type": "string" },
+        "plannedSprint": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The sprint this card was first planned in, set when it moves to another sprint (`sprint` changes, `plannedSprint` keeps the original). It must be a sprint on the board. The sprint it left shows the original plan, what moved and the progress on what stayed; the sprint it joined marks the card \"from <month>\". Omitted means it never moved." },
         "week": { "type": "integer", "minimum": 1 },
         "start": { "$ref": "#/$defs/day" },
         "due": { "$ref": "#/$defs/day" },

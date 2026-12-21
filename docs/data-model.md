@@ -54,6 +54,8 @@ The top coordinator writes only the first file. Each group coordinator writes on
 ]
 ```
 
+**Moving a card between sprints.** Change the item's `sprint` and keep where it was first planned in the optional `plannedSprint` (a sprint id on the board; `scripts/check-refs.mjs` flags an unknown one). The sprint it left then reports its original plan: "Original plan: X of N (Y%) · Moved to January: M · Done of what stayed: Z/(N−M) (W%)", on the Overview and Analytics, in the sidebar card, and per lane. Cancelled items are out of every count. The sprint it joined marks the card "from December" in the list and the properties. A card with no `plannedSprint`, or one equal to its `sprint`, never moved.
+
 Items, milestones and snapshots of November carry `"sprint": "s-2026-11"` (snapshots are scoped by date). A planned sprint may have no items yet.
 
 **Projects.** One board JSON is one project (`project.id`). Several projects on one page come from `boards.json` (modular page) or `#board-index` plus `data-project` blocks (single file); see the README's *Several projects*. Each project has its own overlay, its own answers export and its own remembered view.
