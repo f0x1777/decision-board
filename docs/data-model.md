@@ -43,7 +43,7 @@ The top coordinator writes only the first file. Each group coordinator writes on
 
 ## Sprints and projects
 
-**Sprints.** Keep past sprints in `sprints[]` with their items (`item.sprint`), add the next one when it is planned, and move `currentSprint` when it starts. The page never changes `currentSprint`. The sprint in view is `?sprint=<id>` in the address; with no parameter it is `currentSprint`. A sprint id the board no longer has falls back to `currentSprint`. Example for a monthly board:
+**Sprints.** Keep past sprints in `sprints[]` with their items (`item.sprint`), add the next one when it is planned, and move `currentSprint` when it starts. The page never changes `currentSprint`. The sprint in view is `?sprint=<id>` in the address. With no parameter it is the sprint whose date range contains today (read in `project.timezone`), else `currentSprint`; this only picks what is in view, `currentSprint` stays the writable sprint. A month selector in the sidebar card lists every sprint on every view, remembers the viewer's choice per board in the browser, and offers "Back to the current month". A sprint id the board no longer has falls back to the same default. Example for a monthly board:
 
 ```json
 "currentSprint": "s-2026-12",

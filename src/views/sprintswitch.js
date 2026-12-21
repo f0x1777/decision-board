@@ -4,10 +4,37 @@
 
 import { h, icon } from "../h.js";
 import { t } from "../i18n.js";
-import { sprintChoices, sprintRole } from "../sprints.js";
+import { defaultSprintId, sprintChoices, sprintOptions, sprintParamFor, sprintRole } from "../sprints.js";
 
 function sprintParam(ctx, sprint) {
-  return sprint.id === ctx.state.currentSprint ? null : sprint.id;
+  return sprintParamFor(ctx.state, sprint.id);
+}
+
+/**
+ * The month selector in the sidebar card, so it is on every view. It lists every sprint in date order,
+ * marks the default one (the sprint that contains today), and offers one click back to it.
+ * The choice rides in the address (?sprint=) and app.js remembers it per board.
+ */
+export function sprintPicker(ctx) {
+  const options = sprintOptions(ctx.state);
+  if (options.length < 2) return null;
+  const view = ctx.route.view === "needs" ? "overview" : ctx.route.view;
+  const def = defaultSprintId(ctx.state);
+  return h(
+    "div.sprintpick",
+    { dataset: { sprintPicker: "" } },
+    h(
+      "select",
+      {
+        "aria-label": t("sprint.pick"),
+        title: t("sprint.pick"),
+        dataset: { sprintPick: "" },
+        onchange: (e) => ctx.go(ctx.href(view, null, { sprint: sprintParamFor(ctx.state, e.target.value) })),
+      },
+      options.map((o) => h("option", { value: o.id, selected: o.id === ctx.sprint?.id }, o.id === def ? `${o.name} · ${t("sprint.pick.now")}` : o.name)),
+    ),
+    ctx.sprint?.id !== def ? h("a.sp-back", { href: ctx.href(view, null, { sprint: null }), dataset: { sprintBack: "" } }, t("sprint.backToCurrent")) : null,
+  );
 }
 
 /** `nav.seg` of links: the previous, current and next sprint, the one in view, and "All" when more exist. */

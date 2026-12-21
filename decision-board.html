@@ -1480,6 +1480,10 @@ table.prog thead th.num{font-family:inherit;font-size:12px}
 .tk-done summary{cursor:pointer;padding:10px 14px;color:var(--mute);font-size:12px;font-weight:500;list-style-position:inside}
 .tk-done summary:hover{color:var(--ink)}
 .sprintcard .row.sub span{white-space:nowrap}
+.sprintpick{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.sprintpick select{width:100%;height:28px;padding:0 6px;border-radius:6px;background:var(--wash);color:var(--ink);border:0;font:inherit;font-size:12px}
+.sprintpick .sp-back{font-size:12px;color:var(--signal);font-weight:500}
+.sprintpick .sp-back:hover{text-decoration:underline}
 /* roadmap: PRs and issues counted apart, merged drawn solid and pending outlined */
 .rm-work{display:inline-flex;align-items:center;gap:8px}
 .wk-pr{display:inline-flex;align-items:center;gap:3px;font:500 11px "Geist Mono",monospace;color:var(--mute);white-space:nowrap}
@@ -5640,6 +5644,9 @@ const EN = {
   "sprint.tag.planned": "planned",
   "sprint.all": "All ({n} more)",
   "sprint.allHint": "Every sprint is listed in Sprint settings",
+  "sprint.pick": "Month",
+  "sprint.pick.now": "current",
+  "sprint.backToCurrent": "Back to the current month",
   "sprint.prev": "Previous sprint: {name}",
   "sprint.next": "Next sprint: {name}",
   "banner.past": "Viewing a past sprint",
@@ -6331,6 +6338,9 @@ const ES = {
   "sprint.tag.planned": "planificado",
   "sprint.all": "Todos ({n} más)",
   "sprint.allHint": "Todos los sprints están en Ajustes del sprint",
+  "sprint.pick": "Mes",
+  "sprint.pick.now": "actual",
+  "sprint.backToCurrent": "Volver al mes actual",
   "sprint.prev": "Sprint anterior: {name}",
   "sprint.next": "Sprint siguiente: {name}",
   "banner.past": "Estás viendo un sprint pasado",
@@ -9234,7 +9244,7 @@ return { TRACKED_KINDS, deliveryEntries, pendingEntries, entriesForItem };
 
 // src/sprints.js
 __mods["src/sprints.js"] = (() => {
-const { addDays, isoDay, sprintRange } = __mods["src/model.js"];
+const { addDays, isoDay, nowFor, sprintRange } = __mods["src/model.js"];
 const { t } = __mods["src/i18n.js"];
 // Sprint switching and operator requests. Pure: nothing here writes the board.
 //
@@ -9261,6 +9271,44 @@ function sprintRole(sprint, state) {
   if (!cur) return "past";
   // Start date alone: a sprint that starts the same day as the current one is not planned.
   return String(sprint.start || "") > String(cur.start || "") ? "planned" : "past";
+}
+
+/** Today as YYYY-MM-DD in the project's time zone (UTC when it has none or it is not valid). */
+function localDay(state, now = nowFor(state)) {
+  const tz = state?.project?.timezone || "UTC";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch {
+    return isoDay(now);
+  }
+}
+
+/**
+ * The sprint a viewer lands on: the one whose date range contains today in the project's time zone
+ * (the latest start when ranges overlap), else the board's `currentSprint`, else the first sprint.
+ * It only picks what is in view. Which sprint is writable stays `currentSprint`.
+ */
+function defaultSprintId(state, now = nowFor(state)) {
+  const list = [...(state?.sprints || [])].filter((s) => s?.start).sort(byStart);
+  const day = localDay(state, now);
+  let hit = null;
+  for (const s of list) {
+    const r = sprintRange(s);
+    if (isoDay(r.start) <= day && day <= isoDay(r.end)) hit = s;
+  }
+  if (hit) return hit.id;
+  if ((state?.sprints || []).some((s) => s.id === state?.currentSprint)) return state.currentSprint;
+  return state?.sprints?.[0]?.id ?? null;
+}
+
+/** The `?sprint=` value for a link to `id`: null for the default sprint, which needs no parameter. */
+function sprintParamFor(state, id) {
+  return id === defaultSprintId(state) ? null : id;
+}
+
+/** Every sprint in date order, for the month selector. */
+function sprintOptions(state) {
+  return [...(state?.sprints || [])].sort(byStart);
 }
 
 /**
@@ -9386,19 +9434,19 @@ function pendingRequests(state, projectIds = []) {
 
 /**
  * A project's remembered filters and sprint, checked against its board now.
- * Unknown sprints and lanes are dropped; the current sprint needs no parameter.
+ * Unknown sprints and lanes are dropped; the default sprint needs no parameter.
  */
 function rememberedView(saved, state) {
   const out = { sprint: null, lane: null, agent: null, rigor: null };
   if (!saved || typeof saved !== "object") return out;
-  if (saved.sprint && saved.sprint !== state?.currentSprint && (state?.sprints || []).some((s) => s.id === saved.sprint)) out.sprint = saved.sprint;
+  if (saved.sprint && saved.sprint !== defaultSprintId(state) && (state?.sprints || []).some((s) => s.id === saved.sprint)) out.sprint = saved.sprint;
   if (saved.lane && (state?.lanes || []).some((l) => l.id === saved.lane)) out.lane = saved.lane;
   if (typeof saved.agent === "string" && saved.agent) out.agent = saved.agent;
   if (typeof saved.rigor === "string" && saved.rigor) out.rigor = saved.rigor;
   return out;
 }
 
-return { sprintRole, sprintChoices, nextSprintDraft, slugId, sprintErrors, requestRefusal, pendingRequests, rememberedView };
+return { sprintRole, localDay, defaultSprintId, sprintParamFor, sprintOptions, sprintChoices, nextSprintDraft, slugId, sprintErrors, requestRefusal, pendingRequests, rememberedView };
 })();
 
 // src/store.js
@@ -13822,7 +13870,7 @@ const { h, icon } = __mods["src/h.js"];
 const { getLocale, t } = __mods["src/i18n.js"];
 const { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } = __mods["src/model.js"];
 const { absTime, relTime } = __mods["src/reltime.js"];
-const { sprintRole } = __mods["src/sprints.js"];
+const { sprintParamFor, sprintRole } = __mods["src/sprints.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -13949,7 +13997,7 @@ function sprintBanner(ctx) {
       ` · ${ctx.sprint.name} · ${shortDay(r.start)} – ${shortDay(r.end)} · `,
       planned ? t("banner.plannedNote", { name: curName }) : t("banner.readOnly"),
     ),
-    h("a", { href: ctx.href(view, null, { sprint: null }) }, t("banner.back", { name: curName })),
+    h("a", { href: ctx.href(view, null, { sprint: cur ? sprintParamFor(ctx.state, cur.id) : null }) }, t("banner.back", { name: curName })),
   );
 }
 
@@ -18792,14 +18840,41 @@ return { usageWindow, day, count, tokenCell, modelName, modelsView, stackView };
 __mods["src/views/sprintswitch.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { t } = __mods["src/i18n.js"];
-const { sprintChoices, sprintRole } = __mods["src/sprints.js"];
+const { defaultSprintId, sprintChoices, sprintOptions, sprintParamFor, sprintRole } = __mods["src/sprints.js"];
 // The sprint switcher: the header control on sprint-scoped views and the
 // previous/next steps on the sidebar sprint card. The choice lives in the
 // address (?sprint=), so every view follows it and agents keep currentSprint.
 
 
 function sprintParam(ctx, sprint) {
-  return sprint.id === ctx.state.currentSprint ? null : sprint.id;
+  return sprintParamFor(ctx.state, sprint.id);
+}
+
+/**
+ * The month selector in the sidebar card, so it is on every view. It lists every sprint in date order,
+ * marks the default one (the sprint that contains today), and offers one click back to it.
+ * The choice rides in the address (?sprint=) and app.js remembers it per board.
+ */
+function sprintPicker(ctx) {
+  const options = sprintOptions(ctx.state);
+  if (options.length < 2) return null;
+  const view = ctx.route.view === "needs" ? "overview" : ctx.route.view;
+  const def = defaultSprintId(ctx.state);
+  return h(
+    "div.sprintpick",
+    { dataset: { sprintPicker: "" } },
+    h(
+      "select",
+      {
+        "aria-label": t("sprint.pick"),
+        title: t("sprint.pick"),
+        dataset: { sprintPick: "" },
+        onchange: (e) => ctx.go(ctx.href(view, null, { sprint: sprintParamFor(ctx.state, e.target.value) })),
+      },
+      options.map((o) => h("option", { value: o.id, selected: o.id === ctx.sprint?.id }, o.id === def ? `${o.name} · ${t("sprint.pick.now")}` : o.name)),
+    ),
+    ctx.sprint?.id !== def ? h("a.sp-back", { href: ctx.href(view, null, { sprint: null }), dataset: { sprintBack: "" } }, t("sprint.backToCurrent")) : null,
+  );
 }
 
 /** `nav.seg` of links: the previous, current and next sprint, the one in view, and "All" when more exist. */
@@ -18845,7 +18920,7 @@ function sprintSteps(ctx) {
   return [step(list[i - 1], "prev"), step(list[i + 1], "next")];
 }
 
-return { sprintSwitch, sprintSteps };
+return { sprintPicker, sprintSwitch, sprintSteps };
 })();
 
 // src/views/overview.js
@@ -22984,8 +23059,8 @@ const { collectRegister, pendingDecisions } = __mods["src/register.js"];
 const { logView } = __mods["src/views/log.js"];
 const { settingsView } = __mods["src/views/settings.js"];
 const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readDensityPref, readLastProject, readPings, readProjectColors, readProjectViews, writeDensityPref, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
-const { rememberedView, sprintRole } = __mods["src/sprints.js"];
-const { sprintSteps } = __mods["src/views/sprintswitch.js"];
+const { defaultSprintId, rememberedView, sprintParamFor, sprintRole } = __mods["src/sprints.js"];
+const { sprintPicker, sprintSteps } = __mods["src/views/sprintswitch.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
 const { sprintBanner } = __mods["src/views/common.js"];
@@ -23108,9 +23183,11 @@ function buildCtx() {
   const items = new Map(state.items.map((i) => [i.id, i]));
 
   // An item link opens that item's sprint, whatever ?sprint= says, so read-only follows the item.
-  let sprintId = route.sprint || state.currentSprint;
+  // No ?sprint=: the sprint that contains today, else the board's currentSprint (sprints.js defaultSprintId).
+  const defaultId = defaultSprintId(state);
+  let sprintId = route.sprint || defaultId;
   if (route.id && items.get(route.id)?.sprint) sprintId = items.get(route.id).sprint;
-  const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === state.currentSprint) || state.sprints[0];
+  const sprint = state.sprints.find((s) => s.id === sprintId) || state.sprints.find((s) => s.id === defaultId) || state.sprints[0];
 
   const turnCache = new Map();
   const sprintItems = state.items.filter((i) => i.sprint === sprint.id);
@@ -23151,7 +23228,7 @@ function buildCtx() {
     href: (view, id, params = {}) => makeHref(route, view, id, params),
     projectHref: (projectId, view, id, params = {}) => makeHref(route, view, id, params, projectId),
     projectEntryHref: (projectId) => projectEntryHash(projects.find((p) => p.id === projectId)),
-    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: it.sprint === state.currentSprint ? null : it.sprint, tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
+    itemHref: (it) => makeHref(route, "inbox", it.id, { sprint: sprintParamFor(state, it.sprint), tab: null, lane: null, agent: null, rigor: route.rigor && it.rigor === route.rigor ? route.rigor : null }),
     onPings: (on, seconds) => {
       writePings({ on, seconds });
       if (on) requestPingPermission();
@@ -23363,6 +23440,21 @@ function rememberView(ctx) {
   if (!id || ctx.route.view === "needs") return;
   const r = ctx.route;
   writeProjectView(id, { sprint: r.sprint || null, lane: r.lane || null, agent: r.agent || null, rigor: r.rigor || null });
+}
+
+/**
+ * On a fresh load whose address names no sprint, open the month this viewer last chose on this board
+ * (the choice is kept per board by rememberView). "Back to the current month" forgets it. Runs once, so
+ * clicking that link is never undone.
+ */
+function restoreSprintChoice() {
+  const first = parseLocationHash(location.hash, hashOpts());
+  const at = first.redirect ? parseLocationHash(first.redirect, hashOpts()) : first;
+  if (at.sprint || at.itemId || at.view === "needs") return;
+  const id = at.projectId || mainId;
+  const saved = rememberedView(readProjectViews()[id], projects.find((p) => p.id === id)?.state);
+  if (!saved.sprint) return;
+  replaceHash(formatProjectHash({ multi, projectId: id, view: at.view, sprint: saved.sprint, lane: at.lane, tab: at.tab, agent: at.agent, rigor: at.rigor }));
 }
 
 /** The address that opens a project where the viewer left it: its home view, sprint and filters. */
@@ -23630,6 +23722,7 @@ function renderSide(ctx) {
         h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
+      sprintPicker(ctx),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
     ),
@@ -24319,7 +24412,7 @@ function choose(i) {
   }
   const ctx = buildCtx();
   const target = e.projectId && e.projectId !== ctx.route.projectId
-    ? ctx.projectHref(e.projectId, "inbox", e.item.id, { sprint: e.item.sprint === projects.find((p) => p.id === e.projectId)?.state.currentSprint ? null : e.item.sprint, tab: null, lane: null })
+    ? ctx.projectHref(e.projectId, "inbox", e.item.id, { sprint: sprintParamFor(projects.find((p) => p.id === e.projectId)?.state, e.item.sprint), tab: null, lane: null })
     : ctx.itemHref(e.item);
   pendingFocus = "detail";
   if (location.hash === target) {
@@ -25029,6 +25122,7 @@ async function boot() {
   setInterval(() => {
     if (state) refreshRelTimes(document, nowFor(state), getLocale());
   }, 60000);
+  restoreSprintChoice();
   render();
   syncPings();
   maybeStartTour();

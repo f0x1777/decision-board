@@ -5,7 +5,7 @@
 // New sprints and new projects are requests in the answers export; the
 // coordinator adds them to the board data and republishes.
 
-import { addDays, isoDay, sprintRange } from "./model.js";
+import { addDays, isoDay, nowFor, sprintRange } from "./model.js";
 import { t } from "./i18n.js";
 
 const ID = /^[A-Za-z0-9._-]{1,64}$/;
@@ -25,6 +25,44 @@ export function sprintRole(sprint, state) {
   if (!cur) return "past";
   // Start date alone: a sprint that starts the same day as the current one is not planned.
   return String(sprint.start || "") > String(cur.start || "") ? "planned" : "past";
+}
+
+/** Today as YYYY-MM-DD in the project's time zone (UTC when it has none or it is not valid). */
+export function localDay(state, now = nowFor(state)) {
+  const tz = state?.project?.timezone || "UTC";
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch {
+    return isoDay(now);
+  }
+}
+
+/**
+ * The sprint a viewer lands on: the one whose date range contains today in the project's time zone
+ * (the latest start when ranges overlap), else the board's `currentSprint`, else the first sprint.
+ * It only picks what is in view. Which sprint is writable stays `currentSprint`.
+ */
+export function defaultSprintId(state, now = nowFor(state)) {
+  const list = [...(state?.sprints || [])].filter((s) => s?.start).sort(byStart);
+  const day = localDay(state, now);
+  let hit = null;
+  for (const s of list) {
+    const r = sprintRange(s);
+    if (isoDay(r.start) <= day && day <= isoDay(r.end)) hit = s;
+  }
+  if (hit) return hit.id;
+  if ((state?.sprints || []).some((s) => s.id === state?.currentSprint)) return state.currentSprint;
+  return state?.sprints?.[0]?.id ?? null;
+}
+
+/** The `?sprint=` value for a link to `id`: null for the default sprint, which needs no parameter. */
+export function sprintParamFor(state, id) {
+  return id === defaultSprintId(state) ? null : id;
+}
+
+/** Every sprint in date order, for the month selector. */
+export function sprintOptions(state) {
+  return [...(state?.sprints || [])].sort(byStart);
 }
 
 /**
@@ -150,12 +188,12 @@ export function pendingRequests(state, projectIds = []) {
 
 /**
  * A project's remembered filters and sprint, checked against its board now.
- * Unknown sprints and lanes are dropped; the current sprint needs no parameter.
+ * Unknown sprints and lanes are dropped; the default sprint needs no parameter.
  */
 export function rememberedView(saved, state) {
   const out = { sprint: null, lane: null, agent: null, rigor: null };
   if (!saved || typeof saved !== "object") return out;
-  if (saved.sprint && saved.sprint !== state?.currentSprint && (state?.sprints || []).some((s) => s.id === saved.sprint)) out.sprint = saved.sprint;
+  if (saved.sprint && saved.sprint !== defaultSprintId(state) && (state?.sprints || []).some((s) => s.id === saved.sprint)) out.sprint = saved.sprint;
   if (saved.lane && (state?.lanes || []).some((l) => l.id === saved.lane)) out.lane = saved.lane;
   if (typeof saved.agent === "string" && saved.agent) out.agent = saved.agent;
   if (typeof saved.rigor === "string" && saved.rigor) out.rigor = saved.rigor;
