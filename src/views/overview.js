@@ -13,7 +13,8 @@ import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { sprintSwitch } from "./sprintswitch.js";
-import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } from "./common.js";
+import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } from "./common.js";
+import { lanesWithMoves, planProgress } from "../plan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -252,10 +253,17 @@ function progressCard(ctx, items, sp, stale, compact = false) {
   // Compact shows done, blocked and % per lane; the review, in-progress and to-do counts stay in Analytics.
   const cols = compact ? STATUS_COLS.filter(([s]) => s === "done" || s === "blocked") : STATUS_COLS;
   const staleN = stale.length;
+  // Original plan: what was planned in this sprint, including cards that moved to another one.
+  const plan = planProgress(ctx.state.items, ctx.sprint.id);
+  const movedLanes = plan ? lanesWithMoves(ctx.state.items, ctx.sprint.id) : new Set();
   const rows = ctx.state.lanes
     .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
-    .filter((r) => r.list.length);
+    .filter((r) => r.list.length || movedLanes.has(r.lane.id));
   const noLane = items.filter((i) => !ctx.state.lanes.some((l) => l.id === i.lane));
+  const lanePlan = (key, total) => {
+    const text = total || !plan ? null : planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: key }));
+    return text ? h("span.plan-lane", { dataset: { planLane: key } }, text) : null;
+  };
   const line = (key, label, list, href, total = false, name = key) => {
     const lp = sprintProgress(list);
     const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
@@ -263,7 +271,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
     return h(
       `tr${total ? ".tot" : ""}`,
       { dataset: { lane: key } },
-      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label),
+      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label, lanePlan(key, total)),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
       ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
@@ -279,6 +287,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, tn("nav.analytics")),
       h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
     ),
+    plan ? h("p.plan-line", { dataset: { planLine: "" } }, planText(ctx, plan)) : null,
     rows.length || noLane.length
       ? h(
           "div.tbl-wrap.prog-wrap",

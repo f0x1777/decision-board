@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { nowFor, packageFor, questionFor, waitingOnProblems } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
 import { parentProblems } from "../src/nested.js";
+import { plannedSprintProblems } from "../src/plan.js";
 import { duplicateIds, evidenceStatus, itemStaleAfterHours, staleItems } from "../src/evidence.js";
 
 export function checkRefs(board) {
@@ -23,6 +24,7 @@ export function checkRefs(board) {
   const problems = [];
 
   problems.push(...parentProblems(items));
+  problems.push(...plannedSprintProblems(items, board?.sprints));
   for (const id of duplicateIds(items)) problems.push(`item id "${id}" is used more than once (ids must be unique)`);
 
   for (const it of items) {

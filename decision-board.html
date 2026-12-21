@@ -1701,6 +1701,14 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .nest-sub{list-style:none;margin:0;padding:0}
 .pv-child{margin-left:18px;border-left:2px solid var(--edge);padding-left:10px}
 
+.plan-line{margin:0 0 8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.an-note.plan-line{margin:4px 0 8px}
+.plan-lane{display:block;font-size:11px;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-row .meta .plan-lane{display:inline}
+.sprintcard .plan-side{margin-top:4px}
+.sprintcard .plan-side span{white-space:normal}
+.pill.from{height:20px;font-size:11px}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -5644,6 +5652,13 @@ const EN = {
   "sprint.tag.planned": "planned",
   "sprint.all": "All ({n} more)",
   "sprint.allHint": "Every sprint is listed in Sprint settings",
+  "plan.line": "Original plan: {done} of {planned} ({pct}%) · Moved to {to}: {moved} · Done of what stayed: {keptDone}/{kept} ({keptPct}%)",
+  "plan.lane": "Plan {done}/{planned} · {moved} moved · {keptDone}/{kept} of the rest ({keptPct}%)",
+  "plan.side": "Original plan {done}/{planned} · {pct}% · {moved} moved",
+  "plan.sideHint": "{moved} cards planned here moved to another sprint. See the Overview for the original plan.",
+  "plan.from": "from {name}",
+  "plan.fromHint": "Planned in {name}, moved to this sprint",
+  "plan.prop": "Planned for",
   "sprint.pick": "Month",
   "sprint.pick.now": "current",
   "sprint.backToCurrent": "Back to the current month",
@@ -6338,6 +6353,13 @@ const ES = {
   "sprint.tag.planned": "planificado",
   "sprint.all": "Todos ({n} más)",
   "sprint.allHint": "Todos los sprints están en Ajustes del sprint",
+  "plan.line": "Plan original: {done} de {planned} ({pct}%) · Movidas a {to}: {moved} · Hecho sobre lo que quedó: {keptDone}/{kept} ({keptPct}%)",
+  "plan.lane": "Plan {done}/{planned} · {moved} movidas · hecho {keptDone}/{kept} ({keptPct}%)",
+  "plan.side": "Plan original {done}/{planned} · {pct}% · {moved} movidas",
+  "plan.sideHint": "{moved} tarjetas planeadas acá pasaron a otro sprint. El plan original está en el Resumen.",
+  "plan.from": "viene de {name}",
+  "plan.fromHint": "Planeada en {name}, pasó a este sprint",
+  "plan.prop": "Planeada para",
   "sprint.pick": "Mes",
   "sprint.pick.now": "actual",
   "sprint.backToCurrent": "Volver al mes actual",
@@ -9263,6 +9285,16 @@ const MONTHS = {
 
 const byStart = (a, b) => String(a.start || "").localeCompare(String(b.start || "")) || String(a.id).localeCompare(String(b.id));
 
+/** A short name for the month a card moved from or to: "diciembre" / "December" for a month sprint, else the sprint's own name. */
+function sprintShortName(sprint, locale = "en") {
+  if (!sprint) return "";
+  if (sprint.length === "month" && /^\d{4}-\d{2}/.test(sprint.start || "")) {
+    const name = monthName(locale, Number(sprint.start.slice(5, 7)) - 1);
+    return locale === "es" ? name.toLowerCase() : name;
+  }
+  return sprint.name || sprint.id;
+}
+
 /** "current", "past" or "planned", relative to the board's currentSprint. No current sprint: everything is past. */
 function sprintRole(sprint, state) {
   if (!sprint) return "past";
@@ -9446,7 +9478,7 @@ function rememberedView(saved, state) {
   return out;
 }
 
-return { sprintRole, localDay, defaultSprintId, sprintParamFor, sprintOptions, sprintChoices, nextSprintDraft, slugId, sprintErrors, requestRefusal, pendingRequests, rememberedView };
+return { sprintShortName, sprintRole, localDay, defaultSprintId, sprintParamFor, sprintOptions, sprintChoices, nextSprintDraft, slugId, sprintErrors, requestRefusal, pendingRequests, rememberedView };
 })();
 
 // src/store.js
@@ -13864,13 +13896,84 @@ function refreshRelTimes(root, now, locale = "en") {
 return { relTime, absTime, refreshRelTimes };
 })();
 
+// src/plan.js
+__mods["src/plan.js"] = (() => {
+// Planned versus achieved when cards move between sprints. Pure helpers, no DOM.
+//
+// An item may carry `plannedSprint`: the sprint it was first planned in. When it differs from `sprint`,
+// the card moved. The sprint it left reports its original plan (everything planned there, moved or not)
+// next to what stayed; the sprint it joined marks it "from <month>".
+// Cancelled items are out of scope, as in sprintProgress.
+
+const live = (it) => it && it.status !== "cancelled";
+const pct = (n, d) => (d ? Math.floor((n / d) * 100) : 0);
+
+/** The sprint id an item was planned in: `plannedSprint`, else the sprint it is in now. */
+const plannedOf = (it) => (typeof it?.plannedSprint === "string" && it.plannedSprint ? it.plannedSprint : it?.sprint);
+
+/** The sprint id a moved item came from, or null when it never moved (or its plan equals its sprint). */
+function movedFrom(it) {
+  const p = typeof it?.plannedSprint === "string" ? it.plannedSprint : "";
+  return p && p !== it.sprint ? p : null;
+}
+
+/**
+ * The original plan of one sprint, optionally for one lane.
+ *   planned  items planned in the sprint (still there or moved away)
+ *   done     of those, how many are done (wherever they are now)
+ *   moved    planned here, now in another sprint; `movedTo` lists those sprint ids
+ *   kept     planned here and still here (planned - moved); keptDone of them are done
+ * Percentages are rounded down like sprintProgress, so 100% means all of it. Null when nothing moved
+ * out of the sprint: then the plan is the sprint and the usual progress line says it all.
+ */
+function planProgress(items, sprintId, { lane } = {}) {
+  const planned = (Array.isArray(items) ? items : []).filter((it) => live(it) && plannedOf(it) === sprintId && (!lane || it.lane === lane));
+  const movedItems = planned.filter((it) => it.sprint !== sprintId);
+  if (!movedItems.length) return null;
+  const kept = planned.filter((it) => it.sprint === sprintId);
+  const done = planned.filter((it) => it.status === "done").length;
+  const keptDone = kept.filter((it) => it.status === "done").length;
+  return {
+    planned: planned.length,
+    done,
+    pct: pct(done, planned.length),
+    moved: movedItems.length,
+    movedTo: [...new Set(movedItems.map((it) => it.sprint))],
+    kept: kept.length,
+    keptDone,
+    keptPct: pct(keptDone, kept.length),
+  };
+}
+
+/** Lane ids that have items moved out of the sprint, so a lane whose cards all moved still gets a row. */
+function lanesWithMoves(items, sprintId) {
+  const ids = new Set();
+  for (const it of Array.isArray(items) ? items : []) if (live(it) && plannedOf(it) === sprintId && it.sprint !== sprintId) ids.add(it.lane || "");
+  return ids;
+}
+
+/** Problems for the board validator: a plannedSprint that names no sprint on the board. */
+function plannedSprintProblems(items, sprints) {
+  const ids = new Set((sprints || []).map((s) => s?.id));
+  if (!ids.size) return [];
+  const out = [];
+  for (const it of items || []) {
+    if (it?.plannedSprint != null && !ids.has(it.plannedSprint)) out.push(`item ${it.id}: plannedSprint "${it.plannedSprint}" is not a sprint on this board`);
+  }
+  return out;
+}
+
+return { plannedOf, movedFrom, planProgress, lanesWithMoves, plannedSprintProblems };
+})();
+
 // src/views/common.js
 __mods["src/views/common.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { getLocale, t } = __mods["src/i18n.js"];
 const { ACTION_TYPES, ISSUE_ORDER, LINK_STATES, STATUSES, fmtDay, issueCoverage, safeColor, sprintRange, workCounts } = __mods["src/model.js"];
 const { absTime, relTime } = __mods["src/reltime.js"];
-const { sprintParamFor, sprintRole } = __mods["src/sprints.js"];
+const { movedFrom } = __mods["src/plan.js"];
+const { sprintParamFor, sprintRole, sprintShortName } = __mods["src/sprints.js"];
 function face(person, cls = "face") {
   const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
@@ -14128,7 +14231,27 @@ function workLine(item) {
   return [w.prs.total ? t("rm.prsLabel", w.prs) : "", w.issues.total ? t("rm.issuesLabel", { done: w.issues.resolved, total: w.issues.total }) : ""].filter(Boolean).join(" · ");
 }
 
-return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, shortDay, sprintBanner, relTimeEl, agoTime, confirmInPlace, dayHeading, dueLabel, issueDetail, issueBar, prCount, workLine };
+/** "Plan original: X de N (Y%) · Movidas a enero: M · Hecho sobre lo que quedó: Z/(N−M) (W%)", or null when nothing moved out. */
+function planText(ctx, plan) {
+  if (!plan) return null;
+  const to = plan.movedTo.map((id) => sprintShortName(ctx.state.sprints.find((s) => s.id === id), getLocale()) || id).join(", ");
+  return t("plan.line", { done: plan.done, planned: plan.planned, pct: plan.pct, to, moved: plan.moved, keptDone: plan.keptDone, kept: plan.kept, keptPct: plan.keptPct });
+}
+
+/** The same numbers for one lane, short enough for a table cell. */
+function planLaneText(plan) {
+  return plan ? t("plan.lane", { done: plan.done, planned: plan.planned, moved: plan.moved, keptDone: plan.keptDone, kept: plan.kept, keptPct: plan.keptPct }) : null;
+}
+
+/** "viene de diciembre": the pill on a card that moved in from another sprint. Null for a card that did not move. */
+function fromPill(ctx, it) {
+  const from = movedFrom(it);
+  if (!from) return null;
+  const name = sprintShortName(ctx.state.sprints.find((s) => s.id === from), getLocale()) || from;
+  return h("span.pill.vio.from", { dataset: { plannedFrom: from }, title: t("plan.fromHint", { name }) }, t("plan.from", { name }));
+}
+
+return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, shortDay, sprintBanner, relTimeEl, agoTime, confirmInPlace, dayHeading, dueLabel, issueDetail, issueBar, prCount, workLine, planText, planLaneText, fromPill };
 })();
 
 // src/confirmbtn.js
@@ -16300,7 +16423,7 @@ const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
@@ -16570,6 +16693,7 @@ function listRow(ctx, it, sel) {
   const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
   const unsent = ctx.delivery?.applies && pendingEntries(entriesForItem(ctx.delivery.entries, it.id)).length ? h("span.unsent", { dataset: { delivery: "pending" } }, tx("delivery.notsent")) : null;
   const compact = ctx.density === "compact";
+  const moved = fromPill(ctx, it);
   const stale = isStaleItem(it, ctx.state.project, ctx.now)
     ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
     : null;
@@ -16585,10 +16709,11 @@ function listRow(ctx, it, sel) {
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
     h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
-    (!compact && (lc || it.model || it.updatedAt)) || asked || unsent || files || blocking || stale || cs?.state === "expired"
+    (!compact && (lc || it.model || it.updatedAt)) || moved || asked || unsent || files || blocking || stale || cs?.state === "expired"
       ? h(
           "span.lc",
           null,
+          moved,
           !compact && it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
           !compact && lc ? h("span", null, lc) : null,
           files
@@ -17152,6 +17277,7 @@ function propsPane(ctx, it) {
       ),
       h("div.prop", null, h("span", null, "Needs"), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? "Agent" : "Nothing")),
       h("div.prop", null, h("span", null, "Owner"), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
+      fromPill(ctx, it) ? h("div.prop", { dataset: { prop: "plannedSprint" } }, h("span", null, tx("plan.prop")), h("span.v", null, fromPill(ctx, it))) : null,
       it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
       it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
       it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
@@ -18940,7 +19066,8 @@ const { GOAL_ORDER, goalsCompact, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
 const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
-const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { lanesWithMoves, planProgress } = __mods["src/plan.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** The header sprint switcher (src/views/sprintswitch.js). Kept under this name for the views that import it. */
@@ -19178,10 +19305,17 @@ function progressCard(ctx, items, sp, stale, compact = false) {
   // Compact shows done, blocked and % per lane; the review, in-progress and to-do counts stay in Analytics.
   const cols = compact ? STATUS_COLS.filter(([s]) => s === "done" || s === "blocked") : STATUS_COLS;
   const staleN = stale.length;
+  // Original plan: what was planned in this sprint, including cards that moved to another one.
+  const plan = planProgress(ctx.state.items, ctx.sprint.id);
+  const movedLanes = plan ? lanesWithMoves(ctx.state.items, ctx.sprint.id) : new Set();
   const rows = ctx.state.lanes
     .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
-    .filter((r) => r.list.length);
+    .filter((r) => r.list.length || movedLanes.has(r.lane.id));
   const noLane = items.filter((i) => !ctx.state.lanes.some((l) => l.id === i.lane));
+  const lanePlan = (key, total) => {
+    const text = total || !plan ? null : planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: key }));
+    return text ? h("span.plan-lane", { dataset: { planLane: key } }, text) : null;
+  };
   const line = (key, label, list, href, total = false, name = key) => {
     const lp = sprintProgress(list);
     const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
@@ -19189,7 +19323,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
     return h(
       `tr${total ? ".tot" : ""}`,
       { dataset: { lane: key } },
-      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label),
+      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label, lanePlan(key, total)),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
       ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
@@ -19205,6 +19339,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, tn("nav.analytics")),
       h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
     ),
+    plan ? h("p.plan-line", { dataset: { planLine: "" } }, planText(ctx, plan)) : null,
     rows.length || noLane.length
       ? h(
           "div.tbl-wrap.prog-wrap",
@@ -19835,7 +19970,8 @@ const { append, h } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
 const { EMPTY_COPY, WEEKDAYS, collectActivity, collectUndated, countPhrase, filterEvents, heatLevel, hoursFor, zonedParts, slotLabel, summarize, weekdayOf, shareSlices } = __mods["src/analytics.js"];
 const { addDays, fmtDay, isoDay, parseDay, groupProgress, safeColor, sprintProgress, sprintRange } = __mods["src/model.js"];
-const { laneDot, linkPill, relTimeEl, sprintBanner, topbar } = __mods["src/views/common.js"];
+const { laneDot, linkPill, planLaneText, planText, relTimeEl, sprintBanner, topbar } = __mods["src/views/common.js"];
+const { lanesWithMoves, planProgress } = __mods["src/plan.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { rosterBreakdown, rosterName } = __mods["src/stack.js"];
 const { flowSections } = __mods["src/views/flow.js"];
@@ -20138,15 +20274,29 @@ const scopedItems = (ctx, laneId) => (laneId ? ctx.sprintItems.filter((it) => it
 /** The sprint's item progress, the same count as the Overview. Shown even when there is no PR or commit activity. */
 function sprintLine(ctx, laneId) {
   const progress = sprintProgress(scopedItems(ctx, laneId));
-  if (!progress.total) return null;
+  const plan = planText(ctx, planProgress(ctx.state.items, ctx.sprint.id, { lane: laneId || undefined }));
+  const planNote = plan ? h("p.an-note.plan-line", { dataset: { planLine: "" } }, plan) : null;
+  if (!progress.total) return planNote;
   const vars = { pct: progress.pct, done: progress.done, total: progress.total };
   const lane = laneId ? ctx.lane(laneId) : null;
-  return h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+  const note = h("p.an-note", { dataset: { sprintProgress: "" } }, lane ? tn("an.progress.lineLane", { ...vars, lane: lane.name }) : tn("an.progress.line", vars));
+  return planNote ? [note, planNote] : note;
+}
+
+/** " · Plan 12/40 · 8 moved · 10/32 (31%)" for a lane that had cards move out of the sprint. */
+function planMeta(ctx, laneId) {
+  const text = planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: laneId }));
+  return text ? h("span.plan-lane", { dataset: { planLane: laneId } }, ` · ${text}`) : null;
 }
 
 /** Item progress per group: the same sprintProgress the Overview uses, plus linked work still open. */
 function progressSection(ctx, laneId) {
   const rows = groupProgress(scopedItems(ctx, laneId), ctx.state.lanes);
+  // A lane whose cards all moved to another sprint still reports its original plan.
+  const moved = laneId ? new Set() : lanesWithMoves(ctx.state.items, ctx.sprint.id);
+  for (const lane of ctx.state.lanes) {
+    if (moved.has(lane.id) && !rows.some((r) => r.lane.id === lane.id)) rows.push({ lane, total: 0, done: 0, pct: 0, openIssues: 0, openPrs: 0 });
+  }
   if (!rows.length) return null;
   return h(
     "section.an-sec",
@@ -20166,7 +20316,7 @@ function progressSection(ctx, laneId) {
             { role: "img", "aria-label": tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct }) },
             PROGRESS_SEGS.map(([key, , token]) => (r[key] ? h("i", { style: { width: `${(r[key] / r.total) * 100}%`, background: segColor(token) } }) : null)),
           ),
-          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`),
+          h("span.meta", null, `${tn("an.progress.row", { done: r.done, total: r.total, pct: r.pct })} · ${tn(r.openIssues === 1 ? "an.progress.openIssue" : "an.progress.openIssues", { n: r.openIssues })} · ${tn(r.openPrs === 1 ? "an.progress.openPr" : "an.progress.openPrs", { n: r.openPrs })}`, planMeta(ctx, r.lane.id)),
         ),
       ),
     ),
@@ -23061,6 +23211,7 @@ const { settingsView } = __mods["src/views/settings.js"];
 const { formatTitle, isOnboarded, noteChecklist, setOnboarded, readDensityPref, readLastProject, readPings, readProjectColors, readProjectViews, writeDensityPref, writeLastProject, writePings, writeProjectColor, writeProjectView } = __mods["src/prefs.js"];
 const { defaultSprintId, rememberedView, sprintParamFor, sprintRole } = __mods["src/sprints.js"];
 const { sprintPicker, sprintSteps } = __mods["src/views/sprintswitch.js"];
+const { planProgress } = __mods["src/plan.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
 const { sprintBanner } = __mods["src/views/common.js"];
@@ -23722,12 +23873,20 @@ function renderSide(ctx) {
         h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
+      sidePlan(ctx),
       sprintPicker(ctx),
       h("a.nav", { href: ctx.href("settings", null, {}), style: "margin:8px -8px 0;height:28px;width:calc(100% + 16px)", aria: { current: cur === "settings" ? "page" : null } }, icon("settings"), t("nav.settings")),
       themeToggle(),
     ),
   ].filter((node) => node instanceof Node),
   );
+}
+
+/** Original plan of the sprint in view, only when cards moved out of it. */
+function sidePlan(ctx) {
+  const p = planProgress(ctx.state.items, ctx.sprint.id);
+  if (!p) return null;
+  return h("div.row.sub.plan-side", { dataset: { planSide: "" }, title: t("plan.sideHint", { moved: p.moved }) }, h("span", null, t("plan.side", { done: p.done, planned: p.planned, pct: p.pct, moved: p.moved })));
 }
 
 function shortLabel(s = "") {
