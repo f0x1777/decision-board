@@ -1783,3 +1783,9 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 /* A desktop page in half a narrow pane is unreadable, so those two frames stack first. */
 @container (max-width:760px){.cmp-desktop .cmp-frames{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:460px){.cmp-cols{grid-template-columns:minmax(0,1fr)}.cmp-pair{padding:12px 10px}.cmp-pair .slab-h .faces{display:none}}
+/* Counts that open their list */
+.lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
+a.foryou { flex: none; min-width: 20px; min-height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; line-height: 20px; text-align: center; text-decoration: none; }
+a.count, a.stale { color: inherit; text-underline-offset: 2px; }
+.seg-n { opacity: .7; }

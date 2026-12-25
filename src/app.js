@@ -6,6 +6,7 @@ import { forgetToken, githubConfig as rawGithubConfig, saveToken } from "./githu
 import { apiConfig } from "./sameorigin.js";
 import { deliveryEntries, pendingEntries } from "./delivery.js";
 import { docsForPending, planIssues } from "./ghlink.js";
+import { inSet, underAgent } from "./counts.js";
 import { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
@@ -27,7 +28,7 @@ import { sprintPicker, sprintSteps } from "./views/sprintswitch.js";
 import { planProgress } from "./plan.js";
 import { bindTour, isTourOpen, startTour, tourAfterRender } from "./tour.js";
 import { discoverBoards } from "./boards.js";
-import { sprintBanner } from "./views/common.js";
+import { sprintBanner, setActionFilter } from "./views/common.js";
 import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
@@ -493,17 +494,33 @@ function agentNav(ctx, cur) {
       "nav",
       { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
       nodes.map((node) =>
-        h(
-          "a.lane",
-          {
-            href: ctx.href("inbox", null, { agent: ctx.route.agent === node.id && cur === "inbox" ? null : node.id, lane: null, tab: null }),
-            aria: { label: countLabel(node) ? `${node.name}, ${countLabel(node)}` : node.name, current: cur === "inbox" && ctx.route.agent === node.id ? "true" : null },
-          },
+        countRow(
+          ctx,
+          { agent: node.id, lane: null },
+          ctx.sprintItems.filter((i) => underAgent(i, node.id)),
+          { current: cur === "inbox" && ctx.route.agent === node.id, name: node.name },
           node.name,
-          node.pending ? h("span.n.mono", null, String(node.pending)) : null,
         ),
       ),
     ),
+  );
+}
+
+/** A sidebar lane or agent: the open count opens that list, and a separate badge opens what waits on the operator. */
+function countRow(ctx, filter, list, { current, name }, ...label) {
+  const open = inSet("work", list, ctx).length;
+  const you = list.filter((i) => ctx.turn(i) === "you").length;
+  const to = (tab) => ctx.href("inbox", null, { ...filter, rigor: null, tab });
+  return h(
+    "div.lane-row",
+    null,
+    h(
+      "a.lane",
+      { href: to("work"), onclick: () => setActionFilter(null), aria: { label: `${name}, ${t("counts.open", { n: open })}`, current: current ? "true" : null } },
+      ...label,
+      open ? h("span.n.mono", null, String(open)) : null,
+    ),
+    you ? h("a.foryou.mono", { href: to(null), onclick: () => setActionFilter(null), title: t("counts.forYou"), "aria-label": t("counts.forYou.n", { n: you }) }, String(you)) : null,
   );
 }
 
@@ -658,15 +675,18 @@ function renderSide(ctx) {
       ? h(
           "nav",
           { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
-          state.lanes.map((l) =>
-            h(
-              "a.lane",
-              { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+          state.lanes.map((l) => {
+            const list = ctx.sprintItems.filter((i) => i.lane === l.id);
+            const current = cur === "inbox" && ctx.route.lane === l.id;
+            return countRow(
+              ctx,
+              { lane: l.id, agent: null },
+              list,
+              { current, name: l.name },
               h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
               l.name,
-              h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
-            ),
-          ),
+            );
+          }),
         )
       : h("p.empty-line", null, "No lanes on this board."),
     agentNav(ctx, cur),

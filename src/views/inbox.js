@@ -10,6 +10,7 @@ import {
 import { attachmentRefusal, classifyFile } from "../store.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
+import { SETS, inSet } from "../counts.js";
 import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
@@ -59,6 +60,7 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 export function inboxGroups(ctx) {
   const tab = currentTab(ctx);
+  if (tab in SETS) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
   let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
     const only = getActionFilter();
@@ -82,8 +84,19 @@ export function inboxGroups(ctx) {
   return [{ key: "resolved", title: "Resolved", sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
 }
 
+/** A counted set: what waits on the operator first, then by status. */
+function statusGroups(ctx, items) {
+  const you = (it) => ctx.turn(it) === "you";
+  return [
+    { key: "set-you", title: tn("counts.forYou"), items: items.filter(you) },
+    ...["in_progress", "in_review", "blocked", "todo", "done"].map((status) => ({ key: `set-${status}`, title: tn(`counts.status.${status}`), items: items.filter((it) => !you(it) && (it.status || "todo") === status) })),
+  ]
+    .filter((g) => g.items.length)
+    .map((g) => ({ ...g, sub: "", items: nestedOrder(g.items) }));
+}
+
 export function currentTab(ctx) {
-  if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
+  if (ctx.route.tab && (ctx.route.tab in SETS || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
   if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
@@ -110,7 +123,7 @@ export function inboxView(ctx) {
     "nav.seg",
     { "aria-label": "Inbox filter" },
     TABS.map(([k]) =>
-      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.sr-only", null, ` (${counts[k]})`)),
+      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.seg-n.mono", null, ` ${counts[k]}`)),
     ),
   );
 
@@ -134,6 +147,9 @@ export function inboxView(ctx) {
       h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
+      tab in SETS
+        ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
+        : null,
       h("span.sp"),
       h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
       seg,
@@ -288,7 +304,8 @@ function listRow(ctx, it, sel) {
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
-      href: ctx.itemHref(it),
+      // Keeps the list's filters, so picking a row does not swap the list under the reader.
+      href: ctx.href("inbox", it.id),
       aria: { current: sel && sel.id === it.id ? "true" : null },
       dataset: { id: it.id, fk: `item-${it.id}`, ...(act ? { act } : {}), ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),

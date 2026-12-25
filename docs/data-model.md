@@ -275,6 +275,10 @@ The chart also adds one **live point** for today (the board's `asOf`, else the c
 
 `counts` maps a status to a count (leave `cancelled` out of it). `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
 
+## Counts
+
+Every view counts with [`src/counts.js`](../src/counts.js), for the sprint in view. **Open** is not done and not cancelled. **For you** is what waits on the operator. **Blocked** is `status: "blocked"`. **At risk** is open and blocked, overdue or stale. A count that is a link opens the inbox list of exactly those items.
+
 ## Pipeline stages
 
 `project.stages` lists the pull request stages in order. Each is `{ "id", "label", "color" }`; `label` defaults to the id and `color` is a hex or a token (`mute`, `violet`, `amber`, `blue`, `green`, `red`, ...). Without it the stages are `draft`, `review`, `queue`, `integrated`, `released`, `closed`.

@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+
+// Every count on screen equals the length of the list it opens.
+const DEMO = JSON.parse(readFileSync(new URL("../data/home-demo.json", import.meta.url), "utf8"));
+
+function fixture() {
+  const board = JSON.parse(JSON.stringify(DEMO));
+  board.people.push({ id: "group-a", name: "Group A", kind: "agent" }, { id: "group-b", name: "Group B", kind: "agent" });
+  const statuses = ["done", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"];
+  for (let i = 0; i < 28; i++) {
+    board.items.push({ id: `N-${i}`, kind: "task", title: `Invented task ${i}`, sprint: board.currentSprint, lane: board.lanes[i % board.lanes.length].id, group: i % 2 ? "group-a" : "group-b", status: statuses[i % statuses.length], needs: i % 3 ? "agent" : "you" });
+  }
+  return board;
+}
+
+async function open(page, board, hash, width) {
+  await page.route("**/data/counts.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("about:blank");
+  await page.goto(`/?data=data/counts.json${hash}`);
+  await page.waitForSelector(".view");
+}
+
+const rows = (page) => page.locator(".list a.item");
+
+/** `{ href, n }` for every link whose text holds a number, inside `selector`. */
+const links = (page, selector) =>
+  page.locator(selector).evaluateAll((els) =>
+    els.map((el) => {
+      const value = el.querySelector(".n, b") || el;
+      return { href: el.getAttribute("href"), n: Number(value.textContent.match(/\d+/)?.[0] ?? 0), what: el.getAttribute("aria-label") || el.textContent };
+    }),
+  );
+
+for (const width of [1400, 390]) {
+  test(`at ${width}px every lane, group and overview number opens exactly what it counted`, async ({ page }) => {
+    test.setTimeout(120000);
+    const board = fixture();
+    await open(page, board, "#overview", width);
+    const all = [
+      ...(await links(page, "#side a.lane, #side a.foryou")),
+      ...(await links(page, "[data-home-section='groups'] a.lrow, [data-home-section='groups'] a.foryou")),
+      ...(await links(page, "table.prog a.count, table.prog a.foryou")),
+      ...(await links(page, "[data-kpi='needs'], [data-kpi='moving'], [data-kpi='blocked']")),
+      ...(await links(page, "[data-risk-total] a")),
+    ];
+    for (const lane of board.lanes) expect(all.some((l) => l.href.includes(`lane=${lane.id}`)), lane.id).toBe(true);
+    for (const group of ["group-a", "group-b"]) expect(all.some((l) => l.href.includes(`agent=${group}`)), group).toBe(true);
+    for (const link of all) {
+      await page.evaluate((href) => (location.hash = href), link.href);
+      await expect(page.locator("#h-inbox")).toBeVisible();
+      await expect(rows(page), `${link.what} ${link.href}`).toHaveCount(link.n);
+    }
+  });
+}

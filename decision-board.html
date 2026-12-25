@@ -1810,6 +1810,12 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 /* A desktop page in half a narrow pane is unreadable, so those two frames stack first. */
 @container (max-width:760px){.cmp-desktop .cmp-frames{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:460px){.cmp-cols{grid-template-columns:minmax(0,1fr)}.cmp-pair{padding:12px 10px}.cmp-pair .slab-h .faces{display:none}}
+/* Counts that open their list */
+.lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
+a.foryou { flex: none; min-width: 20px; min-height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; line-height: 20px; text-align: center; text-decoration: none; }
+a.count, a.stale { color: inherit; text-underline-offset: 2px; }
+.seg-n { opacity: .7; }
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -6120,7 +6126,7 @@ const EN = {
   "set.pill.current": "Current",
   "set.pill.past": "Closed",
   "set.pill.planned": "Planned",
-  "inbox.tab.open": "Open",
+  "inbox.tab.open": "For you",
   "inbox.tab.waiting": "Waiting",
   "wait.on": "Waiting on",
   "wait.group.operator": "Waiting on you",
@@ -6468,6 +6474,28 @@ const EN = {
   "cmp.bad.src": "A {side} image src must be a path under compare/ or an https URL.",
   "cmp.bad.foreign": "Question {id} belongs to item {item}.",
   "cmp.bad.tooMany": "Only the first {max} of {n} comparisons are shown.",
+  "counts.forYou": "For you",
+  "counts.forYou.short": "for you",
+  "counts.forYou.n": "{n} for you",
+  "counts.open": "{n} open",
+  "counts.status.in_progress": "In progress",
+  "counts.status.in_review": "In review",
+  "counts.status.blocked": "Blocked",
+  "counts.status.todo": "To do",
+  "counts.status.done": "Done",
+  "counts.set.all": "All items",
+  "counts.set.work": "Open",
+  "counts.set.done": "Done",
+  "counts.set.progress": "In progress",
+  "counts.set.review": "In review",
+  "counts.set.moving": "Moving",
+  "counts.set.blocked": "Blocked",
+  "counts.set.todo": "To do",
+  "counts.set.stale": "Stale",
+  "counts.set.risk": "At risk",
+  "counts.set.riskwaiting": "At risk, waiting on others",
+  "counts.clearSet": "Clear list filter",
+  "counts.allMoving": "All {n} moving",
 };
 
 const ES = {
@@ -6912,7 +6940,7 @@ const ES = {
   "set.pill.current": "Actual",
   "set.pill.past": "Cerrado",
   "set.pill.planned": "Planificado",
-  "inbox.tab.open": "Abiertas",
+  "inbox.tab.open": "Para vos",
   "inbox.tab.waiting": "En espera",
   "wait.on": "Espera a",
   "wait.group.operator": "Espera a vos",
@@ -7220,6 +7248,28 @@ const ES = {
   "cmp.bad.src": "Cada imagen de {side} debe estar en compare/ o ser una URL https.",
   "cmp.bad.foreign": "La pregunta {id} pertenece al ítem {item}.",
   "cmp.bad.tooMany": "Solo se muestran las primeras {max} de {n} comparaciones.",
+  "counts.forYou": "Para vos",
+  "counts.forYou.short": "para vos",
+  "counts.forYou.n": "{n} para vos",
+  "counts.open": "{n} abiertas",
+  "counts.status.in_progress": "En curso",
+  "counts.status.in_review": "En revisión",
+  "counts.status.blocked": "Bloqueadas",
+  "counts.status.todo": "Por hacer",
+  "counts.status.done": "Hechas",
+  "counts.set.all": "Todas",
+  "counts.set.work": "Abiertas",
+  "counts.set.done": "Hechas",
+  "counts.set.progress": "En curso",
+  "counts.set.review": "En revisión",
+  "counts.set.moving": "En movimiento",
+  "counts.set.blocked": "Bloqueadas",
+  "counts.set.todo": "Por hacer",
+  "counts.set.stale": "Sin novedades",
+  "counts.set.risk": "En riesgo",
+  "counts.set.riskwaiting": "En riesgo, esperan a otros",
+  "counts.clearSet": "Quitar el filtro de lista",
+  "counts.allMoving": "Las {n} en movimiento",
 };
 
 const DICT = { en: EN, es: ES };
@@ -12892,6 +12942,136 @@ function chainSyncs(list) {
 return { DEFAULT_LOCAL_PORT, PROBE_TIMEOUT_MS, REQUEST_TIMEOUT_MS, POLL_MS, TOKEN_KEY_PREFIX, localInboxConfig, shouldProbe, localInboxUrl, isLocalPage, probeLocalInbox, readLocalToken, writeLocalToken, createLocalInboxSync, chainSyncs };
 })();
 
+// src/evidence.js
+__mods["src/evidence.js"] = (() => {
+// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
+// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
+
+const TERMINAL = new Set(["merged", "closed"]);
+
+/**
+ * The status an item's pull request links prove, or null when they prove nothing.
+ *
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
+ *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
+ *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
+ *   it, never with a PR.
+ * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
+ * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
+ *   no PR links, or only closed-unmerged PRs: null.
+ * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
+ *   item is `blocked`, with a reason naming how many are released.
+ *
+ * Returns { status: "done" | "blocked", reason }.
+ */
+function evidenceStatus(item) {
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
+  if (item.status === "done" && item.until !== "prod") return null;
+  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
+  const waiting = (list) => {
+    const released = list.filter((l) => l.stage === "released").length;
+    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
+  };
+  if (item.status === "done") {
+    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
+    const merged = prs.filter((l) => l.state === "merged");
+    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
+  }
+  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
+  const merged = prs.filter((l) => l.state === "merged");
+  if (!merged.length) return null;
+  if (item.until === "prod") {
+    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
+    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
+  }
+  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
+}
+
+/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
+function itemStaleAfterHours(project) {
+  const v = project?.itemStaleAfterHours;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
+}
+
+/**
+ * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
+ * `updatedAt` are never stale (no evidence either way).
+ */
+function isStaleItem(item, project, now) {
+  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
+  const t = new Date(item.updatedAt).getTime();
+  if (Number.isNaN(t)) return false;
+  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
+}
+
+/** Stale open items, oldest update first. */
+function staleItems(items, project, now) {
+  return (Array.isArray(items) ? items : [])
+    .filter((it) => isStaleItem(it, project, now))
+    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+}
+
+/** Item ids that appear more than once, in first-seen order. */
+function duplicateIds(items) {
+  const seen = new Set();
+  const dup = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
+    if (id == null || id === "") continue;
+    if (seen.has(id) && !dup.includes(id)) dup.push(id);
+    seen.add(id);
+  }
+  return dup;
+}
+
+return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
+})();
+
+// src/counts.js
+__mods["src/counts.js"] = (() => {
+const { dueIn, turn } = __mods["src/model.js"];
+const { isStaleItem } = __mods["src/evidence.js"];
+// One definition per number. Every view counts with these, and every count link
+// opens the inbox list built from the same predicate (`?tab=<set>`).
+
+const isCounted = (it) => it?.status !== "cancelled";
+const isDone = (it) => it?.status === "done";
+const isOpen = (it) => isCounted(it) && !isDone(it);
+const isBlocked = (it) => it?.status === "blocked";
+const isMoving = (it) => it?.status === "in_progress" || it?.status === "in_review";
+const isForYou = (it, state) => turn(it, state) === "you";
+const underAgent = (it, id) => it.agent === id || it.group === id || it.parentAgent === id;
+
+const isStale = (it, { state, now }) => isStaleItem(it, state.project, now);
+const isOverdue = (it, { today }) => {
+  const days = dueIn(it, today);
+  return days != null && days < 0;
+};
+const isAtRisk = (it, ctx) => isOpen(it) && (isBlocked(it) || isOverdue(it, ctx) || isStale(it, ctx));
+
+/** Named sets a count can open. `turn`-based tabs (open, waiting, resolved) stay in the inbox view. */
+const SETS = {
+  all: isCounted,
+  work: isOpen,
+  done: isDone,
+  progress: (it) => it?.status === "in_progress",
+  review: (it) => it?.status === "in_review",
+  moving: isMoving,
+  blocked: isBlocked,
+  todo: (it) => isOpen(it) && !isMoving(it) && !isBlocked(it),
+  stale: isStale,
+  risk: isAtRisk,
+  riskwaiting: (it, ctx) => isAtRisk(it, ctx) && turn(it, ctx.state) === "waiting",
+};
+
+/** Items of a set. `ctx` needs `state`, `now` and `today` for the stale and risk sets. */
+function inSet(set, items, ctx) {
+  return items.filter((it) => SETS[set](it, ctx));
+}
+
+return { isCounted, isDone, isOpen, isBlocked, isMoving, isForYou, underAgent, SETS, inSet };
+})();
+
 // src/chartaxis.js
 __mods["src/chartaxis.js"] = (() => {
 const { addDays, isoDay, parseDay } = __mods["src/model.js"];
@@ -16166,91 +16346,6 @@ function bindHoverPreview(doc = document, resolveItem = () => null) {
 return { bindHoverPreview };
 })();
 
-// src/evidence.js
-__mods["src/evidence.js"] = (() => {
-// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
-// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
-
-const TERMINAL = new Set(["merged", "closed"]);
-
-/**
- * The status an item's pull request links prove, or null when they prove nothing.
- *
- * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
- *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
- *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
- *   it, never with a PR.
- * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
- * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
- *   no PR links, or only closed-unmerged PRs: null.
- * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
- *   item is `blocked`, with a reason naming how many are released.
- *
- * Returns { status: "done" | "blocked", reason }.
- */
-function evidenceStatus(item) {
-  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
-  if (item.status === "done" && item.until !== "prod") return null;
-  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
-  const waiting = (list) => {
-    const released = list.filter((l) => l.stage === "released").length;
-    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
-  };
-  if (item.status === "done") {
-    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
-    const merged = prs.filter((l) => l.state === "merged");
-    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
-  }
-  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
-  const merged = prs.filter((l) => l.state === "merged");
-  if (!merged.length) return null;
-  if (item.until === "prod") {
-    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
-    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
-  }
-  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
-}
-
-/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
-function itemStaleAfterHours(project) {
-  const v = project?.itemStaleAfterHours;
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
-}
-
-/**
- * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
- * `updatedAt` are never stale (no evidence either way).
- */
-function isStaleItem(item, project, now) {
-  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
-  const t = new Date(item.updatedAt).getTime();
-  if (Number.isNaN(t)) return false;
-  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
-}
-
-/** Stale open items, oldest update first. */
-function staleItems(items, project, now) {
-  return (Array.isArray(items) ? items : [])
-    .filter((it) => isStaleItem(it, project, now))
-    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
-}
-
-/** Item ids that appear more than once, in first-seen order. */
-function duplicateIds(items) {
-  const seen = new Set();
-  const dup = [];
-  for (const it of Array.isArray(items) ? items : []) {
-    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
-    if (id == null || id === "") continue;
-    if (seen.has(id) && !dup.includes(id)) dup.push(id);
-    seen.add(id);
-  }
-  return dup;
-}
-
-return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
-})();
-
 // src/analytics.js
 __mods["src/analytics.js"] = (() => {
 const { explicitUrl, parseDay } = __mods["src/model.js"];
@@ -17467,6 +17562,7 @@ const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, 
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
+const { SETS, inSet } = __mods["src/counts.js"];
 const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
@@ -17514,6 +17610,7 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 function inboxGroups(ctx) {
   const tab = currentTab(ctx);
+  if (tab in SETS) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
   let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
     const only = getActionFilter();
@@ -17537,8 +17634,19 @@ function inboxGroups(ctx) {
   return [{ key: "resolved", title: "Resolved", sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
 }
 
+/** A counted set: what waits on the operator first, then by status. */
+function statusGroups(ctx, items) {
+  const you = (it) => ctx.turn(it) === "you";
+  return [
+    { key: "set-you", title: tn("counts.forYou"), items: items.filter(you) },
+    ...["in_progress", "in_review", "blocked", "todo", "done"].map((status) => ({ key: `set-${status}`, title: tn(`counts.status.${status}`), items: items.filter((it) => !you(it) && (it.status || "todo") === status) })),
+  ]
+    .filter((g) => g.items.length)
+    .map((g) => ({ ...g, sub: "", items: nestedOrder(g.items) }));
+}
+
 function currentTab(ctx) {
-  if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
+  if (ctx.route.tab && (ctx.route.tab in SETS || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
   if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
@@ -17565,7 +17673,7 @@ function inboxView(ctx) {
     "nav.seg",
     { "aria-label": "Inbox filter" },
     TABS.map(([k]) =>
-      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.sr-only", null, ` (${counts[k]})`)),
+      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.seg-n.mono", null, ` ${counts[k]}`)),
     ),
   );
 
@@ -17589,6 +17697,9 @@ function inboxView(ctx) {
       h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
+      tab in SETS
+        ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
+        : null,
       h("span.sp"),
       h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
       seg,
@@ -17743,7 +17854,8 @@ function listRow(ctx, it, sel) {
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
-      href: ctx.itemHref(it),
+      // Keeps the list's filters, so picking a row does not swap the list under the reader.
+      href: ctx.href("inbox", it.id),
       aria: { current: sel && sel.id === it.id ? "true" : null },
       dataset: { id: it.id, fk: `item-${it.id}`, ...(act ? { act } : {}), ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),
@@ -20295,6 +20407,7 @@ __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { getLocale, t: tn } = __mods["src/i18n.js"];
 const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } = __mods["src/model.js"];
+const { inSet, isOpen, underAgent } = __mods["src/counts.js"];
 const { blockImpact, comparePending } = __mods["src/decide.js"];
 const { itemStaleAfterHours, staleItems } = __mods["src/evidence.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -20413,7 +20526,7 @@ function header(ctx, items, mine, r, compact = false) {
     "div.ov-h",
     null,
     h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)),
-    h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, tn("ov.openInbox")),
+    h("a.btn.pri", { href: listHref(ctx, null) }, tn("ov.openInbox")),
   );
 }
 
@@ -20457,6 +20570,10 @@ function progressChecklist(ctx) {
   );
 }
 
+/** The inbox list behind a number: the given set, without the filters of the current view. */
+const listHref = (ctx, tab, filter = {}) => ctx.href("inbox", null, { lane: null, agent: null, rigor: null, ...filter, tab });
+const countLink = (ctx, n, tab, filter, label) => (n ? h("a.count", { href: listHref(ctx, tab, filter), "aria-label": label || null }, String(n)) : "0");
+
 const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
 
 function riskCard(ctx, items, stale) {
@@ -20472,7 +20589,7 @@ function riskCard(ctx, items, stale) {
   const staleOpen = yours(staleAll);
   const lateBlocked = blocked.filter(late).length;
   // Only items that wait on an agent are in the Waiting tab the footer links to; a resolved item still marked blocked is not.
-  const agentN = [...all.blocked, ...all.overdue, ...staleAll].filter((i) => ctx.turn(i) === "waiting").length;
+  const agentN = inSet("riskwaiting", items, ctx).length;
   const hours = itemStaleAfterHours(ctx.state.project);
   const row = (it, right) => {
     const owner = ctx.person(it.agent || it.owner);
@@ -20498,7 +20615,7 @@ function riskCard(ctx, items, stale) {
   return h(
     mine0(ctx, items) ? "section.card.c-risk.c-w" : "section.card.c-risk",
     { "aria-labelledby": "h-risk", dataset: { homeSection: "attention" } },
-    h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", null, String(blocked.length + overdue.length + staleOpen.length))),
+    h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", { dataset: { riskTotal: "" } }, countLink(ctx, inSet("risk", items, ctx).length, "risk"))),
     empty && !agentN ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
     blocked.length
       ? h("div", { dataset: { risk: "blocked" } },
@@ -20510,7 +20627,7 @@ function riskCard(ctx, items, stale) {
     overdue.slice(0, 3).map((it) => row(it, dueRight(it))),
     staleOpen.length ? h("h4.sub-h", null, tn("ov.risk.stale", { h: hours }), h("span.mono", null, String(staleOpen.length))) : null,
     staleOpen.slice(0, 3).map((it) => row(it, staleRight(it))),
-    agentN ? h("a.card-foot", { href: ctx.href("inbox", null, { tab: "waiting" }) }, tn("ov.risk.agentOnly", { n: agentN })) : null,
+    agentN ? h("a.card-foot", { href: listHref(ctx, "riskwaiting") }, tn("ov.risk.agentOnly", { n: agentN })) : null,
   );
 }
 
@@ -20532,6 +20649,8 @@ function riskSets(ctx, items) {
 
 const OPEN = new Set(["todo", "in_progress", "in_review", "blocked"]);
 const mine0 = (ctx, items) => !items.some((it) => ctx.turn(it) === "you");
+
+const SET_OF_STATUS = { done: "done", in_review: "review", in_progress: "progress", blocked: "blocked", todo: "todo" };
 
 const STATUS_COLS = [
   ["done", "ov.prog.done", "--green"],
@@ -20557,6 +20676,18 @@ function progressCard(ctx, items, sp, stale, compact = false) {
     const text = total || !plan ? null : planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: key }));
     return text ? h("span.plan-lane", { dataset: { planLane: key } }, text) : null;
   };
+  const openCell = (key, total, list) => {
+    const open = list.filter(isOpen).length;
+    const you = list.filter((i) => ctx.turn(i) === "you").length;
+    const filter = total ? {} : { lane: key };
+    const linked = Boolean(key) || total;
+    return h(
+      "td.num",
+      { dataset: { col: "open" } },
+      linked ? countLink(ctx, open, "work", filter) : String(open),
+      you && linked ? h("a.foryou.mono", { href: listHref(ctx, null, filter), title: tn("counts.forYou"), "aria-label": tn("counts.forYou.n", { n: you }) }, String(you)) : null,
+    );
+  };
   const line = (key, label, list, href, total = false, name = key) => {
     const lp = sprintProgress(list);
     const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
@@ -20565,8 +20696,9 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       `tr${total ? ".tot" : ""}`,
       { dataset: { lane: key } },
       h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label, lanePlan(key, total)),
+      openCell(key, total, list),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
-      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
+      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, key || total ? countLink(ctx, c[s], SET_OF_STATUS[s], total ? {} : { lane: key }, `${name}: ${c[s]} ${tn(`counts.status.${s}`)}`) : String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
     );
   };
@@ -20578,7 +20710,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       { id: "h-prog" },
       tn("ov.prog"),
       h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, tn("nav.analytics")),
-      h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
+      h("span.more", null, h("a.count", { href: listHref(ctx, "all") }, tn("ov.prog.items", { n: sp.total })), staleN ? h("a.stale", { href: listHref(ctx, "stale"), dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
     ),
     plan ? h("p.plan-line", { dataset: { planLine: "" } }, planText(ctx, plan)) : null,
     rows.length || noLane.length
@@ -20591,15 +20723,15 @@ function progressCard(ctx, items, sp, stale, compact = false) {
             h(
               "thead",
               null,
-              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
+              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), h("th.num", { scope: "col", dataset: { col: "open" } }, tn("counts.set.work")), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
             ),
             h(
               "tbody",
               null,
-              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, ctx.href("inbox", null, { lane: lane.id, tab: null }), false, lane.name)),
+              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, listHref(ctx, "work", { lane: lane.id }), false, lane.name)),
               noLane.length ? line("", h("span.sub", null, "—"), noLane, null) : null,
             ),
-            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true)),
+            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true, tn("ov.prog.total"))),
           ),
         )
       : h("p.empty-card", null, tn("ov.prog.empty")),
@@ -20804,16 +20936,12 @@ function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
-  // Agent-side blockers live in Waiting, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
-  const turns = risk.blocked.map((i) => ctx.turn(i));
-  const blockedTab = !turns.length || turns.includes("waiting") ? "waiting" : turns.includes("you") ? null : "resolved";
-  const blockedDest = { href: ctx.href("inbox", null, blockedTab ? { tab: blockedTab } : {}), label: tn(`inbox.tab.${blockedTab || "open"}`) };
   const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
-    { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
-    { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: ctx.href("roadmap", null, {}) },
-    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
-    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: blockedDest.href, dest: blockedDest.label },
+    { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: listHref(ctx, null) },
+    { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: listHref(ctx, "moving") },
+    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: listHref(ctx, "all") },
+    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: listHref(ctx, "blocked") },
   ];
   // Compact keeps the two numbers the heading does not give: how far along, and what is stuck.
   if (compact) tiles.splice(0, tiles.length, ...tiles.filter((tile) => tile.k === "done" || tile.k === "blocked"));
@@ -20827,7 +20955,7 @@ function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
         { href: tile.href, dataset: { kpi: tile.k } },
         h(`b${tile.tone ? `.t-${tile.tone}` : ""}`, null, tile.value),
         h("span", null, tile.label),
-        tile.sub || tile.dest ? h("small", null, tile.sub || "", tile.sub && tile.dest ? " " : "", tile.dest ? h("span.dest", { dataset: { dest: "" } }, `→ ${tile.dest}`) : null) : null,
+        tile.sub ? h("small", null, tile.sub) : null,
       ),
     ),
   );
@@ -20859,7 +20987,7 @@ function doingCard(ctx, items) {
           );
         })
       : h("p.empty-card", null, tn("ov.doing.empty")),
-    moving.length > 6 ? h("a.card-foot", { href: ctx.href("roadmap", null, {}) }, `+${moving.length - 6}`) : null,
+    moving.length > 6 ? h("a.card-foot", { href: listHref(ctx, "moving") }, tn("counts.allMoving", { n: inSet("moving", items, ctx).length })) : null,
   );
 }
 
@@ -20879,16 +21007,26 @@ function groupCard(ctx, items) {
     h(
       "div.lanes",
       null,
-      [...groups].map(([id, list]) => {
+      [...groups.keys()].map((id) => {
+        // The same membership the group filter uses, so the count is the length of the list it opens.
+        const list = items.filter((i) => underAgent(i, id));
         const c = (s) => list.filter((i) => i.status === s).length;
         const gp = sprintProgress(list);
         const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
+        const name = ctx.person(id)?.name || id;
+        const open = list.filter(isOpen).length;
+        const you = list.filter((i) => ctx.turn(i) === "you").length;
         return h(
-          "a.lrow",
-          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
-          h("span.nm", null, ctx.person(id)?.name || id),
-          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),
+          "div.lane-row",
+          { dataset: { group: id } },
+          h(
+            "a.lrow",
+            { href: listHref(ctx, "work", { agent: id }), "aria-label": `${name}: ${tn("counts.open", { n: open })}` },
+            h("span.nm", null, name),
+            h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+            h("span.mono.sub.n", { style: "text-align:right" }, String(open)),
+          ),
+          you ? h("a.foryou.mono", { href: listHref(ctx, null, { agent: id }), title: tn("counts.forYou"), "aria-label": `${name}, ${tn("counts.forYou.n", { n: you })}` }, String(you)) : null,
         );
       }),
     ),
@@ -24434,6 +24572,7 @@ const { forgetToken, githubConfig: rawGithubConfig, saveToken } = __mods["src/gi
 const { apiConfig } = __mods["src/sameorigin.js"];
 const { deliveryEntries, pendingEntries } = __mods["src/delivery.js"];
 const { docsForPending, planIssues } = __mods["src/ghlink.js"];
+const { inSet, underAgent } = __mods["src/counts.js"];
 const { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -24455,7 +24594,7 @@ const { sprintPicker, sprintSteps } = __mods["src/views/sprintswitch.js"];
 const { planProgress } = __mods["src/plan.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
-const { sprintBanner } = __mods["src/views/common.js"];
+const { sprintBanner, setActionFilter } = __mods["src/views/common.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
@@ -24920,17 +25059,33 @@ function agentNav(ctx, cur) {
       "nav",
       { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
       nodes.map((node) =>
-        h(
-          "a.lane",
-          {
-            href: ctx.href("inbox", null, { agent: ctx.route.agent === node.id && cur === "inbox" ? null : node.id, lane: null, tab: null }),
-            aria: { label: countLabel(node) ? `${node.name}, ${countLabel(node)}` : node.name, current: cur === "inbox" && ctx.route.agent === node.id ? "true" : null },
-          },
+        countRow(
+          ctx,
+          { agent: node.id, lane: null },
+          ctx.sprintItems.filter((i) => underAgent(i, node.id)),
+          { current: cur === "inbox" && ctx.route.agent === node.id, name: node.name },
           node.name,
-          node.pending ? h("span.n.mono", null, String(node.pending)) : null,
         ),
       ),
     ),
+  );
+}
+
+/** A sidebar lane or agent: the open count opens that list, and a separate badge opens what waits on the operator. */
+function countRow(ctx, filter, list, { current, name }, ...label) {
+  const open = inSet("work", list, ctx).length;
+  const you = list.filter((i) => ctx.turn(i) === "you").length;
+  const to = (tab) => ctx.href("inbox", null, { ...filter, rigor: null, tab });
+  return h(
+    "div.lane-row",
+    null,
+    h(
+      "a.lane",
+      { href: to("work"), onclick: () => setActionFilter(null), aria: { label: `${name}, ${t("counts.open", { n: open })}`, current: current ? "true" : null } },
+      ...label,
+      open ? h("span.n.mono", null, String(open)) : null,
+    ),
+    you ? h("a.foryou.mono", { href: to(null), onclick: () => setActionFilter(null), title: t("counts.forYou"), "aria-label": t("counts.forYou.n", { n: you }) }, String(you)) : null,
   );
 }
 
@@ -25085,15 +25240,18 @@ function renderSide(ctx) {
       ? h(
           "nav",
           { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
-          state.lanes.map((l) =>
-            h(
-              "a.lane",
-              { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+          state.lanes.map((l) => {
+            const list = ctx.sprintItems.filter((i) => i.lane === l.id);
+            const current = cur === "inbox" && ctx.route.lane === l.id;
+            return countRow(
+              ctx,
+              { lane: l.id, agent: null },
+              list,
+              { current, name: l.name },
               h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
               l.name,
-              h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
-            ),
-          ),
+            );
+          }),
         )
       : h("p.empty-line", null, "No lanes on this board."),
     agentNav(ctx, cur),
