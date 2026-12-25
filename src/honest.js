@@ -70,22 +70,40 @@ export function cleanTaskExtras(row, path, issues) {
   ran.runs = runs.map((r) => ({ model: line(r.model, 80), n: r.n }));
 }
 
-/** Who applies this row's controls, or null: then they are preferences. */
-export function applier(row) {
-  return row?.appliedBy && row?.appliedAt ? { by: row.appliedBy, at: row.appliedAt } : null;
+/** True when `appliedValue` is exactly what the board shows now. */
+function appliedShown(row) {
+  const v = row.appliedValue;
+  if (row.taskClass)
+    return !!v && v.primary === wantedModel(row) && (v.fallback || "") === (row.fallback || "") && (v.effort || "auto") === (row.effort || "auto");
+  if (typeof v === "boolean") return !row.kind && v === providerEnabled(row);
+  if (!v || typeof v !== "object" || !row.kind) return false;
+  return (
+    (v.model || "auto") === (row.model || "auto") &&
+    (v.effort || "auto") === (row.effort || "auto") &&
+    (!row.versionPolicy || (v.versionPolicy === row.versionPolicy && (row.versionPolicy !== "pinned" || v.version === row.version)))
+  );
+}
+
+/**
+ * Who applies this row's controls, or null: then they are preferences. The
+ * enforcer must have applied the value shown, not before the last request.
+ */
+export function applier(row, requests = []) {
+  if (!row?.appliedBy || !row.appliedAt || !appliedShown(row)) return null;
+  const at = Date.parse(row.appliedAt);
+  return requests.some((r) => r && Date.parse(r.at) > at) ? null : { by: row.appliedBy, at: row.appliedAt };
 }
 
 /**
  * "" without a request; "pending" until the board shows the requested value and,
- * when something applies it, that happened after the request; "applied" then;
- * "recorded" when the board shows the value and nothing applies it.
+ * when something applies it, it applied that value after the request; "applied"
+ * then; "recorded" when the board shows the value and nothing applies it.
  */
 export function requestState(row, request, matches) {
   if (!request) return "";
   if (!matches) return "pending";
-  const by = applier(row);
-  if (!by) return "recorded";
-  return Date.parse(by.at) >= Date.parse(request.at) ? "applied" : "pending";
+  if (!row?.appliedBy || !row.appliedAt) return "recorded";
+  return applier(row, [request]) ? "applied" : "pending";
 }
 
 /** The model a task should run on: a fixed `model`, else `primary`. */
@@ -127,6 +145,33 @@ export function providerState(p, today) {
   return { state: status, until };
 }
 
+/** Set when the provider cannot be used now, whatever the on/off value wants. */
+export function unusable(p, today) {
+  const { state, until } = providerState(p, today);
+  return ["paused", "out_of_quota", "disabled", "not_configured"].includes(state) ? { until } : null;
+}
+
+const VENDORS = new Set(["claude", "gpt", "openai", "anthropic"]);
+
+/**
+ * The roster id for a recorded model: its id, name or a declared `modelIds`
+ * entry, or an id that differs only by vendor words and version numbers.
+ * Anything else stays as recorded.
+ */
+export function resolveModel(roster, recorded) {
+  const list = Array.isArray(roster) ? roster.filter(Boolean) : [];
+  const text = String(recorded).toLowerCase();
+  const is = (value) => String(value || "").toLowerCase() === text;
+  const exact = list.find((m) => is(m.id)) || list.find((m) => is(m.name) || (Array.isArray(m.modelIds) && m.modelIds.some(is)));
+  if (exact) return exact.id;
+  const words = text.slice(text.lastIndexOf("/") + 1).split(/[-_:]/).filter((w) => w && !/^[\d.]+$/.test(w));
+  for (const candidate of [words, words.filter((w) => !VENDORS.has(w))]) {
+    const hit = candidate.length === 1 && list.find((m) => String(m.id).toLowerCase() === candidate[0]);
+    if (hit) return hit.id;
+  }
+  return recorded;
+}
+
 /** A whole percentage that never rounds a partial result to 0% or 100%. */
 export function percent(n, total) {
   if (n === 0) return "0%";
@@ -136,16 +181,18 @@ export function percent(n, total) {
 }
 
 /** What really ran, or null when there is nothing to measure. Never a made-up 0%. */
-export function measured(row) {
+export function measured(row, roster = []) {
   const ran = row?.ran;
   if (!ran) return null;
   const totals = new Map();
-  for (const r of ran.runs) totals.set(r.model, (totals.get(r.model) || 0) + r.n);
+  for (const r of ran.runs) {
+    const id = resolveModel(roster, r.model);
+    totals.set(id, (totals.get(id) || 0) + r.n);
+  }
   const runs = [...totals].map(([model, n]) => ({ model, n })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
   const sample = runs.reduce((sum, r) => sum + r.n, 0);
   if (!sample) return null;
   const wanted = wantedModel(row);
   const match = totals.get(wanted) || 0;
-  const backup = row.fallback && row.fallback !== wanted ? totals.get(row.fallback) || 0 : 0;
-  return { from: ran.from, to: ran.to, source: ran.source, unrecorded: ran.unrecorded || 0, runs, sample, match, backup, rate: percent(match, sample) };
+  return { from: ran.from, to: ran.to, source: ran.source, unrecorded: ran.unrecorded || 0, runs, sample, match, rate: percent(match, sample) };
 }

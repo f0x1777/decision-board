@@ -434,6 +434,7 @@ function assignmentChange(board, input) {
   const primary = cleanToken(input.primary);
   const fallback = cleanToken(input.fallback);
   if (!roster.has(primary) || (fallback && !roster.has(fallback))) throw new Error("Pick a roster id.");
+  if (primary === fallback) throw new Error("Default and backup must differ.");
   return { taskClass, primary, fallback };
 }
 

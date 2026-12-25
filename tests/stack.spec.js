@@ -14,7 +14,7 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   await expect(page.locator(".mg-others")).toContainText("Builder agent");
   await expect(page.locator(".mg-others")).toContainText("Auditor agent");
   await expect(page.locator("article[data-task='audit']").getByRole("heading", { name: "Audit", exact: true })).toBeVisible();
-  await code.getByLabel("Default").selectOption("opus");
+  await code.getByLabel("Default · Code").selectOption("opus");
   await expect(code.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator · Opus / Sonnet");
   await code.getByRole("button", { name: "High" }).click();
   await expect(code.locator("[data-state='pending']")).toHaveCount(2);

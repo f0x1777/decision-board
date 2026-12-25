@@ -423,7 +423,8 @@
       "usedFor": "Writes code and audits releases.",
       "appliedBy": "dispatch script",
       "appliedAt": "2026-12-09T08:00:00Z",
-      "checkedAt": "2026-12-09T10:00:00Z"
+      "checkedAt": "2026-12-09T10:00:00Z",
+      "appliedValue": true
     },
     {
       "id": "openai",
@@ -476,6 +477,11 @@
           }
         ],
         "unrecorded": 4
+      },
+      "appliedValue": {
+        "primary": "sonnet",
+        "fallback": "opus",
+        "effort": "medium"
       }
     },
     {

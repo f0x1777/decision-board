@@ -82,7 +82,6 @@ test("one row per task: what it is for, default and backup, and what really ran"
   await expect(code.locator("[data-pick='primary']")).toContainText("Sonnet");
   await expect(code.locator("[data-pick='fallback']")).toContainText("Opus");
   await expect(code).toContainText("Reviewer: GPT");
-  await expect(code).toContainText("Model and effort: Sonnet · Medium");
   await expect(code.locator(".mg-rigor")).toContainText("standard · second model · tests");
   await expect(code.locator(".hm-rate")).toHaveText("72% match: 65 of 90 runs on Sonnet");
   await expect(code.locator("[data-ran]")).toContainText("Dec 2 to Dec 9 · source: run records · 4 runs with no model recorded");
@@ -91,7 +90,7 @@ test("one row per task: what it is for, default and backup, and what really ran"
   await expect(audit).toContainText("Audit sessions are not labelled yet.");
   await expect(audit.locator("[data-ran]")).not.toContainText("%");
   await expect(audit).toContainText("Secrets and money get a human");
-  await expect(page.locator("article[data-task='research']")).toContainText("Auto · Auto (using Grok, low effort)");
+  await expect(page.locator("article[data-task='research']")).toContainText("using Grok, low effort");
   await expect(page.locator("[data-rules='escalation'] li")).toHaveCount(3);
   await expect(page.locator("[data-rules='anti'] li").first()).toHaveText("Two tier A models on the same question.");
 });
@@ -336,7 +335,7 @@ test("Spanish dates, numbers and the request message", async ({ page }) => {
 
 // ---------- honest controls ----------
 
-const APPLIED = { appliedBy: "dispatch script", appliedAt: "2026-12-09T08:00:00Z" };
+const APPLIED = { appliedBy: "dispatch script", appliedAt: "2026-12-09T08:00:00Z", appliedValue: true };
 
 test("a pause date in the past reads as expired, a future one as paused, and quota is its own state", async ({ page }) => {
   await open(page, {
@@ -362,13 +361,13 @@ test("without an enforcer a toggle is a preference that files a request and neve
   const toggle = row.getByRole("switch", { name: "Use OpenAI (preference)" });
   await expect(toggle).toHaveClass(/pref/);
   await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await expect(row.locator("[data-how='preference']")).toBeVisible();
+  await expect(page.locator("[data-note='preference']")).toHaveCount(4);
   await toggle.click();
   await expect(row.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator · Off");
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   const audit = page.locator("article[data-task='audit']");
-  await expect(audit.getByLabel("Default")).toHaveClass("pref");
-  await audit.getByLabel("Backup").selectOption("sonnet");
+  await expect(audit.getByLabel("Default · Audit")).toHaveClass("pref");
+  await audit.getByLabel("Backup · Audit").selectOption("sonnet");
   const exp = await exported(page);
   expect(exp.routingOverrides.map(({ providerId, enabled, taskClass, primary, fallback }) => ({ providerId, enabled, taskClass, primary, fallback }))).toEqual([
     { providerId: "openai", enabled: false },
@@ -381,7 +380,7 @@ test("requested turns into applied only once the data confirms it", async ({ pag
   const mutate = (b) => {
     editable(b);
     Object.assign(b.providers[1], APPLIED, { enabled: true });
-    if (confirmed) Object.assign(b.providers[1], { enabled: false, appliedAt: "2099-01-01T00:00:00Z" });
+    if (confirmed) Object.assign(b.providers[1], { enabled: false, appliedValue: false, appliedAt: "2099-01-01T00:00:00Z" });
   };
   await open(page, { hash: "#models", mutate });
   const row = page.locator("[data-provider='openai']");
@@ -414,3 +413,75 @@ for (const width of [390, 1280]) {
     expect(await noSideScroll(page)).toBe(true);
   });
 }
+
+test("applied by is shown only for the value that was applied", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { editable(b); Object.assign(b.providers[0], APPLIED, { enabled: false }); } });
+  const row = page.locator("[data-provider='anthropic']");
+  await expect(row.getByRole("switch")).toHaveClass(/pref/);
+  await expect(row).not.toContainText("Applied by");
+});
+
+test("a paused or out of quota provider is shown as not usable, apart from the wanted on/off", async ({ page }) => {
+  await open(page, {
+    hash: "#models",
+    mutate: (b) => {
+      editable(b);
+      Object.assign(b.providers[0], APPLIED, { enabled: true, status: "paused", until: "2026-12-20" });
+      Object.assign(b.providers[1], { status: "out_of_quota" });
+      delete b.providers[1].until;
+    },
+  });
+  const paused = page.locator("[data-provider='anthropic']");
+  await expect(paused.locator(".hm-unusable")).toHaveText("Not usable until Dec 20");
+  await expect(paused.getByRole("switch")).toHaveClass(/held/);
+  await expect(paused.getByRole("switch")).toContainText("Wanted: On");
+  await expect(paused).not.toContainText("Applied by");
+  await expect(page.locator("[data-provider='openai'] .hm-unusable")).toHaveText("Not usable");
+});
+
+test("a default request on a fixed model says why it waits, and is written back by clearing model", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  let written = {};
+  const mutate = (b) => { editable(b); Object.assign(b.routing[0], written); };
+  await open(page, { hash: "#models", mutate });
+  const code = page.locator("article[data-task='code']");
+  await code.getByLabel("Default · Code").selectOption("gpt");
+  await code.getByRole("button", { name: "High" }).click();
+  expect((await exported(page)).routingOverrides.at(-1)).toMatchObject({ taskClass: "code", model: "auto", effort: "high" });
+  written = { primary: "gpt", effort: "high" };
+  await open(page, { hash: "#models", mutate });
+  await expect(code.locator("[data-state='pending']")).toContainText(["model is still fixed to Sonnet"]);
+  written = { primary: "gpt", effort: "high", model: "auto", appliedValue: { primary: "gpt", fallback: "opus", effort: "high" }, appliedAt: "2099-01-01T00:00:00Z" };
+  await open(page, { hash: "#models", mutate });
+  await expect(code.locator("[data-state='applied']")).toHaveCount(2);
+  await expect(code.locator("[data-state='pending']")).toHaveCount(0);
+});
+
+test("focus stays on the control after a change", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: editable });
+  const audit = page.locator("article[data-task='audit']");
+  const select = audit.getByLabel("Default · Audit");
+  await select.focus();
+  await select.selectOption("sonnet");
+  await expect(audit.locator("[data-state='pending']")).toBeVisible();
+  await expect(select).toBeFocused();
+  const high = audit.getByRole("button", { name: "High" });
+  await high.click();
+  await expect(audit.locator("[data-state='pending']")).toHaveCount(2);
+  await expect(high).toBeFocused();
+  await audit.getByRole("button", { name: "Reset to auto" }).click();
+  await expect(audit.getByRole("button", { name: "Auto", exact: true })).toBeFocused();
+});
+
+test("default and backup cannot be the same model, and cards carry less text", async ({ page }) => {
+  await open(page, { hash: "#models", width: 1280, mutate: editable });
+  const code = page.locator("article[data-task='code']");
+  await expect(code.getByLabel("Default · Code").locator("option[value='opus']")).toHaveCount(0);
+  await expect(code.getByLabel("Backup · Code").locator("option[value='sonnet']")).toHaveCount(0);
+  await expect(code).not.toContainText("Model and effort");
+  await expect(code).not.toContainText("on the backup");
+  await expect(code.locator("details.hm-rigor")).not.toHaveAttribute("open", "");
+  await expect(code).not.toContainText("2026, 08:00");
+  await expect(code.locator("time").first()).toHaveAttribute("title", /2026/);
+  expect((await code.boundingBox()).height).toBeLessThan(220);
+});

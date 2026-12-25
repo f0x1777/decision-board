@@ -123,11 +123,13 @@ An item may set `by` to a roster id or a list of them. That is who did or propos
 
 - `providers[]` may add `usedFor` (else derived from the tasks whose default or backup model belongs to the provider), `enabled` (absent: on, unless `status` is `disabled` or `not_configured`), `checkedAt`, `source`, `group`, `appliedBy` and `appliedAt`. `status` also accepts `paused` (with `until`) and `out_of_quota`. A `paused`, `disabled`, `limited` or `out_of_quota` provider whose `until` is in the past shows as expired.
 - `routing[]` may add `label`, `description`, `group`, `appliedBy`, `appliedAt`, `notMeasured` (why there is no figure) and `ran`: `{ from, to, source, runs: [{ model, n }], unrecorded? }`. The default is `model` when fixed, else `primary`. The match rate is the default's `n` over the sum of `runs`; `unrecorded` runs are reported apart. Without `ran`, or with no runs, the task shows "Not measured".
-- `roster[]` may add `appliedBy` and `appliedAt` for its model, effort and version controls.
-- `appliedBy` names what reads the value and enforces it; `appliedAt` is when it last did. Both are needed. With them the control is active; without them it is a preference.
+- `roster[]` may add `appliedBy`, `appliedAt` and `appliedValue` for its model, effort and version controls, and `modelIds` (full ids that records use). A recorded model also matches by id or name, or when it differs from an id only by a vendor word and version numbers.
+- `appliedBy` names what reads the value and enforces it, `appliedAt` when it last did, and `appliedValue` what it applied: the boolean for a provider, `{ primary, fallback, effort }` for a task, `{ model, effort, versionPolicy, version }` for a member (an absent effort or model is `auto`). All three are needed. The control is active only while `appliedValue` equals the board value and `appliedAt` is not older than the last request; otherwise it is a preference. A paused, out of quota, disabled or unconfigured provider shows as not usable, apart from the wanted on/off.
+
+Write-back of a default/backup request: write `primary` and `fallback`, set `model` to `auto`, then record the three fields.
 
 ```json
-{ "id": "openai", "name": "OpenAI", "enabled": true, "appliedBy": "dispatch script", "appliedAt": "2026-01-05T08:00:00Z" }
+{ "id": "openai", "name": "OpenAI", "enabled": true, "appliedBy": "dispatch script", "appliedAt": "2026-01-05T08:00:00Z", "appliedValue": true }
 ```
 
 A change is a `routingOverrides` entry in the answers: `{ providerId, enabled }`, `{ taskClass, primary, fallback }` (empty `fallback`: none), or the existing model/effort and version-policy entries. It reads "requested" until the board shows the value **and** `appliedAt` is at or after the request. If the board shows the value and nothing applies it, it reads "on the board; nothing applies it yet". Only write `appliedAt` from the thing that enforces the value, after it has read it, and only write `ran` from a record of the model that actually ran.
