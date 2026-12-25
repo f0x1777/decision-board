@@ -6,7 +6,7 @@ import { getLocale, t } from "../i18n.js";
 import { fmtTick, niceTicks } from "../chartaxis.js";
 import { dayRange, mergeDays, MIN_PRS, runsByMember, shiftDay } from "../anstats.js";
 import { weekdayOf, zonedParts } from "../analytics.js";
-import { dayAxis, dayText, legend, numbers, rove, tc, weekdayName } from "./anparts.js";
+import { dayAxis, dayText, legend, numbers, rove, stale, tc, weekdayName } from "./anparts.js";
 import { STATUS } from "./lanetable.js";
 import { missing } from "./flow.js";
 
@@ -45,9 +45,6 @@ function card({ id, title, notes = [], need, body }) {
     need ? missing(need, id) : body,
   );
 }
-
-/** Says so when the newest record is older than yesterday. */
-const stale = (last, today) => (last && last < shiftDay(today, -1) ? h("p.an-note.an-wider", { dataset: { stale: "" } }, t("an.ch.stale", { day: dayText(last) })) : null);
 
 /**
  * Days across, one y axis. `kind` "line" draws a gap where a value is null;
@@ -126,10 +123,10 @@ function timeCard(open, { id, title, notes, need, days, values, series, today, k
 
 /** Total against done, and the open tasks by state, from the sprint's snapshots. */
 export function progressCharts(flow, { todayIso, laneId, open }) {
-  const points = flow.stored.points.filter((p) => p.date <= todayIso);
+  const points = flow.burnup.points.filter((p) => p.date <= todayIso);
   const days = points.length ? dayRange(points[0].date, todayIso).slice(-30) : [];
   const byDate = new Map(points.map((p) => [p.date, p]));
-  const notes = [laneId ? t("an.make.wholeSprint") : null, points.length && !flow.stored.scoped ? h("p.an-note.an-wider", null, t("an.pace.wider")) : null, stale(points.at(-1)?.date, todayIso)];
+  const notes = [laneId ? t("an.make.wholeSprint") : null, points.length && !flow.burnup.scoped ? h("p.an-note.an-wider", null, t("an.pace.wider")) : null, stale(points.at(-1)?.date, todayIso)];
   const need = points.length ? "" : t("an.backlog.need");
   return [
     timeCard(open, {

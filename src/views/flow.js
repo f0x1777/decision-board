@@ -6,8 +6,8 @@ import { getLocale, t } from "../i18n.js";
 import { fmtHours, fmtMinutes } from "../flow.js";
 import { isoDay, safeColor } from "../model.js";
 import { fmtTick, niceTicks } from "../chartaxis.js";
-import { backlogSteps, forecast, recentWindow } from "../anstats.js";
-import { dayAxis, dayText, legend, numbers, placeTip, rove, tc, tipRow, weekdayName } from "./anparts.js";
+import { backlogSteps, forecast, recentWindow, shiftDay } from "../anstats.js";
+import { dayAxis, dayText, legend, numbers, placeTip, rove, stale, tc, tipRow, weekdayName } from "./anparts.js";
 import { weekdayOf } from "../analytics.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -59,8 +59,7 @@ export function paceSection(flow, { start, end, todayIso, progress, laneId, open
   const stored = flow.stored;
   const outlook = progress.total && todayIso >= start ? forecast({ total: progress.total, done: progress.done, today: todayIso, end, points: stored.points }) : null;
   const rows = backlogSteps(stored.points)
-    .filter((s) => s.date <= todayIso)
-    .slice(-7)
+    .filter((s) => s.date <= todayIso && s.date > shiftDay(todayIso, -7))
     .map((s) => ({ date: s.date, done: Math.max(0, s.done), note: s.days > 1 ? t("an.day.since", { day: dayText(s.since) }) : "" }));
   const needed = outlook && (outlook.state === "ontrack" || outlook.state === "behind") && outlook.needed != null ? outlook.needed : null;
   const state = outlook?.state || "unknown";
@@ -69,12 +68,14 @@ export function paceSection(flow, { start, end, todayIso, progress, laneId, open
     outlook?.pace != null && needed != null ? tc("an.pace.recent", outlook.recent.days, { pace: rate(outlook.pace) }) : "",
     needed != null && outlook.pace != null ? t("an.pace.holds") : "",
   ].filter(Boolean);
+  const old = stale(stored.points.filter((p) => p.date <= todayIso).at(-1)?.date, todayIso);
   const title = state === "unknown" ? t("an.pace.unknown") : t(`an.pace.${state}`, { left: outlook.left, short: outlook.short });
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-pace", dataset: { flow: "pace" } },
     h("h2", { id: "an-pace", dataset: { verdict: state } }, title),
     facts.length ? h("p.an-note", null, facts.join(" ")) : null,
+    old,
     laneId ? h("p.an-note", { dataset: { wholeSprint: "" } }, t("an.make.wholeSprint")) : null,
     rows.length && !stored.scoped ? h("p.an-note.an-wider", { dataset: { widerScope: "" } }, t("an.pace.wider")) : null,
     rows.length
@@ -88,10 +89,11 @@ export function paceSection(flow, { start, end, todayIso, progress, laneId, open
 
 /** "Is the backlog growing?": issues opened against closed per day, only when the board carries them. */
 export function intakeSection(state, flow, { todayIso, laneId, open: opened_ }) {
-  const rows = (Array.isArray(state.issueDays) ? state.issueDays : [])
+  const known = (Array.isArray(state.issueDays) ? state.issueDays : [])
     .filter((d) => d && d.date <= todayIso && Number.isFinite(d.opened) && Number.isFinite(d.closed))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-7);
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const rows = known.filter((d) => d.date > shiftDay(todayIso, -7));
+  const old = stale((known.length ? known : flow.stored.points.filter((p) => p.date <= todayIso)).at(-1)?.date, todayIso);
   const section = (title, verdict, ...body) =>
     h("section.an-sec", { "aria-labelledby": "an-backlog", dataset: { flow: "backlog" } }, h("h2", { id: "an-backlog", dataset: { backlog: verdict } }, title), ...body);
   if (!rows.length) {
@@ -104,7 +106,8 @@ export function intakeSection(state, flow, { todayIso, laneId, open: opened_ }) 
       w ? h("p.an-note", null, t(`an.backlog.${verdict}`, { n: Math.abs(w.open), from: dayText(w.from), to: dayText(w.to) }), " ", t(w.removed ? "an.backlog.sumRemoved" : "an.backlog.sum", { added: w.added, done: w.done, removed: w.removed })) : null,
       w && !flow.stored.scoped ? h("p.an-note.an-wider", null, t("an.pace.wider")) : null,
       laneId ? h("p.an-note", null, t("an.make.wholeSprint")) : null,
-      missing(t("an.intake.need"), "issues"),
+      old,
+      known.length ? null : missing(t("an.intake.need"), "issues"),
     );
   }
   const sum = (key) => rows.reduce((n, r) => n + r[key], 0);
@@ -125,6 +128,7 @@ export function intakeSection(state, flow, { todayIso, laneId, open: opened_ }) 
       tc("an.intake.closed", rows.length, { closed }),
       Number.isFinite(open) ? ` ${t("an.intake.open", { n: new Intl.NumberFormat(getLocale()).format(open) })}` : "",
     ),
+    old,
     laneId ? h("p.an-note", null, t("an.intake.allGroups")) : null,
     dayBars(t("an.intake.chart"), rows, [{ key: "opened", cls: "st-doing", label: t("an.backlog.added") }, { key: "closed", cls: "st-done", label: t("an.backlog.done") }], Math.max(1, ...rows.map((r) => Math.max(r.opened, r.closed))), todayIso),
     numbers("intake", opened_, t("an.intake.chart"), [t("an.chart.day"), t("an.backlog.added"), t("an.backlog.done")], rows.map((r) => [dayText(r.date), r.opened, r.closed])),
