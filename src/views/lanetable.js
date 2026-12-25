@@ -23,6 +23,7 @@ export const statusBar = (p, scale) => STATUS.map(([key, , cls]) => (p[key] ? h(
 export const breakdown = (p) => STATUS.filter(([key]) => p[key]).map(([key, label]) => `${t(label)} ${p[key]}`).join(" · ");
 export const statusLegend = () => h("div.legend", { "aria-hidden": "true" }, STATUS.map(([, label, cls]) => h("span", null, h(`i.st-${cls}`), t(label))));
 
+const REST = STATUS.filter(([key]) => key === "review" || key === "progress" || key === "todo");
 const ORDER = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
 const ITEM_STATUS = { blocked: ["an.progress.blocked", "blocked"], in_review: ["an.progress.review", "review"], in_progress: ["an.progress.doing", "doing"], todo: ["an.progress.todo", "todo"] };
 const OPEN_PR = new Set(["open", "draft", "review", "queued"]);
@@ -104,13 +105,16 @@ export function laneTable(ctx, { id, items, laneId = null }) {
   // A count opens the inbox list of exactly what it counted. The row without a lane has no such list.
   const listHref = (r, tab) => ctx.href("inbox", null, { lane: r.id === "all" ? null : r.id, agent: null, rigor: null, tab });
   const countLink = (r, n, tab, text = String(n), name = `${r.name}: ${n} ${t(tab === "work" ? "counts.set.work" : `counts.status.${tab}`)}`) =>
-    n && r.id ? h("a.count", { href: listHref(r, tab), "aria-label": name, onclick: () => setActionFilter(null) }, text) : text;
+    n && r.id ? h("a.count", { href: listHref(r, tab), "aria-label": name, onclick: () => setActionFilter(null), dataset: { fk: `${id}-${r.id}-${tab}` } }, text) : text;
   const forYou = (r) => {
     const n = r.id ? r.list.filter((it) => ctx.turn(it) === "you").length : 0;
     return n ? h("a.foryou.mono", { href: listHref(r, null), title: t("counts.forYou"), "aria-label": `${r.name}, ${t("counts.forYou.n", { n })}`, onclick: () => setActionFilter(null) }, String(n)) : null;
   };
+  // The statuses without a column of their own, each with a count that opens its list.
+  const rest = (r) =>
+    REST.filter(([key]) => r[key]).map(([key, label]) => h("span", null, countLink(r, r[key], key, `${t(label)} ${r[key]}`)));
   const cells = (r) => [
-    h("td.lt-bar", { role: "cell" }, r.total ? h("span.mix", { role: "img", "aria-label": `${r.name}: ${breakdown(r)}` }, statusBar(r, r.total)) : h("span.lt-none", null, t("an.col.noTasks"))),
+    h("td.lt-bar", { role: "cell" }, r.total ? [h("span.mix", { role: "img", "aria-label": `${r.name}: ${breakdown(r)}` }, statusBar(r, r.total)), h("span.lt-rest", null, rest(r))] : h("span.lt-none", null, t("an.col.noTasks"))),
     number("done", r.total ? countLink(r, r.done, "done", t("an.col.of", { done: r.done, total: r.total })) : "–"),
     number("left", countLink(r, r.left, "work"), ".lt-left", forYou(r)),
     number("blocked", r.blocked ? countLink(r, r.blocked, "blocked") : "–", r.blocked ? ".bad" : ""),

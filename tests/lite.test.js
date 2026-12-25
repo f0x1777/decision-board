@@ -108,7 +108,7 @@ test("freshness stays quiet without updatedAt and speaks once the board is old",
 });
 
 test("--faint clears 4.5:1 on panel and ground in both themes", () => {
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
   const root = css.match(/:root\{([^}]+)\}/)[1];
   const dark = css.match(/:root\[data-theme="dark"\]\{([^}]+)\}/)[1];
   const lightFaint = decl(root, "--faint");

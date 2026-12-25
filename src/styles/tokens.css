@@ -1,0 +1,51 @@
+/* Design tokens. Every colour, size, space and radius a screen uses comes from here.
+   How to use them: docs/design-system.md */
+:root{
+  /* surfaces and text */
+  --ground:#f6f6f7; --side:#efeff1; --panel:#ffffff; --ink:#17181a; --line:#e2e2e6; --sel:#e3e4e9;
+  --mute:#555963;
+  --faint:#646871;
+  --wash:color-mix(in srgb,var(--ink) 5%,var(--panel));
+  --wash2:color-mix(in srgb,var(--ink) 8%,var(--panel));
+  --edge:var(--line);
+  --edge2:color-mix(in srgb,var(--ink) 18%,transparent);
+  /* accent and status */
+  --signal:#2f3fe0; --signal-ink:#fff;
+  --amber:#8f5300; --green:#1d7a41; --red:#bf2f2f; --violet:#6f4bd0; --blue:#2668d4; --todo:#c3c5cb;
+  /* elevation */
+  --shadow:0 0 0 1px var(--line);
+  --lift:0 8px 24px -8px rgba(16,17,19,.16),0 0 0 1px var(--line);
+  --ease:cubic-bezier(.22,1,.36,1);
+  /* type scale */
+  --fs-xs:12px; --fs-s:13px; --fs-m:14px; --fs-l:15px; --fs-xl:16px; --fs-title:20px; --fs-display:22px;
+  /* spacing */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:28px; --sp-8:32px;
+  /* radii */
+  --r-s:8px; --r:10px; --r-l:12px;
+  /* shell */
+  --side-w:236px; --gutter:var(--sp-7); --tabs-h:64px; --tap:44px;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --ground:#111113; --side:#0c0c0e; --panel:#18181b; --ink:#ededf0; --line:#2a2a2f; --sel:#232327;
+  --mute:#a8a9b1;
+  --faint:#989aa3;
+  --edge2:color-mix(in srgb,var(--ink) 20%,transparent);
+  --signal:#98a1ff; --signal-ink:#0c0c12;
+  --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#a98cf5; --blue:#5c9bf5; --todo:#4a4b53;
+  --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--line);
+  color-scheme:dark;
+}
+/* Fallback before the script resolves the theme. */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme]){
+    --ground:#111113; --side:#0c0c0e; --panel:#18181b; --ink:#ededf0; --line:#2a2a2f; --sel:#232327;
+    --mute:#a8a9b1;
+    --faint:#989aa3;
+    --edge2:color-mix(in srgb,var(--ink) 20%,transparent);
+    --signal:#98a1ff; --signal-ink:#0c0c12;
+    --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#a98cf5; --blue:#5c9bf5; --todo:#4a4b53;
+    --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--line);
+    color-scheme:dark;
+  }
+}

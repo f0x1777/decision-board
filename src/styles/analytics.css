@@ -1,0 +1,3 @@
+/* Analytics screen. Loaded after components.css, so rules here win over the legacy ones.
+   Move this screen's rules out of src/styles.css into this file when you rebuild it.
+   Use the tokens and components in docs/design-system.md. */

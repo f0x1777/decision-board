@@ -185,13 +185,17 @@ export function buildHtml() {
   if (!html.includes('data-mermaid-default="off"')) {
     throw new Error("bundle must default Mermaid rendering off");
   }
-  const css = readFileSync(join(root, "src/styles.css"), "utf8");
   html = stripOptionalFonts(html);
   if (!html.includes('href="src/styles.css"')) throw new Error("index.html is missing src/styles.css");
-  html = html.replace(
-    /<link\b[^>]*href="src\/styles\.css"[^>]*>/,
-    `<style>\n${escapeStyle(css)}\n</style>`,
-  );
+  // Every local stylesheet, in page order, becomes one <style>.
+  const sheet = /[ \t]*<link\b[^>]*href="(src\/[^"]+\.css)"[^>]*>\n?/g;
+  const css = [...html.matchAll(sheet)].map(([, file]) => readFileSync(join(root, file), "utf8")).join("\n");
+  let placed = false;
+  html = html.replace(sheet, () => {
+    if (placed) return "";
+    placed = true;
+    return `<style>\n${escapeStyle(css)}\n</style>\n`;
+  });
   const moduleTag = '<script type="module" src="src/app.js"></script>';
   if (!html.includes(moduleTag)) throw new Error("index.html is missing the module script");
   const script = escapeScript(bundleModules());

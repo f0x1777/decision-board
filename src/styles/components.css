@@ -1,0 +1,86 @@
+/* Shared components. Markup helpers: src/ui.js. Usage: docs/design-system.md */
+
+/* page header: every view's .top */
+.top{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;flex:none;min-height:0;padding:18px var(--gutter) 14px;border-bottom:0}
+.top h1{margin:0;font-size:var(--fs-title);line-height:1.3;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.top .sp{flex:1}
+.top-t{min-width:0}
+.top-t p{margin:2px 0 0;color:var(--mute)}
+.crumb{color:var(--mute)}
+
+/* buttons, segmented control */
+.btn{min-height:34px;height:auto;padding:4px 14px;box-shadow:none;border:1px solid var(--line);background:transparent}
+.btn:hover{background:var(--sel)}
+.btn.pri,.btn.sig,.btn.danger,.btn.confirming{border-color:transparent}
+.btn.pri{background:var(--ink);color:var(--panel)}
+.btn.sig{background:var(--signal);color:var(--signal-ink);font-weight:600}
+.btn.danger{background:var(--red);color:var(--signal-ink)}
+.btn.ghost{border-color:var(--line);color:var(--ink)}
+.seg{background:var(--wash2)}
+.seg a,.seg button{min-height:28px}
+@media (max-width:900px){.btn,.seg a,.seg button{min-height:var(--tap)}}
+
+/* section: a titled block with no box. card: a boxed block. */
+.section{min-width:0;margin:0 0 var(--sp-8)}
+.section>h2,.section-h h2{margin:0;font-size:var(--fs-l);font-weight:600}
+.section-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);margin-bottom:var(--sp-2)}
+.section-h .sp{flex:1}
+.section-lead{margin:2px 0 var(--sp-3);color:var(--mute);max-width:65ch}
+.card{border-radius:var(--r-l)}
+
+/* badge (pill) */
+.pill,.badge{display:inline-flex;align-items:center;gap:6px;min-height:22px;padding:0 8px;border-radius:99px;font-size:var(--fs-xs);font-weight:500;white-space:nowrap}
+
+/* stat: one number with its sentence, and optionally a bar */
+.stats{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-3) var(--sp-8);align-items:start;margin:0 var(--gutter);padding:14px 0;border-block:1px solid var(--line);flex:none}
+.stat{min-width:0}
+.stat b{display:block;font-size:var(--fs-xl);font-weight:600;line-height:1.35}
+.stat small{display:block;color:var(--mute);font-size:var(--fs-s)}
+.stat a{color:inherit;text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:3px}
+.stat a:hover{text-decoration-color:currentColor}
+.statusmix{display:flex;gap:2px;height:8px;margin-top:var(--sp-2)}
+.statusmix i{display:block;border-radius:2px;min-width:3px}
+.statusmix .done{background:var(--green)}
+.statusmix .in_review{background:var(--violet)}
+.statusmix .in_progress{background:var(--blue)}
+.statusmix .blocked{background:var(--red)}
+.statusmix .todo{background:var(--todo)}
+@media (max-width:900px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3) var(--sp-5)}
+  .stats>.stat:first-child{grid-column:1 / -1}
+}
+
+/* sortable table. On a phone the headers give way to one "Sort by" select. */
+.tbl-wrap{min-width:0;container-type:inline-size}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:10px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle;font-weight:400;overflow-wrap:anywhere}
+.tbl th:first-child,.tbl td:first-child{padding-left:0}
+.tbl thead th{border-top:0;padding-top:0;color:var(--mute);font-size:var(--fs-xs)}
+.tbl .num{text-align:right}
+.tbl thead button{min-height:28px;color:inherit;font:inherit;white-space:nowrap}
+.tbl thead th:not([aria-sort="none"]) button{color:var(--ink);font-weight:600}
+.tbl-sort{display:none;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);color:var(--mute)}
+.tbl-sort select{min-height:var(--tap);font-size:var(--fs-xl);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-s);padding:0 10px}
+@container (max-width:560px){
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block}
+  .tbl thead{display:none}
+  .tbl-sort{display:flex}
+  .tbl tr{border-top:1px solid var(--line);padding:var(--sp-3) 0}
+  .tbl td{display:flex;justify-content:space-between;gap:var(--sp-3);border:0;padding:2px 0;text-align:right}
+  .tbl td::before{content:attr(data-label);color:var(--mute);text-align:left}
+  .tbl td:first-child{justify-content:flex-start;text-align:left;font-weight:600}
+  .tbl td:first-child::before{content:none}
+}
+
+/* empty state */
+.empty{padding:28px 18px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-weight:600;margin-bottom:var(--sp-1)}
+.empty p{margin:0 0 var(--sp-3);max-width:52ch}
+
+/* dialog: native <dialog>, so focus stays inside and Esc closes */
+dialog.dlg{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+dialog.dlg::backdrop{background:color-mix(in srgb,#000 45%,transparent)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line)}
+.dlg-h h2{margin:0;font-size:var(--fs-xl)}
+.dlg-b{padding:var(--sp-4)}
+.dlg-f{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-4)}

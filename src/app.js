@@ -60,7 +60,7 @@ const NAV = [
 ];
 
 const $ = (sel) => document.querySelector(sel);
-const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
+const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), tabs: $("#tabs"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
 
 // One store per project. The UI never writes board JSON.
 let projects = [];
@@ -362,6 +362,7 @@ function render() {
 
   renderSide(ctx);
   renderMbar(ctx);
+  renderTabs(ctx);
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   const banners = [];
   if (memory) banners.push(memoryBanner());
@@ -994,7 +995,6 @@ function memoryBanner() {
 }
 
 function renderMbar(ctx) {
-  const c = counts(ctx);
   const open = els.side.classList.contains("open");
   els.mbar.replaceChildren(
     ...[
@@ -1006,13 +1006,34 @@ function renderMbar(ctx) {
         : null,
       h("button.ib", { type: "button", "aria-label": t("s.app.focusMode"), "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
       h("button.ib", { type: "button", "aria-label": t("s.app.search"), "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
-      h("a.ib", { href: ctx.href("inbox", null, {}), onclick: () => setActionFilter(null), "aria-label": t("s.app.inboxNeedYou", { 0: c.you }) }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
+  );
+}
+
+/** Phone tab bar: the three daily screens, and the full menu. */
+function renderTabs(ctx) {
+  const you = counts(ctx).you;
+  const cur = ctx.route.view;
+  const tab = (view, name, label, badge = 0) =>
+    h(
+      "a.tab",
+      { href: ctx.href(view, null, { lane: null, tab: null, agent: null, rigor: null }), dataset: { tab: view }, onclick: () => { setActionFilter(null); toggleSheet(false); }, aria: { current: cur === view ? "page" : null } },
+      icon(name),
+      h("span", null, label),
+      badge ? h("span.n", { "aria-label": t("counts.forYou.n", { n: badge }) }, String(badge)) : null,
+    );
+  els.tabs.setAttribute("aria-label", t("tabs.label"));
+  els.tabs.replaceChildren(
+    tab("inbox", "inbox", t("tab.decide"), you),
+    tab("overview", "overview", t("nav.overview")),
+    tab("analytics", "analytics", t("nav.analytics")),
+    h("button.tab", { type: "button", dataset: { tab: "more" }, aria: { expanded: String(els.side.classList.contains("open")), controls: "side" }, onclick: () => toggleSheet() }, icon("menu"), h("span", null, t("tab.more"))),
   );
 }
 
 function toggleSheet(force) {
   const open = force ?? !els.side.classList.contains("open");
+  if (open && !els.side.classList.contains("open")) els.sheetOpener = document.activeElement?.closest?.("[aria-controls='side']") || null;
   els.side.classList.toggle("open", open);
   els.scrim.classList.toggle("open", open);
   if (open && !isTourOpen()) {
@@ -1023,7 +1044,7 @@ function toggleSheet(force) {
     els.side.removeAttribute("role");
     els.side.removeAttribute("aria-modal");
   }
-  els.mbar.querySelector("[aria-controls='side']")?.setAttribute("aria-expanded", String(open));
+  for (const el of document.querySelectorAll("[aria-controls='side']")) el.setAttribute("aria-expanded", String(open));
 }
 els.scrim.addEventListener("click", () => toggleSheet(false));
 
@@ -1778,7 +1799,7 @@ document.addEventListener("keydown", (e) => {
     }
     if (els.side.classList.contains("open")) {
       toggleSheet(false);
-      els.mbar.querySelector("[aria-controls='side']")?.focus();
+      (els.sheetOpener?.isConnected ? els.sheetOpener : els.mbar.querySelector("[aria-controls='side']"))?.focus();
     }
     return;
   }
