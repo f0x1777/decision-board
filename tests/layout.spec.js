@@ -144,16 +144,12 @@ test("at 400px each lane keeps its name, what is left and the bar", async ({ pag
   for (const part of [".lt-name", ".lt-left", ".lt-bar"]) await expect(row.locator(part)).toBeVisible();
 });
 
-test("when every blocked item is the operator's, the blocked tile opens the operator's tab and says so", async ({ page }) => {
+test("the blocked tile opens the blocked list, the operator's items too", async ({ page }) => {
   await open(page, { mutate: (b) => { b.items.find((i) => i.id === "H-5").status = "todo"; b.items.find((i) => i.id === "H-1").status = "blocked"; } });
   const tile = page.locator("[data-kpi='blocked']");
   await expect(tile).toHaveText(/1/);
-  expect(await tile.getAttribute("href")).not.toMatch(/tab=waiting/);
-  await expect(tile.locator("[data-dest]")).toHaveText("→ Open");
-  // With an agent-side blocker the tile opens Waiting, named in text too.
-  await open(page);
-  await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=waiting/);
-  await expect(page.locator("[data-kpi='blocked'] [data-dest]")).toHaveText("→ Waiting");
+  await tile.click();
+  await expect(page.locator(".list a.item")).toHaveCount(1);
 });
 
 test("Delivery dates a merge by mergedAt, like Analytics, for both the headline and the bars", async ({ page }) => {
@@ -192,7 +188,7 @@ test("Delivery shows a merge dated in the sprint by mergedAt even when its updat
   await expect(card.locator(".minibars span[data-day='2026-12-05']")).toHaveAttribute("data-n", "1");
 });
 
-test("the blocked tile opens Resolved, not Waiting, for an answered decision that is still blocked", async ({ page }) => {
+test("the blocked tile lists an answered decision that is still blocked", async ({ page }) => {
   await open(page, {
     mutate: (b) => {
       b.items.forEach((i) => { if (i.status === "blocked") i.status = "todo"; });
@@ -201,7 +197,8 @@ test("the blocked tile opens Resolved, not Waiting, for an answered decision tha
     },
   });
   await expect(page.locator("[data-kpi='blocked'] b")).toHaveText("1");
-  await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=resolved/);
+  await page.locator("[data-kpi='blocked']").click();
+  await expect(page.locator(".list a.item[data-id='H-9']")).toHaveCount(1);
 });
 
 test("the Delivery headline counts only elapsed days", async ({ page }) => {

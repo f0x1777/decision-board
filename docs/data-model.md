@@ -278,6 +278,12 @@ Today is counted live (the board's `asOf`, else the clock in the board timezone)
 
 `counts` maps a status to a count (leave `cancelled` out of it). `done` is the done line. Scope is `total` when set, else the sum of `counts`.
 
+## Counts
+
+Every view counts with [`src/counts.js`](../src/counts.js), for the sprint in view. **Open** is not done and not cancelled. **For you** is what waits on the operator. **Blocked** is `status: "blocked"`. **At risk** is open and blocked, overdue or stale. A count that is a link opens the inbox list of exactly those items.
+
+The Overview's **Progress** card compares the latest daily snapshot with the newest one at least 1 and at least 7 days old, inside the current sprint: closed is the change in `done`, added the change in scope, net the change in open items. It covers whatever the snapshots cover.
+
 ## Pipeline stages
 
 `project.stages` lists the pull request stages in order. Each is `{ "id", "label", "color" }`; `label` defaults to the id and `color` is a hex or a token (`mute`, `violet`, `amber`, `blue`, `green`, `red`, ...). Without it the stages are `draft`, `review`, `queue`, `integrated`, `released`, `closed`.
@@ -513,6 +519,39 @@ an item: text, screenshots or a live HTML preview. A pair may name a `question`;
 the operator answers it next to the pair, through the same answers as any other
 question. The shape, the source rules and what a host has to publish are in
 [VISUALS.md](VISUALS.md#comparisons-current-vs-proposed).
+
+## Decision context
+
+Optional `context` on a `question` or an item, for when the first read is not
+enough. Every decision and confirmation card (reading pane, focus view, phone)
+shows it behind a **More context** block, closed by default; the open or closed
+choice stays while moving between cards.
+
+```json
+"context": {
+  "why": "Two teams need the same window and only one can have it.",
+  "options": { "A": "The release ships this week.", "B": "The release waits." },
+  "ifNoAnswer": "The window passes and the release waits.",
+  "graphic": {
+    "kind": "bars",
+    "title": "Open tasks",
+    "note": "Counted this morning.",
+    "rows": [{ "label": "Release", "value": 4 }, { "label": "Cleanup", "value": 9 }]
+  }
+}
+```
+
+- Every field is optional. A question's `context` wins over the item's.
+- `options` keys are the question's option ids. A confirmation has no question:
+  its keys are `confirm` and `not_yet`.
+- `graphic.kind` is `parts` or `bars` (`rows`: `{label, value}`, value 0 or
+  more) or `steps` (`steps`: `{label, state}`, state `done`, `now` or `todo`).
+  `title` is required, 1 to 8 entries.
+- `scripts/check-refs.mjs` fails on a bad kind, an unknown option id or a bad
+  shape; the page leaves the bad part out.
+- Without `context` the card only adds what it does not already show (the
+  `summary` behind a `lede`, headed **About this** because it is not a written
+  reason; in focus view, the package's `changes` and `undo`). With nothing to add, there is no block.
 
 ## Whose turn is it
 

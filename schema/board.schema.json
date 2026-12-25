@@ -812,6 +812,37 @@
     "compareImage": {"type": "object", "required": ["images"], "additionalProperties": false, "properties": {"label": {"type": "string", "maxLength": 80}, "source": {"type": "string", "maxLength": 500, "description": "Which page or version was captured: plain text or an http(s) URL."}, "capturedAt": {"type": "string", "format": "date-time"}, "images": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "object", "required": ["viewport", "src"], "additionalProperties": false, "properties": {"viewport": {"enum": ["desktop", "mobile"]}, "src": {"type": "string", "anyOf": [{"pattern": "^compare/(?!(?:.*/)?\\.\\.?(?:/|$))[A-Za-z0-9._~@+/-]+$"}, {"pattern": "^https://[^\\s\\\\]+$"}], "description": "A path under compare/ or an https URL."}, "width": {"type": "integer", "minimum": 1, "maximum": 20000}, "height": {"type": "integer", "minimum": 1, "maximum": 20000}}}}}},
     "compareHtml": {"type": "object", "required": ["src"], "additionalProperties": false, "properties": {"label": {"type": "string", "maxLength": 80}, "source": {"type": "string", "maxLength": 500, "description": "Which page or version was captured: plain text or an http(s) URL."}, "capturedAt": {"type": "string", "format": "date-time"}, "src": {"type": "string", "pattern": "^compare/(?!(?:.*/)?\\.\\.?(?:/|$))[A-Za-z0-9._~@+/-]+$", "description": "A relative path under compare/."}}},
     "comparison": {"type": "object", "required": ["id", "title", "kind", "current", "proposed"], "additionalProperties": false, "properties": {"id": {"type": "string", "minLength": 1, "maxLength": 80}, "title": {"type": "string", "minLength": 1, "maxLength": 140}, "kind": {"enum": ["text", "image", "html"]}, "current": {"type": ["object", "null"], "description": "null when the thing is new."}, "proposed": {"type": ["object", "null"], "description": "null when it is removed."}, "question": {"type": "string", "description": "Id of the question that decides this pair. Several pairs may share one."}}, "not": {"properties": {"current": {"type": "null"}, "proposed": {"type": "null"}}}, "allOf": [{"if": {"properties": {"kind": {"const": "text"}}}, "then": {"properties": {"current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareText"}]}, "proposed": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareText"}]}}}}, {"if": {"properties": {"kind": {"const": "image"}}}, "then": {"properties": {"current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareImage"}]}, "proposed": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareImage"}]}}}}, {"if": {"properties": {"kind": {"const": "html"}}}, "then": {"properties": {"current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareHtml"}]}, "proposed": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareHtml"}]}}}}]},
+    "decisionContext": {
+      "type": "object",
+      "description": "Extra context shown behind a collapsed \"More context\" block. Option ids are the question's (confirm and not_yet on a confirmation); check-refs verifies them.",
+      "additionalProperties": false,
+      "properties": {
+        "why": { "type": "string", "minLength": 1 },
+        "ifNoAnswer": { "type": "string", "minLength": 1 },
+        "options": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "graphic": {
+          "type": "object",
+          "required": ["kind", "title"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["parts", "bars", "steps"] },
+            "title": { "type": "string", "minLength": 1 },
+            "note": { "type": "string" },
+            "rows": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": { "type": "object", "required": ["label", "value"], "additionalProperties": false, "properties": { "label": { "type": "string", "minLength": 1 }, "value": { "type": "number", "minimum": 0 } } }
+            },
+            "steps": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": { "type": "object", "required": ["label", "state"], "additionalProperties": false, "properties": { "label": { "type": "string", "minLength": 1 }, "state": { "enum": ["done", "now", "todo"] } } }
+            }
+          },
+          "if": { "properties": { "kind": { "const": "steps" } } },
+          "then": { "required": ["steps"] },
+          "else": { "required": ["rows"] }
+        }
+      }
+    },
     "item": {
       "type": "object",
       "required": ["id", "kind", "title", "status", "sprint"],
@@ -828,6 +859,7 @@
         "parentAgent": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "The coordinator above agent. Optional." },
         "model": { "type": "string", "maxLength": 80, "description": "The model that did or will do this item: a roster id (shown by its name) or free text. Shown as a chip in the inbox list and in the properties." },
         "reviewer": { "type": "string", "maxLength": 80, "description": "The model or person reviewing it: a roster id or free text. Shown in the properties." },
+        "context": { "$ref": "#/$defs/decisionContext" },
         "modelWhy": { "type": "string", "maxLength": 400, "description": "Why this model was chosen for this item. Shown in the properties and as the hover text of the list chip." },
         "by": {
           "description": "Roster id, or a list of them, for who did or proposed this item. Omitted means the page shows nothing.",
@@ -998,6 +1030,7 @@
             }
           }
         },
+        "context": { "$ref": "#/$defs/decisionContext" },
         "askedAt": { "type": "string", "format": "date-time", "description": "When the question was asked. Optional." },
         "recommended": { "type": "string" },
         "answer": {

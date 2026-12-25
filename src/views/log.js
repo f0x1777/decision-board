@@ -10,7 +10,7 @@ function uiState(ctx) {
   return ctx.ui.log || (ctx.ui.log = { q: "", kinds: new Set(), limit: PAGE });
 }
 
-function whoName(ctx, who) {
+export function whoName(ctx, who) {
   if (who === "operator") return tn("log.who.you");
   if (who === "repo") return tn("log.who.repo");
   if (who === "agent") return tn("log.who.agent");

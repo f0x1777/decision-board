@@ -8,7 +8,7 @@ import { lanesWithMoves, plannedOf, planProgress } from "../plan.js";
 import { LANE_SORTS, nextLaneSort, sortLanes } from "../lanesort.js";
 import { readLaneSort, writeLaneSort } from "../prefs.js";
 import { sprintShortName } from "../sprints.js";
-import { planLaneText } from "./common.js";
+import { planLaneText, setActionFilter } from "./common.js";
 
 export const STATUS = [
   ["done", "an.progress.done", "done"],
@@ -100,12 +100,20 @@ export function laneTable(ctx, { id, items, laneId = null }) {
       h("button.lt-sort", { type: "button", dataset: { fk }, onclick: () => resort(nextLaneSort(sort, key), fk) }, h("span", null, t(LABELS[key])), h("i.lt-arrow", { "aria-hidden": "true" }, active ? (sort.dir === "asc" ? "↑" : "↓") : "")),
     );
   };
-  const number = (col, value, cls = "") => h(`td.lt-n${cls}`, { role: "cell", dataset: { col } }, h("span.sr-only", null, `${t(LABELS[col])} `), h("span.lt-v", null, value));
+  const number = (col, value, cls = "", extra = null) => h(`td.lt-n${cls}`, { role: "cell", dataset: { col } }, h("span.sr-only", null, `${t(LABELS[col])} `), h("span.lt-v", null, value), extra);
+  // A count opens the inbox list of exactly what it counted. The row without a lane has no such list.
+  const listHref = (r, tab) => ctx.href("inbox", null, { lane: r.id === "all" ? null : r.id, agent: null, rigor: null, tab });
+  const countLink = (r, n, tab, text = String(n), name = `${r.name}: ${n} ${t(tab === "work" ? "counts.set.work" : `counts.status.${tab}`)}`) =>
+    n && r.id ? h("a.count", { href: listHref(r, tab), "aria-label": name, onclick: () => setActionFilter(null) }, text) : text;
+  const forYou = (r) => {
+    const n = r.id ? r.list.filter((it) => ctx.turn(it) === "you").length : 0;
+    return n ? h("a.foryou.mono", { href: listHref(r, null), title: t("counts.forYou"), "aria-label": `${r.name}, ${t("counts.forYou.n", { n })}`, onclick: () => setActionFilter(null) }, String(n)) : null;
+  };
   const cells = (r) => [
     h("td.lt-bar", { role: "cell" }, r.total ? h("span.mix", { role: "img", "aria-label": `${r.name}: ${breakdown(r)}` }, statusBar(r, r.total)) : h("span.lt-none", null, t("an.col.noTasks"))),
-    number("done", r.total ? t("an.col.of", { done: r.done, total: r.total }) : "–"),
-    number("left", String(r.left), ".lt-left"),
-    number("blocked", r.blocked ? String(r.blocked) : "–", r.blocked ? ".bad" : ""),
+    number("done", r.total ? countLink(r, r.done, "done", t("an.col.of", { done: r.done, total: r.total })) : "–"),
+    number("left", countLink(r, r.left, "work"), ".lt-left", forYou(r)),
+    number("blocked", r.blocked ? countLink(r, r.blocked, "blocked") : "–", r.blocked ? ".bad" : ""),
     number("pct", r.total ? `${r.pct}%` : "–", ".lt-pct"),
   ];
 
@@ -121,7 +129,8 @@ export function laneTable(ctx, { id, items, laneId = null }) {
         role: "row",
         dataset: { lane: r.id },
         title: r.total ? `${r.name}: ${breakdown(r)}` : r.name,
-        onclick: () => {
+        onclick: (e) => {
+          if (e.target.closest("a")) return;
           const next = more.hidden;
           more.hidden = !next;
           button.setAttribute("aria-expanded", String(next));

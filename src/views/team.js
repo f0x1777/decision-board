@@ -45,7 +45,7 @@ function youColumn(ctx, me, items) {
     h(
       "div.col-s",
       null,
-      h("div", null, h("b", null, String(mine.length)), h("span", null, "open")),
+      h("div", null, h("b", null, String(mine.length)), h("span", null, tn("counts.forYou.short"))),
       h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, "confirm")),
       h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, "late")),
     ),
