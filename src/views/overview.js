@@ -2,6 +2,7 @@ import { h } from "../h.js";
 import { getLocale, t as tn } from "../i18n.js";
 import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } from "../model.js";
 import { inSet, isOpen, underAgent } from "../counts.js";
+import { auditEntries } from "../audit.js";
 import { blockImpact, comparePending } from "../decide.js";
 import { itemStaleAfterHours, staleItems } from "../evidence.js";
 import { blockingMark } from "./signals.js";
@@ -53,7 +54,7 @@ export function overviewView(ctx) {
     trendCard(ctx, items, r),
     goalsCard(ctx),
     doingCard(ctx, items),
-    feedCard(ctx, items),
+    feedCard(ctx),
     calendarCard(ctx, r),
     groupCard(ctx, items),
     modelsCard(ctx),
@@ -495,28 +496,28 @@ function calendarCard(ctx, r) {
   );
 }
 
-function feedCard(ctx, items) {
-  const ids = new Set(items.map((i) => i.id));
-  // Only the last three days: old entries make an active board look abandoned.
+function feedCard(ctx) {
+  // The same entries as the Log. Only the last three days: old entries make an active board look abandoned.
+  const all = auditEntries(ctx.state, { tz: ctx.tz });
   const since = ctx.now.getTime() - 3 * 86400000;
-  const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
+  const feed = all.filter((a) => !(Date.parse(a.at) < since)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
   return h(
     feed.length ? "section.card.c-h.feed" : "section.card.c-w.slim.feed",
     { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
     h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
     feed.length
       ? feed.map((a) => {
-          const p = ctx.person(a.actor);
-          const it = ctx.item(a.item);
+          const p = ctx.person(a.who);
+          const it = ctx.item(a.items[0]);
           return h(
             "div.fe",
             null,
             avatar(p),
-            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, p ? h("b", { style: "font-weight:500" }, p.name) : null, " ", a.text),
             agoTime(a.at, ctx),
           );
         })
-      : h("p.empty-card", null, ctx.state.activity.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
+      : h("p.empty-card", null, all.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
   );
 }
 

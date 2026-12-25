@@ -17136,7 +17136,10 @@ function registerView(ctx) {
     const shown = ui.status && ui.status !== "pending" ? filtered.filter((e) => statusOf.get(e.id) === ui.status) : ui.status === "pending" ? [] : filtered;
     const needle = ui.q.trim().toLowerCase();
     const pend = (!ui.status || ui.status === "pending") && !ui.who && !ui.kind && !item && ui.range === "all" ? pending.filter((p) => !needle || `${p.id} ${p.title}`.toLowerCase().includes(needle)) : [];
-    const base = shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length });
+    // Pending asks are listed too, so they count in both figures.
+    const n = shown.length + pend.length;
+    const total = all.length + pending.length;
+    const base = n === total ? decCount(total) : tn("dec.countOf", { n, total });
     count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
@@ -18904,6 +18907,109 @@ function attachmentsBlock(ctx, it) {
 return { inboxGroups, currentTab, selectedItem, inboxView, waitingOnLine, propsPane };
 })();
 
+// src/audit.js
+__mods["src/audit.js"] = (() => {
+const { explicitUrl } = __mods["src/model.js"];
+const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
+const { normalizeActor } = __mods["src/register.js"];
+// The audit log: everything that happened on the board, on one timeline.
+// Pure. No DOM. Sources: activity (operator actions and agent updates),
+// register (published decisions) and repoActivity (pull request lifecycle).
+
+
+/** Display order of the kind filters. */
+const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
+
+function clean(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function activityKind(entry) {
+  if (entry.kind === "note") return "note";
+  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
+  if (!isHumanDecision(entry)) return "update";
+  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
+}
+
+function registerKind(kind) {
+  return /confirm/i.test(kind || "") ? "confirm" : "decision";
+}
+
+function repoKind(raw) {
+  if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
+  if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
+  if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
+  if (raw.type === "review") return "review";
+  if (raw.type === "commit") return "commit";
+  return null;
+}
+
+/**
+ * Every dated entry, newest first: { id, at, day, kind, who, text, items, pr }.
+ * `who` is "operator", an actor id, or "repo" for repository events. An entry
+ * without a valid time is skipped. Unsafe URLs are dropped.
+ */
+function auditEntries(state, { tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const operator = state?.project?.operator || "";
+  const out = [];
+  const push = (row, at) => {
+    const parts = typeof at === "string" ? zonedParts(at, zone) : null;
+    if (!parts) return;
+    out.push({ ...row, at: new Date(at).toISOString(), day: parts.day });
+  };
+  (state?.activity || []).forEach((entry, i) => {
+    if (!entry || typeof entry !== "object") return;
+    push({ id: clean(entry.id, 60) || `act-${i}`, kind: activityKind(entry), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items: entry.item ? [clean(entry.item, 60)] : [], pr: null }, entry.at);
+  });
+  (Array.isArray(state?.register) ? state.register : []).forEach((entry, i) => {
+    if (!entry || typeof entry !== "object") return;
+    const items = (Array.isArray(entry.items) ? entry.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => clean(v, 60));
+    push({ id: clean(entry.id, 60) || `reg-${i}`, kind: registerKind(entry.kind), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items, pr: null }, entry.at);
+  });
+  (Array.isArray(state?.repoActivity) ? state.repoActivity : []).forEach((raw, i) => {
+    if (!raw || typeof raw !== "object") return;
+    const kind = repoKind(raw);
+    if (!kind) return;
+    const number = Number.isInteger(raw.number) ? raw.number : null;
+    const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
+    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
+    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
+  });
+  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return out;
+}
+
+/** Counts by kind for entries in the seven days up to `now`. */
+function auditSummary(rows, now) {
+  const since = now.getTime() - 7 * 86400000;
+  const out = {};
+  for (const r of rows) {
+    const t = Date.parse(r.at);
+    if (t >= since && t <= now.getTime() + 60000) out[r.kind] = (out[r.kind] || 0) + 1;
+  }
+  return out;
+}
+
+/** `kinds`: a Set (empty or absent = all). `who`: an exact who. `q`: case-insensitive over text, kind, who, items and PR number. */
+function filterAudit(rows, { kinds = null, who = "", q = "" } = {}) {
+  const needle = q.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (kinds && kinds.size && !kinds.has(r.kind)) return false;
+    if (who && r.who !== who) return false;
+    if (!needle) return true;
+    const hay = [r.text, r.kind, r.who, ...r.items, r.pr?.number != null ? `#${r.pr.number}` : ""].join(" ").toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+return { AUDIT_KINDS, auditEntries, auditSummary, filterAudit };
+})();
+
 // src/flow.js
 __mods["src/flow.js"] = (() => {
 const { zonedParts } = __mods["src/analytics.js"];
@@ -19246,8 +19352,11 @@ function burnup(state, { start, end, live = null } = {}) {
     const counts = snap.counts && typeof snap.counts === "object" ? snap.counts : null;
     if (!counts) continue;
     let sum = 0;
-    for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
-    const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
+    // Cancelled items are out of scope, as in sprintProgress().
+    for (const [k, v] of Object.entries(counts)) if (k !== "cancelled" && Number.isFinite(v) && v >= 0) sum += v;
+    const cancelled = Number.isFinite(counts.cancelled) && counts.cancelled >= 0 ? counts.cancelled : 0;
+    // A stored total that adds up to every status, cancelled included, drops the cancelled ones too.
+    const total = Number.isFinite(snap.total) && snap.total >= 0 && snap.total !== sum + cancelled ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
     byDate.set(date, at ? { date, total, done, at } : { date, total, done });
@@ -20408,6 +20517,7 @@ const { h } = __mods["src/h.js"];
 const { getLocale, t: tn } = __mods["src/i18n.js"];
 const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } = __mods["src/model.js"];
 const { inSet, isOpen, underAgent } = __mods["src/counts.js"];
+const { auditEntries } = __mods["src/audit.js"];
 const { blockImpact, comparePending } = __mods["src/decide.js"];
 const { itemStaleAfterHours, staleItems } = __mods["src/evidence.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -20458,7 +20568,7 @@ function overviewView(ctx) {
     trendCard(ctx, items, r),
     goalsCard(ctx),
     doingCard(ctx, items),
-    feedCard(ctx, items),
+    feedCard(ctx),
     calendarCard(ctx, r),
     groupCard(ctx, items),
     modelsCard(ctx),
@@ -20900,28 +21010,28 @@ function calendarCard(ctx, r) {
   );
 }
 
-function feedCard(ctx, items) {
-  const ids = new Set(items.map((i) => i.id));
-  // Only the last three days: old entries make an active board look abandoned.
+function feedCard(ctx) {
+  // The same entries as the Log. Only the last three days: old entries make an active board look abandoned.
+  const all = auditEntries(ctx.state, { tz: ctx.tz });
   const since = ctx.now.getTime() - 3 * 86400000;
-  const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
+  const feed = all.filter((a) => !(Date.parse(a.at) < since)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
   return h(
     feed.length ? "section.card.c-h.feed" : "section.card.c-w.slim.feed",
     { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
     h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
     feed.length
       ? feed.map((a) => {
-          const p = ctx.person(a.actor);
-          const it = ctx.item(a.item);
+          const p = ctx.person(a.who);
+          const it = ctx.item(a.items[0]);
           return h(
             "div.fe",
             null,
             avatar(p),
-            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, p ? h("b", { style: "font-weight:500" }, p.name) : null, " ", a.text),
             agoTime(a.at, ctx),
           );
         })
-      : h("p.empty-card", null, ctx.state.activity.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
+      : h("p.empty-card", null, all.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
   );
 }
 
@@ -22318,7 +22428,7 @@ function youColumn(ctx, me, items) {
     h(
       "div.col-s",
       null,
-      h("div", null, h("b", null, String(mine.length)), h("span", null, "open")),
+      h("div", null, h("b", null, String(mine.length)), h("span", null, tn("counts.forYou.short"))),
       h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, "confirm")),
       h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, "late")),
     ),
@@ -23138,109 +23248,6 @@ function roadmapView(ctx) {
 }
 
 return { roadmapView };
-})();
-
-// src/audit.js
-__mods["src/audit.js"] = (() => {
-const { explicitUrl } = __mods["src/model.js"];
-const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
-const { normalizeActor } = __mods["src/register.js"];
-// The audit log: everything that happened on the board, on one timeline.
-// Pure. No DOM. Sources: activity (operator actions and agent updates),
-// register (published decisions) and repoActivity (pull request lifecycle).
-
-
-/** Display order of the kind filters. */
-const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
-
-function clean(value, max) {
-  return String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
-}
-
-function activityKind(entry) {
-  if (entry.kind === "note") return "note";
-  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
-  if (!isHumanDecision(entry)) return "update";
-  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
-}
-
-function registerKind(kind) {
-  return /confirm/i.test(kind || "") ? "confirm" : "decision";
-}
-
-function repoKind(raw) {
-  if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
-  if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
-  if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
-  if (raw.type === "review") return "review";
-  if (raw.type === "commit") return "commit";
-  return null;
-}
-
-/**
- * Every dated entry, newest first: { id, at, day, kind, who, text, items, pr }.
- * `who` is "operator", an actor id, or "repo" for repository events. An entry
- * without a valid time is skipped. Unsafe URLs are dropped.
- */
-function auditEntries(state, { tz } = {}) {
-  const zone = tz || state?.project?.timezone || "UTC";
-  const operator = state?.project?.operator || "";
-  const out = [];
-  const push = (row, at) => {
-    const parts = typeof at === "string" ? zonedParts(at, zone) : null;
-    if (!parts) return;
-    out.push({ ...row, at: new Date(at).toISOString(), day: parts.day });
-  };
-  (state?.activity || []).forEach((entry, i) => {
-    if (!entry || typeof entry !== "object") return;
-    push({ id: clean(entry.id, 60) || `act-${i}`, kind: activityKind(entry), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items: entry.item ? [clean(entry.item, 60)] : [], pr: null }, entry.at);
-  });
-  (Array.isArray(state?.register) ? state.register : []).forEach((entry, i) => {
-    if (!entry || typeof entry !== "object") return;
-    const items = (Array.isArray(entry.items) ? entry.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => clean(v, 60));
-    push({ id: clean(entry.id, 60) || `reg-${i}`, kind: registerKind(entry.kind), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items, pr: null }, entry.at);
-  });
-  (Array.isArray(state?.repoActivity) ? state.repoActivity : []).forEach((raw, i) => {
-    if (!raw || typeof raw !== "object") return;
-    const kind = repoKind(raw);
-    if (!kind) return;
-    const number = Number.isInteger(raw.number) ? raw.number : null;
-    const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
-    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
-    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
-  });
-  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  return out;
-}
-
-/** Counts by kind for entries in the seven days up to `now`. */
-function auditSummary(rows, now) {
-  const since = now.getTime() - 7 * 86400000;
-  const out = {};
-  for (const r of rows) {
-    const t = Date.parse(r.at);
-    if (t >= since && t <= now.getTime() + 60000) out[r.kind] = (out[r.kind] || 0) + 1;
-  }
-  return out;
-}
-
-/** `kinds`: a Set (empty or absent = all). `who`: an exact who. `q`: case-insensitive over text, kind, who, items and PR number. */
-function filterAudit(rows, { kinds = null, who = "", q = "" } = {}) {
-  const needle = q.trim().toLowerCase();
-  return rows.filter((r) => {
-    if (kinds && kinds.size && !kinds.has(r.kind)) return false;
-    if (who && r.who !== who) return false;
-    if (!needle) return true;
-    const hay = [r.text, r.kind, r.who, ...r.items, r.pr?.number != null ? `#${r.pr.number}` : ""].join(" ").toLowerCase();
-    return hay.includes(needle);
-  });
-}
-
-return { AUDIT_KINDS, auditEntries, auditSummary, filterAudit };
 })();
 
 // src/views/log.js
@@ -25231,7 +25238,6 @@ function renderSide(ctx) {
           t(`nav.${v}`),
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
           v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
-          v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
         ),
       ),
     ),

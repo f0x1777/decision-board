@@ -666,7 +666,6 @@ function renderSide(ctx) {
           t(`nav.${v}`),
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
           v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
-          v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
         ),
       ),
     ),
