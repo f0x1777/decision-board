@@ -321,7 +321,15 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "name": { "type": "string", "maxLength": 80, "description": "Group heading. Default: the id." },
-        "status": { "enum": ["connected", "limited", "disabled", "not_configured"], "description": "connected: usable. limited: usable with a cap (quota, rate limit). disabled: cannot be used (suspended, switched off). not_configured: no account or key yet." },
+        "usedFor": { "type": "string", "maxLength": 160, "description": "What the board uses this provider for." },
+        "enabled": { "type": "boolean", "description": "The on/off value. Absent: on, unless status is disabled or not_configured." },
+        "appliedValue": { "description": "What appliedBy applied: the boolean for a provider; { primary, fallback?, effort? } for a task; { model?, effort?, versionPolicy?, version? } for a member. \"Applied by\" shows only while it equals the board value.", "type": ["boolean", "object"] },
+        "appliedBy": { "type": "string", "maxLength": 80, "description": "What enforces enabled. With appliedAt it makes the toggle active; without it the value is a preference." },
+        "appliedAt": { "type": "string", "format": "date-time", "description": "When appliedBy last read and applied the value." },
+        "checkedAt": { "type": "string", "format": "date-time", "description": "When the state was last checked." },
+        "source": { "type": "string", "maxLength": 120, "description": "Where the state comes from." },
+        "group": { "type": "string", "maxLength": 40, "description": "Optional subheading." },
+        "status": { "enum": ["connected", "limited", "disabled", "not_configured", "paused", "out_of_quota"], "description": "paused: with until, off until that day. out_of_quota: no quota left. A past until shows as expired. connected: usable. limited: usable with a cap (quota, rate limit). disabled: cannot be used (suspended, switched off). not_configured: no account or key yet." },
         "note": { "type": "string", "maxLength": 300, "description": "Why, in one line. For example: quota exhausted until Dec 12, account suspended, appeal pending." },
         "since": { "$ref": "#/$defs/day", "format": "date", "description": "When the status began (YYYY-MM-DD)." },
         "until": { "$ref": "#/$defs/day", "format": "date", "description": "When it is expected to change, for example a quota reset (YYYY-MM-DD)." },
@@ -1001,6 +1009,10 @@
       "type": "object",
       "required": ["id", "name", "kind"],
       "properties": {
+        "modelIds": { "type": "array", "items": { "type": "string", "maxLength": 80 }, "description": "Full model ids that records use for this member." },
+        "appliedValue": { "description": "What appliedBy applied: the boolean for a provider; { primary, fallback?, effort? } for a task; { model?, effort?, versionPolicy?, version? } for a member. \"Applied by\" shows only while it equals the board value.", "type": ["boolean", "object"] },
+        "appliedBy": { "type": "string", "maxLength": 80, "description": "What enforces this member's model, effort and version choices." },
+        "appliedAt": { "type": "string", "format": "date-time" },
         "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "name": { "type": "string" },
         "kind": { "enum": ["model", "agent", "tool"] },
@@ -1033,6 +1045,25 @@
       "type": "object",
       "required": ["taskClass", "primary"],
       "properties": {
+        "label": { "type": "string", "maxLength": 60, "description": "Task name. Default: from taskClass." },
+        "description": { "type": "string", "maxLength": 200, "description": "One plain sentence: what the task is for." },
+        "group": { "type": "string", "maxLength": 40, "description": "Optional subheading." },
+        "appliedValue": { "description": "What appliedBy applied: the boolean for a provider; { primary, fallback?, effort? } for a task; { model?, effort?, versionPolicy?, version? } for a member. \"Applied by\" shows only while it equals the board value.", "type": ["boolean", "object"] },
+        "appliedBy": { "type": "string", "maxLength": 80, "description": "What enforces primary, fallback and effort. With appliedAt it makes the controls active." },
+        "appliedAt": { "type": "string", "format": "date-time", "description": "When appliedBy last read and applied this row." },
+        "notMeasured": { "type": "string", "maxLength": 200, "description": "Why there is nothing to measure." },
+        "ran": {
+          "type": "object",
+          "description": "What really ran. Absent, or with no runs, shows Not measured.",
+          "required": ["from", "to", "source", "runs"],
+          "properties": {
+            "from": { "$ref": "#/$defs/day" },
+            "to": { "$ref": "#/$defs/day" },
+            "source": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "runs": { "type": "array", "items": { "type": "object", "required": ["model", "n"], "properties": { "model": { "type": "string", "maxLength": 80 }, "n": { "type": "integer", "minimum": 0 } } } },
+            "unrecorded": { "type": "integer", "minimum": 0, "description": "Runs with no model recorded. Not part of the sample." }
+          }
+        },
         "taskClass": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "primary": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
         "fallback": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },

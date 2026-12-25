@@ -419,7 +419,12 @@
       "name": "Anthropic",
       "status": "connected",
       "since": "2026-11-01",
-      "docsUrl": "https://docs.anthropic.com"
+      "docsUrl": "https://docs.anthropic.com",
+      "usedFor": "Writes code and audits releases.",
+      "appliedBy": "dispatch script",
+      "appliedAt": "2026-12-09T08:00:00Z",
+      "checkedAt": "2026-12-09T10:00:00Z",
+      "appliedValue": true
     },
     {
       "id": "openai",
@@ -427,7 +432,8 @@
       "status": "limited",
       "note": "quota exhausted until Dec 12",
       "since": "2026-12-07",
-      "until": "2026-12-12"
+      "until": "2026-12-12",
+      "usedFor": "Second-model review."
     },
     {
       "id": "xai",
@@ -449,7 +455,34 @@
         "tests": true
       },
       "model": "sonnet",
-      "effort": "medium"
+      "effort": "medium",
+      "appliedBy": "dispatch script",
+      "appliedAt": "2026-12-09T08:00:00Z",
+      "ran": {
+        "from": "2026-12-02",
+        "to": "2026-12-09",
+        "source": "run records",
+        "runs": [
+          {
+            "model": "sonnet",
+            "n": 65
+          },
+          {
+            "model": "opus",
+            "n": 17
+          },
+          {
+            "model": "gpt",
+            "n": 8
+          }
+        ],
+        "unrecorded": 4
+      },
+      "appliedValue": {
+        "primary": "sonnet",
+        "fallback": "opus",
+        "effort": "medium"
+      }
     },
     {
       "taskClass": "audit",
@@ -459,7 +492,8 @@
         "level": "strict",
         "review": "human",
         "notes": "Secrets and money get a human"
-      }
+      },
+      "notMeasured": "Audit sessions are not labelled yet."
     },
     {
       "taskClass": "research",
