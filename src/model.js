@@ -13,7 +13,7 @@ export const STATUSES = {
 };
 
 export const LINK_STATES = {
-  get open() { return t("s.app.open2"); },
+  get open() { return t("an.state.open"); },
   get draft() { return t("s.flow.draft"); },
   get review() { return t("s.model.inReview"); },
   get queued() { return t("s.model.queued"); },

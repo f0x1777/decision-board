@@ -139,7 +139,7 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .item .when.late,.kicker .when.late{color:var(--red);font-weight:600}
 .item .lc{grid-column:1}
 
-.read-in{margin:0;max-width:760px;padding:var(--sp-5) 0 var(--sp-8) 36px}
+.read-in{margin:0;max-width:760px;padding:var(--sp-5) var(--sp-6) var(--sp-8) 36px}
 .read h2{margin:0 0 6px;font-size:var(--fs-display);line-height:1.25;letter-spacing:-.015em;text-wrap:balance;overflow-wrap:anywhere}
 .kicker{margin:0 0 var(--sp-4);gap:6px var(--sp-3);font-size:var(--fs-s)}
 .kicker .kl{display:inline-flex;align-items:center;gap:6px}

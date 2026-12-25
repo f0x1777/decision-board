@@ -10,6 +10,5 @@ button.au-stat:hover{text-decoration-color:currentColor}
 .au-kind,.au-obj .iid,.au-time,li.au time{font-size:var(--fs-xs)}
 li.au .au-who{font-size:var(--fs-s)}
 @media (max-width:900px){
-  li.au{grid-template-areas:"t k r" "w w w" "x o o"}
   button.au-stat,.au-obj a.iid{min-height:var(--tap);display:inline-flex;align-items:center}
 }
