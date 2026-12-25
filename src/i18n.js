@@ -2733,7 +2733,7 @@ const ES = {
   "ov.pace.done": "No queda nada por hacer.",
   "ov.pace.unknown": "Falta registro diario para saber si se llega.",
   "ov.pace.wholeBoard": "No hay registro diario solo de este mes: el ritmo no se sabe.",
-  "ov.needs.now": "{n} vencen hoy o ya vencieron",
+  "ov.needs.now": "Vencen hoy o ya vencidas: {n}",
   "ov.needs.noneNow": "Ninguna vence hoy",
   "ov.needs.nothing": "No hay nada esperándote.",
   "ov.moved.week": "cerradas en 7 días",
