@@ -1709,6 +1709,50 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .sprintcard .plan-side span{white-space:normal}
 .pill.from{height:20px;font-size:11px}
 
+/* Models: provider and task rows. A preference is dashed; only an applied control gets the signal colour. */
+.hm-list{list-style:none;margin:0;padding:0 14px;display:block}
+.hm-row{display:flex;flex-direction:row;gap:16px;align-items:flex-start;justify-content:space-between;padding:12px 0}
+.hm-row + .hm-row{border-top:1px solid var(--edge)}
+.hm-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hm-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;max-width:220px;flex:none}
+.hm-use,.hm-how,.hm-value,.hm-none,.hm-rate{margin:0}
+.hm-use{font-size:13px}
+.hm-how{font-size:12px;color:var(--mute)}
+.hm-switch{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-weight:500}
+.hm-switch i{position:relative;width:34px;height:20px;border-radius:10px;background:var(--wash);box-shadow:inset 0 0 0 1px var(--faint)}
+.hm-switch i:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--faint)}
+.hm-switch[aria-checked="true"] i{background:var(--signal);box-shadow:none}
+.hm-switch[aria-checked="true"] i:after{left:17px;background:var(--signal-ink)}
+.hm-switch.pref i{background:transparent;box-shadow:none;border:1px dashed var(--mute)}
+.hm-switch.pref i:after{top:2px;left:2px;background:var(--mute)}
+.hm-switch.pref[aria-checked="true"] i:after{left:16px}
+.seg.pref{background:transparent;border:1px dashed var(--faint)}
+.seg.pref [aria-pressed="true"]{background:var(--wash);box-shadow:none}
+.stack-view select.pref{border:1px dashed var(--faint);box-shadow:none;background-color:transparent}
+.hm-tasks{display:flex;flex-direction:column;gap:12px}
+.hm-task{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px}
+.hm-want,.hm-ran,.hm-pick{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hm-want h3{margin:0}
+.hm-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hm-pick select{max-width:100%}
+.hm-k{margin:0;font-size:12px;color:var(--mute);font-weight:500}
+.hm-ran{border-left:1px solid var(--edge);padding-left:18px}
+.hm-rate b{font-size:22px;font-variant-numeric:tabular-nums}
+.hm-none{font-size:15px;font-weight:600;color:var(--mute)}
+.hm-runs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.hm-runs li{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:8px;align-items:center}
+.hm-track{height:6px;border-radius:3px;background:var(--wash);overflow:hidden}
+.hm-track i{display:block;height:100%;background:var(--faint)}
+.hm-group{margin:8px 0 0;font-size:13px}
+.hm-vstate{min-width:0}
+@media (max-width:700px){
+  .hm-row{flex-direction:column;gap:8px}
+  .hm-ctl{align-items:flex-start;text-align:left;max-width:none}
+  .hm-switch{min-height:44px}
+  .hm-task{grid-template-columns:minmax(0,1fr)}
+  .hm-ran{border-left:0;padding-left:0;border-top:1px solid var(--edge);padding-top:10px}
+}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -5437,6 +5481,51 @@ const EN = {
   "effort.medium": "Medium",
   "effort.high": "High",
   "effort.max": "Max",
+  // Models: providers, tasks and honest controls.
+  "hm.tasks": "Tasks",
+  "hm.default": "Default",
+  "hm.backup": "Backup",
+  "hm.noBackup": "No backup",
+  "hm.on": "On",
+  "hm.off": "Off",
+  "hm.switch": "Use {name}",
+  "hm.switchPref": "Use {name} (preference)",
+  "hm.preference": "Preference: nothing applies it. A change asks the agent.",
+  "hm.appliedBy": "Applied by {by}",
+  "hm.readonly": "This board is read-only.",
+  "hm.recorded": "On the board; nothing applies it yet",
+  "hm.act": "Request filed for the agent",
+  "hm.defaultFor": "Default for {what}",
+  "hm.backupFor": "Backup for {what}",
+  "hm.noUse": "No task uses it",
+  "hm.checked": "Checked",
+  "hm.state.unknown": "State not reported",
+  "hm.state.connected": "Connected",
+  "hm.state.not_configured": "Not connected",
+  "hm.state.disabled": "Disabled",
+  "hm.state.paused": "Paused",
+  "hm.state.pausedUntil": "Paused until {date}",
+  "hm.state.limited": "Limited",
+  "hm.state.limitedUntil": "Limited until {date}",
+  "hm.state.out_of_quota": "Out of quota",
+  "hm.state.out_of_quotaUntil": "Out of quota until {date}",
+  "hm.state.pauseExpired": "Pause expired {date}",
+  "hm.state.limitExpired": "Limit expired {date}",
+  "hm.ran": "What really ran",
+  "hm.notMeasured": "Not measured",
+  "hm.match": "match: {n} of {total} runs on {name}",
+  "hm.onBackup": "{n} on the backup",
+  "hm.period": "{from} to {to}",
+  "hm.source": "source: {source}",
+  "hm.unrecorded": "{n} runs with no model recorded",
+  "hm.onBoard": "On the board: {name}",
+  "hm.why.none": "No description published.",
+  "hm.why.code": "Write the code and tests for one task.",
+  "hm.why.review": "Read a change independently and report problems.",
+  "hm.why.audit": "Answer one question with evidence, without implementing.",
+  "hm.why.research": "Find and summarise information before deciding.",
+  "hm.why.design": "Shape how something looks and works.",
+  "hm.why.ops": "Run and watch the systems.",
   "models.title": "Models",
   "models.lead.editable": "A change waits here until you send answers. The coordinator writes it back. This page does not edit the board file.",
   "models.lead.readonly": "The coordinator publishes this roster. This page cannot change it.",
@@ -6138,6 +6227,51 @@ const ES = {
   "effort.medium": "Medio",
   "effort.high": "Alto",
   "effort.max": "Máximo",
+  // Models: providers, tasks and honest controls.
+  "hm.tasks": "Tareas",
+  "hm.default": "Por defecto",
+  "hm.backup": "Alternativo",
+  "hm.noBackup": "Sin alternativo",
+  "hm.on": "Activado",
+  "hm.off": "Apagado",
+  "hm.switch": "Usar {name}",
+  "hm.switchPref": "Usar {name} (preferencia)",
+  "hm.preference": "Preferencia: nada la aplica. Un cambio se le pide al agente.",
+  "hm.appliedBy": "Lo aplica {by}",
+  "hm.readonly": "Este tablero es de solo lectura.",
+  "hm.recorded": "Está en el tablero; nada lo aplica todavía",
+  "hm.act": "Pedido enviado al agente",
+  "hm.defaultFor": "Por defecto en {what}",
+  "hm.backupFor": "Alternativo en {what}",
+  "hm.noUse": "Ninguna tarea lo usa",
+  "hm.checked": "Revisado",
+  "hm.state.unknown": "Estado no informado",
+  "hm.state.connected": "Conectado",
+  "hm.state.not_configured": "Sin conectar",
+  "hm.state.disabled": "Deshabilitado",
+  "hm.state.paused": "Pausado",
+  "hm.state.pausedUntil": "Pausado hasta {date}",
+  "hm.state.limited": "Limitado",
+  "hm.state.limitedUntil": "Limitado hasta {date}",
+  "hm.state.out_of_quota": "Sin cuota",
+  "hm.state.out_of_quotaUntil": "Sin cuota hasta {date}",
+  "hm.state.pauseExpired": "Pausa vencida el {date}",
+  "hm.state.limitExpired": "Límite vencido el {date}",
+  "hm.ran": "Lo que corrió de verdad",
+  "hm.notMeasured": "Sin medir",
+  "hm.match": "de coincidencia: {n} de {total} ejecuciones en {name}",
+  "hm.onBackup": "{n} en el alternativo",
+  "hm.period": "{from} a {to}",
+  "hm.source": "fuente: {source}",
+  "hm.unrecorded": "{n} ejecuciones sin modelo registrado",
+  "hm.onBoard": "En el tablero: {name}",
+  "hm.why.none": "Sin descripción publicada.",
+  "hm.why.code": "Escribir el código y los tests de una tarea.",
+  "hm.why.review": "Leer un cambio con independencia e informar problemas.",
+  "hm.why.audit": "Responder una pregunta con evidencia, sin implementar.",
+  "hm.why.research": "Buscar y resumir información antes de decidir.",
+  "hm.why.design": "Definir cómo se ve y funciona algo.",
+  "hm.why.ops": "Operar y vigilar los sistemas.",
   "models.title": "Modelos",
   "models.lead.editable": "Un cambio queda acá hasta que envíes las respuestas. El coordinador lo escribe en el tablero. Esta página no edita el archivo.",
   "models.lead.readonly": "El coordinador publica esta lista. Esta página no puede cambiarla.",
@@ -7373,17 +7507,175 @@ function defaultHome(state) {
 return { PANEL_KINDS, PLACEMENTS, GOAL_STATUSES, GOAL_STATUS_LABEL, cleanPanels, panelsFor, inlineParts, textBlocks, validStamp, cleanGoals, goalTarget, goalValueText, goalTargetText, goalProgress, goalTrend, cleanItemExtras, rigorValues, homeViewFor };
 })();
 
+// src/honest.js
+__mods["src/honest.js"] = (() => {
+const { validStamp } = __mods["src/panels.js"];
+// What the Models view may claim. A control is active only when the board says
+// something applies it; a request is "applied" only when the data confirms it;
+// a match rate exists only with a sample, a period and a source. Pure.
+
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function line(value, max) {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+const day = (v) => typeof v === "string" && DAY_RE.test(v) && validStamp(v);
+const stamp = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v));
+const whole = (v) => Number.isInteger(v) && v >= 0;
+
+function cleanText(row, key, max) {
+  if (row[key] == null) return;
+  const text = line(row[key], max);
+  if (text) row[key] = text;
+  else delete row[key];
+}
+
+/** appliedBy and appliedAt come as a pair: one without the other proves nothing. */
+function cleanApplied(row, path, issues) {
+  if (row.appliedBy == null && row.appliedAt == null) return;
+  cleanText(row, "appliedBy", 80);
+  if (row.appliedBy && stamp(row.appliedAt)) return;
+  issues.push({ path: `${path}/appliedBy`, message: "appliedBy (text) and appliedAt (date-time) are needed together; the control is shown as a preference." });
+  delete row.appliedBy;
+  delete row.appliedAt;
+}
+
+function cleanProviderExtras(row, path, issues) {
+  cleanApplied(row, path, issues);
+  cleanText(row, "usedFor", 160);
+  cleanText(row, "source", 120);
+  cleanText(row, "group", 40);
+  if (row.enabled != null && typeof row.enabled !== "boolean") {
+    issues.push({ path: `${path}/enabled`, message: "enabled must be true or false." });
+    delete row.enabled;
+  }
+  if (row.checkedAt != null && !stamp(row.checkedAt)) {
+    issues.push({ path: `${path}/checkedAt`, message: "checkedAt must be a date-time." });
+    delete row.checkedAt;
+  }
+}
+
+function cleanTaskExtras(row, path, issues) {
+  cleanApplied(row, path, issues);
+  cleanText(row, "label", 60);
+  cleanText(row, "description", 200);
+  cleanText(row, "group", 40);
+  cleanText(row, "notMeasured", 200);
+  if (row.ran == null) return;
+  const ran = row.ran;
+  const source = line(ran?.source, 120);
+  const runs = Array.isArray(ran?.runs) ? ran.runs : null;
+  const ok =
+    source && day(ran.from) && day(ran.to) && ran.from <= ran.to && runs &&
+    runs.every((r) => r && line(r.model, 80) && whole(r.n)) &&
+    (ran.unrecorded == null || whole(ran.unrecorded));
+  if (!ok) {
+    issues.push({ path: `${path}/ran`, message: "ran needs from, to, source and runs [{ model, n }]; the task is shown as not measured." });
+    delete row.ran;
+    return;
+  }
+  ran.source = source;
+  ran.runs = runs.map((r) => ({ model: line(r.model, 80), n: r.n }));
+}
+
+/** Who applies this row's controls, or null: then they are preferences. */
+function applier(row) {
+  return row?.appliedBy && row?.appliedAt ? { by: row.appliedBy, at: row.appliedAt } : null;
+}
+
+/**
+ * "" without a request; "pending" until the board shows the requested value and,
+ * when something applies it, that happened after the request; "applied" then;
+ * "recorded" when the board shows the value and nothing applies it.
+ */
+function requestState(row, request, matches) {
+  if (!request) return "";
+  if (!matches) return "pending";
+  const by = applier(row);
+  if (!by) return "recorded";
+  return Date.parse(by.at) >= Date.parse(request.at) ? "applied" : "pending";
+}
+
+/** The model a task should run on: a fixed `model`, else `primary`. */
+function wantedModel(row) {
+  return row?.model && row.model !== "auto" ? row.model : row?.primary || "";
+}
+
+function latest(overrides, test) {
+  let found = null;
+  for (const entry of overrides || []) if (entry && test(entry)) found = entry;
+  return found;
+}
+
+function assignmentRequest(overrides, taskClass) {
+  return latest(overrides, (e) => e.taskClass === taskClass && typeof e.primary === "string");
+}
+
+function switchRequest(overrides, providerId) {
+  return latest(overrides, (e) => e.providerId === providerId && typeof e.enabled === "boolean");
+}
+
+/** Absent `enabled`: on, unless the provider is disabled or not configured. */
+function providerEnabled(p) {
+  if (typeof p?.enabled === "boolean") return p.enabled;
+  return p?.status !== "disabled" && p?.status !== "not_configured";
+}
+
+/**
+ * The state to show: { state, until }. A pause or limit whose date is before
+ * `today` is "expired", never still paused. The last day itself still counts.
+ */
+function providerState(p, today) {
+  const until = day(p?.until) ? p.until : null;
+  const status = p?.status;
+  if (!status) return { state: "", until };
+  if (status === "connected" || status === "not_configured") return { state: status, until: null };
+  if (until && until < today) return { state: "expired", until };
+  if (status === "disabled" && until) return { state: "paused", until };
+  return { state: status, until };
+}
+
+/** A whole percentage that never rounds a partial result to 0% or 100%. */
+function percent(n, total) {
+  if (n === 0) return "0%";
+  if (n === total) return "100%";
+  const value = Math.round((n / total) * 100);
+  return value < 1 ? "<1%" : value > 99 ? ">99%" : `${value}%`;
+}
+
+/** What really ran, or null when there is nothing to measure. Never a made-up 0%. */
+function measured(row) {
+  const ran = row?.ran;
+  if (!ran) return null;
+  const totals = new Map();
+  for (const r of ran.runs) totals.set(r.model, (totals.get(r.model) || 0) + r.n);
+  const runs = [...totals].map(([model, n]) => ({ model, n })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
+  const sample = runs.reduce((sum, r) => sum + r.n, 0);
+  if (!sample) return null;
+  const wanted = wantedModel(row);
+  const match = totals.get(wanted) || 0;
+  const backup = row.fallback && row.fallback !== wanted ? totals.get(row.fallback) || 0 : 0;
+  return { from: ran.from, to: ran.to, source: ran.source, unrecorded: ran.unrecorded || 0, runs, sample, match, backup, rate: percent(match, sample) };
+}
+
+return { cleanApplied, cleanProviderExtras, cleanTaskExtras, applier, requestState, wantedModel, assignmentRequest, switchRequest, providerEnabled, providerState, percent, measured };
+})();
+
 // src/providers.js
 __mods["src/providers.js"] = (() => {
 const { validStamp } = __mods["src/panels.js"];
 const { normalizeLocale } = __mods["src/i18n.js"];
+const { cleanProviderExtras } = __mods["src/honest.js"];
 // Providers, real usage, and per-item model fields. Read-only: the page only
 // shows what the coordinator publishes. Absent stays absent.
 
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const PROVIDER_STATUSES = ["connected", "limited", "disabled", "not_configured"];
+const PROVIDER_STATUSES = ["connected", "limited", "disabled", "not_configured", "paused", "out_of_quota"];
 const STATUS_SET = new Set(PROVIDER_STATUSES);
 const LIMITS = { providers: 50, usage: 5000 };
 const IDLE_DAYS = 7;
@@ -7467,7 +7759,7 @@ function cleanProviders(board, issues) {
     row.id = id;
     row.name = line(row.name, 80) || id;
     if (row.status != null && row.status !== "" && !STATUS_SET.has(row.status)) {
-      issue(issues, `${path}/status`, "status must be connected, limited, disabled, or not_configured.");
+      issue(issues, `${path}/status`, `status must be one of ${PROVIDER_STATUSES.join(", ")}.`);
       delete row.status;
     }
     if (row.note != null) {
@@ -7489,6 +7781,7 @@ function cleanProviders(board, issues) {
         delete row.docsUrl;
       } else row.docsUrl = url;
     }
+    cleanProviderExtras(row, path, issues);
     kept.push(row);
   });
   if (board.providers.length > LIMITS.providers) issue(issues, "/providers", `Only the first ${LIMITS.providers} providers are shown.`);
@@ -7690,7 +7983,11 @@ function usageSummary(state, { today, sprintStart = null, sprintEnd = null } = {
 function modelsSummary(state, window) {
   const list = Array.isArray(state?.providers) ? state.providers : [];
   const counts = { connected: 0, limited: 0, disabled: 0, not_configured: 0 };
-  for (const p of list) if (p.status in counts) counts[p.status] += 1;
+  const alias = { paused: "disabled", out_of_quota: "limited" };
+  for (const p of list) {
+    const status = alias[p.status] || p.status;
+    if (status in counts) counts[status] += 1;
+  }
   const usage = usageSummary(state, window);
   return { providers: list.length, counts, have: usage.have, runs7: usage.total7, idle: usage.idle.size };
 }
@@ -7883,7 +8180,7 @@ function availability(state, member, today) {
   if (member.status === "retired") return { status: "disabled", reason: "retired", until: null };
   const p = providerFor(state, member);
   if (p?.status === "disabled" || p?.status === "not_configured") return { status: "disabled", reason: p.status, until: null };
-  if (p?.status === "limited") {
+  if (p?.status === "limited" || p?.status === "out_of_quota" || p?.status === "paused") {
     const until = typeof p.until === "string" && DAY_RE.test(p.until) ? p.until : null;
     const now = parse(today);
     if (until && Number.isFinite(now) && parse(until) < now) return { status: "available", reason: "limit-ended", until };
@@ -8060,6 +8357,7 @@ return { VERSION_POLICIES, cleanVersion, cleanModelGuide, availability, tierGrou
 // src/stack.js
 __mods["src/stack.js"] = (() => {
 const { t } = __mods["src/i18n.js"];
+const { cleanApplied, cleanTaskExtras } = __mods["src/honest.js"];
 const { VERSION_POLICIES, cleanVersion } = __mods["src/modelguide.js"];
 // Roster and routing. The page only reads the board. An operator change is an
 // overlay action, exported with the answers, until the coordinator writes it back.
@@ -8243,6 +8541,7 @@ function cleanRoute(row, path, issues) {
     return false;
   }
   row.taskClass = taskClass;
+  cleanTaskExtras(row, path, issues);
   const primary = cleanToken(row.primary);
   if (!primary || primary === "auto") {
     issue(issues, `${path}/primary`, "primary must be a roster id.");
@@ -8311,6 +8610,7 @@ function cleanStack(board, issues) {
       board.roster.forEach((member, index) => {
         const path = `/roster/${index}`;
         if (!cleanMember(member, path, issues)) return;
+        cleanApplied(member, path, issues);
         if (seen.has(member.id)) {
           issue(issues, path, `Duplicate roster id "${member.id}".`);
           return;
@@ -8378,7 +8678,9 @@ function latestOverride(overrides, target) {
   let found = null;
   for (const entry of overrides || []) {
     // A version-policy change is its own override (modelguide.js), not a model or effort choice.
+    // Default/backup and provider requests (honest.js) are not either.
     if (!entry || typeof entry.versionPolicy === "string") continue;
+    if (typeof entry.model !== "string" && typeof entry.effort !== "string") continue;
     if (target?.taskClass && entry.taskClass === target.taskClass) found = entry;
     if (target?.agentId && entry.agentId === target.agentId) found = entry;
   }
@@ -8457,6 +8759,8 @@ function rosterBreakdown(state) {
 function routingChange(board, input) {
   if (board?.project?.routingEditable !== true) throw new Error("Routing on this board is read-only.");
   if (input?.versionPolicy != null) return versionChange(board, input);
+  if (input?.providerId != null) return switchChange(board, input);
+  if (input?.primary != null) return assignmentChange(board, input);
   const taskClass = cleanToken(input?.taskClass);
   const agentId = cleanToken(input?.agentId);
   if (Boolean(taskClass) === Boolean(agentId)) throw new Error("Name a task class or a roster member.");
@@ -8471,6 +8775,24 @@ function routingChange(board, input) {
   if (taskClass) out.taskClass = taskClass;
   else out.agentId = agentId;
   return out;
+}
+
+function switchChange(board, input) {
+  const providerId = cleanToken(input.providerId);
+  if (!(board.providers || []).some((p) => p && p.id === providerId)) throw new Error("Unknown provider.");
+  if (typeof input.enabled !== "boolean") throw new Error("Pick on or off.");
+  return { providerId, enabled: input.enabled };
+}
+
+/** Default and backup model of a task. An empty fallback means no backup. */
+function assignmentChange(board, input) {
+  const taskClass = cleanToken(input.taskClass);
+  if (!(board.routing || []).some((row) => row && row.taskClass === taskClass)) throw new Error(`Unknown task class ${taskClass}.`);
+  const roster = new Set((board.roster || []).map((member) => member && member.id).filter(Boolean));
+  const primary = cleanToken(input.primary);
+  const fallback = cleanToken(input.fallback);
+  if (!roster.has(primary) || (fallback && !roster.has(fallback))) throw new Error("Pick a roster id.");
+  return { taskClass, primary, fallback };
 }
 
 function versionChange(board, input) {
@@ -9990,7 +10312,11 @@ function resolveState(board, overlay) {
     state.routingOverrides.push(copy);
     const who = copy.taskClass || copy.agentId || "routing";
     const text =
-      copy.versionPolicy === "pinned"
+      typeof copy.enabled === "boolean"
+        ? `requested provider ${copy.providerId} ${copy.enabled ? "on" : "off"}`
+        : typeof copy.primary === "string"
+          ? `requested ${who} default ${copy.primary}, backup ${copy.fallback || "none"}`
+          : copy.versionPolicy === "pinned"
         ? `requested ${who} pinned to version ${copy.version}`
         : copy.versionPolicy === "latest"
           ? `requested ${who} on the latest version`
@@ -18391,6 +18717,7 @@ const { hasModels, providerFor, usageSummary } = __mods["src/providers.js"];
 const { panelsFor } = __mods["src/panels.js"];
 const { panelCard } = __mods["src/views/panels.js"];
 const { availability, compactNumber, modelSlot, tierGroups, usageByModel, versionPolicy } = __mods["src/modelguide.js"];
+const { applier, assignmentRequest, measured, providerEnabled, providerState, requestState, switchRequest, wantedModel } = __mods["src/honest.js"];
 const { EFFORTS, classLabel, effortLabel, latestOverride, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } = __mods["src/stack.js"];
 // Models: one screen for which model does what (tiers, task matrix, escalation),
 // how much each is used (runs and tokens), and each alias's version policy.
@@ -18399,7 +18726,7 @@ const { EFFORTS, classLabel, effortLabel, latestOverride, overrideStatus, resolv
 
 
 const AVAIL_PILL = { available: "grn", limited: "amb", disabled: "red" };
-const PROVIDER_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut" };
+const PROVIDER_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut", paused: "amb", out_of_quota: "red", expired: "mut" };
 
 /** The 7-day and sprint windows the usage figures are drawn from. */
 function usageWindow(ctx) {
@@ -18457,13 +18784,14 @@ function modelsView(ctx) {
         "div.ov.stack-view.models-view",
         null,
         any ? leadBlock(state, editable) : null,
+        providersSection(ctx, editable, today),
+        routing.length ? tasksSection(ctx, routing, editable) : null,
         groups.length ? tiersSection(ctx, groups, today) : null,
-        routing.length ? matrixSection(ctx, routing) : null,
         rulesSection(state),
         usageSection(ctx),
         roster.some((m) => m.kind === "model") ? versionSection(ctx, editable) : null,
         any ? othersSection(ctx, roster) : null,
-        (routing.length || roster.length) && editable ? adjustSection(ctx, routing, roster) : null,
+        roster.length && editable ? adjustSection(ctx, roster) : null,
         notes.length ? notesSection(ctx, notes) : null,
         !any && !notes.length ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body")) : null,
       ),
@@ -18565,45 +18893,216 @@ function policyText(p) {
   return p.policy === "pinned" ? t("mg.pinnedTo", { v: p.version || "?" }) : t("mg.latest");
 }
 
-// ---------- which model for which task ----------
+// ---------- honest controls ----------
 
-function matrixSection(ctx, routing) {
-  const state = ctx.state;
-  const cell = (id) => (id ? modelName(state, id) : "–");
+/** Says whether a control's value is enforced, and by what. */
+function enforcement(ctx, row) {
+  const by = applier(row);
+  return by
+    ? h("p.hm-how", { dataset: { how: "applied" } }, t("hm.appliedBy", { by: by.by }), " ", relTimeEl(by.at, ctx, { abs: true }))
+    : h("p.hm-how", { dataset: { how: "preference" } }, t("hm.preference"));
+}
+
+function requestLine(status, what) {
+  if (!status) return null;
+  const text = status === "pending" ? `${t("models.pending")}${what ? ` · ${what}` : ""}` : status === "applied" ? t("models.applied") : t("hm.recorded");
+  return h("p.stack-state", { dataset: { state: status } }, text);
+}
+
+/** Rows under a subheading per `group`; no subheading with fewer than two groups. */
+function grouped(rows, render) {
+  const groups = [...new Set(rows.map((r) => r.group || ""))];
+  return groups.map((g) => [groups.length > 1 && g ? h("h3.hm-group", null, g) : null, render(rows.filter((r) => (r.group || "") === g))]);
+}
+
+// ---------- providers ----------
+
+function providersSection(ctx, editable, today) {
+  const providers = Array.isArray(ctx.state.providers) ? ctx.state.providers : [];
+  if (!providers.length) return null;
+  const usage = usageSummary(ctx.state, usageWindow(ctx));
   return h(
     "section",
-    { "aria-labelledby": "mg-matrix" },
-    h("h2", { id: "mg-matrix" }, t("mg.matrix")),
+    { "aria-labelledby": "hm-providers" },
+    h("h2", { id: "hm-providers" }, t("models.providers")),
+    grouped(providers, (list) => h("ul.card.hm-list", null, list.map((p) => providerRow(ctx, p, usage, editable, today)))),
+  );
+}
+
+/** The published text, else the tasks whose default or backup model belongs to this provider. */
+function providerUse(state, p) {
+  if (p.usedFor) return p.usedFor;
+  const mine = new Set((state.roster || []).filter((m) => providerFor(state, m)?.id === p.id).map((m) => m.id));
+  const names = (pick) => (state.routing || []).filter((row) => mine.has(pick(row))).map(taskName).join(", ");
+  const primary = names(wantedModel);
+  const backup = names((row) => row.fallback);
+  return [primary ? t("hm.defaultFor", { what: primary }) : "", backup ? t("hm.backupFor", { what: backup }) : ""].filter(Boolean).join(" · ") || t("hm.noUse");
+}
+
+function providerRow(ctx, p, usage, editable, today) {
+  const { state: status, until } = providerState(p, today);
+  const label = !status
+    ? t("hm.state.unknown")
+    : status === "expired"
+      ? t(p.status === "paused" || p.status === "disabled" ? "hm.state.pauseExpired" : "hm.state.limitExpired", { date: day(until) })
+      : until
+        ? t(`hm.state.${status}Until`, { date: day(until) })
+        : t(`hm.state.${status}`);
+  const acc = usage.have ? usage.providers.get(p.id) : null;
+  return h(
+    "li.prov.hm-row",
+    { dataset: { provider: p.id, status: p.status || "", state: status } },
     h(
-      "div.card.mg-matrix",
+      "div.hm-main",
       null,
       h(
-        "div.when-wrap",
+        "div.prov-head",
         null,
-        h(
-          "table.when",
-          { dataset: { table: "when" } },
-          h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "setting", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
-          h(
-            "tbody",
-            null,
-            routing.map((row) =>
-              h(
-                "tr",
-                { dataset: { task: row.taskClass } },
-                h("th", { scope: "row" }, classLabel(row.taskClass)),
-                h("td", { "data-label": t("models.when.primary") }, cell(row.primary)),
-                h("td", { "data-label": t("models.when.fallback") }, cell(row.fallback)),
-                h("td", { "data-label": t("models.when.reviewer") }, cell(row.reviewer)),
-                h("td", { "data-label": t("models.when.setting") }, settingText(ctx, row)),
-                h("td.mg-rigor", { "data-label": t("models.when.rigor") }, rigorText(row)),
-              ),
-            ),
-          ),
-        ),
+        h("b", null, p.name),
+        h(`span.pill.${PROVIDER_PILL[status] || "mut"}`, { dataset: { status } }, label),
+        p.since ? h("span.stack-meta", null, t("provider.since", { date: day(p.since) })) : null,
+        p.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
       ),
+      h("p.hm-use", null, providerUse(ctx.state, p)),
+      p.note ? h("p.prov-note", null, p.note) : null,
+      p.checkedAt || p.source
+        ? h("p.stack-meta", null, p.checkedAt ? [t("hm.checked"), " ", relTimeEl(p.checkedAt, ctx, { abs: true })] : null, p.source ? `${p.checkedAt ? " · " : ""}${p.source}` : null)
+        : null,
+      acc ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(acc.series), h("p.stack-meta", null, usageLine(acc))) : null,
     ),
+    providerSwitch(ctx, p, editable),
   );
+}
+
+function providerSwitch(ctx, p, editable) {
+  const on = providerEnabled(p);
+  const value = t(on ? "hm.on" : "hm.off");
+  if (!editable) return h("div.hm-ctl", null, h("p.hm-value", null, value), enforcement(ctx, p), h("p.hm-how", null, t("hm.readonly")));
+  const request = switchRequest(ctx.state.routingOverrides, p.id);
+  const asked = request ? request.enabled : on;
+  const by = applier(p);
+  return h(
+    "div.hm-ctl",
+    null,
+    h(
+      `button.hm-switch${by ? "" : ".pref"}`,
+      {
+        type: "button",
+        role: "switch",
+        "aria-checked": on ? "true" : "false",
+        "aria-label": t(by ? "hm.switch" : "hm.switchPref", { name: p.name }),
+        dataset: { fk: `prov-${p.id}` },
+        onclick: () => ctx.act(() => ctx.store.setRouting({ providerId: p.id, enabled: !asked }), t("hm.act")),
+      },
+      h("i", { "aria-hidden": "true" }),
+      h("span", null, value),
+    ),
+    enforcement(ctx, p),
+    requestLine(requestState(p, request, request?.enabled === on), request && t(request.enabled ? "hm.on" : "hm.off")),
+  );
+}
+
+// ---------- tasks: what we want, and what really ran ----------
+
+function taskName(row) {
+  return row.label || classLabel(row.taskClass);
+}
+
+function taskWhy(row) {
+  if (row.description) return row.description;
+  const key = `hm.why.${row.taskClass}`;
+  const text = t(key);
+  return text === key ? t("hm.why.none") : text;
+}
+
+function tasksSection(ctx, routing, editable) {
+  return h(
+    "section",
+    { "aria-labelledby": "hm-tasks" },
+    h("h2", { id: "hm-tasks" }, t("hm.tasks")),
+    grouped(routing, (list) => h("div.hm-tasks", null, list.map((row) => taskRow(ctx, row, editable)))),
+  );
+}
+
+function taskRow(ctx, row, editable) {
+  const state = ctx.state;
+  const request = assignmentRequest(state.routingOverrides, row.taskClass);
+  const wanted = wantedModel(row);
+  const backup = row.fallback || "";
+  const override = latestOverride(state.routingOverrides, { taskClass: row.taskClass });
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const asked = { primary: request?.primary ?? wanted, fallback: request?.fallback ?? backup };
+  const pick = (key, current) => {
+    const id = `hm-${row.taskClass}-${key}`;
+    const label = t(key === "primary" ? "hm.default" : "hm.backup");
+    if (!editable) return h("div.hm-pick", { dataset: { pick: key } }, h("span.hm-k", null, label), current ? modelName(state, current) : h("span", null, t("hm.noBackup")));
+    const ids = (state.roster || []).map((m) => m.id);
+    if (current && !ids.includes(current)) ids.push(current);
+    return h(
+      "div.hm-pick",
+      { dataset: { pick: key } },
+      h("label.hm-k", { for: id }, label),
+      h(
+        `select${applier(row) ? "" : ".pref"}`,
+        { id, onchange: (e) => e.target.value !== asked[key] && ctx.act(() => ctx.store.setRouting({ taskClass: row.taskClass, ...asked, [key]: e.target.value }), t("hm.act")) },
+        key === "fallback" ? h("option", { value: "", selected: !asked[key] }, t("hm.noBackup")) : null,
+        ids.map((m) => h("option", { value: m, selected: m === asked[key] }, rosterName(state, m))),
+      ),
+      // The select holds what was asked for; this line holds what the board has.
+      asked[key] !== current ? h("span.stack-hint", null, t("hm.onBoard", { name: current ? rosterName(state, current) : t("hm.noBackup") })) : null,
+    );
+  };
+  const facts = [
+    row.reviewer ? `${t("models.when.reviewer")}: ${rosterName(state, row.reviewer)}` : "",
+    `${t("models.when.setting")}: ${settingText(ctx, row)}`,
+  ].filter(Boolean);
+  return h(
+    "article.card.hm-task",
+    { dataset: { task: row.taskClass } },
+    h(
+      "div.hm-want",
+      null,
+      h("h3", null, taskName(row)),
+      h("p.hm-use", null, taskWhy(row)),
+      h("div.hm-picks", null, pick("primary", wanted), pick("fallback", backup)),
+      editable ? effortControls(ctx, row, model, effort) : null,
+      enforcement(ctx, row),
+      requestLine(
+        requestState(row, request, request?.primary === wanted && request?.fallback === backup),
+        request && `${rosterName(state, request.primary)} / ${request.fallback ? rosterName(state, request.fallback) : t("hm.noBackup")}`,
+      ),
+      requestLine(overrideState(row, override), override && `${override.model === "auto" ? t("models.auto") : rosterName(state, override.model)} · ${effortLabel(override.effort)}`),
+      h("p.stack-meta", null, facts.join(" · ")),
+      h("p.stack-meta.mg-rigor", null, `${t("models.when.rigor")}: `, rigorText(row)),
+    ),
+    ranBlock(state, row),
+  );
+}
+
+function ranBlock(state, row) {
+  const m = measured(row);
+  if (!m)
+    return h(
+      "div.hm-ran",
+      { dataset: { ran: "none" } },
+      h("p.hm-k", null, t("hm.ran")),
+      h("p.hm-none", null, t("hm.notMeasured")),
+      row.notMeasured ? h("p.stack-meta", null, row.notMeasured) : null,
+    );
+  return h(
+    "div.hm-ran",
+    { dataset: { ran: "measured" } },
+    h("p.hm-k", null, t("hm.ran")),
+    h("p.hm-rate", null, h("b", null, m.rate), " ", t("hm.match", { n: count(m.match), total: count(m.sample), name: rosterName(state, wantedModel(row)) })),
+    m.backup ? h("p.stack-meta", null, t("hm.onBackup", { n: count(m.backup) })) : null,
+    h("ul.hm-runs", null, m.runs.map((r) => h("li", null, h("span", null, rosterName(state, r.model)), h("span.hm-track", { "aria-hidden": "true" }, h("i", { style: { width: `${(r.n / m.sample) * 100}%` } })), h("span.mono", null, count(r.n))))),
+    h("p.stack-meta", null, [t("hm.period", { from: day(m.from), to: day(m.to) }), t("hm.source", { source: m.source }), m.unrecorded ? t("hm.unrecorded", { n: count(m.unrecorded) }) : ""].filter(Boolean).join(" · ")),
+  );
+}
+
+function overrideState(row, override) {
+  return requestState(row, override, overrideStatus(row, override) === "applied");
 }
 
 /** The published (or overridden) model and effort of a routing row, with the "using ..." hint when it is auto. */
@@ -18756,6 +19255,7 @@ function versionSection(ctx, editable) {
 
 function versionRow(ctx, m, editable) {
   const vp = versionPolicy(ctx.state, m);
+  const status = requestState(m, vp.override, vp.status === "applied");
   const current = vp.board || { policy: vp.policy, version: vp.version };
   const boardText = current.policy ? policyText(current) : t("mg.policyUnset");
   const group = `${t("mg.versionPolicy")} · ${m.name}`;
@@ -18797,74 +19297,39 @@ function versionRow(ctx, m, editable) {
   );
   return h(
     "div.mg-vrow",
-    { dataset: { agent: m.id, policy: vp.policy || "unset" } },
+    { dataset: { agent: m.id, policy: vp.policy || "unset", how: applier(m) ? "applied" : "preference" } },
     h("div.mg-vname", null, modelName(ctx.state, m.id, m.name), h("span.stack-meta", null, `${t("mg.onBoard")} · ${boardText}${current.policy === "latest" && current.version ? ` (${current.version})` : ""}`)),
-    h("div.seg", { role: "group", "aria-label": group }, buttons),
+    h(`div.seg${applier(m) ? "" : ".pref"}`, { role: "group", "aria-label": group }, buttons),
     input,
-    vp.status ? h("p.stack-state", { dataset: { state: vp.status } }, t(`models.${vp.status}`)) : h("span"),
+    h("div.hm-vstate", null, enforcement(ctx, m), requestLine(status)),
   );
 }
 
 // ---------- providers, agents and tools ----------
 
 function othersSection(ctx, roster) {
-  const providers = Array.isArray(ctx.state.providers) ? ctx.state.providers : [];
-  const usage = usageSummary(ctx.state, usageWindow(ctx));
   const others = roster.filter((m) => m.kind !== "model");
-  if (!providers.length && !others.length) return null;
+  if (!others.length) return null;
   return h(
     "section.mg-others",
-    { "aria-label": t("models.providers") },
-    providers.length
-      ? h(
-          "article.card",
-          null,
-          h("h3", null, t("models.providers")),
+    { "aria-label": t("mg.agentsTools") },
+    h(
+      "article.card",
+      null,
+      h("h3", null, t("mg.agentsTools")),
+      h(
+        "ul.mg-plist",
+        null,
+        others.map((m) =>
           h(
-            "ul.mg-plist",
-            null,
-            providers.map((p) =>
-              h(
-                "li.prov",
-                { dataset: { provider: p.id, status: p.status || "" } },
-                h(
-                  "div.prov-head",
-                  null,
-                  h("b", null, p.name),
-                  p.status ? h(`span.pill.${PROVIDER_PILL[p.status] || "mut"}`, { dataset: { status: p.status } }, t(`provider.status.${p.status}`)) : null,
-                  [p.since ? t("provider.since", { date: day(p.since) }) : "", p.until ? t("provider.until", { date: day(p.until) }) : ""].filter(Boolean).length
-                    ? h("span.stack-meta", null, [p.since ? t("provider.since", { date: day(p.since) }) : "", p.until ? t("provider.until", { date: day(p.until) }) : ""].filter(Boolean).join(" · "))
-                    : null,
-                  p.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
-                ),
-                p.note ? h("p.prov-note", null, p.note) : null,
-                usage.have && usage.providers.get(p.id)
-                  ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(usage.providers.get(p.id).series), h("p.stack-meta", null, usageLine(usage.providers.get(p.id))))
-                  : null,
-              ),
-            ),
+            "li",
+            { dataset: { agent: m.id } },
+            h("div.prov-head", null, h("b", null, m.name), h("span.chip", null, t(`models.kind.${m.kind}`)), m.provider ? h("span.stack-meta", null, m.provider) : null),
+            m.role ? h("p.prov-note", null, m.role) : null,
           ),
-        )
-      : null,
-    others.length
-      ? h(
-          "article.card",
-          null,
-          h("h3", null, t("mg.agentsTools")),
-          h(
-            "ul.mg-plist",
-            null,
-            others.map((m) =>
-              h(
-                "li",
-                { dataset: { agent: m.id } },
-                h("div.prov-head", null, h("b", null, m.name), h("span.chip", null, t(`models.kind.${m.kind}`)), m.provider ? h("span.stack-meta", null, m.provider) : null),
-                m.role ? h("p.prov-note", null, m.role) : null,
-              ),
-            ),
-          ),
-        )
-      : null,
+        ),
+      ),
+    ),
   );
 }
 
@@ -18873,46 +19338,45 @@ function othersSection(ctx, roster) {
 // Re-renders rebuild the page: remember whether the operator opened the section.
 let adjustOpen = false;
 
-function adjustSection(ctx, routing, roster) {
+function adjustSection(ctx, roster) {
   return h(
     "details.mg-adjust",
     { open: adjustOpen, ontoggle: (e) => (adjustOpen = e.currentTarget.open) },
     // Set on click too: a re-render can land before the toggle event fires.
-    h("summary", { onclick: (e) => (adjustOpen = !e.currentTarget.parentElement.open) }, h("h2", null, t("models.adjust"))),
-    routing.length ? h("h3.mg-adjust-h", null, t("mg.adjust.tasks")) : null,
-    h("div.stack-rows", null, routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, classLabel(row.taskClass)))),
-    roster.length ? h("h3.mg-adjust-h", null, t("mg.adjust.members")) : null,
-    h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m, { agentId: m.id }, m.name))),
+    h("summary", { onclick: (e) => (adjustOpen = !e.currentTarget.parentElement.open) }, h("h2", null, t("mg.adjust.members"))),
+    h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m))),
   );
 }
 
-function rowCard(ctx, row, target, title) {
+function rowCard(ctx, row) {
+  const target = { agentId: row.id };
   const override = latestOverride(ctx.state.routingOverrides, target);
   const model = override ? override.model || "auto" : shown(row, "model");
   const effort = override ? override.effort || "auto" : shown(row, "effort");
   const hint = resolvedHint(ctx.state, row, model, effort);
-  const status = overrideStatus(row, override);
   return h(
     "article.card",
-    { dataset: target.taskClass ? { task: target.taskClass } : { agent: target.agentId } },
-    h("h3", null, title),
-    target.taskClass ? h("p.stack-meta", null, `${t("models.primary")} · ${rosterName(ctx.state, row.primary)}`) : row.role ? h("p.stack-meta", null, row.role) : null,
-    controls(ctx, target, model, effort),
+    { dataset: { agent: row.id } },
+    h("h3", null, row.name),
+    row.role ? h("p.stack-meta", null, row.role) : null,
+    memberControls(ctx, row, model, effort),
     hint ? h("p.stack-hint", null, hint) : null,
-    status ? h("p.stack-state", { dataset: { state: status } }, t(`models.${status}`)) : null,
+    enforcement(ctx, row),
+    requestLine(overrideState(row, override)),
   );
 }
 
-function controls(ctx, target, model, effort) {
+function memberControls(ctx, row, model, effort) {
+  const target = { agentId: row.id };
   const ids = (ctx.state.roster || []).map((member) => member.id);
   if (model !== "auto" && !ids.includes(model)) ids.push(model);
-  const selectId = `model-${target.taskClass || `m-${target.agentId}`}`;
+  const selectId = `model-m-${row.id}`;
   return h(
     "div.stack-knobs",
     null,
     h("label", { for: selectId }, t("models.model")),
     h(
-      "select",
+      `select${applier(row) ? "" : ".pref"}`,
       {
         id: selectId,
         onchange: (e) => {
@@ -18924,28 +19388,42 @@ function controls(ctx, target, model, effort) {
       h("option", { value: "auto", selected: model === "auto" }, t("models.auto")),
       ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
     ),
-    h(
-      "div.seg",
-      { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass || target.agentId}` },
-      EFFORTS.map((next) =>
-        h(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": effort === next ? "true" : "false",
-            onclick: () => {
-              if (next === effort) return;
-              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), t("mg.act.routing"));
-            },
+    effortButtons(ctx, row, target, model, effort),
+    resetButton(ctx, target, model, effort),
+  );
+}
+
+/** A task's effort, and a way back to auto. Default and backup have their own selects. */
+function effortControls(ctx, row, model, effort) {
+  const target = { taskClass: row.taskClass };
+  return h("div.stack-knobs", null, h("span.hm-k", null, t("models.effort")), effortButtons(ctx, row, target, model, effort), resetButton(ctx, target, model, effort));
+}
+
+function effortButtons(ctx, row, target, model, effort) {
+  return h(
+    `div.seg${applier(row) ? "" : ".pref"}`,
+    { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass || target.agentId}` },
+    EFFORTS.map((next) =>
+      h(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": effort === next ? "true" : "false",
+          onclick: () => {
+            if (next === effort) return;
+            ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), t("mg.act.routing"));
           },
-          effortLabel(next),
-        ),
+        },
+        effortLabel(next),
       ),
     ),
-    model !== "auto" || effort !== "auto"
-      ? h("button.btn", { type: "button", onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), t("mg.act.auto")) }, t("models.reset"))
-      : null,
   );
+}
+
+function resetButton(ctx, target, model, effort) {
+  return model !== "auto" || effort !== "auto"
+    ? h("button.btn", { type: "button", onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), t("mg.act.auto")) }, t("models.reset"))
+    : null;
 }
 
 // ---------- notes (what the Reference view used to hold) ----------

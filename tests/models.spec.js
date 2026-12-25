@@ -73,20 +73,25 @@ test("a model without a guide falls back to role, used-for and fallback", async 
   await expect(page.locator("[data-rules]")).toHaveCount(0);
 });
 
-test("which model for which task reads as a matrix, with escalation and anti-patterns beside it", async ({ page }) => {
+test("one row per task: what it is for, default and backup, and what really ran", async ({ page }) => {
   await open(page, { hash: "#models", mutate: english });
-  const table = page.locator("table.when");
-  await expect(page.getByRole("heading", { name: "Which model for which task" })).toBeVisible();
-  await expect(table.getByRole("columnheader")).toHaveText(["Task", "Primary", "Fallback", "Reviewer", "Model and effort", "Rigor"]);
-  const code = table.locator("tr[data-task='code']");
-  await expect(code.getByRole("rowheader")).toHaveText("Code");
-  await expect(code.getByRole("cell").nth(0)).toHaveText("Sonnet");
-  await expect(code.getByRole("cell").nth(1)).toHaveText("Opus");
-  await expect(code.getByRole("cell").nth(2)).toHaveText("GPT");
-  await expect(code.getByRole("cell").nth(3)).toHaveText("Sonnet · Medium");
-  await expect(code.getByRole("cell").nth(4)).toContainText("standard · second model · tests");
-  await expect(table.locator("tr[data-task='research'] td").nth(3)).toHaveText("Auto · Auto (using Grok, low effort)");
-  await expect(table.locator("tr[data-task='audit']")).toContainText("Secrets and money get a human");
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
+  const code = page.locator("article[data-task='code']");
+  await expect(code.getByRole("heading")).toHaveText("Code");
+  await expect(code.locator(".hm-use")).toHaveText("Write the code and tests for one task.");
+  await expect(code.locator("[data-pick='primary']")).toContainText("Sonnet");
+  await expect(code.locator("[data-pick='fallback']")).toContainText("Opus");
+  await expect(code).toContainText("Reviewer: GPT");
+  await expect(code).toContainText("Model and effort: Sonnet · Medium");
+  await expect(code.locator(".mg-rigor")).toContainText("standard · second model · tests");
+  await expect(code.locator(".hm-rate")).toHaveText("72% match: 65 of 90 runs on Sonnet");
+  await expect(code.locator("[data-ran]")).toContainText("Dec 2 to Dec 9 · source: run records · 4 runs with no model recorded");
+  const audit = page.locator("article[data-task='audit']");
+  await expect(audit.locator("[data-ran='none']")).toContainText("Not measured");
+  await expect(audit).toContainText("Audit sessions are not labelled yet.");
+  await expect(audit.locator("[data-ran]")).not.toContainText("%");
+  await expect(audit).toContainText("Secrets and money get a human");
+  await expect(page.locator("article[data-task='research']")).toContainText("Auto · Auto (using Grok, low effort)");
   await expect(page.locator("[data-rules='escalation'] li")).toHaveCount(3);
   await expect(page.locator("[data-rules='anti'] li").first()).toHaveText("Two tier A models on the same question.");
 });
@@ -201,12 +206,12 @@ test("project.locale es translates the models screen", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Modelos", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Modelos" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Modelos por tier" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Qué modelo para qué tarea" })).toBeVisible();
-  await expect(page.locator("table.when").getByRole("columnheader")).toHaveText(["Tarea", "Principal", "Alternativo", "Revisor", "Modelo y esfuerzo", "Rigor"]);
+  await expect(page.getByRole("heading", { name: "Tareas", exact: true })).toBeVisible();
+  await expect(page.locator("article[data-task='audit'] [data-ran]")).toContainText("Sin medir");
   await expect(page.locator("[data-agent='gpt'] [data-status]").first()).toHaveText("Limitado hasta 12 dic");
   await expect(page.locator("tr[data-member='grok'] td").nth(1)).toHaveText("sin datos");
   await expect(page.getByRole("heading", { name: "Política de versión" })).toBeVisible();
-  await expect(page.locator("[data-provider='openai'] .pill")).toHaveText("Limitado");
+  await expect(page.locator("[data-provider='openai'] .pill")).toHaveText("Limitado hasta 12 dic");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
 });
 
@@ -219,7 +224,7 @@ test("#stack still works and lands on #models", async ({ page }) => {
 test("a board with only providers still has a Models view", async ({ page }) => {
   await open(page, { hash: "#models", mutate: (b) => { english(b); delete b.usage; delete b.routing; } });
   await expect(page.locator("[data-provider='openai']")).toBeVisible();
-  await expect(page.locator("table.when")).toHaveCount(0);
+  await expect(page.locator(".hm-task")).toHaveCount(0);
 });
 
 test("the overview has a Models card with provider status and usage", async ({ page }) => {
@@ -234,8 +239,6 @@ for (const dark of [false, true]) {
   test(`models fits 400px wide in ${dark ? "dark" : "light"} and keeps tables readable`, async ({ page }) => {
     await open(page, { hash: "#models", width: 400, height: 900, dark, mutate: english });
     expect(await noSideScroll(page)).toBe(true);
-    const label = await page.locator("table.when tr[data-task='code'] td").first().evaluate((el) => getComputedStyle(el, "::before").content);
-    expect(label).toContain("Primary");
     const usageLabel = await page.locator("tr[data-member='opus'] td").first().evaluate((el) => getComputedStyle(el, "::before").content);
     expect(usageLabel).toContain("Runs · 7 days");
     const pill = page.locator("[data-agent='gpt'] [data-status]").first();
@@ -330,3 +333,84 @@ test("Spanish dates, numbers and the request message", async ({ page }) => {
   await page.locator(".mg-vrow[data-agent='sonnet']").getByRole("button", { name: "Última" }).click();
   await expect(page.getByText("Se pidió al coordinador cambiar la política de versión").first()).toBeVisible();
 });
+
+// ---------- honest controls ----------
+
+const APPLIED = { appliedBy: "dispatch script", appliedAt: "2026-12-09T08:00:00Z" };
+
+test("a pause date in the past reads as expired, a future one as paused, and quota is its own state", async ({ page }) => {
+  await open(page, {
+    hash: "#models",
+    mutate: (b) => {
+      english(b);
+      b.providers = [
+        { id: "anthropic", name: "Anthropic", status: "paused", until: "2026-12-01" },
+        { id: "openai", name: "OpenAI", status: "paused", until: "2026-12-20" },
+        { id: "xai", name: "xAI", status: "out_of_quota" },
+        { id: "other", name: "Other", status: "not_configured", usedFor: "Nothing yet." },
+      ];
+    },
+  });
+  await expect(page.locator(".hm-row .pill")).toHaveText(["Pause expired Dec 1", "Paused until Dec 20", "Out of quota", "Not connected"]);
+  await expect(page.locator("[data-provider='anthropic'] .hm-use")).toContainText("Default for Code");
+});
+
+test("without an enforcer a toggle is a preference that files a request and never flips", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, { hash: "#models", mutate: editable });
+  const row = page.locator("[data-provider='openai']");
+  const toggle = row.getByRole("switch", { name: "Use OpenAI (preference)" });
+  await expect(toggle).toHaveClass(/pref/);
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(row.locator("[data-how='preference']")).toBeVisible();
+  await toggle.click();
+  await expect(row.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator · Off");
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  const audit = page.locator("article[data-task='audit']");
+  await expect(audit.getByLabel("Default")).toHaveClass("pref");
+  await audit.getByLabel("Backup").selectOption("sonnet");
+  const exp = await exported(page);
+  expect(exp.routingOverrides.map(({ providerId, enabled, taskClass, primary, fallback }) => ({ providerId, enabled, taskClass, primary, fallback }))).toEqual([
+    { providerId: "openai", enabled: false },
+    { taskClass: "audit", primary: "opus", fallback: "sonnet" },
+  ]);
+});
+
+test("requested turns into applied only once the data confirms it", async ({ page }) => {
+  let confirmed = false;
+  const mutate = (b) => {
+    editable(b);
+    Object.assign(b.providers[1], APPLIED, { enabled: true });
+    if (confirmed) Object.assign(b.providers[1], { enabled: false, appliedAt: "2099-01-01T00:00:00Z" });
+  };
+  await open(page, { hash: "#models", mutate });
+  const row = page.locator("[data-provider='openai']");
+  const toggle = row.getByRole("switch", { name: "Use OpenAI", exact: true });
+  await expect(toggle).not.toHaveClass(/pref/);
+  await expect(row.locator("[data-how='applied']")).toContainText("Applied by dispatch script");
+  await toggle.click();
+  await expect(row.locator("[data-state='pending']")).toBeVisible();
+  confirmed = true;
+  await open(page, { hash: "#models", mutate });
+  await expect(row.locator("[data-state='applied']")).toHaveText("Applied");
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+});
+
+test("a read-only board shows values and no controls", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: english });
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(page.locator(".hm-task select")).toHaveCount(0);
+  await expect(page.locator("[data-provider='openai'] .hm-value")).toHaveText("On");
+});
+
+for (const width of [390, 1280]) {
+  test(`providers and tasks fit at ${width}px`, async ({ page }) => {
+    await open(page, { hash: "#models", width, height: 900, mutate: editable });
+    expect(await noSideScroll(page)).toBe(true);
+    await page.screenshot({ path: `test-results/shots/models-${width}.png` });
+    await page.locator(".hm-task").first().scrollIntoViewIfNeeded();
+    await page.locator("#hm-tasks").evaluate((el) => el.scrollIntoView());
+    await page.screenshot({ path: `test-results/shots/models-tasks-${width}.png` });
+    expect(await noSideScroll(page)).toBe(true);
+  });
+}

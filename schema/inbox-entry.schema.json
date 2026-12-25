@@ -48,6 +48,11 @@
       }
     },
     "size": { "type": "integer", "minimum": 0 },
+    "providerId": { "type": "string", "description": "routingOverrides: a provider the viewer asks to turn on or off." },
+    "enabled": { "type": "boolean", "description": "routingOverrides: the requested on/off value for providerId." },
+    "taskClass": { "type": "string", "description": "routingOverrides: the task the request is about." },
+    "primary": { "type": "string", "description": "routingOverrides: requested default model of taskClass." },
+    "fallback": { "type": "string", "description": "routingOverrides: requested backup model; empty for none." },
     "target": { "type": "string", "description": "revocations: the entry id being undone." },
     "label": { "type": "string" },
     "status": { "type": "string", "description": "statuses: the status the viewer set on the item (inbox, in_progress, done, ...)." }

@@ -11,10 +11,11 @@ import { hasModels, providerFor, usageSummary } from "../providers.js";
 import { panelsFor } from "../panels.js";
 import { panelCard } from "./panels.js";
 import { availability, compactNumber, modelSlot, tierGroups, usageByModel, versionPolicy } from "../modelguide.js";
+import { applier, assignmentRequest, measured, providerEnabled, providerState, requestState, switchRequest, wantedModel } from "../honest.js";
 import { EFFORTS, classLabel, effortLabel, latestOverride, overrideStatus, resolvedHint, rigorLabels, rosterName, shown } from "../stack.js";
 
 const AVAIL_PILL = { available: "grn", limited: "amb", disabled: "red" };
-const PROVIDER_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut" };
+const PROVIDER_PILL = { connected: "grn", limited: "amb", disabled: "red", not_configured: "mut", paused: "amb", out_of_quota: "red", expired: "mut" };
 
 /** The 7-day and sprint windows the usage figures are drawn from. */
 export function usageWindow(ctx) {
@@ -72,13 +73,14 @@ export function modelsView(ctx) {
         "div.ov.stack-view.models-view",
         null,
         any ? leadBlock(state, editable) : null,
+        providersSection(ctx, editable, today),
+        routing.length ? tasksSection(ctx, routing, editable) : null,
         groups.length ? tiersSection(ctx, groups, today) : null,
-        routing.length ? matrixSection(ctx, routing) : null,
         rulesSection(state),
         usageSection(ctx),
         roster.some((m) => m.kind === "model") ? versionSection(ctx, editable) : null,
         any ? othersSection(ctx, roster) : null,
-        (routing.length || roster.length) && editable ? adjustSection(ctx, routing, roster) : null,
+        roster.length && editable ? adjustSection(ctx, roster) : null,
         notes.length ? notesSection(ctx, notes) : null,
         !any && !notes.length ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body")) : null,
       ),
@@ -180,45 +182,216 @@ function policyText(p) {
   return p.policy === "pinned" ? t("mg.pinnedTo", { v: p.version || "?" }) : t("mg.latest");
 }
 
-// ---------- which model for which task ----------
+// ---------- honest controls ----------
 
-function matrixSection(ctx, routing) {
-  const state = ctx.state;
-  const cell = (id) => (id ? modelName(state, id) : "–");
+/** Says whether a control's value is enforced, and by what. */
+function enforcement(ctx, row) {
+  const by = applier(row);
+  return by
+    ? h("p.hm-how", { dataset: { how: "applied" } }, t("hm.appliedBy", { by: by.by }), " ", relTimeEl(by.at, ctx, { abs: true }))
+    : h("p.hm-how", { dataset: { how: "preference" } }, t("hm.preference"));
+}
+
+function requestLine(status, what) {
+  if (!status) return null;
+  const text = status === "pending" ? `${t("models.pending")}${what ? ` · ${what}` : ""}` : status === "applied" ? t("models.applied") : t("hm.recorded");
+  return h("p.stack-state", { dataset: { state: status } }, text);
+}
+
+/** Rows under a subheading per `group`; no subheading with fewer than two groups. */
+function grouped(rows, render) {
+  const groups = [...new Set(rows.map((r) => r.group || ""))];
+  return groups.map((g) => [groups.length > 1 && g ? h("h3.hm-group", null, g) : null, render(rows.filter((r) => (r.group || "") === g))]);
+}
+
+// ---------- providers ----------
+
+function providersSection(ctx, editable, today) {
+  const providers = Array.isArray(ctx.state.providers) ? ctx.state.providers : [];
+  if (!providers.length) return null;
+  const usage = usageSummary(ctx.state, usageWindow(ctx));
   return h(
     "section",
-    { "aria-labelledby": "mg-matrix" },
-    h("h2", { id: "mg-matrix" }, t("mg.matrix")),
+    { "aria-labelledby": "hm-providers" },
+    h("h2", { id: "hm-providers" }, t("models.providers")),
+    grouped(providers, (list) => h("ul.card.hm-list", null, list.map((p) => providerRow(ctx, p, usage, editable, today)))),
+  );
+}
+
+/** The published text, else the tasks whose default or backup model belongs to this provider. */
+function providerUse(state, p) {
+  if (p.usedFor) return p.usedFor;
+  const mine = new Set((state.roster || []).filter((m) => providerFor(state, m)?.id === p.id).map((m) => m.id));
+  const names = (pick) => (state.routing || []).filter((row) => mine.has(pick(row))).map(taskName).join(", ");
+  const primary = names(wantedModel);
+  const backup = names((row) => row.fallback);
+  return [primary ? t("hm.defaultFor", { what: primary }) : "", backup ? t("hm.backupFor", { what: backup }) : ""].filter(Boolean).join(" · ") || t("hm.noUse");
+}
+
+function providerRow(ctx, p, usage, editable, today) {
+  const { state: status, until } = providerState(p, today);
+  const label = !status
+    ? t("hm.state.unknown")
+    : status === "expired"
+      ? t(p.status === "paused" || p.status === "disabled" ? "hm.state.pauseExpired" : "hm.state.limitExpired", { date: day(until) })
+      : until
+        ? t(`hm.state.${status}Until`, { date: day(until) })
+        : t(`hm.state.${status}`);
+  const acc = usage.have ? usage.providers.get(p.id) : null;
+  return h(
+    "li.prov.hm-row",
+    { dataset: { provider: p.id, status: p.status || "", state: status } },
     h(
-      "div.card.mg-matrix",
+      "div.hm-main",
       null,
       h(
-        "div.when-wrap",
+        "div.prov-head",
         null,
-        h(
-          "table.when",
-          { dataset: { table: "when" } },
-          h("thead", null, h("tr", null, ["class", "primary", "fallback", "reviewer", "setting", "rigor"].map((k) => h("th", { scope: "col" }, t(`models.when.${k}`))))),
-          h(
-            "tbody",
-            null,
-            routing.map((row) =>
-              h(
-                "tr",
-                { dataset: { task: row.taskClass } },
-                h("th", { scope: "row" }, classLabel(row.taskClass)),
-                h("td", { "data-label": t("models.when.primary") }, cell(row.primary)),
-                h("td", { "data-label": t("models.when.fallback") }, cell(row.fallback)),
-                h("td", { "data-label": t("models.when.reviewer") }, cell(row.reviewer)),
-                h("td", { "data-label": t("models.when.setting") }, settingText(ctx, row)),
-                h("td.mg-rigor", { "data-label": t("models.when.rigor") }, rigorText(row)),
-              ),
-            ),
-          ),
-        ),
+        h("b", null, p.name),
+        h(`span.pill.${PROVIDER_PILL[status] || "mut"}`, { dataset: { status } }, label),
+        p.since ? h("span.stack-meta", null, t("provider.since", { date: day(p.since) })) : null,
+        p.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
       ),
+      h("p.hm-use", null, providerUse(ctx.state, p)),
+      p.note ? h("p.prov-note", null, p.note) : null,
+      p.checkedAt || p.source
+        ? h("p.stack-meta", null, p.checkedAt ? [t("hm.checked"), " ", relTimeEl(p.checkedAt, ctx, { abs: true })] : null, p.source ? `${p.checkedAt ? " · " : ""}${p.source}` : null)
+        : null,
+      acc ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(acc.series), h("p.stack-meta", null, usageLine(acc))) : null,
     ),
+    providerSwitch(ctx, p, editable),
   );
+}
+
+function providerSwitch(ctx, p, editable) {
+  const on = providerEnabled(p);
+  const value = t(on ? "hm.on" : "hm.off");
+  if (!editable) return h("div.hm-ctl", null, h("p.hm-value", null, value), enforcement(ctx, p), h("p.hm-how", null, t("hm.readonly")));
+  const request = switchRequest(ctx.state.routingOverrides, p.id);
+  const asked = request ? request.enabled : on;
+  const by = applier(p);
+  return h(
+    "div.hm-ctl",
+    null,
+    h(
+      `button.hm-switch${by ? "" : ".pref"}`,
+      {
+        type: "button",
+        role: "switch",
+        "aria-checked": on ? "true" : "false",
+        "aria-label": t(by ? "hm.switch" : "hm.switchPref", { name: p.name }),
+        dataset: { fk: `prov-${p.id}` },
+        onclick: () => ctx.act(() => ctx.store.setRouting({ providerId: p.id, enabled: !asked }), t("hm.act")),
+      },
+      h("i", { "aria-hidden": "true" }),
+      h("span", null, value),
+    ),
+    enforcement(ctx, p),
+    requestLine(requestState(p, request, request?.enabled === on), request && t(request.enabled ? "hm.on" : "hm.off")),
+  );
+}
+
+// ---------- tasks: what we want, and what really ran ----------
+
+function taskName(row) {
+  return row.label || classLabel(row.taskClass);
+}
+
+function taskWhy(row) {
+  if (row.description) return row.description;
+  const key = `hm.why.${row.taskClass}`;
+  const text = t(key);
+  return text === key ? t("hm.why.none") : text;
+}
+
+function tasksSection(ctx, routing, editable) {
+  return h(
+    "section",
+    { "aria-labelledby": "hm-tasks" },
+    h("h2", { id: "hm-tasks" }, t("hm.tasks")),
+    grouped(routing, (list) => h("div.hm-tasks", null, list.map((row) => taskRow(ctx, row, editable)))),
+  );
+}
+
+function taskRow(ctx, row, editable) {
+  const state = ctx.state;
+  const request = assignmentRequest(state.routingOverrides, row.taskClass);
+  const wanted = wantedModel(row);
+  const backup = row.fallback || "";
+  const override = latestOverride(state.routingOverrides, { taskClass: row.taskClass });
+  const effort = override ? override.effort || "auto" : shown(row, "effort");
+  const model = override ? override.model || "auto" : shown(row, "model");
+  const asked = { primary: request?.primary ?? wanted, fallback: request?.fallback ?? backup };
+  const pick = (key, current) => {
+    const id = `hm-${row.taskClass}-${key}`;
+    const label = t(key === "primary" ? "hm.default" : "hm.backup");
+    if (!editable) return h("div.hm-pick", { dataset: { pick: key } }, h("span.hm-k", null, label), current ? modelName(state, current) : h("span", null, t("hm.noBackup")));
+    const ids = (state.roster || []).map((m) => m.id);
+    if (current && !ids.includes(current)) ids.push(current);
+    return h(
+      "div.hm-pick",
+      { dataset: { pick: key } },
+      h("label.hm-k", { for: id }, label),
+      h(
+        `select${applier(row) ? "" : ".pref"}`,
+        { id, onchange: (e) => e.target.value !== asked[key] && ctx.act(() => ctx.store.setRouting({ taskClass: row.taskClass, ...asked, [key]: e.target.value }), t("hm.act")) },
+        key === "fallback" ? h("option", { value: "", selected: !asked[key] }, t("hm.noBackup")) : null,
+        ids.map((m) => h("option", { value: m, selected: m === asked[key] }, rosterName(state, m))),
+      ),
+      // The select holds what was asked for; this line holds what the board has.
+      asked[key] !== current ? h("span.stack-hint", null, t("hm.onBoard", { name: current ? rosterName(state, current) : t("hm.noBackup") })) : null,
+    );
+  };
+  const facts = [
+    row.reviewer ? `${t("models.when.reviewer")}: ${rosterName(state, row.reviewer)}` : "",
+    `${t("models.when.setting")}: ${settingText(ctx, row)}`,
+  ].filter(Boolean);
+  return h(
+    "article.card.hm-task",
+    { dataset: { task: row.taskClass } },
+    h(
+      "div.hm-want",
+      null,
+      h("h3", null, taskName(row)),
+      h("p.hm-use", null, taskWhy(row)),
+      h("div.hm-picks", null, pick("primary", wanted), pick("fallback", backup)),
+      editable ? effortControls(ctx, row, model, effort) : null,
+      enforcement(ctx, row),
+      requestLine(
+        requestState(row, request, request?.primary === wanted && request?.fallback === backup),
+        request && `${rosterName(state, request.primary)} / ${request.fallback ? rosterName(state, request.fallback) : t("hm.noBackup")}`,
+      ),
+      requestLine(overrideState(row, override), override && `${override.model === "auto" ? t("models.auto") : rosterName(state, override.model)} · ${effortLabel(override.effort)}`),
+      h("p.stack-meta", null, facts.join(" · ")),
+      h("p.stack-meta.mg-rigor", null, `${t("models.when.rigor")}: `, rigorText(row)),
+    ),
+    ranBlock(state, row),
+  );
+}
+
+function ranBlock(state, row) {
+  const m = measured(row);
+  if (!m)
+    return h(
+      "div.hm-ran",
+      { dataset: { ran: "none" } },
+      h("p.hm-k", null, t("hm.ran")),
+      h("p.hm-none", null, t("hm.notMeasured")),
+      row.notMeasured ? h("p.stack-meta", null, row.notMeasured) : null,
+    );
+  return h(
+    "div.hm-ran",
+    { dataset: { ran: "measured" } },
+    h("p.hm-k", null, t("hm.ran")),
+    h("p.hm-rate", null, h("b", null, m.rate), " ", t("hm.match", { n: count(m.match), total: count(m.sample), name: rosterName(state, wantedModel(row)) })),
+    m.backup ? h("p.stack-meta", null, t("hm.onBackup", { n: count(m.backup) })) : null,
+    h("ul.hm-runs", null, m.runs.map((r) => h("li", null, h("span", null, rosterName(state, r.model)), h("span.hm-track", { "aria-hidden": "true" }, h("i", { style: { width: `${(r.n / m.sample) * 100}%` } })), h("span.mono", null, count(r.n))))),
+    h("p.stack-meta", null, [t("hm.period", { from: day(m.from), to: day(m.to) }), t("hm.source", { source: m.source }), m.unrecorded ? t("hm.unrecorded", { n: count(m.unrecorded) }) : ""].filter(Boolean).join(" · ")),
+  );
+}
+
+function overrideState(row, override) {
+  return requestState(row, override, overrideStatus(row, override) === "applied");
 }
 
 /** The published (or overridden) model and effort of a routing row, with the "using ..." hint when it is auto. */
@@ -371,6 +544,7 @@ function versionSection(ctx, editable) {
 
 function versionRow(ctx, m, editable) {
   const vp = versionPolicy(ctx.state, m);
+  const status = requestState(m, vp.override, vp.status === "applied");
   const current = vp.board || { policy: vp.policy, version: vp.version };
   const boardText = current.policy ? policyText(current) : t("mg.policyUnset");
   const group = `${t("mg.versionPolicy")} · ${m.name}`;
@@ -412,74 +586,39 @@ function versionRow(ctx, m, editable) {
   );
   return h(
     "div.mg-vrow",
-    { dataset: { agent: m.id, policy: vp.policy || "unset" } },
+    { dataset: { agent: m.id, policy: vp.policy || "unset", how: applier(m) ? "applied" : "preference" } },
     h("div.mg-vname", null, modelName(ctx.state, m.id, m.name), h("span.stack-meta", null, `${t("mg.onBoard")} · ${boardText}${current.policy === "latest" && current.version ? ` (${current.version})` : ""}`)),
-    h("div.seg", { role: "group", "aria-label": group }, buttons),
+    h(`div.seg${applier(m) ? "" : ".pref"}`, { role: "group", "aria-label": group }, buttons),
     input,
-    vp.status ? h("p.stack-state", { dataset: { state: vp.status } }, t(`models.${vp.status}`)) : h("span"),
+    h("div.hm-vstate", null, enforcement(ctx, m), requestLine(status)),
   );
 }
 
 // ---------- providers, agents and tools ----------
 
 function othersSection(ctx, roster) {
-  const providers = Array.isArray(ctx.state.providers) ? ctx.state.providers : [];
-  const usage = usageSummary(ctx.state, usageWindow(ctx));
   const others = roster.filter((m) => m.kind !== "model");
-  if (!providers.length && !others.length) return null;
+  if (!others.length) return null;
   return h(
     "section.mg-others",
-    { "aria-label": t("models.providers") },
-    providers.length
-      ? h(
-          "article.card",
-          null,
-          h("h3", null, t("models.providers")),
+    { "aria-label": t("mg.agentsTools") },
+    h(
+      "article.card",
+      null,
+      h("h3", null, t("mg.agentsTools")),
+      h(
+        "ul.mg-plist",
+        null,
+        others.map((m) =>
           h(
-            "ul.mg-plist",
-            null,
-            providers.map((p) =>
-              h(
-                "li.prov",
-                { dataset: { provider: p.id, status: p.status || "" } },
-                h(
-                  "div.prov-head",
-                  null,
-                  h("b", null, p.name),
-                  p.status ? h(`span.pill.${PROVIDER_PILL[p.status] || "mut"}`, { dataset: { status: p.status } }, t(`provider.status.${p.status}`)) : null,
-                  [p.since ? t("provider.since", { date: day(p.since) }) : "", p.until ? t("provider.until", { date: day(p.until) }) : ""].filter(Boolean).length
-                    ? h("span.stack-meta", null, [p.since ? t("provider.since", { date: day(p.since) }) : "", p.until ? t("provider.until", { date: day(p.until) }) : ""].filter(Boolean).join(" · "))
-                    : null,
-                  p.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
-                ),
-                p.note ? h("p.prov-note", null, p.note) : null,
-                usage.have && usage.providers.get(p.id)
-                  ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(usage.providers.get(p.id).series), h("p.stack-meta", null, usageLine(usage.providers.get(p.id))))
-                  : null,
-              ),
-            ),
+            "li",
+            { dataset: { agent: m.id } },
+            h("div.prov-head", null, h("b", null, m.name), h("span.chip", null, t(`models.kind.${m.kind}`)), m.provider ? h("span.stack-meta", null, m.provider) : null),
+            m.role ? h("p.prov-note", null, m.role) : null,
           ),
-        )
-      : null,
-    others.length
-      ? h(
-          "article.card",
-          null,
-          h("h3", null, t("mg.agentsTools")),
-          h(
-            "ul.mg-plist",
-            null,
-            others.map((m) =>
-              h(
-                "li",
-                { dataset: { agent: m.id } },
-                h("div.prov-head", null, h("b", null, m.name), h("span.chip", null, t(`models.kind.${m.kind}`)), m.provider ? h("span.stack-meta", null, m.provider) : null),
-                m.role ? h("p.prov-note", null, m.role) : null,
-              ),
-            ),
-          ),
-        )
-      : null,
+        ),
+      ),
+    ),
   );
 }
 
@@ -488,46 +627,45 @@ function othersSection(ctx, roster) {
 // Re-renders rebuild the page: remember whether the operator opened the section.
 let adjustOpen = false;
 
-function adjustSection(ctx, routing, roster) {
+function adjustSection(ctx, roster) {
   return h(
     "details.mg-adjust",
     { open: adjustOpen, ontoggle: (e) => (adjustOpen = e.currentTarget.open) },
     // Set on click too: a re-render can land before the toggle event fires.
-    h("summary", { onclick: (e) => (adjustOpen = !e.currentTarget.parentElement.open) }, h("h2", null, t("models.adjust"))),
-    routing.length ? h("h3.mg-adjust-h", null, t("mg.adjust.tasks")) : null,
-    h("div.stack-rows", null, routing.map((row) => rowCard(ctx, row, { taskClass: row.taskClass }, classLabel(row.taskClass)))),
-    roster.length ? h("h3.mg-adjust-h", null, t("mg.adjust.members")) : null,
-    h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m, { agentId: m.id }, m.name))),
+    h("summary", { onclick: (e) => (adjustOpen = !e.currentTarget.parentElement.open) }, h("h2", null, t("mg.adjust.members"))),
+    h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m))),
   );
 }
 
-function rowCard(ctx, row, target, title) {
+function rowCard(ctx, row) {
+  const target = { agentId: row.id };
   const override = latestOverride(ctx.state.routingOverrides, target);
   const model = override ? override.model || "auto" : shown(row, "model");
   const effort = override ? override.effort || "auto" : shown(row, "effort");
   const hint = resolvedHint(ctx.state, row, model, effort);
-  const status = overrideStatus(row, override);
   return h(
     "article.card",
-    { dataset: target.taskClass ? { task: target.taskClass } : { agent: target.agentId } },
-    h("h3", null, title),
-    target.taskClass ? h("p.stack-meta", null, `${t("models.primary")} · ${rosterName(ctx.state, row.primary)}`) : row.role ? h("p.stack-meta", null, row.role) : null,
-    controls(ctx, target, model, effort),
+    { dataset: { agent: row.id } },
+    h("h3", null, row.name),
+    row.role ? h("p.stack-meta", null, row.role) : null,
+    memberControls(ctx, row, model, effort),
     hint ? h("p.stack-hint", null, hint) : null,
-    status ? h("p.stack-state", { dataset: { state: status } }, t(`models.${status}`)) : null,
+    enforcement(ctx, row),
+    requestLine(overrideState(row, override)),
   );
 }
 
-function controls(ctx, target, model, effort) {
+function memberControls(ctx, row, model, effort) {
+  const target = { agentId: row.id };
   const ids = (ctx.state.roster || []).map((member) => member.id);
   if (model !== "auto" && !ids.includes(model)) ids.push(model);
-  const selectId = `model-${target.taskClass || `m-${target.agentId}`}`;
+  const selectId = `model-m-${row.id}`;
   return h(
     "div.stack-knobs",
     null,
     h("label", { for: selectId }, t("models.model")),
     h(
-      "select",
+      `select${applier(row) ? "" : ".pref"}`,
       {
         id: selectId,
         onchange: (e) => {
@@ -539,28 +677,42 @@ function controls(ctx, target, model, effort) {
       h("option", { value: "auto", selected: model === "auto" }, t("models.auto")),
       ids.map((id) => h("option", { value: id, selected: model === id }, rosterName(ctx.state, id))),
     ),
-    h(
-      "div.seg",
-      { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass || target.agentId}` },
-      EFFORTS.map((next) =>
-        h(
-          "button",
-          {
-            type: "button",
-            "aria-pressed": effort === next ? "true" : "false",
-            onclick: () => {
-              if (next === effort) return;
-              ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), t("mg.act.routing"));
-            },
+    effortButtons(ctx, row, target, model, effort),
+    resetButton(ctx, target, model, effort),
+  );
+}
+
+/** A task's effort, and a way back to auto. Default and backup have their own selects. */
+function effortControls(ctx, row, model, effort) {
+  const target = { taskClass: row.taskClass };
+  return h("div.stack-knobs", null, h("span.hm-k", null, t("models.effort")), effortButtons(ctx, row, target, model, effort), resetButton(ctx, target, model, effort));
+}
+
+function effortButtons(ctx, row, target, model, effort) {
+  return h(
+    `div.seg${applier(row) ? "" : ".pref"}`,
+    { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass || target.agentId}` },
+    EFFORTS.map((next) =>
+      h(
+        "button",
+        {
+          type: "button",
+          "aria-pressed": effort === next ? "true" : "false",
+          onclick: () => {
+            if (next === effort) return;
+            ctx.act(() => ctx.store.setRouting({ ...target, model, effort: next }), t("mg.act.routing"));
           },
-          effortLabel(next),
-        ),
+        },
+        effortLabel(next),
       ),
     ),
-    model !== "auto" || effort !== "auto"
-      ? h("button.btn", { type: "button", onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), t("mg.act.auto")) }, t("models.reset"))
-      : null,
   );
+}
+
+function resetButton(ctx, target, model, effort) {
+  return model !== "auto" || effort !== "auto"
+    ? h("button.btn", { type: "button", onclick: () => ctx.act(() => ctx.store.setRouting({ ...target, model: "auto", effort: "auto" }), t("mg.act.auto")) }, t("models.reset"))
+    : null;
 }
 
 // ---------- notes (what the Reference view used to hold) ----------

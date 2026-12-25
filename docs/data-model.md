@@ -119,13 +119,26 @@ Every value is drawn as text. Markup in a value is shown, never run. Limits: 40 
 
 An item may set `by` to a roster id or a list of them. That is who did or proposed the item. The roster card and Analytics count items and linked pull requests from it. Nothing is shown when `by` is absent.
 
+**What runs, and what is only a preference.** The page cannot change what any script or agent runs. Every field here is optional.
+
+- `providers[]` may add `usedFor` (else derived from the tasks whose default or backup model belongs to the provider), `enabled` (absent: on, unless `status` is `disabled` or `not_configured`), `checkedAt`, `source`, `group`, `appliedBy` and `appliedAt`. `status` also accepts `paused` (with `until`) and `out_of_quota`. A `paused`, `disabled`, `limited` or `out_of_quota` provider whose `until` is in the past shows as expired.
+- `routing[]` may add `label`, `description`, `group`, `appliedBy`, `appliedAt`, `notMeasured` (why there is no figure) and `ran`: `{ from, to, source, runs: [{ model, n }], unrecorded? }`. The default is `model` when fixed, else `primary`. The match rate is the default's `n` over the sum of `runs`; `unrecorded` runs are reported apart. Without `ran`, or with no runs, the task shows "Not measured".
+- `roster[]` may add `appliedBy` and `appliedAt` for its model, effort and version controls.
+- `appliedBy` names what reads the value and enforces it; `appliedAt` is when it last did. Both are needed. With them the control is active; without them it is a preference.
+
+```json
+{ "id": "openai", "name": "OpenAI", "enabled": true, "appliedBy": "dispatch script", "appliedAt": "2026-01-05T08:00:00Z" }
+```
+
+A change is a `routingOverrides` entry in the answers: `{ providerId, enabled }`, `{ taskClass, primary, fallback }` (empty `fallback`: none), or the existing model/effort and version-policy entries. It reads "requested" until the board shows the value **and** `appliedAt` is at or after the request. If the board shows the value and nothing applies it, it reads "on the board; nothing applies it yet". Only write `appliedAt` from the thing that enforces the value, after it has read it, and only write `ran` from a record of the model that actually ran.
+
 **Providers and usage.** These answer three questions in the Models view: which providers are connected, which models are really used, and when and why each is used.
 
 `providers` is a list of `{ id, name?, status?, note?, since?, until?, docsUrl? }`. `status` is `connected`, `limited`, `disabled` or `not_configured`. `note` is one line of why (for example "quota exhausted until Dec 12" or "account suspended, appeal pending"). `since` and `until` are days (`YYYY-MM-DD`, not timestamps); use `until` for a quota reset. `docsUrl` must be https. A roster member names its provider in `provider`, by id or by name (case-insensitive). The view groups members by provider with a status badge and the note. A member whose `provider` matches nothing is grouped under that text with no status; a member with no `provider` goes to "No provider named".
 
 `usage` is a list of `{ date, member, runs, kind?, costUsd?, tokens? }`: one row per day, roster id (`member`) and `kind` (`work`, `review` or your own id). Keep it to one row per key and update that row with the day's cumulative totals; a repeated key is dropped (the first wins) and reported. `runs` is a whole number. For each member and provider the view shows runs in the last 7 days (ending on the board's today), runs in the sprint being viewed, a per-day bar series, the share of the sprint's runs, and the last day with runs. Cost and tokens add up over the sprint. A member is flagged **Idle** when its provider is explicitly `connected` (a provider with no status, or one that matches nothing, never counts; a member that names no provider does), it is not `retired`, and it has no runs in the last 7 days. If the board has no `usage` at all, nothing is flagged: absent data is not zero use. Rows with a bad date, an unknown member or a non-integer `runs` are dropped and listed in the validation banner. At most 5000 rows are read.
 
-**Which model for which task.** `routing` renders as a matrix: task class, primary, fallback, reviewer, model and effort, and rigor. Without `routing` the matrix is hidden. When `project.routingEditable` is true, the editable cards are under "Adjust routing" (closed by default).
+**Which model for which task.** `routing` renders as Tasks: one row per task class with its sentence, default, backup, reviewer, model and effort, rigor, and what really ran. Without `routing` the section is hidden. When `project.routingEditable` is true, the editable cards are under "Adjust routing" (closed by default).
 
 **The Models screen.** Models is one screen for choosing and watching models. It replaced the separate Reference view on boards that have models: the nav lists Models only, `#reference` and `project.home: "reference"` land on `#models`, and the panels with `placement: "reference"` are shown at the end of Models under **Notes** (home panels stay on the Overview). A board with panels and no roster, routing or providers keeps the Reference view.
 
