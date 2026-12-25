@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { getLocale, t as tn, tc } from "../i18n.js";
-import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } from "../model.js";
+import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf, waitKind } from "../model.js";
 import { inSet, isOpen, movement, underAgent } from "../counts.js";
 import { auditEntries } from "../audit.js";
 import { blockImpact, comparePending } from "../decide.js";
@@ -94,7 +94,6 @@ export function overviewView(ctx) {
   const compact = ctx.density === "compact";
   const secondary = [
     prCard(ctx),
-    trendCard(ctx, rec),
     doingCard(ctx, items),
     feedCard(ctx),
     calendarCard(ctx, r),
@@ -126,6 +125,7 @@ export function overviewView(ctx) {
         h(
           "div.ovx-grid",
           { dataset: { home: "true", density: compact ? "compact" : "full" } },
+          trendCard(ctx, rec),
           paraVosCard(ctx, mine, listHref(ctx, null)),
           riskCard(ctx, items, stale),
           queuePanel(ctx),
@@ -206,6 +206,19 @@ function spark(points) {
   return svg("svg", { viewBox: "0 0 200 28", preserveAspectRatio: "none", class: "ovx-spark", "aria-hidden": "true" }, svg("polyline", { points: xy }));
 }
 
+const MIX_SETS = { done: "done", in_review: "review", in_progress: "progress", blocked: "blocked", todo: "todo" };
+
+/** The bar in words: each state with its count, so colour is never the only cue, each opening its list. */
+function mixLegend(ctx, counts, labels) {
+  return h(
+    "div.ovx-mix",
+    null,
+    Object.entries(MIX_SETS).map(([key, set]) =>
+      counts[key] ? h("a", { href: listHref(ctx, set), dataset: { mix: key } }, h(`i.${key}`, { "aria-hidden": "true" }), h("span", null, labels[key]), " ", h("b.n", null, nf(counts[key]))) : null,
+    ),
+  );
+}
+
 /** Are we on time, what needs me, what moved, what is stuck. */
 function answers(ctx, items, mine, rec, stale) {
   if (ctx.readOnly) return null;
@@ -225,8 +238,8 @@ function answers(ctx, items, mine, rec, stale) {
     value: `${nf(sp.done)}/${nf(sp.total)}`,
     label: `${tn("ov.kpi.done")} · ${sp.pct}%`,
     href: listHref(ctx, "all"),
-    lines: [paceLine, sp.moving ? { text: link("moving", `${nf(sp.moving)} ${tn("ov.kpi.moving")}`, { dataset: { kpi: "moving" } }) } : null],
-    graphic: sp.total ? statusMix(counts, labels) : null,
+    lines: [paceLine],
+    graphic: sp.total ? [statusMix(counts, labels), mixLegend(ctx, counts, labels)] : null,
   });
 
   // 2. Needs you
@@ -372,8 +385,17 @@ function riskCard(ctx, items, stale) {
     overdue.slice(0, 3).map((it) => row(it, dueRight(it))),
     staleOpen.length ? h("h4.sub-h", null, tn("ov.risk.stale", { h: hours }), h("span.mono", null, String(staleOpen.length))) : null,
     staleOpen.slice(0, 3).map((it) => row(it, staleRight(it))),
-    agentN ? h("a.card-foot", { href: listHref(ctx, "riskwaiting") }, tn(agentN === 1 ? "ov.risk.agentOnlyOne" : "ov.risk.agentOnly", { n: agentN })) : null,
+    agentN === 1 ? waitingLine(ctx, inSet("riskwaiting", items, ctx)[0]) : agentN ? h("a.card-foot", { href: listHref(ctx, "riskwaiting") }, tn("ov.risk.agentOnly", { n: agentN })) : null,
   );
+}
+
+/** With one card waiting elsewhere, name it and what it waits for. */
+function waitingLine(ctx, it) {
+  const w = waitingOnOf(it);
+  const kind = waitKind(it);
+  const who = kind === "agent" ? ctx.person(it.agent || it.owner)?.name : null;
+  const wait = [tn(`wait.group.${kind}`), w?.ref, w?.note, who].filter(Boolean).join(" · ");
+  return h("a.card-foot", { href: ctx.itemHref(it), dataset: { waiting: it.id } }, tn("ov.risk.notYou", { title: it.title, wait }));
 }
 
 /**
@@ -495,25 +517,35 @@ function trendCard(ctx, rec) {
     const W = 320;
     const H = 120;
     const pad = { l: 4, r: 4, t: 8, b: 4 };
-    const x = (p) => pad.l + p.t * (W - pad.l - pad.r);
+    // The whole sprint is on the axis, so the plan line ends on its last day.
+    const x = (date) => pad.l + (daysBetween(rec.range.start, parseDay(date)) / Math.max(1, rec.range.days - 1)) * (W - pad.l - pad.r);
     const y = (v) => pad.t + (1 - v / maxY) * (H - pad.t - pad.b);
-    const path = (key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
+    const path = (key) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ");
     const last = pts[pts.length - 1];
     const first = pts[0];
+    const end = isoDay(rec.range.end);
+    // Planned: an even pace from the first recorded day to everything done on the last day.
+    const span = daysBetween(parseDay(first.date), rec.range.end);
+    const plan = !rec.wholeBoard && span > 0 ? Math.round(first.done + (last.total - first.done) * (daysBetween(parseDay(first.date), parseDay(last.date)) / span)) : null;
+    const gap = plan == null ? 0 : last.done - plan;
+    const vars = { n: nf(Math.abs(gap)), done: nf(last.done), total: nf(last.total), plan: nf(plan ?? 0), end: dayLabel(rec.range.end), day: dayLabel(parseDay(last.date)) };
+    const say = plan == null ? tn("ov.trend.caption", vars) : tn(gap < 0 ? "ov.trend.under" : gap > 0 ? "ov.trend.over" : "ov.trend.even", vars);
     const chart = svg(
       "svg",
       { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", class: "trend-svg", "aria-hidden": "true" },
       svg("line", { x1: pad.l, x2: W - pad.r, y1: y(0), y2: y(0), class: "ax" }),
       svg("path", { d: path("total"), class: "scope" }),
+      plan == null ? null : svg("line", { x1: x(first.date), y1: y(first.done), x2: x(end), y2: y(last.total), class: "plan" }),
       svg("path", { d: path("done"), class: "done" }),
-      ...pts.map((p) => svg("circle", { cx: x(p), cy: y(p.done), r: 2.5, class: "dot" }, svg("title", {}, document.createTextNode(`${dayLabel(parseDay(p.date))}: ${p.done} / ${p.total}`)))),
+      ...pts.map((p) => svg("circle", { cx: x(p.date), cy: y(p.done), r: 2.5, class: "dot" }, svg("title", {}, document.createTextNode(`${dayLabel(parseDay(p.date))}: ${p.done} / ${p.total}`)))),
     );
     const grew = last.total > first.total;
     body = [
       rec.wholeBoard ? h("p.ovx-lead", null, tn("ov.moved.wholeBoard")) : null,
-      h("p.trend-cap", null, h("b", null, tn("ov.trend.caption", { done: last.done, total: last.total, day: dayLabel(parseDay(last.date)) })), grew ? h("span.sub", null, " ", tn("ov.trend.grew", { from: first.total, to: last.total, day: dayLabel(parseDay(first.date)) })) : null),
+      h("p.trend-cap", null, h("b", { dataset: { trendSay: "" } }, say), grew ? h("span.sub", null, " ", tn("ov.trend.grew", { from: first.total, to: last.total, day: dayLabel(parseDay(first.date)) })) : null),
       h("div.trend", { role: "img", "aria-label": pts.map((p) => `${dayLabel(parseDay(p.date))}: ${tn("s.tour.of", { 0: p.done, 1: p.total })}`).join("; ") }, chart),
-      h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.ln.done"), tn("ov.trend.done")), h("span", null, h("i.ln.scope"), tn("ov.trend.scope"))),
+      h("div.minibars-x.sub", null, h("span", null, dayLabel(rec.range.start)), h("span", null, dayLabel(rec.range.end))),
+      h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.ln.done"), tn("ov.trend.done")), plan == null ? null : h("span", null, h("i.ln.plan"), tn("ov.trend.plan")), h("span", null, h("i.ln.scope"), tn("ov.trend.scope"))),
     ];
   }
   return h("section.card.c-h.c-trend", { "aria-labelledby": "h-trend", dataset: { homeSection: "trend" } }, h("h3", { id: "h-trend" }, tn("ov.trend")), body);

@@ -25,6 +25,16 @@
 .ovx-a .ovx-first a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:0;line-height:1.4;padding:3px 0}
 .ovx-a .statusmix,.ovx-spark{margin-top:auto}
 .ovx-a .statusmix{height:10px}
+.ovx-mix{display:flex;flex-wrap:wrap;column-gap:var(--sp-3);font-size:var(--fs-s)}
+.ovx-mix a{display:inline-flex;align-items:center;gap:5px;min-height:24px;color:var(--mute)}
+.ovx-mix a:hover span{text-decoration:underline}
+.ovx-mix b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ovx-mix i{width:8px;height:8px;border-radius:2px}
+.ovx-mix i.done{background:var(--green)}
+.ovx-mix i.in_review{background:var(--violet)}
+.ovx-mix i.in_progress{background:var(--blue)}
+.ovx-mix i.blocked{background:var(--red)}
+.ovx-mix i.todo{background:var(--todo)}
 .ovx-spark{display:block;width:100%;height:28px}
 .ovx-spark polyline{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
 
@@ -46,7 +56,8 @@
 @container (min-width:880px){
   .ovx-grid>.c-hero:not(.c-w){grid-column:span 7}
   .ovx-grid>.c-risk:not(.c-w){grid-column:span 5}
-  .ovx-grid>.c-hero:not(.c-w){grid-row:span 2}
+  .ovx-grid>.c-hero:not(.c-w){grid-row:span 3}
+  .ovx-grid:has(>.c-hero:not(.c-w))>.c-trend{grid-column:8 / span 5}
   .ovx-grid>.mq{grid-column:span 5}
   .ovx-grid>.c-hero.c-w~.mq{grid-column:span 12}
   .ovx-grid>.c-h{grid-column:span 6}
@@ -56,7 +67,7 @@
 }
 
 /* Two columns: the spare height of the long list goes under the right column's last block, not between blocks. */
-@media (min-width:1180px){.ovx-grid:has(>.c-hero:not(.c-w)){grid-template-rows:min-content 1fr}}
+@media (min-width:1180px){.ovx-grid:has(>.c-hero:not(.c-w)){grid-template-rows:min-content min-content 1fr}}
 
 /* for you */
 .pv-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-2) var(--sp-3);align-items:start;padding:var(--sp-3) 0;border-top:1px solid var(--line)}
@@ -79,8 +90,9 @@
 
 /* goals, queue, answered */
 .ovx-grid .c-goals{overflow-x:auto}
-.mq-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-5)}
-.mq-size{font-size:var(--fs-title)}
+.mq-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2) var(--sp-3)}
+.mq-size{grid-column:1 / -1;font-size:var(--fs-title)}
+.mq-rate{display:flex;flex-direction:column;white-space:nowrap}
 .mq p{margin:var(--sp-2) 0 0;overflow-wrap:anywhere}
 .mq .ovx-lead{margin:2px 0 var(--sp-3)}
 .mq .mq-old{color:var(--amber);font-size:var(--fs-s);margin:0 0 var(--sp-2)}
@@ -114,6 +126,8 @@
 .trend-svg{width:100%;height:100%;display:block;overflow:visible}
 .trend-svg .ax{stroke:var(--edge2);stroke-width:1;vector-effect:non-scaling-stroke}
 .trend-svg .scope{fill:none;stroke:color-mix(in srgb,var(--ink) 45%,var(--ground));stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.trend-svg .plan{stroke:var(--signal);stroke-width:2;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
+.c-trend i.ln.plan{border-top:2px dotted var(--signal);background:none;height:0}
 .trend-svg .done{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
 .trend-svg .dot{fill:var(--green);stroke:var(--ground);stroke-width:1.5;vector-effect:non-scaling-stroke}
 
@@ -135,7 +149,7 @@
 @media (max-width:900px){
   .ovx-h{align-items:flex-start}
   .ovx-h .btn{min-height:var(--tap);display:inline-flex;align-items:center}
-  .ovx-a p a,.ovx-grid>.card h3 a,.pv .linkbtn{min-height:var(--tap);line-height:var(--tap)}
+  .ovx-mix a,.ovx-a p a,.ovx-grid>.card h3 a,.pv .linkbtn{min-height:var(--tap);line-height:var(--tap)}
 }
 @media (max-width:600px){
   /* the tab bar already opens the inbox */

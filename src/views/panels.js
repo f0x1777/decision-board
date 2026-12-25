@@ -124,12 +124,13 @@ export function goalsCompact(goals) {
       null,
       goals.map((g) => {
         const cur = goalValueText(g.current, g.unit);
+        const lower = typeof g.baseline === "number" && typeof g.target === "number" && g.target < g.baseline;
         const target = goalTargetText(g);
         const short = (v) => (v && v.length <= 28 ? v : "");
         // "36421 items → 40000 items" reads as "36421 → 40000 items".
         const unit = typeof g.unit === "string" && g.unit ? ` ${g.unit}` : "";
         const curShort = unit && cur.endsWith(unit) && target.endsWith(unit) ? cur.slice(0, -unit.length) : cur;
-        const nowText = [short(curShort), short(target)].filter(Boolean).join(" → ");
+        const nowText = [short(curShort), short(target) && `${lower ? "≤ " : ""}${target}`].filter(Boolean).join(" → ");
         return h(
           "tr",
           { dataset: { goal: g.id } },

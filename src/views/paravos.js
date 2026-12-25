@@ -26,7 +26,7 @@ export function expandable(text, { at = CLAMP_AT } = {}) {
 
 function row(ctx, it, nested = false) {
   const a = actionOf(it);
-  const dl = deadlineText(it, ctx.now);
+  const dl = deadlineText(it, ctx.now, ctx.state.project.timezone || undefined);
   const control = confirmOf(it) ? confirmButton(it, ctx) : h("a.btn", { href: ctx.itemHref(it) }, t("pv.open"));
   const detail = h(
     "div.pv-detail",

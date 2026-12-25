@@ -711,7 +711,8 @@ function renderSide(ctx) {
       h(
         "div.row.sub",
         null,
-        h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
+        // A sprint with an end date and no `length` has no day count: show nothing, not "NaN".
+        h("span", null, Number.isFinite(r.days) ? [h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · "] : null, t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
       sidePlan(ctx),
