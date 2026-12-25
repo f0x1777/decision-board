@@ -501,6 +501,14 @@ note with the reason. The full rules, and when to skip a visual, are in
 reading pane shows it in a code block with a Copy button. Drawing it is a
 browser setting, not a field on the board: see [VISUALS.md](VISUALS.md).
 
+## Comparisons
+
+`comparisons` is an optional array of one to twelve current-vs-proposed pairs on
+an item: text, screenshots or a live HTML preview. A pair may name a `question`;
+the operator answers it next to the pair, through the same answers as any other
+question. The shape, the source rules and what a host has to publish are in
+[VISUALS.md](VISUALS.md#comparisons-current-vs-proposed).
+
 ## Whose turn is it
 
 The inbox tabs come from one pure function, `turn(item, state)` in

@@ -792,6 +792,10 @@
         }
       }
     },
+    "compareText": {"type": "object", "required": ["text"], "additionalProperties": false, "properties": {"label": {"type": "string", "maxLength": 80}, "source": {"type": "string", "maxLength": 500, "description": "Which page or version was captured: plain text or an http(s) URL."}, "capturedAt": {"type": "string", "format": "date-time"}, "text": {"type": "string", "minLength": 1, "maxLength": 4000}}},
+    "compareImage": {"type": "object", "required": ["images"], "additionalProperties": false, "properties": {"label": {"type": "string", "maxLength": 80}, "source": {"type": "string", "maxLength": 500, "description": "Which page or version was captured: plain text or an http(s) URL."}, "capturedAt": {"type": "string", "format": "date-time"}, "images": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "object", "required": ["viewport", "src"], "additionalProperties": false, "properties": {"viewport": {"enum": ["desktop", "mobile"]}, "src": {"type": "string", "anyOf": [{"pattern": "^compare/(?!(?:.*/)?\\.\\.?(?:/|$))[A-Za-z0-9._~@+/-]+$"}, {"pattern": "^https://[^\\s\\\\]+$"}], "description": "A path under compare/ or an https URL."}, "width": {"type": "integer", "minimum": 1, "maximum": 20000}, "height": {"type": "integer", "minimum": 1, "maximum": 20000}}}}}},
+    "compareHtml": {"type": "object", "required": ["src"], "additionalProperties": false, "properties": {"label": {"type": "string", "maxLength": 80}, "source": {"type": "string", "maxLength": 500, "description": "Which page or version was captured: plain text or an http(s) URL."}, "capturedAt": {"type": "string", "format": "date-time"}, "src": {"type": "string", "pattern": "^compare/(?!(?:.*/)?\\.\\.?(?:/|$))[A-Za-z0-9._~@+/-]+$", "description": "A relative path under compare/."}}},
+    "comparison": {"type": "object", "required": ["id", "title", "kind", "current", "proposed"], "additionalProperties": false, "properties": {"id": {"type": "string", "minLength": 1, "maxLength": 80}, "title": {"type": "string", "minLength": 1, "maxLength": 140}, "kind": {"enum": ["text", "image", "html"]}, "current": {"type": ["object", "null"], "description": "null when the thing is new."}, "proposed": {"type": ["object", "null"], "description": "null when it is removed."}, "question": {"type": "string", "description": "Id of the question that decides this pair. Several pairs may share one."}}, "not": {"properties": {"current": {"type": "null"}, "proposed": {"type": "null"}}}, "allOf": [{"if": {"properties": {"kind": {"const": "text"}}}, "then": {"properties": {"current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareText"}]}, "proposed": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareText"}]}}}}, {"if": {"properties": {"kind": {"const": "image"}}}, "then": {"properties": {"current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareImage"}]}, "proposed": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareImage"}]}}}}, {"if": {"properties": {"kind": {"const": "html"}}}, "then": {"properties": {"current": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareHtml"}]}, "proposed": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/compareHtml"}]}}}}]},
     "item": {
       "type": "object",
       "required": ["id", "kind", "title", "status", "sprint"],
@@ -880,6 +884,13 @@
           "type": "array",
           "description": "Optional files an agent attached. The UI renders name as text and passes url through safeUrl. http(s) only.",
           "items": { "$ref": "#/$defs/attachment" }
+        },
+        "comparisons": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "Optional current-vs-proposed pairs the operator judges on the card. Ids are unique inside the item. See docs/VISUALS.md.",
+          "items": { "$ref": "#/$defs/comparison" }
         },
         "visuals": {
           "type": "array",
