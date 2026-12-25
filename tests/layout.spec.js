@@ -35,10 +35,10 @@ test("every KPI tile is a link with a label, and the done tile matches the lane 
   await expect(page.locator("[data-home-kpis]").getByRole("link")).toHaveCount(await tiles.count());
   for (const href of await tiles.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) expect(href).toMatch(/^#/);
   const done = (await page.locator("[data-kpi='done'] b").textContent()).split("/");
-  const total = page.locator("table.prog tfoot tr");
-  await expect(total.locator("[data-col='done']")).toHaveText(done[0]);
+  const total = page.locator("table.lt tfoot tr");
+  await expect(total.locator("[data-col='done'] .lt-v")).toHaveText(`${done[0]} of ${done[1]}`);
   // Lane rows add up to the total, and numbers are right-aligned.
-  const sum = await page.locator("table.prog tbody [data-col='done']").evaluateAll((els) => els.reduce((n, el) => n + Number(el.textContent), 0));
+  const sum = await page.locator("table.lt tbody [data-col='done'] .lt-v").evaluateAll((els) => els.reduce((n, el) => n + (parseInt(el.textContent, 10) || 0), 0));
   expect(String(sum)).toBe(done[0]);
   expect(await total.locator("[data-col='done']").evaluate((el) => getComputedStyle(el).textAlign)).toBe("right");
 });
@@ -128,31 +128,28 @@ test("the Delivery headline counts the same dated merges as its bars", async ({ 
   expect(headline).toBe(bars);
 });
 
-test("Done vs scope draws the stored snapshots like Analytics; live progress stays in the KPI", async ({ page }) => {
+test("Done vs scope draws the stored snapshots like Analytics; today is the live count", async ({ page }) => {
   await open(page, { mutate: (b) => { b.snapshots = [{ date: "2026-12-08", counts: { done: 0 }, total: 2 }, { date: "2026-12-09", counts: { done: 0 }, total: 2 }]; } });
-  await expect(page.locator("[data-home-section='trend'] .trend-cap b")).toHaveText("0 of 2 done on Dec 9");
+  await expect(page.locator("[data-home-section='trend'] .trend-cap b")).toHaveText("1 of 5 done on Dec 9");
 });
 
 test("a sprint with only unassigned items still gets the progress table with its total", async ({ page }) => {
   await open(page, { mutate: (b) => { b.items.forEach((i) => { delete i.lane; }); } });
-  await expect(page.locator("table.prog tfoot [data-col='done']")).toHaveText("1");
+  await expect(page.locator("table.lt tfoot [data-col='done'] .lt-v")).toHaveText(/^1 of /);
 });
 
-test("at 400px the per-lane blocked count stays visible", async ({ page }) => {
+test("at 400px each lane keeps its name, what is left and the bar", async ({ page }) => {
   await open(page, { width: 400, height: 900 });
-  await expect(page.locator("table.prog tbody [data-col='blocked']").first()).toBeVisible();
+  const row = page.locator("table.lt tbody .lt-row").first();
+  for (const part of [".lt-name", ".lt-left", ".lt-bar"]) await expect(row.locator(part)).toBeVisible();
 });
 
-test("when every blocked item is the operator's, the blocked tile opens the operator's tab and says so", async ({ page }) => {
+test("the blocked tile opens the blocked list, the operator's items too", async ({ page }) => {
   await open(page, { mutate: (b) => { b.items.find((i) => i.id === "H-5").status = "todo"; b.items.find((i) => i.id === "H-1").status = "blocked"; } });
   const tile = page.locator("[data-kpi='blocked']");
   await expect(tile).toHaveText(/1/);
-  expect(await tile.getAttribute("href")).not.toMatch(/tab=waiting/);
-  await expect(tile.locator("[data-dest]")).toHaveText("→ Open");
-  // With an agent-side blocker the tile opens Waiting, named in text too.
-  await open(page);
-  await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=waiting/);
-  await expect(page.locator("[data-kpi='blocked'] [data-dest]")).toHaveText("→ Waiting");
+  await tile.click();
+  await expect(page.locator(".list a.item")).toHaveCount(1);
 });
 
 test("Delivery dates a merge by mergedAt, like Analytics, for both the headline and the bars", async ({ page }) => {
@@ -191,7 +188,7 @@ test("Delivery shows a merge dated in the sprint by mergedAt even when its updat
   await expect(card.locator(".minibars span[data-day='2026-12-05']")).toHaveAttribute("data-n", "1");
 });
 
-test("the blocked tile opens Resolved, not Waiting, for an answered decision that is still blocked", async ({ page }) => {
+test("the blocked tile lists an answered decision that is still blocked", async ({ page }) => {
   await open(page, {
     mutate: (b) => {
       b.items.forEach((i) => { if (i.status === "blocked") i.status = "todo"; });
@@ -200,7 +197,8 @@ test("the blocked tile opens Resolved, not Waiting, for an answered decision tha
     },
   });
   await expect(page.locator("[data-kpi='blocked'] b")).toHaveText("1");
-  await expect(page.locator("[data-kpi='blocked']")).toHaveAttribute("href", /tab=resolved/);
+  await page.locator("[data-kpi='blocked']").click();
+  await expect(page.locator(".list a.item[data-id='H-9']")).toHaveCount(1);
 });
 
 test("the Delivery headline counts only elapsed days", async ({ page }) => {

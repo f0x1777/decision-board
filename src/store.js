@@ -34,7 +34,7 @@
 // See docs/HOSTS.md for where the overlay lives, and docs/AGENTS-lite.md for
 // how an agent reads the export.
 
-import { t } from "./i18n.js";
+import { t, withLocale } from "./i18n.js";
 import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, safeUrl, STATUSES, validateSprint } from "./model.js";
 import { normalizeBoard } from "./lite.js";
 import { annotateAnswers, mergeBoards } from "./writers.js";
@@ -459,14 +459,15 @@ export function resolveState(board, overlay) {
   for (const c of ov.confirmations) {
     if (revokedIds.has(c.id)) continue;
     state.confirmations.push({ item: c.item, by: operator, at: c.at, object: clone(c.object) });
-    derived.push({ id: c.id, at: c.at, actor: operator, item: c.item, text: t("s.store.confirmedTheExactObjectAs"), human: true });
+    derived.push({ id: c.id, at: c.at, actor: operator, item: c.item, text: t("s.store.confirmedTheExactObjectAs"), verb: "confirmed", human: true });
   }
 
   for (const d of ov.decisions) {
     if (revokedIds.has(d.id)) continue;
     state.decisions.push({ item: d.item, by: operator, at: d.at, decision: d.decision, note: d.note || "" });
-    const label = d.decision === "not_yet" ? "said not yet" : `decided: ${d.decision}`;
-    derived.push({ id: d.id, at: d.at, actor: operator, item: d.item, text: d.note ? `${label} — ${d.note}` : label, human: true });
+    const notYet = d.decision === "not_yet";
+    const label = notYet ? t("s.store.saidNotYet") : t("s.store.decided", { 0: d.decision });
+    derived.push({ id: d.id, at: d.at, actor: operator, item: d.item, text: d.note ? `${label} — ${d.note}` : label, verb: notYet ? "not_yet" : "decided", human: true });
   }
 
   for (const a of ov.answers) {
@@ -476,7 +477,7 @@ export function resolveState(board, overlay) {
     q.answer = { choice: a.choice, text: a.text || "", at: a.at, by: operator };
     const opt = (q.options || []).find((o) => o.id === a.choice);
     const label = opt ? `${a.choice} · ${opt.label}` : a.choice;
-    derived.push({ id: a.id, at: a.at, actor: operator, item: q.item, text: t("s.store.answered", { 0: label }), human: true });
+    derived.push({ id: a.id, at: a.at, actor: operator, item: q.item, text: t("s.store.answered", { 0: label }), verb: "answered", human: true });
   }
 
   for (const n of ov.notes) {
@@ -622,7 +623,8 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
   function takeBoard(value, extraIssues = []) {
     const stamp = value?.project?.asOf ? new Date(value.project.asOf) : new Date();
     const clock = Number.isNaN(stamp.getTime()) ? new Date() : stamp;
-    const next = normalizeBoard(value, clock);
+    // The board's own language, before any text is written for it.
+    const next = withLocale(value?.project?.locale, () => normalizeBoard(value, clock));
     board = next.board;
     dataIssues = [...extraIssues, ...next.issues];
   }
@@ -649,11 +651,11 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       parts.push({ src: source.src || source.url || "inline", board: await readPart(source) });
     }
     if (parts.length === 1) return { board: parts[0].board, issues: [] };
-    return mergeBoards(parts);
+    return withLocale(parts[0].board?.project?.locale, () => mergeBoards(parts));
   }
 
   function emit() {
-    state = resolveState(board, overlay);
+    state = withLocale(board?.project?.locale, () => resolveState(board, overlay));
     state.dataIssues = dataIssues;
     for (const fn of listeners) fn(state);
     return state;

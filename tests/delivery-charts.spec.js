@@ -190,16 +190,6 @@ test("average bars are focusable marks with two-decimal values", async ({ page }
   expect(errors).toEqual([]);
 });
 
-test("the lane share donut shows a merge dated by mergedAt even when nothing else is recent", async ({ page }) => {
-  const board = bareBoard();
-  board.project.asOf = "2026-12-03T12:00:00Z";
-  board.items[0].links = [{ type: "pr", number: 5, state: "merged", lane: "a", mergedAt: "2026-12-02T10:00:00Z", updated: "2027-01-20T10:00:00Z" }];
-  const errors = await openBoard(page, board);
-  await expect(page.locator("[data-share]")).toBeVisible();
-  await expect(page.locator("[data-share] .an-note")).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
-
 test("an hour picked in an empty sprint still lists its events", async ({ page }) => {
   const board = bareBoard();
   board.project.asOf = "2026-12-03T12:00:00Z";

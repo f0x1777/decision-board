@@ -66,14 +66,29 @@ function cleanText(value, max = 180) {
     .slice(0, max);
 }
 
+// Activity text is written in the board's language. Entries the board records carry `verb`; published and
+// older entries carry only the text, so both languages are read.
+const VERB_TEXT = [
+  ["confirmed", /^(?:confirmed|confirmó) /],
+  ["answered", /^(?:answered|respondió) /],
+  ["decided", /^(?:decided|decidió):/],
+  ["not_yet", /^(?:said not yet|dijo todavía no)/],
+];
+
+/** "confirmed" | "answered" | "decided" | "not_yet" for an entry that records a decision, else null. */
+export function decisionVerb(entry) {
+  if (VERB_TEXT.some(([verb]) => verb === entry?.verb)) return entry.verb;
+  const text = entry?.text || "";
+  return VERB_TEXT.find(([, pattern]) => pattern.test(text))?.[0] || null;
+}
+
 /**
  * Overlay lines that are the human deciding: confirm, answer, or a recorded
  * decision. Notes, status edits, and the agent log are not included.
  */
 export function isHumanDecision(entry) {
   if (!entry?.human || typeof entry.at !== "string") return false;
-  const text = entry.text || "";
-  return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
+  return Boolean(decisionVerb(entry));
 }
 
 function inWindow(parts, start, end) {
@@ -409,22 +424,6 @@ export function weekdayOf(day) {
   return (parseDay(day).getUTCDay() + 6) % 7;
 }
 
-
-
-/**
- * Part-to-whole slices from a Map of key → count: zeros dropped, largest first
- * (ties by key), at most six named slices. With more than six groups the
- * rest fold into one slice marked `other: true`, so the slices always add up to `total`.
- * `pct` is rounded for labels only.
- */
-export function shareSlices(counts, max = 6) {
-  const rows = [...counts].filter(([, n]) => Number.isFinite(n) && n > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
-  const total = rows.reduce((n, [, c]) => n + c, 0);
-  if (!total) return { total: 0, slices: [] };
-  const named = rows.length > max ? rows.slice(0, max) : rows;
-  const rest = rows.slice(named.length).reduce((n, [, c]) => n + c, 0);
-  const slices = named.map(([key, count]) => ({ key, count, other: false }));
-  if (rest) slices.push({ key: null, count: rest, other: true });
-  for (const s of slices) s.pct = Math.round((s.count / total) * 100);
-  return { total, slices };
+export function countPhrase(n, singular, plural = `${singular}s`) {
+  return `${n} ${n === 1 ? singular : plural}`;
 }

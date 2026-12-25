@@ -189,12 +189,13 @@ test("burn-up: dates inside the window, total from counts or `total`, newest ent
     ],
   });
   const { points, max, missing } = burnup(state, WINDOW);
-  assert.deepEqual(points, [
+  assert.deepEqual(points.map(({ byState, ...p }) => p), [
     { date: "2026-12-02", total: 10, done: 2, t: 0 },
     { date: "2026-12-04", total: 10, done: 6, t: 1 },
   ]);
   assert.equal(max, 10);
   assert.equal(missing, "");
+  assert.deepEqual(points[1].byState, { done: 6, review: 0, progress: 0, blocked: 0, todo: 4 });
   assert.match(burnup(board({ snapshots: [{ date: "2026-10-01", counts: { done: 1 } }] }), WINDOW).missing, /inside this sprint/);
 });
 
@@ -293,9 +294,10 @@ test("groupProgress reports item progress per lane, most remaining first, with o
   assert.equal(groupProgress([], lanes).length, 0);
 });
 
-test("the live burn-up point never replaces a stored snapshot of the same day", () => {
-  const state = board({ snapshots: [{ date: "2026-12-02", counts: { done: 4, todo: 4 } }, { date: "2026-12-05", counts: { done: 4, todo: 4 } }] });
+test("today is the live count even when a snapshot of the same day exists", () => {
+  const state = board({ snapshots: [{ date: "2026-12-02", counts: { done: 4, todo: 4, cancelled: 2 } }, { date: "2026-12-05", counts: { done: 4, todo: 4 } }] });
   const { points } = burnup(state, { ...WINDOW, live: { date: "2026-12-05", total: 3, done: 0 } });
   assert.equal(points.length, 2);
-  assert.deepEqual([points[1].done, points[1].total, points[1].live], [4, 8, undefined]);
+  assert.equal(points[0].total, 8); // cancelled items are out of scope, as in sprintProgress
+  assert.deepEqual([points[1].done, points[1].total, points[1].live], [0, 3, true]);
 });

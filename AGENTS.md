@@ -98,6 +98,9 @@ operator attention. Only file what is truly theirs.
 - **Link the evidence**: the issues, pull requests, prototypes or numbers the
   options rest on.
 - One question per item. Never bundle.
+- Keep the card short. What only helps a second read goes in `context`
+  (why, one graphic, what each option does, what no answer does):
+  [docs/data-model.md](docs/data-model.md#decision-context).
 
 An answer to a question is **not** a confirmation. If the chosen option leads
 to a protected operation, prepare a `confirm` item for it (section 5).
@@ -182,7 +185,9 @@ Linear is connected, add those links too (`type`: `linear`, plus `url` and
 For the pipeline and flow analytics, add `stage` (an id from `project.stages`) to a
 pull request link, and `openedAt`, `mergedAt`, `queueEnteredAt`, `ciMinutes` when you
 know them. Publish `repoActivity` lifecycle events (`pr_opened`, `pr_merged`,
-`pr_closed`, `review`) and a daily `snapshots` entry. Record each numbered decision
+`pr_closed`, `review`) and a daily `snapshots` entry with the `sprint` id and that
+sprint's counts (cancelled items left out). Add `issueDays` (`date`, `opened`,
+`closed`, `open`) when the tracker can give them. Record each numbered decision
 in `register` (`id`, `at`, `actor`, `kind`, `text`, `items`). Shapes are in
 [docs/data-model.md](docs/data-model.md).
 

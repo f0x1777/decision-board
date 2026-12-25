@@ -7,7 +7,7 @@
 // is only a liveness stamp.
 
 import { t } from "./i18n.js";
-import { isoDay, sanitizeColor, waitingOnOf, waitingOnProblems } from "./model.js";
+import { isoDay, sanitizeColor, waitingOnOf, waitingOnProblems, WAIT_NEEDS_REF } from "./model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX } from "./action.js";
 import { cleanStack } from "./stack.js";
 import { cleanModels } from "./providers.js";
@@ -62,7 +62,8 @@ function checkDecideFields(item, path, issues) {
       for (const m of problems) issue(issues, `${path}/waitingOn`, m);
       const kept = waitingOnOf(item);
       // An unusable value is dropped; the item then lists by status, like any item without the field.
-      if (kept && !problems.some((m) => /required|kind must/.test(m))) item.waitingOn = kept;
+      // waitingOnOf is null for an unknown kind; a kind that needs a ref is unusable without one.
+      if (kept && !(WAIT_NEEDS_REF.includes(kept.kind) && !kept.ref)) item.waitingOn = kept;
       else delete item.waitingOn;
     } else item.waitingOn = waitingOnOf(item);
   }

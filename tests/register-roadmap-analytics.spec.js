@@ -164,13 +164,13 @@ test("the pipeline says what to add when no pull request is linked", async ({ pa
 
 // ---------- flow analytics ----------
 
-test("analytics draws merged per day, cycle and queue time, lanes, the funnel and the burn-up", async ({ page }) => {
+test("analytics draws merged per day, cycle and queue time, lanes, the funnel and the daily pace", async ({ page }) => {
   const errors = await open(page, flowBoard(), "/#analytics");
   const merged = page.locator("[data-flow='merged']");
   await expect(merged.locator(".fl-col")).toHaveCount(31);
   await expect(merged.locator(".fl-avg")).toHaveCount(31);
   await expect(merged.locator(".an-cap")).toContainText("3 pull requests merged");
-  await expect(merged.locator("table.sr-only tbody tr")).toHaveCount(31);
+  await expect(merged.locator(".db-numbers tbody tr")).toHaveCount(9);
   await expect(merged.locator(".fl-col").nth(4)).toHaveAttribute("aria-label", /Dec 5 · 1 merged pull request · 7-day average 0.43/);
 
   // cycle 6h, 24h, 72h -> median 1d, p90 3d. queue 1h. ci 10 and 20 -> median 15m, 30m total.
@@ -184,18 +184,15 @@ test("analytics draws merged per day, cycle and queue time, lanes, the funnel an
   const lanes = page.locator("[data-flow='lanes'] .an-row");
   await expect(lanes).toHaveCount(2);
   await expect(lanes.first()).toContainText("Beta");
-  await expect(lanes.first()).toContainText("2 merged");
+  await expect(lanes.first()).toContainText("Merged 2");
   await expect(lanes.first()).toContainText("median cycle");
 
   const funnel = page.locator("[data-flow='funnel']");
   await expect(funnel.locator("li[data-stage='integrated'] b")).toHaveText("2");
   await expect(funnel.locator("li[data-stage='released'] b")).toHaveText("1");
 
-  const burn = page.locator("[data-flow='burnup']");
-  await expect(burn.locator("svg.fl-burn polyline")).toHaveCount(2);
-  await expect(burn.locator(".an-cap")).toContainText("0 of 3 done on Dec 9");
-  await expect(burn.locator("table.sr-only tbody tr")).toHaveCount(3);
-  await expect(page.locator(".fl-missing")).toHaveCount(0);
+  await expect(page.locator("[data-flow='pace'] .db-col").first()).toBeVisible();
+  for (const id of ["merged", "lanes", "funnel", "pace", "total", "states", "heat"]) await expect(page.locator(`.fl-missing[data-missing='${id}']`)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -214,7 +211,7 @@ test("analytics empty states say which field is missing", async ({ page }) => {
   await expect(need("merged")).toContainText("mergedAt");
   await expect(need("lanes")).toContainText("lane");
   await expect(need("funnel")).toContainText("links");
-  await expect(need("burnup")).toContainText("snapshots");
+  await expect(need("pace")).toContainText("snapshots");
   await expect(page.locator("[data-stat='cycle'] .fl-need")).toContainText("openedAt");
   await expect(page.locator("[data-stat='queue'] .fl-need")).toContainText("queueEnteredAt");
   await expect(page.locator("[data-stat='ci'] .fl-need")).toContainText("ciMinutes");
@@ -228,7 +225,7 @@ test("the bundled sample shows flow data from its links and snapshots", async ({
   await page.goto("/#analytics");
   await page.waitForSelector(".app");
   await expect(page.locator("[data-flow='merged'] .fl-col").first()).toBeVisible();
-  await expect(page.locator("[data-flow='burnup'] svg.fl-burn")).toBeVisible();
+  await expect(page.locator("[data-flow='pace'] .db-col").first()).toBeVisible();
   await expect(page.locator("[data-stat='cycle']")).toContainText("median");
   await page.goto("/#register");
   await expect(page.locator(".rg-e").first()).toBeVisible();
@@ -256,7 +253,7 @@ for (const [label, opts] of [["400px", { width: 400, height: 800 }], ["400px dar
       expect(chip).not.toBe("rgb(0, 0, 0)");
     }
     await page.goto("/#analytics");
-    await expect(page.locator("[data-flow='burnup'] svg.fl-burn")).toBeVisible();
+    await expect(page.locator("[data-flow='pace']")).toBeVisible();
     await expect(page.locator("[data-flow='merged'] .fl-col").first()).toBeVisible();
     await noSideways(page);
     expect(errors).toEqual([]);
@@ -321,20 +318,6 @@ test("Today in the register follows the board timezone", async ({ page }) => {
   await expect(page.locator(".rg-e[data-id='T1']")).toHaveCount(1);
 });
 
-test("the burn-up spaces snapshots by date", async ({ page }) => {
-  const board = flowBoard();
-  board.snapshots = [
-    { date: "2026-12-01", counts: { todo: 6, done: 1 } },
-    { date: "2026-12-02", counts: { todo: 5, done: 2 } },
-    { date: "2026-12-09", counts: { todo: 2, done: 5 } },
-  ];
-  await open(page, board, "/#analytics");
-  const xs = await page.locator("circle.done-dot").evaluateAll((els) => els.map((el) => Number(el.getAttribute("cx"))));
-  expect(xs.length).toBe(3);
-  // Dec 2 is 1/8 of the way from Dec 1 to Dec 9, not 1/2.
-  expect((xs[1] - xs[0]) / (xs[2] - xs[0])).toBeCloseTo(0.125, 2);
-});
-
 test("a PR on a lane and an item counts at the item's stage when grouping by agent", async ({ page }) => {
   const board = bareBoard();
   board.lanes[0].links = [{ type: "pr", number: 8, title: "Same PR", state: "review", url: "https://git.example.org/o/r/pull/8" }];
@@ -367,27 +350,21 @@ test("analytics shows item progress per group and the sprint line without PR or 
   for (const it of board.items) delete it.links;
   delete board.lanes[0].links;
   const errors = await open(page, board, "/#analytics");
-  await expect(page.locator("[data-sprint-progress]")).toContainText("0% done, 0 of 3 items");
-  await expect(page.locator("[data-group-progress] .an-row")).toHaveCount(2);
-  await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("0 of 2 done");
-  await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("0 open issues");
+  await expect(page.locator("[data-sprint-progress]")).toContainText("0 of 3 items done (0%)");
+  const alpha = page.locator("[data-group-progress] .an-row[data-lane='a']");
+  await expect(alpha.locator("[data-col='done']")).toContainText("0 of 2");
   await page.goto("/#analytics?lane=b");
   await expect(page.locator("[data-group-progress] .an-row")).toHaveCount(1);
-  await expect(page.locator("[data-sprint-progress]")).toContainText("Beta progress: 0% done, 0 of 1 items");
+  await expect(page.locator("[data-sprint-progress]")).toContainText("0 of 1 items done (0%)");
   expect(errors).toEqual([]);
 });
 
-test("a single open issue reads singular, the burn-up caption names the live point, and the progress line is translated", async ({ page }) => {
+test("the sprint line and the group table are translated", async ({ page }) => {
   const board = flowBoard();
   board.project.locale = "es";
-  board.items[1].links = [{ type: "issue", id: "i1", title: "One issue", state: "open", url: "https://example.org/i/1" }];
-  board.snapshots = board.snapshots.filter((s) => s.date !== "2026-12-09");
   const errors = await open(page, board, "/#analytics");
-  await expect(page.locator("[data-sprint-progress]")).toContainText("Avance del sprint");
-  await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("1 issue abierto");
-  await expect(page.locator("[data-group-progress] .an-row").first()).not.toContainText("1 issues abiertos");
-  await expect(page.locator("[data-flow='burnup'] .an-cap")).toContainText("conteo en vivo");
-  await expect(page.locator("[data-flow='burnup'] .an-cap")).not.toContainText("snapshot");
+  await expect(page.locator("[data-sprint-progress]")).toContainText("0 de 3 tareas hechas (0%)");
+  await expect(page.locator("[data-group-progress] .an-row[data-lane='a'] [data-col='done']")).toContainText("0 de 2");
   expect(errors).toEqual([]);
 });
 

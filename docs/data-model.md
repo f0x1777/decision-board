@@ -245,7 +245,10 @@ Analytics (the Flow sections, for the sprint in view and the lane filter) comput
 | CI time per pull request: median, p90, total | `ciMinutes` on merged pull requests |
 | Throughput by lane: merged per lane and its median cycle time | a merge time and a lane |
 | Stage funnel | pull request `links` or events with a `number` |
-| Burn-up: done against total scope | `snapshots` |
+| Pace, done against total, open tasks by state | `snapshots` |
+| Issues opened against closed per day; open issues | `issueDays` (`opened`, `closed`, `open`) |
+| Merge heatmap; median hours to merge and in queue (days with 5 or more) | `mergedAt`, `openedAt`, `queueEnteredAt` |
+| Runs per model, last 7 days | `usage` |
 
 An empty section says which field it needs.
 
@@ -269,15 +272,21 @@ The properties also show `blockedSince` and the package's `preparedAt` when pres
 
 ## `snapshots`
 
-One entry per day, written by the agent. **Snapshots are sprint-scoped**: `counts` and `total` cover the items of the sprint in view (the same items the Overview's progress counts), not every item on the board, so the burn-up and the Overview agree. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+One entry per day, written by the agent. Set `sprint` to the sprint id and count only that sprint's items, without cancelled ones: the items the Overview's progress counts. Snapshots without `sprint` are older ones that usually count every sprint; they are used only when the sprint in view has none of its own, and the page says so. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
 
-The chart also adds one **live point** for today (the board's `asOf`, else the clock in the board timezone): the sprint's current item count. It is computed in the page, not stored, and is added only when the board has `snapshots` and none of them is dated today. A stored snapshot for today is never replaced by it. The chart caption says "live count" when the last point is the live one. The lane filter does not change the burn-up, because snapshots are not per lane.
+Today is counted live (the board's `asOf`, else the clock in the board timezone) with the same function as the headline, and replaces a stored snapshot of the same day. It is added only when the board has `snapshots`. The group filter does not change these charts, because snapshots are not per group.
 
 ```json
 { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }
 ```
 
-`counts` maps a status to a count (leave `cancelled` out of it). `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
+`counts` maps a status to a count (leave `cancelled` out of it). `done` is the done line. Scope is `total` when set, else the sum of `counts`.
+
+## Counts
+
+Every view counts with [`src/counts.js`](../src/counts.js), for the sprint in view. **Open** is not done and not cancelled. **For you** is what waits on the operator. **Blocked** is `status: "blocked"`. **At risk** is open and blocked, overdue or stale. A count that is a link opens the inbox list of exactly those items.
+
+The Overview's **Progress** card compares the latest daily snapshot with the newest one at least 1 and at least 7 days old, inside the current sprint: closed is the change in `done`, added the change in scope, net the change in open items. It covers whatever the snapshots cover.
 
 ## Pipeline stages
 
@@ -515,6 +524,39 @@ the operator answers it next to the pair, through the same answers as any other
 question. The shape, the source rules and what a host has to publish are in
 [VISUALS.md](VISUALS.md#comparisons-current-vs-proposed).
 
+## Decision context
+
+Optional `context` on a `question` or an item, for when the first read is not
+enough. Every decision and confirmation card (reading pane, focus view, phone)
+shows it behind a **More context** block, closed by default; the open or closed
+choice stays while moving between cards.
+
+```json
+"context": {
+  "why": "Two teams need the same window and only one can have it.",
+  "options": { "A": "The release ships this week.", "B": "The release waits." },
+  "ifNoAnswer": "The window passes and the release waits.",
+  "graphic": {
+    "kind": "bars",
+    "title": "Open tasks",
+    "note": "Counted this morning.",
+    "rows": [{ "label": "Release", "value": 4 }, { "label": "Cleanup", "value": 9 }]
+  }
+}
+```
+
+- Every field is optional. A question's `context` wins over the item's.
+- `options` keys are the question's option ids. A confirmation has no question:
+  its keys are `confirm` and `not_yet`.
+- `graphic.kind` is `parts` or `bars` (`rows`: `{label, value}`, value 0 or
+  more) or `steps` (`steps`: `{label, state}`, state `done`, `now` or `todo`).
+  `title` is required, 1 to 8 entries.
+- `scripts/check-refs.mjs` fails on a bad kind, an unknown option id or a bad
+  shape; the page leaves the bad part out.
+- Without `context` the card only adds what it does not already show (the
+  `summary` behind a `lede`, headed **About this** because it is not a written
+  reason; in focus view, the package's `changes` and `undo`). With nothing to add, there is no block.
+
 ## Whose turn is it
 
 The inbox tabs come from one pure function, `turn(item, state)` in
@@ -586,3 +628,7 @@ storage. See [adapters.md](adapters.md) and [HOSTS.md](HOSTS.md).
 ## `project.github` (optional)
 
 `{ owner, repo, issue?, agents?, acks? }` names the GitHub repository that receives the operator's entries. Without a token the page uses the issue link channel; with one it posts comments. `acks` is `[{ entry, at, by? }]`: entries the agent already read from `decision-board-entry` issues. The page cannot read a private repository, so an entry stays pending until it is listed here and the board is published. See [INSTALL-FOR-AGENTS.md section 5d](../INSTALL-FOR-AGENTS.md).
+
+## `issueDays`
+
+Optional. Issues opened and closed per day, from the tracker: `{ "date": "2026-12-05", "opened": 4, "closed": 6, "open": 120 }`. `open` is the count at the end of the day; without it the open issues chart says it is missing. Nothing is reconstructed.

@@ -1,9 +1,11 @@
 // Browser-only flags. The board JSON is never written.
 // A thrown storage (private mode, some canvases) falls back to this session.
 
+import { decisionVerb } from "./analytics.js";
 import { t } from "./i18n.js";
 import { sanitizeColor } from "./model.js";
 import { normalizeChartPrefs } from "./chartaxis.js";
+import { parseLaneSort } from "./lanesort.js";
 
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
@@ -402,10 +404,7 @@ export function formatTitle(count, viewTitle, projectName) {
  */
 export function checklistItems(state, flags) {
   const human = (state?.activity || []).filter((entry) => entry?.human);
-  const decided = human.some((entry) => {
-    const text = entry.text || "";
-    return text.startsWith("confirmed ") || text.startsWith("decided:") || text.startsWith("said not yet") || text.startsWith("answered ");
-  });
+  const decided = human.some((entry) => decisionVerb(entry));
   const noted = human.some((entry) => entry.kind === "note");
   return [
     { id: "inbox", label: t("s.prefs.openInbox"), done: Boolean(flags.inbox), href: "#inbox" },
@@ -427,4 +426,18 @@ export function writeDensityPref(value) {
   memory.density = next;
   writeRaw(DENSITY_KEY, next);
   return next;
+}
+
+const LANE_SORT_KEY = "decision-board:lane-sort";
+let laneSort = null;
+
+/** The lane table's sort ("left:desc"), shared by Overview and Analytics. Local only. */
+export function readLaneSort() {
+  const raw = readRaw(LANE_SORT_KEY);
+  return parseLaneSort(raw.ok && raw.value ? raw.value : laneSort);
+}
+
+export function writeLaneSort(sort) {
+  laneSort = `${sort.key}:${sort.dir}`;
+  writeRaw(LANE_SORT_KEY, laneSort);
 }

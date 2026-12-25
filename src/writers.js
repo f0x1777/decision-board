@@ -42,6 +42,7 @@ export function mergeBoards(parts) {
   for (const key of LISTS) board[key] = [];
   const times = [];
   let snapshots = null;
+  let issueDays = null;
   for (const part of list) {
     const src = String(part.src || "board");
     const source = part.board;
@@ -70,10 +71,13 @@ export function mergeBoards(parts) {
     }
     // Snapshots from every writer, in source order; burnup keeps the last entry for a repeated date.
     if (Array.isArray(source.snapshots)) snapshots = (snapshots || []).concat(clone(source.snapshots));
+    if (Array.isArray(source.issueDays)) issueDays = (issueDays || []).concat(clone(source.issueDays));
     if (!board.repoActivity && source.repoActivity) board.repoActivity = clone(source.repoActivity);
   }
   if (snapshots) board.snapshots = snapshots;
   else delete board.snapshots;
+  if (issueDays) board.issueDays = issueDays;
+  else delete board.issueDays;
   if (times.length && board.project && typeof board.project === "object") {
     board.project.updatedAt = new Date(Math.min(...times)).toISOString();
   }

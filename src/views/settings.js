@@ -1,6 +1,6 @@
 import { h } from "../h.js";
 import { getLocale, t as tn } from "../i18n.js";
-import { fmtDay, fmtDayLong, parseDay, sprintRange, validateSprint } from "../model.js";
+import { fmtDay, fmtDayLong, parseDay, sprintRange } from "../model.js";
 import { mermaidChoice, readPings, setMermaidChoice, setSoundEnabled, soundEnabled } from "../prefs.js";
 import { mermaidDefaultOn, mermaidHostAllowsNetwork, refreshMermaid } from "../mermaid.js";
 import { armSound, playSound } from "../sound.js";
@@ -337,7 +337,9 @@ function row(label, control) {
 }
 
 function rangeText(d) {
-  if (validateSprint({ ...d, name: d.name || "x" }).some((e) => /Start|Length/.test(e))) return tn("set.range.pick");
+  // The fields the range is computed from; validateSprint's messages are in the board's language.
+  const lengthOk = d.length === "month" || (Number.isInteger(d.length) && d.length >= 1 && d.length <= 8);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.start || "") || !lengthOk) return tn("set.range.pick");
   const r = sprintRange(d);
   return tn("set.range", { start: longDay(r.start), end: shortDay(r.end), n: r.days });
 }
