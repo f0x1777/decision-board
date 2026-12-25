@@ -32,6 +32,12 @@ export function normalizeActor(actor, operatorId) {
 
 const KIND_OF_VERB = { confirmed: "confirmation", answered: "answer" };
 
+// An agent writing in Spanish publishes the same kinds under other words; one filter entry for each.
+const KIND_ALIASES = {
+  "decisión": "decision", "confirmación": "confirmation", "respuesta": "answer", "alcance": "scope",
+  "prioridad": "priority", "política": "policy", "riesgo": "risk", "nota": "note",
+};
+
 /** "D12" sorts after "D9". Compares by the number in the id, then the text. */
 function idOrder(a, b) {
   const na = Number((String(a).match(/\d+/) || [NaN])[0]);
@@ -64,7 +70,7 @@ export function collectRegister(state, { tz } = {}) {
       at: new Date(raw.at).toISOString(),
       day: parts.day,
       actor: normalizeActor(raw.actor, operator),
-      kind: cleanText(raw.kind, 30).toLowerCase() || "decision",
+      kind: KIND_ALIASES[cleanText(raw.kind, 30).toLowerCase()] || cleanText(raw.kind, 30).toLowerCase() || "decision",
       text,
       items: (Array.isArray(raw.items) ? raw.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => v.trim()),
       source,

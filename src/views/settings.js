@@ -8,6 +8,7 @@ import { replayTour } from "../tour.js";
 import { confirmInPlace, shortDay, sprintBanner } from "./common.js";
 import { nextSprintDraft, pendingRequests, slugId, sprintErrors, sprintRole } from "../sprints.js";
 import { sprintSwitch } from "./sprintswitch.js";
+import { pageHead } from "../ui.js";
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8, "month"];
 
@@ -81,7 +82,7 @@ export function settingsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-set" },
-    h("div.top", null, h("h1", null, tn("nav.settings")), h("span.sp"), sprintSwitch(ctx, "settings")),
+    pageHead({ title: tn("nav.settings"), sub: tn("set.sub"), actions: [sprintSwitch(ctx, "settings")] }),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -89,6 +90,8 @@ export function settingsView(ctx) {
       h(
         "div.set",
         null,
+        // Two columns on a wide screen: the sprint, then everything around it.
+        h("div.set-col", null,
         h("h2", { id: "h-set" }, s.name),
         h("p", null, tn("set.lead")),
         form,
@@ -96,6 +99,8 @@ export function settingsView(ctx) {
         history,
         h("h3", { id: "next-sprint-h" }, tn("set.next.title")),
         nextSprintBox(ctx),
+        ),
+        h("div.set-col", null,
         h("h3", { id: "projects-h" }, tn("set.projects.title")),
         projectsBox(ctx),
         requestList(ctx),
@@ -145,6 +150,7 @@ export function settingsView(ctx) {
             h("div.lbl", null, tn("set.clear"), h("small", null, tn("set.clearHint"))),
             h("button.btn", { type: "button", onclick: (e) => confirmInPlace(e.currentTarget, { prompt: tn("set.clearAsk"), commit: () => ctx.act(() => ctx.store.reset(), tn("set.cleared")) }) }, tn("set.clearBtn")),
           ),
+        ),
         ),
       ),
     ),

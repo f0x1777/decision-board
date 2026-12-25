@@ -1,3 +1,44 @@
-/* Roadmap screen. Loaded after components.css, so rules here win over the legacy ones.
-   Move this screen's rules out of src/styles.css into this file when you rebuild it.
-   Use the tokens and components in docs/design-system.md. */
+/* Timeline screen. Loaded after components.css, so rules here win over the legacy ones. */
+.rmx .rm-tools{padding:var(--sp-3) var(--gutter) 0;font-size:var(--fs-s)}
+.rmx .rm{padding-top:var(--sp-3)}
+.rmx .rm-wrap{padding:0 var(--gutter)}
+.rmx .rm-grid{grid-template-columns:260px minmax(0,1fr)}
+.rmx .rm-l .mono,.rmx .rm-head{font-size:var(--fs-xs)}
+.rmx-head{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);margin:0 var(--gutter);padding:var(--sp-3) 0;border-block:1px solid var(--line)}
+.rmx-stat{font-size:var(--fs-xl);font-weight:600;min-height:28px;text-align:left}
+button.rmx-stat{text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:4px}
+button.rmx-stat:hover{text-decoration-color:currentColor}
+.rmx-stat.late{color:var(--red)}
+/* A short bar keeps its shape and drops its text; the row label and the hover card have it. */
+.rmx .bar{container:rmbar / inline-size}
+@container rmbar (max-width:60px){.bar .bar-t,.bar .bar-m{display:none}}
+.rmx-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);flex-basis:100%;color:var(--mute);font-size:var(--fs-xs)}
+.rmx-legend span{display:inline-flex;align-items:center;gap:6px}
+.rmx-k{display:inline-block;width:18px;height:10px;border-radius:3px}
+.rmx-k.merged{background:color-mix(in srgb,var(--signal) 35%,var(--panel))}
+.rmx-k.pending{outline:1.5px dashed var(--signal);outline-offset:-1.5px}
+.rmx-k.done{background:color-mix(in srgb,var(--signal) 15%,var(--panel))}
+.rmx-k.today{width:2px;height:14px;border-radius:0;background:var(--signal)}
+.rmx-undated{margin:var(--sp-4) var(--gutter) 0}
+.rmx-undated>summary,.rmx-week>summary{cursor:pointer;line-height:34px;font-weight:500;color:var(--mute)}
+.rmx-filters{display:none}
+.rmx-weeks{display:none;padding:0 var(--gutter) var(--sp-8)}
+.rmx-week{margin-top:var(--sp-5)}
+.rmx-week h2{margin:0 0 var(--sp-1);font-size:var(--fs-l);font-weight:600}
+.rmx-week.late h2{color:var(--red)}
+.rmx-n{color:var(--mute);font-weight:400}
+.rmx-list{list-style:none;margin:0;padding:0}
+.rmx-row{border-top:1px solid var(--line)}
+.rmx-row a{display:block;min-height:var(--tap);padding:var(--sp-2) 0;min-width:0}
+.rmx-title{display:block;font-weight:500;overflow-wrap:anywhere}
+.rmx-title.is-cancelled{color:var(--mute);text-decoration:line-through}
+.rmx-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);margin-top:var(--sp-1);color:var(--mute);font-size:var(--fs-xs)}
+.rmx-lane{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:900px){
+  .rmx .rm,.rmx-legend{display:none}
+  .rmx-filters{display:inline-flex;align-items:center;margin:var(--sp-3) var(--gutter) 0}
+  .rmx .rm-tools:not(.open){display:none}
+  .rmx-weeks{display:block}
+  .rmx-stat{min-height:var(--tap)}
+  .rmx-undated>summary,.rmx-week>summary{line-height:var(--tap)}
+}

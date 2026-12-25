@@ -1,4 +1,5 @@
 import { h } from "../h.js";
+import { openDialog, pageHead } from "../ui.js";
 import { t as tn, tc } from "../i18n.js";
 import { zonedParts } from "../analytics.js";
 import { collectRegister, decisionStatus, filterRegister, groupByDay, parseChoice, pendingDecisions, rangeFor, RANGES, registerFacets } from "../register.js";
@@ -35,11 +36,17 @@ export function itemLinks(ctx, entry) {
 export function registerEntry(ctx, e, { onSelect = null, selected = false, status = null } = {}) {
   const st = status || decisionStatus(e, ctx.state);
   const choice = parseChoice(e.text);
-  const body = [choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null, h("p.rg-t", null, e.text)];
+  // What the board recorded itself has a generated id; the card it was about says more.
+  const card = e.origin === "board" ? ctx.item(e.items[0]) : null;
+  const body = [
+    choice ? h("span.rg-choice", null, h("b", null, choice.id), choice.label ? ` ${choice.label}` : "") : null,
+    card ? h("p.rg-t.rg-card", null, card.title) : null,
+    h(card ? "p.rg-t.rg-said" : "p.rg-t", null, e.text),
+  ];
   return h(
     `li.rg-e${selected ? ".is-sel" : ""}`,
     { dataset: { id: e.id, kind: e.kind, who: e.actor, status: st } },
-    h("span.rg-id", null, e.id),
+    e.origin === "board" ? null : h("span.rg-id", null, e.id),
     h(
       "div.rg-b",
       null,
@@ -69,7 +76,7 @@ function decisionDetail(ctx, e, all) {
   return h(
     "div.rg-detail-in",
     { dataset: { detail: e.id } },
-    h("div.rg-d-h", null, h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)), h("span.rg-kind", null, kindLabel(e.kind)), h("span.mono.sub", null, e.id)),
+    h("div.rg-d-h", null, h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)), h("span.rg-kind", null, kindLabel(e.kind)), e.origin === "board" ? null : h("span.mono.sub", null, e.id)),
     choice ? h("p.rg-d-choice", null, tn("dec.chose"), " ", h("b", null, choice.id), choice.label ? ` · ${choice.label}` : "") : null,
     h("p.rg-d-who", null, whoLabel(ctx, e.actor), " · ", absTime(e.at, ctx.tz, getLocale()) || e.at),
     h("p.rg-d-text", null, e.text),
@@ -86,7 +93,7 @@ function decisionDetail(ctx, e, all) {
         )
       : null,
     related.length
-      ? h("div.rg-d-rel", null, h("h4", null, tn("dec.detail.related")), related.map((x) => h("p", null, h("span.mono.sub", null, x.id), " ", x.text.slice(0, 160))))
+      ? h("div.rg-d-rel", null, h("h4", null, tn("dec.detail.related")), related.map((x) => h("p", null, x.origin === "board" ? null : h("span.mono.sub", null, x.id), " ", x.text.slice(0, 160))))
       : null,
   );
 }
@@ -108,6 +115,11 @@ export function registerView(ctx) {
   const select = (id) => {
     ui.sel = id;
     paint();
+    // A phone has no room for a second column: the context opens over the list.
+    if (window.matchMedia("(max-width:900px)").matches) {
+      openDialog({ title: tn("dec.detail.title"), closeLabel: tn("rmx.close"), body: decisionDetail(ctx, all.find((e) => e.id === id), all) });
+      return;
+    }
     // The list is rebuilt: put focus back on the same entry.
     list.querySelector(`button.rg-pick[data-pick="${CSS.escape(id)}"]`)?.focus();
   };
@@ -121,7 +133,7 @@ export function registerView(ctx) {
     const n = shown.length + pend.length;
     const total = all.length + pending.length;
     const base = n === total ? decCount(total) : tn("dec.countOf", { n, total });
-    count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
+    count.textContent = `${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
       list.append(
@@ -332,7 +344,7 @@ export function registerView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rg" },
-    h("div.top", null, h("h1", { id: "h-rg" }, tn("nav.register")), count),
+    pageHead({ id: "h-rg", title: tn("nav.register"), sub: tn("dec.sub"), actions: [count] }),
     h("div.scroll", null, h("div.set.wide.dec", null, controls, h("div.rg-split", null, list, detail))),
   );
 }
