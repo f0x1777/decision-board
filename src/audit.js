@@ -3,7 +3,7 @@
 // register (published decisions) and repoActivity (pull request lifecycle).
 
 import { explicitUrl } from "./model.js";
-import { isHumanDecision, zonedParts } from "./analytics.js";
+import { decisionVerb, isHumanDecision, zonedParts } from "./analytics.js";
 import { normalizeActor } from "./register.js";
 
 /** Display order of the kind filters. */
@@ -21,7 +21,7 @@ function activityKind(entry) {
   if (entry.kind === "note") return "note";
   // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
   if (!isHumanDecision(entry)) return "update";
-  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
+  return decisionVerb(entry) === "confirmed" ? "confirm" : "decision";
 }
 
 function registerKind(kind) {

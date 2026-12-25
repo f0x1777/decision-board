@@ -1,6 +1,7 @@
 // Pure helpers for focus mode, blockers, recommendations, diffs, and work links.
 // No DOM. The page only reads these fields. Absent fields render nothing.
 
+import { t } from "./i18n.js";
 import { ago, detectWorkUrl, linkKind, nowFor, packageFor, questionFor, turn } from "./model.js";
 
 export { detectWorkUrl, linkKind };
@@ -51,7 +52,7 @@ function blockNames(item, state) {
 export function blockLabel(item, state, now) {
   const names = blockNames(item, state);
   if (!names.length) return null;
-  let text = `Blocking ${names.length}`;
+  let text = t("s.decide.blocking", { 0: names.length });
   if (item?.blockedSince && !Number.isNaN(new Date(item.blockedSince).getTime())) {
     const age = ago(item.blockedSince, now instanceof Date ? now : new Date());
     if (age) text += ` · ${age}`;
@@ -88,7 +89,7 @@ export function recommendationName(item, state) {
   const q = questionFor(item, state);
   const opt = (q?.options || []).find((entry) => entry && entry.id === rec.option);
   if (opt?.label) return String(opt.label).trim();
-  if (rec.option === "confirm") return "Confirm as is";
+  if (rec.option === "confirm") return t("s.decide.confirmAsIs");
   return rec.option;
 }
 
@@ -104,15 +105,15 @@ export function recommendationOf(item) {
 }
 
 export function riskLabel(risk) {
-  if (risk === "low") return "Low risk";
-  if (risk === "medium") return "Medium risk";
-  if (risk === "high") return "High risk";
+  if (risk === "low") return t("s.decide.lowRisk");
+  if (risk === "medium") return t("s.decide.mediumRisk");
+  if (risk === "high") return t("s.decide.highRisk");
   return "";
 }
 
 export function reversibleLabel(value) {
-  if (value === true) return "Reversible";
-  if (value === false) return "Not reversible";
+  if (value === true) return t("s.decide.reversible");
+  if (value === false) return t("s.decide.notReversible");
   return "";
 }
 
@@ -203,5 +204,5 @@ export function linkLabel(link) {
   if (link?.type === "linear") return "Linear";
   const title = typeof link?.title === "string" ? link.title.trim() : "";
   if (title) return title.length > 42 ? `${title.slice(0, 41)}…` : title;
-  return "Link";
+  return t("s.decide.link");
 }

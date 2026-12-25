@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
 // has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
 
@@ -24,7 +25,7 @@ export function evidenceStatus(item) {
   const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
   const waiting = (list) => {
     const released = list.filter((l) => l.stage === "released").length;
-    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
+    return { status: "blocked", reason: t("s.evidence.mergedWaitingForReleasePrs", { 0: released, 1: list.length }) };
   };
   if (item.status === "done") {
     // until: "prod" and done: any merged PR that is not released yet makes done untrue.
@@ -36,9 +37,9 @@ export function evidenceStatus(item) {
   if (!merged.length) return null;
   if (item.until === "prod") {
     if (merged.some((l) => l.stage !== "released")) return waiting(merged);
-    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
+    return { status: "done", reason: t("s.evidence.allMergedPrsAreReleased", { 0: merged.length }) };
   }
-  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
+  return { status: "done", reason: t("s.evidence.allLinkedPrsAreMerged", { 0: prs.length, 1: merged.length }) };
 }
 
 /** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */

@@ -1,5 +1,6 @@
 // One pending item at a time. The board JSON is never written from here.
 
+import { t } from "../i18n.js";
 import { h } from "../h.js";
 import { confirmation, detailBrief, openQuestionFor, questionFor, taskBlockers } from "../model.js";
 import { actionOf, replyOnly } from "../action.js";
@@ -11,11 +12,11 @@ import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blocking
 import { laneDot } from "./common.js";
 import { contextBlock } from "./context.js";
 
-const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
+const KIND = { get confirm() { return t("s.focus.confirmation"); }, get decision() { return t("s.focus.decision"); }, get task() { return t("s.focus.task"); } };
 
 function blockedText(block) {
-  if (!block.by.length) return "Blocked. The board does not say by what.";
-  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}.`;
+  if (!block.by.length) return t("s.focus.blockedTheBoardDoesNot");
+  return t("s.focus.blockedBy", { 0: block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ") });
 }
 
 function keysLine() {
@@ -23,18 +24,18 @@ function keysLine() {
   return h(
     "div.focus-foot",
     null,
-    h("span", null, key("1 2 3"), " option"),
-    h("span", null, key("y"), " confirm"),
-    h("span", null, key("s"), " skip"),
-    h("span", null, key("j k"), " move"),
-    h("span", null, key("Esc"), " exit"),
+    h("span", null, key("1 2 3"), t("s.focus.option")),
+    h("span", null, key("y"), t("s.focus.confirm")),
+    h("span", null, key("s"), t("s.focus.skip")),
+    h("span", null, key("j k"), t("s.app.move")),
+    h("span", null, key("Esc"), t("s.focus.exit")),
   );
 }
 
 function shell(bar, body, dock) {
   return h(
     "div.focus",
-    { role: "dialog", "aria-modal": "true", "aria-label": "Focus", tabindex: "-1" },
+    { role: "dialog", "aria-modal": "true", "aria-label": t("s.focus.focus"), tabindex: "-1" },
     bar,
     h("div.focus-body", null, body),
     dock,
@@ -47,22 +48,22 @@ function bar(progress, close) {
     null,
     h("span.prog", { id: "focus-progress" }, progress),
     h("span.sp"),
-    h("button.btn.ghost", { type: "button", onclick: close, "aria-keyshortcuts": "Escape" }, "Close", h("kbd", null, "Esc")),
+    h("button.btn.ghost", { type: "button", onclick: close, "aria-keyshortcuts": "Escape" }, t("s.app.close"), h("kbd", null, "Esc")),
   );
 }
 
 function caughtUp(actions, left) {
   const empty = !left;
   return shell(
-    bar(empty ? "Done" : "End of the list", actions.close),
+    bar(empty ? t("s.model.done") : t("s.focus.endOfTheList"), actions.close),
     h(
       "article.focus-card.end",
       null,
-      h("h2", { id: "focus-title" }, empty ? "You're all caught up" : "You've seen them all"),
-      h("p.lede", null, empty ? "Nothing on this sprint needs you." : `${left} still need you.`),
+      h("h2", { id: "focus-title" }, empty ? t("s.focus.youReAllCaughtUp") : t("s.focus.youVeSeenThemAll")),
+      h("p.lede", null, empty ? t("s.focus.nothingOnThisSprintNeeds") : t("s.focus.stillNeedYou", { 0: left })),
       empty
-        ? h("button.btn.sig", { type: "button", onclick: actions.close }, "Back to the board")
-        : h("button.btn.sig", { type: "button", onclick: actions.restart }, "Review again"),
+        ? h("button.btn.sig", { type: "button", onclick: actions.close }, t("s.focus.backToTheBoard"))
+        : h("button.btn.sig", { type: "button", onclick: actions.restart }, t("s.focus.reviewAgain")),
     ),
     keysLine(),
   );
@@ -78,7 +79,7 @@ function optionRow(opt, index, rec, actions) {
       { type: "button", onclick: () => actions.choose(index + 1) },
       h("kbd", null, String(index + 1)),
       h("span.ol", null, opt.label),
-      recommended ? h("span.pill.sig", null, "Recommended") : null,
+      recommended ? h("span.pill.sig", null, t("s.focus.recommended")) : null,
     ),
     renderVisuals(opt.visuals, "option"),
   );
@@ -110,19 +111,19 @@ export function focusPanel(ctx, pos, session, actions) {
     confirmBtn = h(
       primary ? "button.btn.sig" : "button.btn",
       { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
-      armed ? "Confirm — can't be undone?" : "Confirm as is",
+      armed ? t("s.focus.confirmCanTBeUndone") : t("s.decide.confirmAsIs"),
     );
   } else if (it.kind === "task") {
     const secondary = replyOnly(actionOf(it)) || taskBlockers(it, ctx.state).blocked;
-    confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, "Mark done");
+    confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, t("s.focus.markDone"));
   }
 
   const acceptBtn = canAccept
-    ? h(armed ? "button.btn" : "button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, "Accept recommendation")
+    ? h(armed ? "button.btn" : "button.btn.sig", { type: "button", "data-accept": "1", onclick: actions.accept }, t("s.focus.acceptRecommendation"))
     : null;
 
   return shell(
-    bar(`${pos.index + 1} of ${pos.total}`, actions.close),
+    bar(t("s.tour.of", { 0: pos.index + 1, 1: pos.total }), actions.close),
     h(
       "article.focus-card",
       { class: stuck ? "stuck" : null },
@@ -139,7 +140,7 @@ export function focusPanel(ctx, pos, session, actions) {
       !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
       taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       actionOf(it) ? h("p.lede.act-head", { dataset: { actionText: "" } }, actionOf(it).text) : null,
-      askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : "No deadline"].filter(Boolean).join(" · ")) : null,
+      askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : t("s.focus.noDeadline")].filter(Boolean).join(" · ")) : null,
       it.kind === "task" ? actionBody(it, ctx) : null,
       it.kind === "task" ? noActionNotice(it, ctx) : null,
       renderVisuals(it.visuals, "item"),
@@ -151,7 +152,7 @@ export function focusPanel(ctx, pos, session, actions) {
       q
         ? h(
             "div.focus-opts",
-            { role: "group", "aria-label": q.prompt || "Options" },
+            { role: "group", "aria-label": q.prompt || t("s.focus.options") },
             q.prompt ? h("p.prompt", null, q.prompt) : null,
             (q.options || []).map((opt, index) => optionRow(opt, index, rec, actions)),
           )
@@ -163,12 +164,12 @@ export function focusPanel(ctx, pos, session, actions) {
             onToggle: actions.toggleDiff,
           })
         : null,
-      links.length ? h("div.focus-links", null, h("h3", null, "Related"), workChips(links, ctx)) : null,
+      links.length ? h("div.focus-links", null, h("h3", null, t("s.focus.related")), workChips(links, ctx)) : null,
     ),
     h(
       "div.focus-dock",
       null,
-      h("div.focus-acts", null, acceptBtn, confirmBtn, quiet("Skip", actions.skip)),
+      h("div.focus-acts", null, acceptBtn, confirmBtn, quiet(t("s.tour.skip"), actions.skip)),
       keysLine(),
     ),
   );

@@ -1,5 +1,6 @@
 // Find the boards for this page. Inline JSON wins, so a single file never fetches.
 
+import { t } from "./i18n.js";
 import { parseManifest, sameOriginBoardUrl } from "./catalog.js";
 import { sanitizeColor } from "./model.js";
 
@@ -25,13 +26,13 @@ function oneSource(src, entry, inline, baseHref) {
   const byId = inline.get(entry.id);
   if (byId && src === entry.src) return { src, text: byId.text };
   const url = sameOriginBoardUrl(src, baseHref);
-  if (!url) throw fail(`Project ${entry.id} source ${src} is not on this origin.`, false);
+  if (!url) throw fail(t("s.boards.projectSourceIsNotOn", { 0: entry.id, 1: src }), false);
   return { src, url };
 }
 
 function entriesFromManifest(manifest, inline, baseHref, inlineError) {
   const rows = parseManifest(manifest);
-  if (!rows.length) throw fail("The board index has no projects.", inlineError);
+  if (!rows.length) throw fail(t("s.boards.theBoardIndexHasNo"), inlineError);
   return rows.map((entry) => {
     const list = Array.isArray(entry.src) ? entry.src : [entry.src];
     const sources = list.map((src) => oneSource(src, entry, inline, baseHref));
@@ -69,7 +70,7 @@ export async function discoverBoards(doc, loc, fetchImpl = globalThis.fetch.bind
     try {
       manifest = JSON.parse(indexText);
     } catch (err) {
-      throw fail(`The board index is not valid JSON (${err.message}).`, true);
+      throw fail(t("s.boards.theBoardIndexIsNot", { 0: err.message }), true);
     }
     const boards = entriesFromManifest(manifest, inline, loc.href, true);
     return { boards, single: boards.length < 2 };
@@ -90,21 +91,21 @@ export async function discoverBoards(doc, loc, fetchImpl = globalThis.fetch.bind
   const data = params.get("data");
   if (data) {
     const url = sameOriginBoardUrl(data, loc.href);
-    if (!url) throw fail("The data parameter must stay on this origin.", false);
+    if (!url) throw fail(t("s.boards.theDataParameterMustStay"), false);
     return { boards: [{ id: null, name: null, src: data, url }], single: true };
   }
 
   const boardsParam = params.get("boards");
   if (boardsParam) {
     const url = sameOriginBoardUrl(boardsParam, loc.href);
-    if (!url) throw fail("The boards parameter must stay on this origin.", false);
+    if (!url) throw fail(t("s.boards.theBoardsParameterMustStay"), false);
     const res = await fetchImpl(url, { cache: "no-store" });
-    if (!res.ok) throw fail(`Could not load ${url} (${res.status}).`, false);
+    if (!res.ok) throw fail(t("s.boards.couldNotLoad", { 0: url, 1: res.status }), false);
     let manifest;
     try {
       manifest = await res.json();
     } catch (err) {
-      throw fail(`The board index is not valid JSON (${err.message}).`, false);
+      throw fail(t("s.boards.theBoardIndexIsNot", { 0: err.message }), false);
     }
     const boards = entriesFromManifest(manifest, inline, loc.href, false);
     return { boards, single: boards.length < 2 };
@@ -119,7 +120,7 @@ export async function discoverBoards(doc, loc, fetchImpl = globalThis.fetch.bind
         try {
           manifest = await res.json();
         } catch (err) {
-          throw fail(`boards.json is not valid JSON (${err.message}).`, false);
+          throw fail(t("s.boards.boardsJsonIsNotValid", { 0: err.message }), false);
         }
         const rows = parseManifest(manifest);
         if (rows.length) {

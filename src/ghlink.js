@@ -19,6 +19,7 @@
 // without a credential), so an entry stays "pending" until the agent acks it in
 // the board data (`project.github.acks`) on the next publish.
 
+import { t } from "./i18n.js";
 import { SYNC_KINDS, entryDocument } from "./dbsync.js";
 import { ENTRY_MARKER, entryComment, githubConfig } from "./github.js";
 
@@ -237,7 +238,7 @@ export const githubLinkAdapter = {
   async connect(env) {
     if (!(env?.projects || []).some((project) => githubConfig(project))) return null;
     return {
-      note: "a GitHub issue link",
+      note: t("s.ghlink.aGithubIssueLink"),
       forProject(project) {
         const cfg = githubConfig(project);
         return cfg ? createGithubLinkSync({ cfg, project }) : null;

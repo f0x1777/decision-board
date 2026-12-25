@@ -85,6 +85,14 @@ On every loop (every 10–15 minutes), as in [AGENTS.md § 2](../AGENTS.md#2-the
   close, update or block (with a reason) every item on it.
 - **Unique ids.** Two items with the same id fail `check-refs`.
 
+## One language
+
+Write card text in `project.locale`, even when the source (an issue, a pull
+request, a log) is in another language. Keep identifiers in backticks and quote
+what must stay as it was. Code, commits and pull requests stay in English. Run
+`node scripts/check-locale.mjs <board file>` before publishing and fix what it
+reports; see [data-model.md](data-model.md) for the baseline.
+
 ## Asking a question
 
 One question per item, context a newcomer can follow, two to four options

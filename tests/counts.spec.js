@@ -41,7 +41,7 @@ for (const width of [1400, 390]) {
     const all = [
       ...(await links(page, "#side a.lane, #side a.foryou")),
       ...(await links(page, "[data-home-section='groups'] a.lrow, [data-home-section='groups'] a.foryou")),
-      ...(await links(page, "table.prog a.count, table.prog a.foryou")),
+      ...(await links(page, "table.lt a.count, table.lt a.foryou")),
       ...(await links(page, "[data-kpi='needs'], [data-kpi='moving'], [data-kpi='blocked']")),
       ...(await links(page, "[data-risk-total] a")),
     ];
@@ -88,7 +88,7 @@ test("overview count links drop the action chip, and a prototype tab name is ign
   await page.evaluate(() => (location.hash = "#overview"));
   const needs = page.locator("[data-kpi='needs']");
   const n = Number(await needs.locator("b").textContent());
-  for (const link of await page.locator("table.prog a.count:visible, table.prog a.foryou:visible").all()) {
+  for (const link of await page.locator("table.lt a.count:visible, table.lt a.foryou:visible").all()) {
     const box = await link.boundingBox();
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
   }

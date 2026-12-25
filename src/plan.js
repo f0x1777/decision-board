@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Planned versus achieved when cards move between sprints. Pure helpers, no DOM.
 //
 // An item may carry `plannedSprint`: the sprint it was first planned in. When it differs from `sprint`,
@@ -58,7 +59,7 @@ export function plannedSprintProblems(items, sprints) {
   if (!ids.size) return [];
   const out = [];
   for (const it of items || []) {
-    if (it?.plannedSprint != null && !ids.has(it.plannedSprint)) out.push(`item ${it.id}: plannedSprint "${it.plannedSprint}" is not a sprint on this board`);
+    if (it?.plannedSprint != null && !ids.has(it.plannedSprint)) out.push(t("s.plan.itemPlannedsprintIsNotA", { 0: it.id, 1: it.plannedSprint }));
   }
   return out;
 }

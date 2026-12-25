@@ -2,6 +2,7 @@
 // something applies it; a request is "applied" only when the data confirms it;
 // a match rate exists only with a sample, a period and a source. Pure.
 
+import { t } from "./i18n.js";
 import { validStamp } from "./panels.js";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,7 +28,7 @@ export function cleanApplied(row, path, issues) {
   if (row.appliedBy == null && row.appliedAt == null) return;
   cleanText(row, "appliedBy", 80);
   if (row.appliedBy && stamp(row.appliedAt)) return;
-  issues.push({ path: `${path}/appliedBy`, message: "appliedBy (text) and appliedAt (date-time) are needed together; the control is shown as a preference." });
+  issues.push({ path: `${path}/appliedBy`, message: t("honest.appliedPair") });
   delete row.appliedBy;
   delete row.appliedAt;
 }
@@ -38,11 +39,11 @@ export function cleanProviderExtras(row, path, issues) {
   cleanText(row, "source", 120);
   cleanText(row, "group", 40);
   if (row.enabled != null && typeof row.enabled !== "boolean") {
-    issues.push({ path: `${path}/enabled`, message: "enabled must be true or false." });
+    issues.push({ path: `${path}/enabled`, message: t("honest.enabled") });
     delete row.enabled;
   }
   if (row.checkedAt != null && !stamp(row.checkedAt)) {
-    issues.push({ path: `${path}/checkedAt`, message: "checkedAt must be a date-time." });
+    issues.push({ path: `${path}/checkedAt`, message: t("honest.checkedAt") });
     delete row.checkedAt;
   }
 }
@@ -62,7 +63,7 @@ export function cleanTaskExtras(row, path, issues) {
     runs.every((r) => r && line(r.model, 80) && whole(r.n)) &&
     (ran.unrecorded == null || whole(ran.unrecorded));
   if (!ok) {
-    issues.push({ path: `${path}/ran`, message: "ran needs from, to, source and runs [{ model, n }]; the task is shown as not measured." });
+    issues.push({ path: `${path}/ran`, message: t("honest.ran") });
     delete row.ran;
     return;
   }

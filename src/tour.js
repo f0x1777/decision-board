@@ -1,93 +1,94 @@
 // First-run coach marks. One flag for the whole UI, not per project.
 
+import { t } from "./i18n.js";
 import { h, icon } from "./h.js";
 import { clearOnboarded, setOnboarded } from "./prefs.js";
 
 export const TOUR_STEPS = [
   {
     id: "welcome",
-    title: "Welcome to the board",
-    body: "Agents publish questions, decisions and exact confirmations here. You decide. Skip anytime, or replay this from Sprint settings.",
+    get title() { return t("s.tour.welcomeToTheBoard"); },
+    get body() { return t("s.tour.agentsPublishQuestionsDecisionsAnd"); },
     center: true,
-    primary: "Start tour",
+    get primary() { return t("s.tour.startTour"); },
   },
   {
     id: "views",
-    title: "Views",
-    body: "Inbox is where work waits on you. Overview, Analytics, Who's doing what, Roadmap and Log are there for context.",
+    get title() { return t("s.tour.views"); },
+    get body() { return t("s.tour.inboxIsWhereWorkWaits"); },
     hook: "views",
     sheet: "open",
   },
   {
     id: "search",
-    title: "Search",
-    body: "Jump to any item, issue or pull request. Press ⌘K or /. Type an id like DAT-7 or #137, then Enter.",
+    get title() { return t("s.app.search"); },
+    get body() { return t("s.tour.jumpToAnyItemIssue"); },
     hook: "search",
     mobile: "search-mobile",
     sheet: "close",
   },
   {
     id: "list",
-    title: "The list",
-    body: "Each row is one ask. j and k move, Enter opens. Open is yours. Waiting is in someone else's court, grouped by who. Resolved is done.",
+    get title() { return t("s.tour.theList"); },
+    get body() { return t("s.tour.eachRowIsOneAsk"); },
     hook: "list",
     go: "inbox",
     sheet: "close",
   },
   {
     id: "detail",
-    title: "Item detail",
-    body: "The reading pane is the ask: what it is, who filed it, and what is expected of you.",
+    get title() { return t("s.tour.itemDetail"); },
+    get body() { return t("s.tour.theReadingPaneIsThe"); },
     hook: "detail",
     go: "item",
     sheet: "close",
   },
   {
     id: "confirm",
-    title: "Exact confirmation",
-    body: "Confirm as is stores a copy of this object in this browser. It stays valid only while the object does not change. Not yet leaves it open.",
+    get title() { return t("s.tour.exactConfirmation"); },
+    get body() { return t("s.tour.confirmAsIsStoresA"); },
     hook: "confirm",
     go: "confirm",
     sheet: "close",
   },
   {
     id: "attachments",
-    title: "Attachments",
-    body: "The paperclip adds a file for the agent. It stays in this browser and goes out when you send your answers.",
+    get title() { return t("s.tour.attachments"); },
+    get body() { return t("s.tour.thePaperclipAddsAFile"); },
     hook: "attachments",
     go: "item",
     sheet: "close",
   },
   {
     id: "send",
-    title: "Send answers to agent",
-    body: "This copies your confirmations, answers, notes and files. Agents cannot read this browser. This is how they receive what you decided.",
+    get title() { return t("s.app.sendAnswersToAgent"); },
+    get body() { return t("s.tour.thisCopiesYourConfirmationsAnswers"); },
     hook: "send",
     mobile: "send-mobile",
     sheet: "close",
   },
   {
     id: "analytics",
-    title: "Analytics",
-    body: "Pull requests, commits and your decisions, by lane and by hour. Agents fill repoActivity. You only read it.",
+    get title() { return t("nav.analytics"); },
+    get body() { return t("s.tour.pullRequestsCommitsAndYour"); },
     hook: "analytics",
     go: "analytics",
     sheet: "close",
   },
   {
     id: "settings",
-    title: "Settings",
-    body: "Sprint length and the key date live here. Replay this tour, or clear local decisions, under Local data. The board file is not edited.",
+    get title() { return t("s.tour.settings"); },
+    get body() { return t("s.tour.sprintLengthAndTheKey"); },
     hook: "settings",
     go: "settings",
     sheet: "close",
   },
   {
     id: "done",
-    title: "You are set",
-    body: "When something needs you, it lands in Inbox and on Overview. Replay this tour anytime from Sprint settings.",
+    get title() { return t("s.tour.youAreSet"); },
+    get body() { return t("s.tour.whenSomethingNeedsYouIt"); },
     center: true,
-    primary: "Done",
+    get primary() { return t("s.model.done"); },
   },
 ];
 
@@ -267,20 +268,20 @@ function draw(step, rect, opts) {
     for (const band of bands(hole)) root.append(h("div.tour-band", { style: band }));
   }
   const last = tour.index === TOUR_STEPS.length - 1;
-  const primary = step.primary || "Next";
+  const primary = step.primary || t("s.tour.next");
   const card = h(
     "div.tour-card",
     { role: "dialog", "aria-modal": "true", "aria-labelledby": "tour-title", "aria-describedby": "tour-body" },
-    h("button.tour-x", { type: "button", "data-tour-act": "close", "aria-label": "Skip tour", onclick: finish }, icon("close")),
-    h("p.tour-k", null, `${tour.index + 1} of ${TOUR_STEPS.length}`),
+    h("button.tour-x", { type: "button", "data-tour-act": "close", "aria-label": t("s.tour.skipTour"), onclick: finish }, icon("close")),
+    h("p.tour-k", null, t("s.tour.of", { 0: tour.index + 1, 1: TOUR_STEPS.length })),
     h("h2", { id: "tour-title" }, step.title),
     h("p", { id: "tour-body" }, step.body),
     h(
       "div.tour-actions",
       null,
-      h("button.btn.ghost", { type: "button", "data-tour-act": "skip", onclick: finish }, "Skip"),
+      h("button.btn.ghost", { type: "button", "data-tour-act": "skip", onclick: finish }, t("s.tour.skip")),
       h("span.sp", null),
-      h("button.btn", { type: "button", "data-tour-act": "back", disabled: tour.index === 0, onclick: () => userMove(-1) }, "Back"),
+      h("button.btn", { type: "button", "data-tour-act": "back", disabled: tour.index === 0, onclick: () => userMove(-1) }, t("s.tour.back")),
       h("button.btn.sig", { type: "button", "data-tour-act": "next", "data-tour-next": "1", onclick: () => (last ? finish() : userMove(1)) }, primary),
     ),
   );

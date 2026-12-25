@@ -4,6 +4,7 @@
 // the views turn it into text nodes, never markup. The cleaners keep what is
 // valid, report the rest, and never throw.
 
+import { t } from "./i18n.js";
 import { HOME_VIEWS } from "./catalog.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
@@ -12,7 +13,7 @@ export const PANEL_KINDS = ["table", "list", "text", "cards"];
 export const PLACEMENTS = ["home", "reference"];
 export const GOAL_STATUSES = ["on_track", "at_risk", "behind", "achieved"];
 
-export const GOAL_STATUS_LABEL = { on_track: "On track", at_risk: "At risk", behind: "Behind", achieved: "Achieved" };
+export const GOAL_STATUS_LABEL = { get on_track() { return t("s.panels.onTrack"); }, get at_risk() { return t("s.panels.atRisk"); }, get behind() { return t("s.panels.behind"); }, get achieved() { return t("s.panels.achieved"); } };
 
 const LIMITS = { panels: 40, columns: 12, rows: 200, items: 100, cards: 40, bullets: 20, goals: 60 };
 
@@ -27,7 +28,7 @@ function str(value, max = 2000) {
 function cell(value) {
   if (typeof value === "string") return value.slice(0, 1000);
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "boolean") return value ? t("s.panels.yes") : t("s.panels.no");
   return null;
 }
 
@@ -35,18 +36,18 @@ function cell(value) {
 
 function cleanTable(panel, path, issues) {
   if (!Array.isArray(panel.columns) || !panel.columns.length || !panel.columns.every((c) => typeof c === "string" && c.trim())) {
-    issue(issues, `${path}/columns`, "A table needs columns: a list of header labels.");
+    issue(issues, `${path}/columns`, t("s.panels.aTableNeedsColumnsA"));
     return false;
   }
   panel.columns = panel.columns.slice(0, LIMITS.columns).map((c) => c.trim().slice(0, 80));
   if (!Array.isArray(panel.rows)) {
-    issue(issues, `${path}/rows`, "A table needs rows: a list of lists, one value per column.");
+    issue(issues, `${path}/rows`, t("s.panels.aTableNeedsRowsA"));
     return false;
   }
   const rows = [];
   panel.rows.slice(0, LIMITS.rows).forEach((row, i) => {
     if (!Array.isArray(row)) {
-      issue(issues, `${path}/rows/${i}`, "A row must be a list of values.");
+      issue(issues, `${path}/rows/${i}`, t("s.panels.aRowMustBeA"));
       return;
     }
     rows.push(row.slice(0, panel.columns.length).map((v) => cell(v) ?? ""));
@@ -57,13 +58,13 @@ function cleanTable(panel, path, issues) {
 
 function cleanList(panel, path, issues) {
   if (!Array.isArray(panel.items)) {
-    issue(issues, `${path}/items`, "A list needs items: a list of strings.");
+    issue(issues, `${path}/items`, t("s.panels.aListNeedsItemsA"));
     return false;
   }
   const items = [];
   panel.items.slice(0, LIMITS.items).forEach((entry, i) => {
     const text = typeof entry === "string" ? str(entry) : null;
-    if (!text) issue(issues, `${path}/items/${i}`, "A list item must be a non-empty string.");
+    if (!text) issue(issues, `${path}/items/${i}`, t("s.panels.aListItemMustBe"));
     else items.push(text);
   });
   panel.items = items;
@@ -73,7 +74,7 @@ function cleanList(panel, path, issues) {
 function cleanText(panel, path, issues) {
   const text = str(panel.text, 20000);
   if (!text) {
-    issue(issues, `${path}/text`, "A text panel needs text.");
+    issue(issues, `${path}/text`, t("s.panels.aTextPanelNeedsText"));
     return false;
   }
   panel.text = text;
@@ -82,14 +83,14 @@ function cleanText(panel, path, issues) {
 
 function cleanCards(panel, path, issues) {
   if (!Array.isArray(panel.cards)) {
-    issue(issues, `${path}/cards`, "A cards panel needs cards: a list of {title, subtitle, bullets}.");
+    issue(issues, `${path}/cards`, t("s.panels.aCardsPanelNeedsCards"));
     return false;
   }
   const cards = [];
   panel.cards.slice(0, LIMITS.cards).forEach((card, i) => {
     const title = card && typeof card === "object" ? str(card.title, 200) : "";
     if (!title) {
-      issue(issues, `${path}/cards/${i}`, "A card needs a title.");
+      issue(issues, `${path}/cards/${i}`, t("s.panels.aCardNeedsATitle"));
       return;
     }
     const out = { title };
@@ -120,25 +121,25 @@ export function cleanPanels(board, issues) {
   board.panels.slice(0, LIMITS.panels).forEach((panel, i) => {
     const path = `/panels/${i}`;
     if (!panel || typeof panel !== "object" || Array.isArray(panel)) {
-      issue(issues, path, "A panel must be an object.");
+      issue(issues, path, t("s.panels.aPanelMustBeAn"));
       return;
     }
     const id = str(panel.id, 80);
     if (!id || !ID_RE.test(id)) {
-      issue(issues, `${path}/id`, id ? `Panel id "${id}" uses characters a link cannot.` : "Panel id is missing.");
+      issue(issues, `${path}/id`, id ? t("s.panels.panelIdUsesCharactersA", { 0: id }) : t("s.panels.panelIdIsMissing"));
       return;
     }
     if (seen.has(id)) {
-      issue(issues, `${path}/id`, `Duplicate panel id "${id}".`);
+      issue(issues, `${path}/id`, t("s.panels.duplicatePanelId", { 0: id }));
       return;
     }
     const title = str(panel.title, 200);
     if (!title) {
-      issue(issues, `${path}/title`, "Panel title is missing.");
+      issue(issues, `${path}/title`, t("s.panels.panelTitleIsMissing"));
       return;
     }
     if (!PANEL_KINDS.includes(panel.kind)) {
-      issue(issues, `${path}/kind`, `Unknown panel kind "${panel.kind}". Use table, list, text or cards.`);
+      issue(issues, `${path}/kind`, t("s.panels.unknownPanelKindUseTable", { 0: panel.kind }));
       return;
     }
     panel.id = id;
@@ -155,7 +156,7 @@ export function cleanPanels(board, issues) {
     }
     if (panel.updatedAt != null && panel.updatedAt !== "") {
       if (!validStamp(panel.updatedAt)) {
-        issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
+        issue(issues, `${path}/updatedAt`, t("s.panels.updatedatMustBeADay"));
         delete panel.updatedAt;
       }
     } else delete panel.updatedAt;
@@ -232,21 +233,21 @@ export function cleanGoals(board, issues) {
   board.goals.slice(0, LIMITS.goals).forEach((goal, i) => {
     const path = `/goals/${i}`;
     if (!goal || typeof goal !== "object" || Array.isArray(goal)) {
-      issue(issues, path, "A goal must be an object.");
+      issue(issues, path, t("s.panels.aGoalMustBeAn"));
       return;
     }
     const id = str(goal.id, 80);
     if (!id || !ID_RE.test(id)) {
-      issue(issues, `${path}/id`, id ? `Goal id "${id}" uses characters a link cannot.` : "Goal id is missing.");
+      issue(issues, `${path}/id`, id ? t("s.panels.goalIdUsesCharactersA", { 0: id }) : t("s.panels.goalIdIsMissing"));
       return;
     }
     if (seen.has(id)) {
-      issue(issues, `${path}/id`, `Duplicate goal id "${id}".`);
+      issue(issues, `${path}/id`, t("s.panels.duplicateGoalId", { 0: id }));
       return;
     }
     const label = str(goal.label, 200);
     if (!label) {
-      issue(issues, `${path}/label`, "Goal label is missing.");
+      issue(issues, `${path}/label`, t("s.panels.goalLabelIsMissing"));
       return;
     }
     goal.id = id;
@@ -282,7 +283,7 @@ export function cleanGoals(board, issues) {
       } else goal.previous = validStamp(prev.at) ? { value, at: prev.at } : { value };
     }
     if (goal.updatedAt != null && goal.updatedAt !== "" && !validStamp(goal.updatedAt)) {
-      issue(issues, `${path}/updatedAt`, "updatedAt must be a day or an ISO-8601 time.");
+      issue(issues, `${path}/updatedAt`, t("s.panels.updatedatMustBeADay"));
       delete goal.updatedAt;
     } else if (goal.updatedAt === "") delete goal.updatedAt;
     if (goal.status != null && goal.status !== "" && !GOAL_STATUSES.includes(goal.status)) {

@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // One-action exact confirmation. A card that carries `confirm: { pkg, object }` gets a "Confirmar" button:
 // the first press arms it ("Reconfirmar"), the second press sends. The entry is a `confirmations` document
 // posted to the same-origin API; the agent that reads the channel checks `confirmedPkg` and the hash of
@@ -22,7 +23,7 @@ export const confirmText = (pkg) => `Confirmo tal cual ${pkg}`;
 
 /** sha256 hex of the UTF-8 object text. */
 export async function sha256Hex(text, subtle = globalThis.crypto?.subtle) {
-  if (!subtle) throw new Error("This browser cannot hash the object");
+  if (!subtle) throw new Error(t("s.confirmbtn.thisBrowserCannotHashThe"));
   const buf = await subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

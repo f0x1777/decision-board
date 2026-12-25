@@ -2,15 +2,16 @@
 // plus what the operator decided on the board (confirmations, answers, choices).
 // Pure. No DOM.
 
+import { t, lazyPair } from "./i18n.js";
 import { addDays, explicitUrl, isoDay, parseDay, questionFor } from "./model.js";
-import { isHumanDecision, zonedParts } from "./analytics.js";
+import { decisionVerb, isHumanDecision, zonedParts } from "./analytics.js";
 
 export const RANGES = [
-  ["all", "All"],
-  ["today", "Today"],
-  ["7d", "7 days"],
-  ["30d", "30 days"],
-  ["custom", "Custom"],
+  lazyPair("all", "s.register.all"),
+  lazyPair("today", "s.register.today"),
+  lazyPair("7d", "range.7d"),
+  lazyPair("30d", "range.30d"),
+  lazyPair("custom", "s.register.custom"),
 ];
 
 function cleanText(value, max) {
@@ -29,11 +30,7 @@ export function normalizeActor(actor, operatorId) {
   return a;
 }
 
-function kindOf(text) {
-  if (text.startsWith("confirmed ")) return "confirmation";
-  if (text.startsWith("answered ")) return "answer";
-  return "decision";
-}
+const KIND_OF_VERB = { confirmed: "confirmation", answered: "answer" };
 
 /** "D12" sorts after "D9". Compares by the number in the id, then the text. */
 function idOrder(a, b) {
@@ -87,7 +84,8 @@ export function collectRegister(state, { tz } = {}) {
       at: new Date(entry.at).toISOString(),
       day: parts.day,
       actor: "operator",
-      kind: kindOf(entry.text),
+      kind: KIND_OF_VERB[decisionVerb(entry)] || "decision",
+      verb: decisionVerb(entry),
       text: cleanText(entry.text, 800),
       items: entry.item ? [entry.item] : [],
       source: "",
@@ -180,7 +178,7 @@ const CLOSED = new Set(["done", "cancelled"]);
  */
 export function decisionStatus(entry, state, byId = null) {
   // "Not yet" deferred the approval: whatever happens to the item later, it was not executed.
-  if (entry?.origin === "board" && /^said not yet/.test(entry.text || "")) return "answered";
+  if (entry?.origin === "board" && decisionVerb(entry) === "not_yet") return "answered";
   const index = byId || new Map((state?.items || []).map((it) => [it.id, it]));
   const known = (entry?.items || []).map((id) => index.get(id)).filter(Boolean);
   return known.length && known.length === (entry?.items || []).length && known.every((it) => CLOSED.has(it.status)) ? "executed" : "answered";
@@ -193,10 +191,10 @@ export function decisionStatus(entry, state, byId = null) {
  */
 export function parseChoice(text) {
   const s = String(text || "");
-  // The board's own record of an answer: "answered B · Drop".
-  const answered = s.match(/^answered\s+([A-Z])\b(?:\s*·\s*(.{1,80}))?/);
+  // The board's own record of an answer: "answered B · Drop" ("respondió B · Drop").
+  const answered = s.match(/^(?:answered|respondió)\s+([A-Z])\b(?:\s*·\s*(.{1,80}))?/);
   if (answered) return { id: answered[1], label: (answered[2] || "").trim() };
-  const decided = s.match(/^decided:\s*([A-Z])\b/);
+  const decided = s.match(/^(?:decided|decidió):\s*([A-Z])\b/);
   if (decided) return { id: decided[1], label: "" };
   // A published entry: the option comes first, after an optional "q-id:" style prefix.
   const quoted = s.match(/^(?:[^:«“"]{0,60}:\s*)?([A-Z])\s*[«“"]([^»”"]{1,80})[»”"]/);

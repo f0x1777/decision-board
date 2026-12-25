@@ -7,7 +7,7 @@ import { apiConfig } from "./sameorigin.js";
 import { deliveryEntries, pendingEntries } from "./delivery.js";
 import { docsForPending, planIssues } from "./ghlink.js";
 import { inSet, underAgent } from "./counts.js";
-import { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
+import { confirmation, daysBetween, densityOf, LINK_STATES, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
 import { armSound, playSound } from "./sound.js";
@@ -33,7 +33,7 @@ import { chooseMain, formatProjectHash, parseLocationHash } from "./catalog.js";
 import { needsView } from "./views/needs.js";
 import { agentTree, blockingItems, countLabel, flattenAgents } from "./writers.js";
 import { hasModels } from "./providers.js";
-import { getLocale, setLocale, t } from "./i18n.js";
+import { getLocale, setLocale, t, tc, translate } from "./i18n.js";
 import { absTime, refreshRelTimes, relTime } from "./reltime.js";
 import { homeViewFor } from "./panels.js";
 import { referenceView } from "./views/panels.js";
@@ -226,7 +226,7 @@ async function act(fn, message, focusAfter, undoInfo) {
       showToast({ text: message, undo });
     }
   } catch (err) {
-    const errMsg = err?.message || "That did not work.";
+    const errMsg = err?.message || t("s.app.thatDidNotWork");
     announce(errMsg);
     showToast({ text: errMsg, isError: true });
   }
@@ -285,9 +285,9 @@ async function handleUndo(toast) {
   dismissToast(toast.id);
   try {
     await store.revoke(toast.undo.eventId, toast.undo.itemId, toast.undo.label);
-    showToast({ text: "Undone" });
+    showToast({ text: t("s.app.undone") });
   } catch (err) {
-    showToast({ text: err?.message || "Could not undo.", isError: true });
+    showToast({ text: err?.message || t("s.app.couldNotUndo"), isError: true });
   }
 }
 
@@ -321,9 +321,9 @@ function renderToasts() {
       h("span.toast-text", null, toast.text),
       toast.undo ? h("span.toast-dot", { "aria-hidden": "true" }, "·") : null,
       toast.undo
-        ? h("button.toast-undo", { type: "button", onclick: () => handleUndo(toast) }, "Undo")
+        ? h("button.toast-undo", { type: "button", onclick: () => handleUndo(toast) }, t("s.app.undo"))
         : null,
-      h("button.toast-close", { type: "button", "aria-label": "Dismiss", onclick: () => dismissToast(toast.id) }, icon("close")),
+      h("button.toast-close", { type: "button", "aria-label": t("s.app.dismiss"), onclick: () => dismissToast(toast.id) }, icon("close")),
     );
   });
 
@@ -336,6 +336,9 @@ function renderToasts() {
 const hoverPreview = bindHoverPreview(document, (id) => state?.items?.find((it) => it.id === id) || null);
 
 function render() {
+  const skip = $("#skip");
+  if (skip) skip.textContent = translate(state?.project?.locale, "page.skip");
+  els.toasts?.setAttribute("aria-label", translate(state?.project?.locale, "page.notifications"));
   hoverPreview.hide();
   if (projState) closeProj(false);
   if (!projects.length) return;
@@ -374,7 +377,7 @@ function render() {
   els.main.replaceChildren(...banners, viewNode);
   rememberView(ctx);
   if (ctx.route.view === "inbox") noteChecklist("inbox");
-  const titleProject = ctx.route.view === "needs" ? "All projects" : state.project.name;
+  const titleProject = ctx.route.view === "needs" ? t("s.app.allProjects") : state.project.name;
   document.title = formatTitle(needsYouCount(), titleFor(ctx), titleProject);
 
   if (sameRoute) {
@@ -565,7 +568,7 @@ function updatedLine() {
   const now = nowFor(state);
   const text = iso ? relTime(iso, now, locale, { past: true }) : "";
   if (!text) return null;
-  return h("small.updated", null, locale === "es" ? "Actualizado " : "Updated ", h("time", { datetime: iso, title: absTime(iso, state.project.timezone || "UTC", locale), dataset: { rel: iso } }, text));
+  return h("small.updated", null, `${t("s.inbox.updated")} `, h("time", { datetime: iso, title: absTime(iso, state.project.timezone || "UTC", locale), dataset: { rel: iso } }, text));
 }
 
 function staleLine() {
@@ -579,13 +582,12 @@ function issuesBanner() {
   if (!issues.length || dismissedIssues.has(id)) return null;
   const n = issues.length;
   const open = openIssues.has(id);
-  const word = n === 1 ? "issue" : "issues";
   return h(
     "div.banner",
     { role: "status", "data-issues": String(n) },
-    h("span", null, h("b", null, `${n} ${word} in board data`), " — "),
-    h("button.textbtn", { type: "button", onclick: () => { if (open) openIssues.delete(id); else openIssues.add(id); render(); } }, open ? "Hide" : "View"),
-    h("button.textbtn", { type: "button", "aria-label": "Dismiss data issues", onclick: () => { dismissedIssues.add(id); render(); } }, "Dismiss"),
+    h("span", null, h("b", null, tc("count.boardIssues", n)), " — "),
+    h("button.textbtn", { type: "button", onclick: () => { if (open) openIssues.delete(id); else openIssues.add(id); render(); } }, open ? t("s.app.hide") : t("s.app.view")),
+    h("button.textbtn", { type: "button", "aria-label": t("s.app.dismissDataIssues"), onclick: () => { dismissedIssues.add(id); render(); } }, t("s.app.dismiss")),
     open ? h("ul.issue-list", null, issues.map((item) => h("li", null, h("code", null, item.path || "/"), " ", item.message))) : null,
   );
 }
@@ -611,10 +613,12 @@ function workspaceBlock(name, detail, where) {
       },
       h("span.logo", { "aria-hidden": "true" }, projectMark(name)),
       workspaceCopy(name, detail),
-      n ? h("span.n.hot", { "aria-label": `${n} need you` }, String(n)) : null,
+      n ? h("span.n.hot", { "aria-label": t("s.app.needYou", { 0: n }) }, String(n)) : null,
     ),
   );
 }
+
+const linkStateLabel = (state) => LINK_STATES[state] || state;
 
 function navEntries() {
   const base = NAV.slice();
@@ -632,14 +636,14 @@ function navEntries() {
   if ((state?.panels || []).length && !hasModels(state)) base.splice(log, 0, ["reference", "Reference", "reference"]);
   if ((state?.goals || []).length) base.splice(log, 0, ["goals", "Goals", "goals"]);
   if (!multi) return base;
-  return [base[0], ["needs", "Needs you", "layers"], ...base.slice(1)];
+  return [base[0], ["needs", t("s.app.needsYou"), "layers"], ...base.slice(1)];
 }
 
 function renderSide(ctx) {
   const c = counts(ctx);
   const across = projects.reduce((n, p) => n + youCount(p.state), 0);
   const cur = ctx.route.view;
-  const name = state.project.name || "Board";
+  const name = state.project.name || t("s.app.board");
   const r = sprintRange(ctx.sprint);
   const items = ctx.sprintItems.filter((i) => i.status !== "cancelled");
   const pct = (s) => (items.length ? (items.filter((i) => i.status === s).length / items.length) * 100 : 0);
@@ -651,7 +655,7 @@ function renderSide(ctx) {
 
   els.side.replaceChildren(
     ...[
-    workspaceBlock(name, state.project.tagline || "Decision board", "side"),
+    workspaceBlock(name, state.project.tagline || t("s.app.decisionBoard"), "side"),
     h("button.find", { type: "button", "data-tour": "search", onclick: openPalette, "aria-keyshortcuts": "Meta+K Control+K /" }, icon("search"), t("side.search"), h("kbd", null, "⌘K")),
     h("button.side-act", { type: "button", "data-focus-open": "side", onclick: openFocus, "aria-keyshortcuts": "f" }, icon("focus"), t("side.focus"), h("kbd", null, "f")),
     answerActions(),
@@ -664,8 +668,8 @@ function renderSide(ctx) {
           { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), onclick: v === "inbox" ? () => setActionFilter(null) : null, aria: { current: cur === v ? "page" : null } },
           icon(ic),
           t(`nav.${v}`),
-          v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
-          v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
+          v === "inbox" && c.you ? h("span.n.hot", { "aria-label": t("s.app.needYou", { 0: c.you }) }, String(c.you)) : null,
+          v === "needs" && across ? h("span.n.hot", { "aria-label": t("s.app.needYou", { 0: across }) }, String(across)) : null,
         ),
       ),
     ),
@@ -687,7 +691,7 @@ function renderSide(ctx) {
             );
           }),
         )
-      : h("p.empty-line", null, "No lanes on this board."),
+      : h("p.empty-line", null, t("s.app.noLanesOnThisBoard")),
     agentNav(ctx, cur),
     h(
       "div.sprintcard",
@@ -723,7 +727,7 @@ function sidePlan(ctx) {
 }
 
 function shortLabel(s = "") {
-  return s.split(/\s+/).slice(0, 2).join(" ") || "Key date";
+  return s.split(/\s+/).slice(0, 2).join(" ") || t("s.app.keyDate");
 }
 
 function answerActions() {
@@ -758,11 +762,11 @@ function syncNotes() {
   const port = project?.localPort;
   const out = [];
   const hostChannel = transport && names.includes(transport.name);
-  if (hostChannel) out.push(h("p.sync-note", { id: "db-sync-note", "data-transport": transport.name }, transport.name === "github-link" ? t("delivery.link.note") : `Answers also reach the agent through ${transport.note || "this host"}.`));
+  if (hostChannel) out.push(h("p.sync-note", { id: "db-sync-note", "data-transport": transport.name }, transport.name === "github-link" ? t("delivery.link.note") : t("s.app.answersAlsoReachTheAgent", { 0: transport.note || "this host" })));
   if (names.includes("local")) {
-    out.push(h("p.sync-note", { id: "local-sync-note" }, hostChannel ? `If that fails, they go to the local inbox on 127.0.0.1:${port}.` : `Answers also go to the local inbox on 127.0.0.1:${port}.`));
+    out.push(h("p.sync-note", { id: "local-sync-note" }, hostChannel ? t("s.app.ifThatFailsTheyGo", { 0: port }) : t("s.app.answersAlsoGoToThe", { 0: port })));
   } else if (project?.localNeedsToken) {
-    out.push(h("button.nav", { type: "button", id: "local-inbox-connect", onclick: () => connectLocalInbox(project) }, icon("link"), "Connect local inbox"));
+    out.push(h("button.nav", { type: "button", id: "local-inbox-connect", onclick: () => connectLocalInbox(project) }, icon("link"), t("s.app.connectLocalInbox")));
   }
   return out;
 }
@@ -793,11 +797,11 @@ function githubInboxControl() {
         },
       },
       icon("issue"),
-      "Forget GitHub token",
+      t("s.app.forgetGithubToken"),
     );
   }
   if (transport?.name === "github-link") return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), t("delivery.token"));
-  return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), "Connect GitHub inbox");
+  return h("button.nav", { type: "button", id: "github-inbox-connect", onclick: () => connectGithubFromUi() }, icon("issue"), t("s.app.connectGithubInbox"));
 }
 
 /** Ask once for the fine-grained token and connect the GitHub inbox. Resolves true when it connected. */
@@ -805,17 +809,17 @@ async function connectGithubFromUi() {
   const cfg = githubConfig(state?.project);
   if (!cfg || cfg.tokenless) return false;
   const token = window.prompt(
-    `Paste a fine-grained personal access token for ${cfg.owner}/${cfg.repo} with only "Issues: Read and write" on that one repository. ` +
-      "It stays in this browser's localStorage and is sent only to api.github.com. Each answer then becomes a comment on the inbox issue.",
+    t("s.app.pasteAFineGrainedPersonal", { 0: cfg.owner, 1: cfg.repo }) +
+      t("s.app.itStaysInThisBrowser"),
   );
   if (token == null) return false;
   if (!saveToken(browserStorage(), cfg, token)) {
-    window.alert?.("That is not a fine-grained token (github_pat_…), or this browser cannot store it. Nothing was saved.");
+    window.alert?.(t("s.app.thatIsNotAFine"));
     return false;
   }
   await startDbSync();
   if (transport?.name !== "github") {
-    window.alert?.("GitHub did not accept the token for this repository. Check its repository and Issues permission.");
+    window.alert?.(t("s.app.githubDidNotAcceptThe"));
     return false;
   }
   return true;
@@ -984,8 +988,8 @@ function memoryBanner() {
   return h(
     "div.banner.warn",
     { id: "memory-banner", role: "status" },
-    h("span", null, "Not saved here — copy your answers before closing"),
-    h("button.btn", { type: "button", onclick: () => sendAnswers() }, "Export"),
+    h("span", null, t("s.app.notSavedHereCopyYour")),
+    h("button.btn", { type: "button", onclick: () => sendAnswers() }, t("s.app.export")),
   );
 }
 
@@ -994,15 +998,15 @@ function renderMbar(ctx) {
   const open = els.side.classList.contains("open");
   els.mbar.replaceChildren(
     ...[
-      h("button.ib", { type: "button", "aria-label": "Menu", "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
+      h("button.ib", { type: "button", "aria-label": t("s.app.menu"), "aria-expanded": String(open), "aria-controls": "side", onclick: () => toggleSheet() }, icon("menu")),
       workspaceBlock(state.project.name, ctx.sprint.name, "bar"),
-      h("button.ib", { type: "button", "aria-label": "Send answers to agent", "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
+      h("button.ib", { type: "button", "aria-label": t("s.app.sendAnswersToAgent"), "data-tour": "send-mobile", onclick: () => sendAnswers() }, icon("copy")),
       showIssueLink(state.project)
-        ? h("button.ib", { type: "button", "aria-label": "Open as GitHub issue", onclick: () => openGithubIssue() }, icon("issue"))
+        ? h("button.ib", { type: "button", "aria-label": t("s.app.openAsGithubIssue"), onclick: () => openGithubIssue() }, icon("issue"))
         : null,
-      h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
-      h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
-      h("a.ib", { href: ctx.href("inbox", null, {}), onclick: () => setActionFilter(null), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+      h("button.ib", { type: "button", "aria-label": t("s.app.focusMode"), "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
+      h("button.ib", { type: "button", "aria-label": t("s.app.search"), "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
+      h("a.ib", { href: ctx.href("inbox", null, {}), onclick: () => setActionFilter(null), "aria-label": t("s.app.inboxNeedYou", { 0: c.you }) }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
   );
 }
@@ -1056,8 +1060,8 @@ function themeToggle() {
   const cur = readTheme();
   return h(
     "div.theme",
-    { role: "group", "aria-label": "Theme" },
-    ["light", "dark", "auto"].map((t) => h("button", { type: "button", "aria-pressed": String(cur === t), onclick: () => setTheme(t) }, t[0].toUpperCase() + t.slice(1))),
+    { role: "group", "aria-label": t("s.app.theme") },
+    ["light", "dark", "auto"].map((t) => h("button", { type: "button", "aria-pressed": String(cur === t), onclick: () => setTheme(t) }, translate(getLocale(), `theme.${t}`))),
   );
 }
 
@@ -1086,18 +1090,18 @@ async function sendAnswers() {
   if (!state) return;
   const text = answersText();
   if (text == null) {
-    showToast({ text: "This adapter has no answer export.", isError: true });
+    showToast({ text: t("s.app.thisAdapterHasNoAnswer"), isError: true });
     return;
   }
   closeExportDialog(false);
   if (await copyText(text)) {
     noteChecklist("sent");
-    announce("Answers copied");
-    showToast({ text: "Answers copied" });
+    announce(t("s.app.answersCopied"));
+    showToast({ text: t("s.app.answersCopied") });
     return;
   }
   noteChecklist("sent");
-  announce("Clipboard isn't available. Answers are in the dialog.");
+  announce(t("s.app.clipboardIsnTAvailableAnswers"));
   openExportDialog(text);
 }
 
@@ -1105,28 +1109,28 @@ function openGithubIssue() {
   if (!state) return;
   const payload = typeof store.exportAnswers === "function" ? store.exportAnswers() : null;
   if (!payload) {
-    showToast({ text: "This adapter has no answer export.", isError: true });
+    showToast({ text: t("s.app.thisAdapterHasNoAnswer"), isError: true });
     return;
   }
   const text = formatExport(payload);
   const raw = githubNewIssueUrl(state.project?.repo, {
-    title: `Decision board answers · ${payload.project.id}`,
+    title: t("s.app.decisionBoardAnswers", { 0: payload.project.id }),
     body: text,
   });
   const href = raw && safeUrl(raw);
   if (!href) {
-    showToast({ text: "This board has no GitHub repo URL.", isError: true });
+    showToast({ text: t("s.app.thisBoardHasNoGithub"), isError: true });
     return;
   }
   if (href.length > GITHUB_URL_LIMIT) {
-    announce("The export is too long for a GitHub link.");
-    showToast({ text: "Too long for a GitHub link. Copy it instead.", isError: true });
+    announce(t("s.app.theExportIsTooLong"));
+    showToast({ text: t("s.app.tooLongForAGithub"), isError: true });
     openExportDialog(text);
     return;
   }
   const opened = window.open(href, "_blank", "noopener,noreferrer");
   if (!opened) {
-    announce("The browser blocked the new tab. Copy the answers instead.");
+    announce(t("s.app.theBrowserBlockedTheNew"));
     openExportDialog(text);
   }
 }
@@ -1137,7 +1141,7 @@ function openExportDialog(text) {
   const area = h("textarea", {
     readonly: true,
     spellcheck: "false",
-    "aria-label": "Answers for the agent",
+    "aria-label": t("s.app.answersForTheAgent"),
     value: text,
   });
   const close = () => closeExportDialog(true);
@@ -1147,15 +1151,15 @@ function openExportDialog(text) {
     h(
       "div.export-h",
       null,
-      h("h2", { id: "export-title" }, "Send answers to agent"),
-      h("button.btn.ghost", { type: "button", "aria-label": "Close", onclick: close }, icon("close")),
+      h("h2", { id: "export-title" }, t("s.app.sendAnswersToAgent")),
+      h("button.btn.ghost", { type: "button", "aria-label": t("s.app.close"), onclick: close }, icon("close")),
     ),
-    h("p", null, "Clipboard isn't available. Select the text and copy it."),
+    h("p", null, t("s.app.clipboardIsnTAvailableSelect")),
     area,
     h(
       "div.pal-f",
       null,
-      h("button.btn", { type: "button", onclick: () => { area.focus(); area.select(); } }, "Select all"),
+      h("button.btn", { type: "button", onclick: () => { area.focus(); area.select(); } }, t("s.app.selectAll")),
     ),
   );
   els.exp.replaceChildren(dialog);
@@ -1189,24 +1193,24 @@ let palState = null;
 function paletteEntries() {
   const ctx = buildCtx();
   const entries = [
-    { type: "action", action: "focus", icon: "focus", id: "Focus", title: "Focus mode", hint: "f", hay: "focus mode one item at a time" },
-    ...((state?.panels || []).length && !hasModels(state) ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: "Open the reference", hint: "panels", hay: "reference panels policy risks plan notes" }] : []),
-    ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: "Open the goals", hint: "results", hay: "goals results targets baseline progress" }] : []),
-    ...(hasModels(state) ? [{ type: "action", action: "models", icon: "layers", id: t("nav.models"), title: "Open the models view", hint: "providers", hay: "models stack providers usage tokens tiers version reference notes roster routing agents effort modelos proveedores referencia" }] : []),
+    { type: "action", action: "focus", icon: "focus", id: "Focus", title: t("s.app.focusMode"), hint: "f", hay: "focus mode one item at a time" },
+    ...((state?.panels || []).length && !hasModels(state) ? [{ type: "action", action: "reference", icon: "reference", id: "Reference", title: t("s.app.openTheReference"), hint: t("s.app.panels"), hay: "reference panels policy risks plan notes" }] : []),
+    ...((state?.goals || []).length ? [{ type: "action", action: "goals", icon: "goals", id: "Goals", title: t("s.app.openTheGoals"), hint: t("s.app.results2"), hay: "goals results targets baseline progress" }] : []),
+    ...(hasModels(state) ? [{ type: "action", action: "models", icon: "layers", id: t("nav.models"), title: t("s.app.openTheModelsView"), hint: t("s.app.providers"), hay: "models stack providers usage tokens tiers version reference notes roster routing agents effort modelos proveedores referencia" }] : []),
     ...flattenAgents(agentTree(state, ctx.now)).map((node) => ({
       type: "action",
       action: "agent",
       agentId: node.id,
       icon: "layers",
       id: node.name,
-      title: "Filter by agent",
+      title: t("s.app.filterByAgent"),
       hint: countLabel(node) || "open",
       hay: `agent filter ${node.name} ${node.id} ${countLabel(node)}`.toLowerCase(),
     })),
-    { type: "action", action: "send", icon: "copy", id: "Copy", title: "Send answers to agent", hint: "clipboard", hay: "send answers to agent export copy clipboard" },
+    { type: "action", action: "send", icon: "copy", id: "Copy", title: t("s.app.sendAnswersToAgent"), hint: t("s.app.clipboard"), hay: "send answers to agent export copy clipboard" },
   ];
   if (showIssueLink(state.project)) {
-    entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: "Open as GitHub issue", hint: "prefilled", hay: "open as github issue export answers" });
+    entries.push({ type: "action", action: "issue", icon: "issue", id: "Issue", title: t("s.app.openAsGithubIssue"), hint: t("s.app.prefilled"), hay: "open as github issue export answers" });
   }
   if (multi) {
     for (const project of projects) {
@@ -1216,8 +1220,8 @@ function paletteEntries() {
         projectId: project.id,
         icon: "layers",
         id: project.name,
-        title: project.id === mainId ? "Main project" : "Switch project",
-        hint: n ? `${n} need you` : "Open",
+        title: project.id === mainId ? t("s.app.mainProject") : t("s.app.switchProject"),
+        hint: n ? tc("count.needYou", n) : t("s.app.open2"),
         hay: `project switch ${project.name} ${project.id}`.toLowerCase(),
       });
     }
@@ -1226,8 +1230,8 @@ function paletteEntries() {
       action: "needs",
       icon: "layers",
       id: "Needs",
-      title: "Needs you, all projects",
-      hint: "across",
+      title: t("s.app.needsYouAllProjects"),
+      hint: t("s.app.across"),
       hay: "needs you all projects",
     });
     if (state.project.id !== mainId) {
@@ -1236,8 +1240,8 @@ function paletteEntries() {
         action: "main",
         icon: "layers",
         id: "Main",
-        title: `Set ${state.project.name} as main`,
-        hint: "remember",
+        title: t("s.app.setAsMain", { 0: state.project.name }),
+        hint: t("s.app.remember"),
         hay: "set as main project",
       });
     }
@@ -1288,20 +1292,20 @@ function openPalette() {
     "aria-expanded": "true",
     "aria-controls": "pal-list",
     "aria-autocomplete": "list",
-    "aria-label": "Search items, issues and pull requests",
-    placeholder: "Search items, issues and pull requests",
+    "aria-label": t("s.app.searchItemsIssuesAndPull"),
+    placeholder: t("s.app.searchItemsIssuesAndPull"),
     autocomplete: "off",
     spellcheck: "false",
   });
-  const list = h("ul", { id: "pal-list", role: "listbox", "aria-label": "Results" });
+  const list = h("ul", { id: "pal-list", role: "listbox", "aria-label": t("s.app.results") });
   palState = { all, results: [], index: 0, input, list, returnFocus };
 
   const dialog = h(
     "div.pal",
-    { role: "dialog", "aria-modal": "true", "aria-label": "Search" },
+    { role: "dialog", "aria-modal": "true", "aria-label": t("s.app.search") },
     h("div.pal-in", null, icon("search"), input, h("kbd", null, "Esc")),
     list,
-    h("div.pal-f", { "aria-hidden": "true" }, h("span", null, h("kbd", null, "↑↓"), " move"), h("span", null, h("kbd", null, "Enter"), " open"), h("span", null, h("kbd", null, "Esc"), " close")),
+    h("div.pal-f", { "aria-hidden": "true" }, h("span", null, h("kbd", null, "↑↓"), t("s.app.move")), h("span", null, h("kbd", null, "Enter"), t("s.app.open")), h("span", null, h("kbd", null, "Esc"), t("s.app.close2"))),
   );
   els.pal.replaceChildren(dialog);
   els.pal.hidden = false;
@@ -1340,7 +1344,7 @@ function drawPalette() {
   const rows = [];
   let lastGroup = null;
   results.forEach((e, i) => {
-    const group = e.type === "action" ? "Actions" : e.type === "project" ? "Projects" : e.type === "item" ? "Items" : "Issues and pull requests";
+    const group = e.type === "action" ? t("s.app.actions") : e.type === "project" ? t("s.app.projects") : e.type === "item" ? t("s.app.items") : t("s.app.issuesAndPullRequests");
     if (group !== lastGroup) {
       rows.push(h("li.pgh", { role: "presentation" }, group));
       lastGroup = group;
@@ -1352,11 +1356,11 @@ function drawPalette() {
         icon(e.type === "action" || e.type === "project" ? e.icon : e.type === "item" ? (e.item.kind === "confirm" ? "confirm" : e.item.kind === "decision" ? "decision" : "you") : e.type),
         h("span.id.mono", null, e.id),
         h("span.tt", null, e.title),
-        h("span.kind", null, e.type === "action" || e.type === "project" ? e.hint : e.type === "item" ? (multi ? e.projectName : e.turn === "you" ? "needs you" : e.turn === "waiting" ? "agent" : "resolved") : `${e.state} · ${e.item.id}`),
+        h("span.kind", null, e.type === "action" || e.type === "project" ? e.hint : e.type === "item" ? (multi ? e.projectName : e.turn === "you" ? t("act.needsYou") : e.turn === "waiting" ? t("act.agent") : t("act.resolved")) : `${linkStateLabel(e.state)} · ${e.item.id}`),
       ),
     );
   });
-  if (!results.length) rows.push(h("li.pgh", { role: "presentation" }, "No matches. Try an id like DAT-7 or #137."));
+  if (!results.length) rows.push(h("li.pgh", { role: "presentation" }, t("s.app.noMatchesTryAnId")));
   list.replaceChildren(...rows);
   input.setAttribute("aria-activedescendant", results.length ? `pal-${palState.index}` : "");
   document.getElementById(`pal-${palState.index}`)?.scrollIntoView({ block: "nearest" });
@@ -1440,7 +1444,7 @@ function focusHost() {
 function irreversibleStep(text) {
   const t = String(text || "").trim();
   if (!t || t === "—" || t === "-") return false;
-  return !/^nothing\b/i.test(t);
+  return !/^(?:nothing|nada)\b/i.test(t);
 }
 
 function focusPosition() {
@@ -1482,7 +1486,7 @@ function openFocus() {
   toggleSheet(false);
   focusSession = { cursor: null, passed: false, armed: false, returnFocus: document.activeElement };
   render();
-  announce("Focus mode");
+  announce(t("s.app.focusMode"));
 }
 
 function closeFocus(restore = true) {
@@ -1529,7 +1533,7 @@ function focusChoose(n) {
   armSound();
   ctx.act(async () => {
     await store.answer(q.id, opt.id, "");
-  }, `Answered ${it.id}`, null, focusUndo(it.id, `answer ${opt.id}`));
+  }, t("s.app.answered", { 0: it.id }), null, focusUndo(it.id, `answer ${opt.id}`));
 }
 
 function confirmInFocus() {
@@ -1541,7 +1545,7 @@ function confirmInFocus() {
     const ctx = buildCtx();
     ctx.act(async () => {
       await store.setStatus(it.id, "done");
-    }, `Marked ${it.id} done`, null, focusUndo(it.id, "marked done"));
+    }, t("s.app.markedDone", { 0: it.id }), null, focusUndo(it.id, "marked done"));
     return;
   }
   if (it.kind !== "confirm") return;
@@ -1558,7 +1562,7 @@ function confirmInFocus() {
   ctx.act(async () => {
     await store.confirm(it.id, cs.pkg.object);
     playSound("confirm");
-  }, `Confirmed ${it.id}`, null, focusUndo(it.id, "confirmation"));
+  }, t("s.app.confirmed", { 0: it.id }), null, focusUndo(it.id, "confirmation"));
 }
 
 function focusAccept() {
@@ -1571,7 +1575,7 @@ function focusAccept() {
     const ctx = buildCtx();
     ctx.act(async () => {
       await store.answer(target.questionId, target.choice, "");
-    }, `Answered ${it.id}`, null, focusUndo(it.id, `answer ${target.choice}`));
+    }, t("s.app.answered", { 0: it.id }), null, focusUndo(it.id, `answer ${target.choice}`));
     return;
   }
   confirmInFocus();
@@ -1683,16 +1687,16 @@ function trapFocus(e) {
 
 function keyRows() {
   const rows = [
-    ["⌘K or Ctrl K", "Search"],
-    ["/", "Search"],
-    ["f", "Focus mode"],
-    ["1  2  3", "Pick an option in focus"],
-    ["y", "Confirm in focus"],
-    ["Enter", "Accept the recommendation"],
-    ["s", "Skip in focus"],
+    [t("s.app.kOrCtrlK"), t("s.app.search")],
+    ["/", t("s.app.search")],
+    ["f", t("s.app.focusMode")],
+    ["1  2  3", t("s.app.pickAnOptionInFocus")],
+    ["y", t("s.app.confirmInFocus")],
+    ["Enter", t("s.app.acceptTheRecommendation")],
+    ["s", t("s.app.skipInFocus")],
   ];
-  if (multi) rows.push(["p", "Projects"]);
-  rows.push(["j  k", "Next and previous item"], ["Enter", "Open the selected item"], ["c", "Focus Confirm as is"], ["?", "This sheet"], ["Esc", "Close"]);
+  if (multi) rows.push(["p", t("s.app.projects")]);
+  rows.push(["j  k", t("s.app.nextAndPreviousItem")], ["Enter", t("s.app.openTheSelectedItem")], ["c", t("s.app.focusConfirmAsIs")], ["?", t("s.app.thisSheet")], ["Esc", t("s.app.close")]);
   return rows;
 }
 
@@ -1710,11 +1714,11 @@ function openKeys() {
       h(
         "div.export-h",
         null,
-        h("h2", { id: "keys-title" }, "Keyboard"),
-        h("button.btn.ghost", { type: "button", onclick: () => closeKeys(true) }, "Close"),
+        h("h2", { id: "keys-title" }, t("s.app.keyboard")),
+        h("button.btn.ghost", { type: "button", onclick: () => closeKeys(true) }, t("s.app.close")),
       ),
       h("ul.keys-list", null, keyRows().map(([key, what]) => h("li", null, h("kbd", null, key), h("span", null, what)))),
-      h("p.sub", { style: "margin:0;padding:0 16px 14px" }, "Shortcuts stay quiet while you are typing."),
+      h("p.sub", { style: "margin:0;padding:0 16px 14px" }, t("s.app.shortcutsStayQuietWhileYou")),
     ),
   );
   scrim.addEventListener("click", (e) => {
@@ -1857,7 +1861,7 @@ function setMain(id) {
   writeLastProject(id);
   mainId = id;
   closeProj(false);
-  announce(`${project.name} is the main project`);
+  announce(t("project.isMain", { name: project.name }));
   render();
 }
 
@@ -1894,7 +1898,7 @@ function colorSwatches(project) {
   const accent = accentFor(project.id);
   return h(
     "div.swatches",
-    { role: "group", "aria-label": `Colors for ${project.name}` },
+    { role: "group", "aria-label": t("s.app.colorsFor", { 0: project.name }) },
     PROJECT_PALETTE.map((hex) =>
       h("button.swatch", {
         type: "button",
@@ -1916,7 +1920,7 @@ function colorSwatches(project) {
           applyProjectColor(project.id, "");
         },
       },
-      "Use the board color",
+      t("s.app.useTheBoardColor"),
     ),
   );
 }
@@ -1951,13 +1955,13 @@ function openProj(anchor) {
           h("span.logo", { "aria-hidden": "true" }, projectMark(project.name)),
           h("span.nm", null, project.name),
           project.id === mainId ? h("span.main", null, t("proj.main")) : null,
-          h("span.n" + (n ? ".hot" : ""), { "aria-label": `${n} need you` }, String(n)),
+          h("span.n" + (n ? ".hot" : ""), { "aria-label": t("s.app.needYou", { 0: n }) }, String(n)),
         ),
         h(
           "button.proj-tint",
           {
             type: "button",
-            "aria-label": `Pick a color for ${project.name}`,
+            "aria-label": t("s.app.pickAColorFor", { 0: project.name }),
             "aria-expanded": open ? "true" : "false",
             onclick: (e) => {
               e.stopPropagation();
@@ -1987,7 +1991,7 @@ function openProj(anchor) {
     },
     t("proj.add"),
   );
-  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": "Projects" }, ...rows, set, add);
+  const pop = h("div.proj-pop", { id: "proj-pop", role: "dialog", "aria-label": t("s.app.projects") }, ...rows, set, add);
   document.body.append(pop);
   const rect = anchor.getBoundingClientRect();
   const maxWidth = Math.max(160, window.innerWidth - 16);
@@ -2064,10 +2068,10 @@ applyTheme(readTheme());
 
 function showLoadError(err) {
   const hint = err.inline
-    ? "The board JSON is in this page. It is not fetched."
-    : "Serve the folder over HTTP (for example python3 -m http.server) instead of opening index.html from disk. decision-board.html opens from disk.";
+    ? t("s.app.theBoardJsonIsIn")
+    : t("s.app.serveTheFolderOverHttp");
   els.main.replaceChildren(
-    h("div.set", null, h("h2", null, "Could not load the board"), h("p", null, err.message || "Could not load the board."), h("p.sub", null, hint)),
+    h("div.set", null, h("h2", null, t("s.app.couldNotLoadTheBoard2")), h("p", null, err.message || t("s.app.couldNotLoadTheBoard")), h("p.sub", null, hint)),
   );
 }
 
@@ -2104,7 +2108,7 @@ async function boot() {
     return;
   }
   if (!opened.length) {
-    showLoadError(Object.assign(new Error("No board loaded."), { inline: false }));
+    showLoadError(Object.assign(new Error(t("s.app.noBoardLoaded")), { inline: false }));
     return;
   }
   projects = opened;
@@ -2231,7 +2235,7 @@ function attachTransports() {
 function connectLocalInbox(project) {
   let value = null;
   try {
-    value = window.prompt(`Paste the token that "node scripts/inbox-server.mjs" printed for port ${project.localPort}:`);
+    value = window.prompt(t("s.app.pasteTheTokenThatNode", { 0: project.localPort }));
   } catch {
     value = null;
   }
@@ -2274,7 +2278,7 @@ async function tickPings() {
     if (!fresh.length) continue;
     const item = next.items.find((entry) => entry.id === fresh[0]);
     const count = fresh.length;
-    const title = count === 1 ? "1 new blocking item" : `${count} new blocking items`;
+    const title = tc("count.newBlocking", count);
     const body = item ? `${item.id} · ${item.title}` : project.name;
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
       try {

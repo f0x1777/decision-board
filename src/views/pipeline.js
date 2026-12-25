@@ -1,6 +1,5 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
-import { countPhrase } from "../analytics.js";
+import { t as tn, tc } from "../i18n.js";
 import { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
 import { explicitUrl, issueCoverage, safeColor } from "../model.js";
 import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
@@ -12,12 +11,12 @@ export function roadmapModeSeg(ctx, current) {
   return h(
     "div.rm-line",
     null,
-    h("span.lbl", { id: "rm-view-lbl" }, "View"),
+    h("span.lbl", { id: "rm-view-lbl" }, tn("s.app.view")),
     h(
       "nav.seg",
       { "aria-labelledby": "rm-view-lbl" },
-      h("a", { href: ctx.href("roadmap", null, { tab: null }), aria: { current: current === "timeline" ? "true" : null }, dataset: { fk: "rm-view-timeline" } }, "Timeline"),
-      h("a", { href: ctx.href("roadmap", null, { tab: "pipeline" }), aria: { current: current === "pipeline" ? "true" : null }, dataset: { fk: "rm-view-pipeline" } }, "Pipeline"),
+      h("a", { href: ctx.href("roadmap", null, { tab: null }), aria: { current: current === "timeline" ? "true" : null }, dataset: { fk: "rm-view-timeline" } }, tn("s.pipeline.timeline")),
+      h("a", { href: ctx.href("roadmap", null, { tab: "pipeline" }), aria: { current: current === "pipeline" ? "true" : null }, dataset: { fk: "rm-view-pipeline" } }, tn("s.pipeline.pipeline")),
     ),
   );
 }
@@ -35,7 +34,7 @@ function groupKey(mode, item) {
 }
 
 function groupTitle(ctx, mode, id) {
-  if (!id) return mode === "agent" ? "No agent" : mode === "lane" ? "No lane" : "All items";
+  if (!id) return mode === "agent" ? tn("s.pipeline.noAgent") : mode === "lane" ? tn("s.flow.noLane") : tn("s.pipeline.allItems");
   return mode === "agent" ? ctx.person(id)?.name || id : ctx.lane(id)?.name || id;
 }
 
@@ -86,11 +85,11 @@ export function pipelineView(ctx) {
   );
   const chips = h(
     "div.rm-chips.pl-chips",
-    { role: "group", "aria-label": "Filter by stage" },
+    { role: "group", "aria-label": tn("s.pipeline.filterByStage") },
     h(
       "button.rm-chip",
       { type: "button", "aria-pressed": selected.size === 0 ? "true" : "false", dataset: { fk: "pl-stage-all" }, onclick: () => { selected.clear(); ctx.redraw(); } },
-      "All",
+      tn("s.register.all"),
     ),
     funnel.rows.map((row) =>
       h(
@@ -164,7 +163,7 @@ export function pipelineView(ctx) {
             h("a.iid", { href: ctx.itemHref(item) }, item.id),
             h("a.pl-it-t", { href: ctx.itemHref(item) }, item.title),
             statusPill(item.status),
-            h("span.pl-cnt", null, countPhrase(prs.length, "PR")),
+            h("span.pl-cnt", null, tc("count.prShort", prs.length)),
             issueBar(item, item.id, { compact: true }),
           ),
           prs.length ? h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))) : null,
@@ -179,7 +178,7 @@ export function pipelineView(ctx) {
         h("h2.rm-g", null, mode === "lane" && group.id ? laneDot(ctx.lane(group.id)) : null, groupTitle(ctx, mode, group.id)),
         direct.length ? h("ul.pl-prs.pl-direct", null, direct.map((link) => prRow(ctx, stages, link))) : null,
         rows.length ? h("ul.pl-its", null, rows) : null,
-        quiet && !selected.size ? h("p.rm-note", null, `${countPhrase(quiet, "item")} without pull requests`) : null,
+        quiet && !selected.size ? h("p.rm-note", null, tn("pl.quiet", { list: tc("count.item", quiet) })) : null,
       ),
     );
   }
@@ -188,7 +187,7 @@ export function pipelineView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${countPhrase(funnel.total, "pull request")}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${tc("count.pr", funnel.total)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
     sprintBanner(ctx),
     h(
       "div.rm-tools",
@@ -197,11 +196,11 @@ export function pipelineView(ctx) {
       h(
         "div.rm-line",
         null,
-        h("span.lbl", { id: "pl-group-lbl" }, "Group"),
+        h("span.lbl", { id: "pl-group-lbl" }, tn("s.inbox.group")),
         h(
           "div.seg",
           { role: "group", "aria-labelledby": "pl-group-lbl" },
-          [["lane", "Lane"], ["agent", "Agent"], ["none", "None"]].map(([id, label]) =>
+          [["lane", tn("s.analytics.lane")], ["agent", tn("s.inbox.agent")], ["none", tn("s.inbox.none")]].map(([id, label]) =>
             h("button", { type: "button", "aria-pressed": mode === id ? "true" : "false", dataset: { fk: `pl-group-${id}` }, onclick: () => { writeRoadmapGroup(id); ctx.redraw(); } }, label),
           ),
         ),
@@ -217,15 +216,15 @@ export function pipelineView(ctx) {
           ? h(
               "div.empty",
               null,
-              h("b", null, "No pull requests linked yet"),
-              "Put `links` with `type: \"pr\"` on items (or lanes). Add `stage` to place each one in the pipeline, or `state` and the default stages apply.",
+              h("b", null, tn("s.pipeline.noPullRequestsLinkedYet")),
+              tn("s.pipeline.putLinksWithTypePr"),
               h("pre.an-ex", null, `{ "type": "pr", "number": 131, "title": "Add the importer", "state": "open", "stage": "review" }`),
             )
           : h(
               "div",
               null,
               h("div.pl-sum", { id: "pl-funnel" }, bar, chips),
-              sections.length ? sections : h("p.rm-note", null, "Nothing in this filter."),
+              sections.length ? sections : h("p.rm-note", null, tn("s.pipeline.nothingInThisFilter")),
             ),
       ),
     ),

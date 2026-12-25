@@ -1,5 +1,6 @@
 // Several writers, one project. Each file is merged by id. The page only reads.
 
+import { t } from "./i18n.js";
 import { itemQuestions, turn, nowFor, questionFor } from "./model.js";
 import { isStuck } from "./decide.js";
 
@@ -28,12 +29,12 @@ export function mergeBoards(parts) {
   const issues = [];
   const list = Array.isArray(parts) ? parts.filter((part) => part && part.board && typeof part.board === "object" && !Array.isArray(part.board)) : [];
   if (!list.length) {
-    issues.push({ path: "/", message: "No board file to merge." });
+    issues.push({ path: "/", message: t("s.writers.noBoardFileToMerge") });
     return { board: {}, issues };
   }
   for (const part of parts || []) {
     if (!part || !part.board || typeof part.board !== "object" || Array.isArray(part.board)) {
-      issues.push({ path: String(part?.src || "/"), message: `${part?.src || "A source"} is not a board object.` });
+      issues.push({ path: String(part?.src || "/"), message: t("s.writers.isNotABoardObject", { 0: part?.src || t("writers.aSource") }) });
     }
   }
   const board = clone(list[0].board);
@@ -41,11 +42,12 @@ export function mergeBoards(parts) {
   for (const key of LISTS) board[key] = [];
   const times = [];
   let snapshots = null;
+  let issueDays = null;
   for (const part of list) {
     const src = String(part.src || "board");
     const source = part.board;
     if (source !== list[0].board && source.project?.id && board.project?.id && source.project.id !== board.project.id) {
-      issues.push({ path: src, message: `${src} says project ${source.project.id}. This project is ${board.project.id}. Its rows are still merged.` });
+      issues.push({ path: src, message: t("s.writers.saysProjectThisProjectIs", { 0: src, 1: source.project.id, 2: board.project.id }) });
     }
     const stamp = source.project?.updatedAt;
     if (typeof stamp === "string" && !Number.isNaN(Date.parse(stamp))) times.push(Date.parse(stamp));
@@ -60,7 +62,7 @@ export function mergeBoards(parts) {
         }
         const prior = seen.get(key).get(id);
         if (prior) {
-          issues.push({ path: `/${key}/${id}`, message: `Duplicate id "${id}" in ${src}; kept the copy from ${prior}.` });
+          issues.push({ path: `/${key}/${id}`, message: t("s.writers.duplicateIdInKeptThe", { 0: id, 1: src, 2: prior }) });
           continue;
         }
         seen.get(key).set(id, src);
@@ -69,10 +71,13 @@ export function mergeBoards(parts) {
     }
     // Snapshots from every writer, in source order; burnup keeps the last entry for a repeated date.
     if (Array.isArray(source.snapshots)) snapshots = (snapshots || []).concat(clone(source.snapshots));
+    if (Array.isArray(source.issueDays)) issueDays = (issueDays || []).concat(clone(source.issueDays));
     if (!board.repoActivity && source.repoActivity) board.repoActivity = clone(source.repoActivity);
   }
   if (snapshots) board.snapshots = snapshots;
   else delete board.snapshots;
+  if (issueDays) board.issueDays = issueDays;
+  else delete board.issueDays;
   if (times.length && board.project && typeof board.project === "object") {
     board.project.updatedAt = new Date(Math.min(...times)).toISOString();
   }
@@ -152,8 +157,8 @@ export function flattenAgents(nodes, out = []) {
 
 export function countLabel(node) {
   const parts = [];
-  if (node?.pending) parts.push(`${node.pending} pending`);
-  if (node?.blocked) parts.push(`${node.blocked} blocked`);
+  if (node?.pending) parts.push(t("tree.pending", { n: node.pending }));
+  if (node?.blocked) parts.push(t("tree.blocked", { n: node.blocked }));
   return parts.join(" · ");
 }
 

@@ -44,6 +44,7 @@ test("Analytics shows the same numbers, overall and per lane", async ({ page }) 
   await page.goto("/#/p/quarry/analytics");
   await ready(page);
   await expect(page.locator("[data-plan-line]").first()).toContainText("Original plan: 3 of 18 (16%)");
+  await page.locator("[data-group-progress] .an-row[data-lane='docs'] .lt-name").click();
   await expect(page.locator("[data-group-progress] [data-plan-lane='docs']")).toBeVisible();
 });
 

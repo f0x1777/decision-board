@@ -1,6 +1,6 @@
 import { h, icon } from "../h.js";
 import { entriesForItem, pendingEntries } from "../delivery.js";
-import { t as tn } from "../i18n.js";
+import { t as tn, tc, lazyPair } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
@@ -28,9 +28,9 @@ import { nestGroupLabel, nestedBlock, nestedCrumb } from "./nested.js";
 import { contextBlock } from "./context.js";
 
 const TABS = [
-  ["open", "Open"],
-  ["waiting", "Waiting"],
-  ["resolved", "Resolved"],
+  lazyPair("open", "s.app.open2"),
+  lazyPair("waiting", "s.inbox.waiting"),
+  lazyPair("resolved", "s.inbox.resolved"),
 ];
 const TAB_OF_TURN = { you: "open", waiting: "waiting", resolved: "resolved" };
 
@@ -54,7 +54,7 @@ function undoOf(ctx, itemId, label) {
 function needsSecondConfirm(text) {
   const t = String(text || "").trim();
   if (!t || t === "—" || t === "-") return false;
-  return !/^nothing\b/i.test(t);
+  return !/^(?:nothing|nada)\b/i.test(t);
 }
 
 const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.id.localeCompare(b.id);
@@ -68,9 +68,9 @@ export function inboxGroups(ctx) {
     const only = getActionFilter();
     if (only) items = items.filter((it) => actionType(it, ctx.state) === only);
     return [
-      { key: "confirm", title: "Confirm", sub: "exact object", items: items.filter((i) => i.kind === "confirm") },
-      { key: "decision", title: "Decide", sub: "agent asks", items: items.filter((i) => i.kind === "decision") },
-      { key: "task", title: "Yours to do", sub: "", items: items.filter((i) => i.kind === "task") },
+      { key: "confirm", title: tn("s.inbox.confirm"), sub: tn("inbox.sub.object"), items: items.filter((i) => i.kind === "confirm") },
+      { key: "decision", title: tn("s.inbox.decide"), sub: tn("inbox.sub.asks"), items: items.filter((i) => i.kind === "decision") },
+      { key: "task", title: tn("s.inbox.yoursToDo"), sub: "", items: items.filter((i) => i.kind === "task") },
     ]
       .filter((g) => g.items.length)
       .map((g) => ({ ...g, items: nestedOrder(g.items) }));
@@ -83,7 +83,7 @@ export function inboxGroups(ctx) {
       .map((kind) => ({ key: `wait-${kind}`, title: tn(`wait.group.${kind}`), sub: "", items: nestedOrder(sorted.filter((it) => waitKind(it) === kind)) }))
       .filter((g) => g.items.length);
   }
-  return [{ key: "resolved", title: "Resolved", sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
+  return [{ key: "resolved", title: tn("s.inbox.resolved"), sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
 }
 
 /** A counted set: what waits on the operator first, then by status. */
@@ -123,7 +123,7 @@ export function inboxView(ctx) {
 
   const seg = h(
     "nav.seg",
-    { "aria-label": "Inbox filter" },
+    { "aria-label": tn("s.inbox.inboxFilter") },
     TABS.map(([k]) =>
       h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.seg-n.mono", null, ` ${counts[k]}`)),
     ),
@@ -131,12 +131,12 @@ export function inboxView(ctx) {
 
   const lane = ctx.route.lane && ctx.lane(ctx.route.lane);
   const laneChip = lane
-    ? h("span.chipf", null, laneDot(lane), lane.name, h("button", { type: "button", "aria-label": `Clear lane filter ${lane.name}`, onclick: () => ctx.go(ctx.href("inbox", null, { lane: null })) }, icon("close")))
+    ? h("span.chipf", null, laneDot(lane), lane.name, h("button", { type: "button", "aria-label": tn("s.inbox.clearLaneFilter", { 0: lane.name }), onclick: () => ctx.go(ctx.href("inbox", null, { lane: null })) }, icon("close")))
     : null;
   const agent = ctx.route.agent;
   const agentName = agent ? ctx.person(agent)?.name || agent : "";
   const agentChip = agent
-    ? h("span.chipf", null, agentName, h("button", { type: "button", "aria-label": `Clear agent filter ${agentName}`, onclick: () => ctx.go(ctx.href("inbox", null, { agent: null })) }, icon("close")))
+    ? h("span.chipf", null, agentName, h("button", { type: "button", "aria-label": tn("s.inbox.clearAgentFilter", { 0: agentName }), onclick: () => ctx.go(ctx.href("inbox", null, { agent: null })) }, icon("close")))
     : null;
 
   const view = h(
@@ -146,14 +146,14 @@ export function inboxView(ctx) {
       "div.top",
       null,
       h("h1", { id: "h-inbox" }, tn("nav.inbox")),
-      h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
+      h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || tc("count.needYou", counts.open)}`),
       laneChip,
       agentChip,
       Object.hasOwn(SETS, tab)
         ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
         : null,
       h("span.sp"),
-      h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
+      h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, tn("s.focus.focus"), h("kbd", null, "f")),
       seg,
     ),
     sprintBanner(ctx),
@@ -162,9 +162,9 @@ export function inboxView(ctx) {
       `div.inbox${ctx.route.id ? ".has-detail" : ""}${ctx.density === "compact" ? ".compact" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
-      h("div.read", { role: "region", "aria-label": "Selected item", "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, "Nothing selected"), "Pick an item from the list."))),
+      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
       // Compact folds the properties into a Details disclosure under the card, so the decision gets the width.
-      ctx.density === "compact" ? null : sel ? h("aside.props", { "aria-label": "Properties" }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": "Properties" }),
+      ctx.density === "compact" ? null : sel ? h("aside.props", { "aria-label": tn("s.inbox.properties") }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": tn("s.inbox.properties") }),
     ),
   );
   return view;
@@ -178,7 +178,7 @@ function rigorBar(ctx) {
   if (!values.length) return null;
   const tab = currentTab(ctx);
   const link = (label, value) => h("a", { href: ctx.href("inbox", null, { rigor: value, tab }), aria: { current: (cur || null) === value ? "true" : null }, dataset: { rigor: value || "all" } }, label);
-  return h("nav.rigorbar", { "aria-label": "Filter by rigor" }, h("span.lbl", null, "Rigor"), link("All", null), values.map((v) => link(v, v)));
+  return h("nav.rigorbar", { "aria-label": tn("s.inbox.filterByRigor") }, h("span.lbl", null, tn("s.inbox.rigor")), link(tn("s.register.all"), null), values.map((v) => link(v, v)));
 }
 
 /** Opening an item inside a collapsed section expands it. A later redraw of the same item does not. */
@@ -203,7 +203,7 @@ function groupBlock(ctx, groups, g, sel) {
     const next = !collapsed;
     if (e.altKey) writeSectionsCollapsed(projectId, groups.map((group) => group.key), next);
     else writeSectionCollapsed(projectId, g.key, next);
-    const phrase = e.altKey ? (next ? "Sections collapsed" : "Sections expanded") : `${g.title} ${next ? "collapsed" : "expanded"}`;
+    const phrase = e.altKey ? (next ? tn("s.inbox.sectionsCollapsed") : tn("s.inbox.sectionsExpanded")) : `${g.title} ${next ? "collapsed" : "expanded"}`;
     ctx.announce?.(phrase);
     ctx.redraw?.();
   };
@@ -270,9 +270,9 @@ function listPane(ctx, groups, sel, tab) {
     const filtered = filteredEmpty(ctx, tab);
     if (filtered) return h("div.list", null, chips, filtered);
     const msg = {
-      open: ["Nothing needs you", "Agents are working. New asks show up here."],
-      waiting: ["Nothing is waiting", "Everything open is in your hands."],
-      resolved: ["Nothing resolved yet", "Confirmed, answered and done items land here."],
+      open: [tn("s.inbox.nothingNeedsYou"), tn("s.inbox.agentsAreWorkingNewAsks")],
+      waiting: [tn("s.inbox.nothingIsWaiting"), tn("s.inbox.everythingOpenIsInYour")],
+      resolved: [tn("s.inbox.nothingResolvedYet"), tn("s.inbox.confirmedAnsweredAndDoneItems")],
     }[tab];
     if (tab === "open" && getActionFilter()) {
       msg[0] = tn("act.empty.title");
@@ -283,7 +283,7 @@ function listPane(ctx, groups, sel, tab) {
   revealSelection(ctx, groups);
   return h(
     "nav.list",
-    { "aria-label": "Inbox items", "data-tour": "list" },
+    { "aria-label": tn("s.inbox.inboxItems"), "data-tour": "list" },
     chips,
     groups.map((g) => groupBlock(ctx, groups, g, sel)),
   );
@@ -324,12 +324,12 @@ function listRow(ctx, it, sel) {
   const files = attachmentCount(ctx, it);
   const blocking = blockingMark(it, ctx.state, ctx.now);
   const askedRel = needsOperator(it, ctx.state) ? askedInfo(askedAtOf(it, ctx.state), ctx.now, ctx.tz)?.rel : null;
-  const asked = askedRel ? h("span.asked", null, `Asked ${askedRel}`) : null;
+  const asked = askedRel ? h("span.asked", null, tn("s.inbox.asked2", { 0: askedRel })) : null;
   const unsent = ctx.delivery?.applies && pendingEntries(entriesForItem(ctx.delivery.entries, it.id)).length ? h("span.unsent", { dataset: { delivery: "pending" } }, tx("delivery.notsent")) : null;
   const compact = ctx.density === "compact";
   const moved = fromPill(ctx, it);
   const stale = isStaleItem(it, ctx.state.project, ctx.now)
-    ? h("span.stale", { title: `Open, with no update for over ${itemStaleAfterHours(ctx.state.project)} h` }, "Stale")
+    ? h("span.stale", { title: tn("s.inbox.openWithNoUpdateFor", { 0: itemStaleAfterHours(ctx.state.project) }) }, tn("s.inbox.stale"))
     : null;
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
@@ -352,12 +352,12 @@ function listRow(ctx, it, sel) {
           !compact && it.model ? h("span.chip.mdl", { title: it.modelWhy || null, dataset: { model: it.model } }, modelLabel(ctx.state, it.model)) : null,
           !compact && lc ? h("span", null, lc) : null,
           files
-            ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` attachment${files === 1 ? "" : "s"}`))
+            ? h("span.acount", null, icon("clip"), String(files), h("span.sr-only", null, ` ${tc("count.attachment", files).replace(/^\d+ /, "")}`))
             : null,
           asked,
           unsent,
           blocking,
-          cs?.state === "expired" ? h("span.exp", null, "Confirmation expired") : null,
+          cs?.state === "expired" ? h("span.exp", null, tn("s.inbox.confirmationExpired")) : null,
           stale,
           // The asked age already says how long it has waited; a second age next to it only repeats it.
           !compact && it.updatedAt ? relTimeEl(it.updatedAt, ctx) : null,
@@ -374,7 +374,7 @@ function readPane(ctx, it) {
   return h(
     "div.read-in",
     null,
-    h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), "Inbox"),
+    h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), tn("nav.inbox")),
     nestedCrumb(ctx, it),
     h(
       "div.kicker",
@@ -382,7 +382,7 @@ function readPane(ctx, it) {
       h("span.mono", null, it.id),
       h("span", { "aria-hidden": "true" }, "·"),
       lane ? h("span", { style: "display:inline-flex;align-items:center;gap:6px" }, laneDot(lane), lane.name) : null,
-      it.week ? [h("span", { "aria-hidden": "true" }, "·"), h("span", null, `Week ${it.week}`)] : null,
+      it.week ? [h("span", { "aria-hidden": "true" }, "·"), h("span", null, tn("s.inbox.week", { 0: it.week }))] : null,
       h("span", { "aria-hidden": "true" }, "·"),
       statusPill(it.status),
     ),
@@ -477,7 +477,7 @@ function ackLine(ctx, it) {
   if (!acked.length) return null;
   const last = acked[0];
   const who = last.ackBy ? ` · ${last.ackBy}` : "";
-  return h("p.ack-line", { role: "status" }, `Received by agent${who} · `, relTimeEl(last.ackAt, ctx));
+  return h("p.ack-line", { role: "status" }, tn("inbox.received", { who }), relTimeEl(last.ackAt, ctx));
 }
 
 function recordedDecisionVisuals(ctx, it) {
@@ -487,7 +487,7 @@ function recordedDecisionVisuals(ctx, it) {
     "div.recorded-visuals",
     null,
     rows.map((d) => [
-      h("p.sub", null, "Recorded decision", d.decision ? ` · ${d.decision}` : ""),
+      h("p.sub", null, tn("s.inbox.recordedDecision"), d.decision ? ` · ${d.decision}` : ""),
       d.note ? h("p.sub", null, d.note) : null,
       renderVisuals(d.visuals, "decision"),
     ]),
@@ -523,40 +523,40 @@ function confirmCard(ctx, it) {
   const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
 
   const pill = {
-    pending: h("span.pill.sig", null, "Needs confirmation"),
-    valid: h("span.pill.grn", null, "Confirmed"),
-    expired: h("span.pill.red", null, "Expired"),
+    pending: h("span.pill.sig", null, tn("s.inbox.needsConfirmation")),
+    valid: h("span.pill.grn", null, tn("s.inbox.confirmed")),
+    expired: h("span.pill.red", null, tn("s.inbox.expired")),
   }[cs.state];
 
   let copyBtn;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(pkg.object, null, 2));
-      copyBtn.textContent = "Copied";
+      copyBtn.textContent = tn("s.mermaid.copied");
     } catch {
-      copyBtn.textContent = "Copy failed";
+      copyBtn.textContent = tn("s.mermaid.copyFailed");
     }
-    setTimeout(() => (copyBtn.textContent = "Copy"), 1600);
+    setTimeout(() => (copyBtn.textContent = tn("s.mermaid.copy")), 1600);
   };
-  copyBtn = h("button.copy", { type: "button", onclick: copy, "aria-label": "Copy the exact object as JSON" }, "Copy");
+  copyBtn = h("button.copy", { type: "button", onclick: copy, "aria-label": tn("s.inbox.copyTheExactObjectAs") }, tn("s.mermaid.copy"));
 
   let note = null;
   if (cs.state === "expired") {
     note = h(
       "div.slab-note",
       { role: "status" },
-      h("b", null, "Confirmation expired — object changed. "),
-      "You confirmed ", relTimeEl(cs.c.at, ctx, { abs: true }), ". Changed since: ",
+      h("b", null, tn("s.inbox.confirmationExpiredObjectChanged")),
+      tn("s.inbox.youConfirmed"), relTimeEl(cs.c.at, ctx, { abs: true }), tn("s.inbox.changedSince"),
       h("span.mono", null, cs.changed.join(", ")),
-      ". Review the highlighted lines and confirm again.",
+      tn("s.inbox.reviewTheHighlightedLinesAnd"),
     );
   } else if (cs.state === "valid") {
-    note = h("div.slab-note.ok", { role: "status" }, h("b", null, "Confirmed as is. "), relTimeEl(cs.c.at, ctx, { abs: true }), " · valid while the object stays exactly like this.");
+    note = h("div.slab-note.ok", { role: "status" }, h("b", null, tn("s.inbox.confirmedAsIs")), relTimeEl(cs.c.at, ctx, { abs: true }), tn("s.inbox.validWhileTheObjectStays"));
   }
 
-  let hint = "Valid only for this exact object";
-  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = ["You said not yet ", relTimeEl(notYet.at, ctx, { abs: true })];
-  if (cs.state === "valid") hint = it.status === "done" ? "Executed and recorded" : `${agent?.name || "The agent"} executes next`;
+  let hint = tn("s.inbox.validOnlyForThisExact");
+  if (cs.state === "pending" && notYet?.decision === "not_yet") hint = [tn("s.inbox.youSaidNotYet"), relTimeEl(notYet.at, ctx, { abs: true })];
+  if (cs.state === "valid") hint = it.status === "done" ? tn("s.inbox.executedAndRecorded") : `${agent?.name || tn("s.inbox.theAgent")} executes next`;
 
   const irreversible = needsSecondConfirm(pkg.irreversible);
 
@@ -570,7 +570,7 @@ function confirmCard(ctx, it) {
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
-      `Confirmed ${it.id}`,
+      tn("s.app.confirmed", { 0: it.id }),
       null,
       undoOf(ctx, it.id, "confirmation"),
     );
@@ -578,7 +578,7 @@ function confirmCard(ctx, it) {
 
   const handleConfirm = (e) => {
     if (!irreversible) return commitConfirm();
-    confirmInPlace(e.currentTarget, { prompt: "Confirm — can't be undone?", commit: commitConfirm });
+    confirmInPlace(e.currentTarget, { prompt: tn("s.focus.confirmCanTBeUndone"), commit: commitConfirm });
   };
 
   const handleNotYet = () => {
@@ -591,7 +591,7 @@ function confirmCard(ctx, it) {
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
-      `Not yet · ${it.id}`,
+      tn("s.inbox.notYet2", { 0: it.id }),
       null,
       undoOf(ctx, it.id, "not yet"),
     );
@@ -601,39 +601,39 @@ function confirmCard(ctx, it) {
     cs.state === "valid"
       ? []
       : [
-          h("button.btn", { type: "button", disabled: ro, onclick: handleNotYet }, "Not yet"),
+          h("button.btn", { type: "button", disabled: ro, onclick: handleNotYet }, tn("s.inbox.notYet")),
           acceptTarget(it, ctx.state)
-            ? h("button.btn.sig", { type: "button", disabled: ro, "data-accept": "1", onclick: handleConfirm }, "Accept recommendation")
+            ? h("button.btn.sig", { type: "button", disabled: ro, "data-accept": "1", onclick: handleConfirm }, tn("s.focus.acceptRecommendation"))
             : null,
           h(
             acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
             { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleConfirm },
-            "Confirm as is",
+            tn("s.decide.confirmAsIs"),
           ),
         ];
 
   return h(
     "section.slab",
-    { "aria-label": "Exact confirmation", "data-tour": "confirm", dataset: { flash: "" } },
+    { "aria-label": tn("s.tour.exactConfirmation"), "data-tour": "confirm", dataset: { flash: "" } },
     h(
       "div.slab-h",
       null,
       h("div.faces", null, face(agent), face(me)),
-      h("div.say", null, h("b", null, `${agent?.name || "An agent"} asks for your exact confirmation`), h("span", null, pkg.policy || "Protected operation")),
+      h("div.say", null, h("b", null, tn("s.inbox.asksForYourExactConfirmation", { 0: agent?.name || tn("s.inbox.anAgent") })), h("span", null, pkg.policy || tn("s.inbox.protectedOperation"))),
       pill,
     ),
     h(
       "dl",
       null,
-      h("dt", null, "What happens"), h("dd", null, pkg.what || "—"),
-      h("dt", null, "What changes"), h("dd", null, pkg.changes || "—"),
+      h("dt", null, tn("s.inbox.whatHappens")), h("dd", null, pkg.what || "—"),
+      h("dt", null, tn("s.inbox.whatChanges")), h("dd", null, pkg.changes || "—"),
       irreversible
-        ? h("div.irreversible-row", null, h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible))
-        : [h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible || "—")],
-      h("dt", null, "How to revert"), h("dd", null, pkg.undo || "—"),
+        ? h("div.irreversible-row", null, h("dt", null, tn("s.inbox.canTBeUndone")), h("dd", null, pkg.irreversible))
+        : [h("dt", null, tn("s.inbox.canTBeUndone")), h("dd", null, pkg.irreversible || "—")],
+      h("dt", null, tn("s.inbox.howToRevert")), h("dd", null, pkg.undo || "—"),
     ),
     contextBlock(ctx, it, { pkg }),
-    h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
+    h("div.obj", { role: "group", "aria-label": tn("s.inbox.exactObject") }, copyBtn, objectLines(pkg.object, cs.changed)),
     confirmDiff(it, pkg) ? diffBlock(confirmDiff(it, pkg).before, confirmDiff(it, pkg).after) : null,
     adviceNote(it, ctx.state),
     note,
@@ -673,7 +673,7 @@ function questionCard(ctx, it, q) {
           h("input", { type: "radio", name: `q-${q.id}`, value: o.id, checked: draft.choice === o.id, onchange: () => (draft.choice = o.id) }),
           h("span.oid", null, o.id),
           h("span.ol", null, o.label),
-          o.id === recommendedId ? h("span.pill.sig", null, "Recommended") : h("span"),
+          o.id === recommendedId ? h("span.pill.sig", null, tn("s.focus.recommended")) : h("span"),
           o.detail ? h("span.od", null, o.detail) : null,
         ),
         renderVisuals(o.visuals, "option"),
@@ -681,8 +681,8 @@ function questionCard(ctx, it, q) {
     ),
   );
   const ta = h("textarea.ta", {
-    "aria-label": "Anything the agent should know (optional)",
-    placeholder: "Anything the agent should know (optional)",
+    "aria-label": tn("s.inbox.anythingTheAgentShouldKnow"),
+    placeholder: tn("s.inbox.anythingTheAgentShouldKnow"),
     disabled: ro,
     value: draft.text,
     oninput: (e) => (draft.text = e.target.value),
@@ -703,7 +703,7 @@ function questionCard(ctx, it, q) {
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
-      `Answered ${it.id}`,
+      tn("s.app.answered", { 0: it.id }),
       null,
       undoOf(ctx, it.id, `answer ${choice}`),
     );
@@ -711,13 +711,13 @@ function questionCard(ctx, it, q) {
 
   return h(
     "section.slab",
-    { "aria-label": "Decision", dataset: { flash: "", question: q.id } },
+    { "aria-label": tn("s.focus.decision"), dataset: { flash: "", question: q.id } },
     h(
       "div.slab-h",
       null,
       h("div.faces", null, face(agent), face(me)),
-      h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
-      answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
+      h("div.say", null, h("b", null, tn("s.inbox.needsADecision2", { 0: agent?.name || tn("s.inbox.anAgent") })), h("span", null, recommendedId ? tn("s.inbox.recommends", { 0: recommendedId }) : tn("s.inbox.pickOneOption"))),
+      answered ? h("span.pill.grn", null, tn("s.app.answered", { 0: answered.choice })) : h("span.pill.amb", null, tn("s.inbox.needsADecision")),
     ),
     main ? adviceNote(it, ctx.state) : null,
     contextBlock(ctx, it, { question: q, main }),
@@ -726,7 +726,7 @@ function questionCard(ctx, it, q) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
+      h("span.hint", null, answered ? [tn("s.inbox.youAnswered", { 0: answered.choice }), relTimeEl(answered.at, ctx, { abs: true })] : tn("s.inbox.theAgentPicksThisUp")),
       target
         ? h(
             "button.btn.sig",
@@ -744,27 +744,27 @@ function questionCard(ctx, it, q) {
                     ctx.setPendingFocus("detail");
                     ctx.go(nextHref);
                   },
-                  `Answered ${it.id}`,
+                  tn("s.app.answered", { 0: it.id }),
                   null,
                   undoOf(ctx, it.id, `answer ${target.choice}`),
                 );
               },
             },
-            "Accept recommendation",
+            tn("s.focus.acceptRecommendation"),
           )
         : null,
       h(
         target ? "button.btn" : "button.btn.sig",
         { type: "button", disabled: ro, dataset: { fk: main ? "confirm" : `answer-${q.id}` }, onclick: handleAnswer },
-        answered ? "Update answer" : "Send answer",
+        answered ? tn("s.inbox.updateAnswer") : tn("s.inbox.sendAnswer"),
       ),
     ),
   );
 }
 
 function blockedLine(block) {
-  if (!block.by.length) return "Blocked. The board does not say by what";
-  return `Blocked by ${block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ")}`;
+  if (!block.by.length) return tn("s.inbox.blockedTheBoardDoesNot");
+  return tn("s.inbox.blockedBy", { 0: block.by.map((b) => (b.title ? `${b.id} ${b.title}` : b.id)).join(", ") });
 }
 
 /** The task card prints the summary itself when it has no checklist of the person's own steps. */
@@ -780,7 +780,7 @@ function taskCard(ctx, it) {
   const block = taskBlockers(it, ctx.state);
   const action = actionOf(it);
   const reply = replyOnly(action);
-  const dueParts = it.due ? [`Due ${fmtDay(parseDay(it.due))}`, d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : "No deadline";
+  const dueParts = it.due ? [tn("s.inbox.due", { 0: fmtDay(parseDay(it.due)) }), d != null && !done ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null] : tn("s.focus.noDeadline");
   const asked = done ? null : askedLine(it, ctx);
   const metaLine = asked ? [asked, " · ", dueParts] : dueParts;
   // Agent side steps are not the person's checklist; the Progress pane still lists every step.
@@ -794,9 +794,9 @@ function taskCard(ctx, it) {
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
-      `Marked ${it.id} done`,
+      tn("s.app.markedDone", { 0: it.id }),
       null,
-      undoOf(ctx, it.id, "marked done"),
+      undoOf(ctx, it.id, tn("s.inbox.markedDone")),
     );
   };
 
@@ -805,20 +805,20 @@ function taskCard(ctx, it) {
       async () => {
         await ctx.store.setStatus(it.id, "todo");
       },
-      `Reopened ${it.id}`,
+      tn("s.inbox.reopened", { 0: it.id }),
       null,
       undoOf(ctx, it.id, "reopened"),
     );
 
   return h(
     "section.slab",
-    { "aria-label": "Your task", dataset: { flash: "" } },
+    { "aria-label": tn("s.inbox.yourTask"), dataset: { flash: "" } },
     h(
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? "Done" : action ? action.text : block.blocked ? "Blocked" : "Yours to do"), h("span", null, block.blocked && !done ? blockedLine(block) : metaLine)),
-      done ? h("span.pill.grn", null, "Done") : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, "You"),
+      h("div.say", null, h("b", null, done ? tn("s.model.done") : action ? action.text : block.blocked ? tn("s.model.blocked") : tn("s.inbox.yoursToDo")), h("span", null, block.blocked && !done ? blockedLine(block) : metaLine)),
+      done ? h("span.pill.grn", null, tn("s.model.done")) : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, tn("s.lite.you")),
     ),
     mine.length
       ? h("ol.steps", { style: "padding:12px 18px 0;border-top:1px solid var(--edge)" }, mine.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label))))
@@ -830,10 +830,10 @@ function taskCard(ctx, it) {
     h(
       "div.slab-f",
       null,
-      h("span.hint", null, done ? "Marked done" : block.blocked ? "Blocked, so there may be nothing to do yet" : !action ? "" : reply ? `Reply ${action.where}. The board cannot take this answer.` : "Mark it done when it is finished"),
+      h("span.hint", null, done ? tn("s.inbox.markedDone") : block.blocked ? tn("s.inbox.blockedSoThereMayBe") : !action ? "" : reply ? tn("s.inbox.replyTheBoardCannotTake", { 0: action.where }) : tn("s.inbox.markItDoneWhenIt")),
       done
-        ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, "Reopen")
-        : h(reply || !action || block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, "Mark done"),
+        ? h("button.btn", { type: "button", disabled: ro, onclick: handleReopen }, tn("s.inbox.reopen"))
+        : h(reply || !action || block.blocked ? "button.btn" : "button.btn.sig", { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleMarkDone }, tn("s.focus.markDone")),
     ),
   );
 }
@@ -852,9 +852,9 @@ function linkedWork(ctx, it) {
   return h(
     "section.linked",
     { "aria-labelledby": "h-linked" },
-    h("h3", { id: "h-linked" }, "Linked work", label ? h("span", { dataset: { work: "" } }, label) : null),
+    h("h3", { id: "h-linked" }, tn("s.inbox.linkedWork"), label ? h("span", { dataset: { work: "" } }, label) : null),
     issueLine(it),
-    links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, "No issues or pull requests linked yet."),
+    links.length ? workChips(links, ctx) : h("p.sub", { style: "margin:0" }, tn("s.inbox.noIssuesOrPullRequests")),
   );
 }
 
@@ -864,15 +864,15 @@ function confirmSteps(it, ctx) {
   const ok = cs.state === "valid";
   const done = it.status === "done";
   return [
-    { label: "Package prepared", state: has ? "done" : "now" },
-    { label: "Preflight, read-only", state: has ? "done" : "todo" },
-    { label: "You confirm", state: ok ? "done" : has ? "now" : "todo" },
-    { label: "Agent executes", state: done ? "done" : ok ? "now" : "todo" },
-    { label: "Postflight recorded", state: done ? "done" : "todo" },
+    { label: tn("s.inbox.packagePrepared"), state: has ? "done" : "now" },
+    { label: tn("s.inbox.preflightReadOnly"), state: has ? "done" : "todo" },
+    { label: tn("s.inbox.youConfirm"), state: ok ? "done" : has ? "now" : "todo" },
+    { label: tn("s.inbox.agentExecutes"), state: done ? "done" : ok ? "now" : "todo" },
+    { label: tn("s.inbox.postflightRecorded"), state: done ? "done" : "todo" },
   ];
 }
 
-const NEEDS = { confirm: "Exact confirmation", decision: "Your decision", task: "You" };
+const NEEDS = { get confirm() { return tn("s.tour.exactConfirmation"); }, get decision() { return tn("s.inbox.yourDecision"); }, get task() { return tn("s.lite.you"); } };
 
 /** The package a confirm item shows, or null. */
 function pkgOf(ctx, it) {
@@ -883,7 +883,7 @@ function pkgOf(ctx, it) {
 function depLink(ctx, id) {
   const dep = ctx.item(id);
   if (!dep) return h("span", null, id);
-  return h("a", { href: ctx.itemHref(dep), dataset: { dep: id }, title: dep.title }, `${id} · ${dep.title}`, dep.status === "done" ? " (done)" : "");
+  return h("a", { href: ctx.itemHref(dep), dataset: { dep: id }, title: dep.title }, `${id} · ${dep.title}`, dep.status === "done" ? tn("s.inbox.done") : "");
 }
 
 /** "Waiting on a pull request · #12 · note". The ref is a link only when it is an item id or an http(s) URL. */
@@ -909,11 +909,11 @@ export function propsPane(ctx, it) {
     h(
       "div.pgrp",
       null,
-      h("h4", null, "Properties"),
+      h("h4", null, tn("s.inbox.properties")),
       h(
         "div.prop",
         null,
-        h("label", { for: selId }, "Status"),
+        h("label", { for: selId }, tn("s.inbox.status")),
         h(
           "span.v",
           null,
@@ -924,42 +924,42 @@ export function propsPane(ctx, it) {
           ),
         ),
       ),
-      h("div.prop", null, h("span", null, "Needs"), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? "Agent" : "Nothing")),
-      h("div.prop", null, h("span", null, "Owner"), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
+      h("div.prop", null, h("span", null, tn("s.inbox.needs")), h("span.v", null, t === "you" ? NEEDS[it.kind] : t === "waiting" ? tn("s.inbox.agent") : tn("s.inbox.nothing"))),
+      h("div.prop", null, h("span", null, tn("s.inbox.owner")), h("span.v", null, face(owner, "face sm"), owner?.name || it.owner)),
       fromPill(ctx, it) ? h("div.prop", { dataset: { prop: "plannedSprint" } }, h("span", null, tx("plan.prop")), h("span.v", null, fromPill(ctx, it))) : null,
-      it.agent ? h("div.prop", null, h("span", null, "Agent"), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
-      it.group ? h("div.prop", null, h("span", null, "Group"), h("span.v", null, it.group)) : null,
-      it.parentAgent ? h("div.prop", null, h("span", null, "Reports to"), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
+      it.agent ? h("div.prop", null, h("span", null, tn("s.inbox.agent")), h("span.v", null, ctx.person(it.agent)?.name || it.agent)) : null,
+      it.group ? h("div.prop", null, h("span", null, tn("s.inbox.group")), h("span.v", null, it.group)) : null,
+      it.parentAgent ? h("div.prop", null, h("span", null, tn("s.inbox.reportsTo")), h("span.v", null, ctx.person(it.parentAgent)?.name || it.parentAgent)) : null,
       it.model
         ? h("div.prop", { dataset: { prop: "model" } }, h("span", null, tx("item.model")), h("span.v", null, h("span.chip", null, modelLabel(ctx.state, it.model)), it.reviewer ? h("span.sub", null, `${tx("item.reviewer")} · ${modelLabel(ctx.state, it.reviewer)}`) : null))
         : it.reviewer
           ? h("div.prop", { dataset: { prop: "reviewer" } }, h("span", null, tx("item.reviewer")), h("span.v", null, h("span.chip", null, modelLabel(ctx.state, it.reviewer))))
           : null,
       it.modelWhy ? h("div.prop.top-a", { dataset: { prop: "model-why" } }, h("span", null, tx("item.modelWhy")), h("span.v", null, it.modelWhy)) : null,
-      byList(it).length ? h("div.prop", null, h("span", null, "By"), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
-      it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, "Rigor"), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
-      it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, "Done when"), h("span.v", null, it.doneWhen)) : null,
+      byList(it).length ? h("div.prop", null, h("span", null, tn("s.inbox.by")), h("span.v", null, byList(it).map((id) => rosterName(ctx.state, id)).join(", "))) : null,
+      it.rigor ? h("div.prop", { dataset: { prop: "rigor" } }, h("span", null, tn("s.inbox.rigor")), h("span.v", null, h("span.chip", null, it.rigor), it.rigorNote ? h("span.sub", null, it.rigorNote) : null)) : null,
+      it.doneWhen ? h("div.prop.top-a", { dataset: { prop: "done-when" } }, h("span", null, tn("s.inbox.doneWhen")), h("span.v", null, it.doneWhen)) : null,
       waitingOnOf(it) ? h("div.prop.top-a", { dataset: { prop: "waiting-on" } }, h("span", null, tx("wait.on")), h("span.v", null, waitingOnLine(ctx, it))) : null,
-      it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, "Depends on"), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
-      it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, "Updated"), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
-      it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, "Blocked since"), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
-      pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, "Prepared"), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
-      askedAtOf(it, ctx.state) ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, "Asked"), h("span.v", null, relTimeEl(askedAtOf(it, ctx.state), ctx))) : null,
+      it.deps?.length ? h("div.prop.top-a", { dataset: { prop: "deps" } }, h("span", null, tn("s.inbox.dependsOn")), h("span.v", null, h("span.depl", null, it.deps.map((id) => depLink(ctx, id))))) : null,
+      it.updatedAt ? h("div.prop", { dataset: { prop: "updated" } }, h("span", null, tn("s.inbox.updated")), h("span.v", null, relTimeEl(it.updatedAt, ctx))) : null,
+      it.blockedSince ? h("div.prop", { dataset: { prop: "blocked-since" } }, h("span", null, tn("s.inbox.blockedSince")), h("span.v", null, relTimeEl(it.blockedSince, ctx))) : null,
+      pkgOf(ctx, it)?.preparedAt ? h("div.prop", { dataset: { prop: "prepared" } }, h("span", null, tn("s.inbox.prepared")), h("span.v", null, relTimeEl(pkgOf(ctx, it).preparedAt, ctx))) : null,
+      askedAtOf(it, ctx.state) ? h("div.prop", { dataset: { prop: "asked" } }, h("span", null, tn("s.inbox.asked")), h("span.v", null, relTimeEl(askedAtOf(it, ctx.state), ctx))) : null,
       it.start || it.due
-        ? h("div.prop", null, h("span", null, "Window"), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
+        ? h("div.prop", null, h("span", null, tn("s.inbox.window")), h("span.v.mono", null, [it.start && fmtDay(parseDay(it.start)), it.due && fmtDay(parseDay(it.due))].filter(Boolean).join(" – "), it.due ? [" · ", relTimeEl(it.due, ctx, { future: true })] : null))
         : null,
     ),
     steps
-      ? h("div.pgrp", null, h("h4", null, "Progress"), h("ol.steps", null, steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label)))))
+      ? h("div.pgrp", null, h("h4", null, tn("s.inbox.progress")), h("ol.steps", null, steps.map((s) => h(`li.step${s.state === "done" ? ".done" : s.state === "now" ? ".now" : ""}`, null, h("i"), h("span", null, s.label)))))
       : null,
     h(
       "div.pgrp",
       null,
-      h("h4", null, "Linked"),
-      h("div.prop", null, h("span", null, "Work"), h("span.v", null, linkCountLabel(it) || "None")),
-      summary ? h("div.prop", null, h("span", null, "State"), h("span.v", null, summary)) : null,
-      ms ? h("div.prop", null, h("span", null, "Milestone"), h("span.v", null, `${ms.title} · ${fmtDay(parseDay(ms.date))}`)) : null,
-      h("div.prop", null, h("span", null, "Sprint"), h("span.v", null, ctx.state.sprints.find((s) => s.id === it.sprint)?.name || it.sprint)),
+      h("h4", null, tn("s.inbox.linked")),
+      h("div.prop", null, h("span", null, tn("s.inbox.work")), h("span.v", null, linkCountLabel(it) || tn("s.inbox.none"))),
+      summary ? h("div.prop", null, h("span", null, tn("s.inbox.state")), h("span.v", null, summary)) : null,
+      ms ? h("div.prop", null, h("span", null, tn("s.inbox.milestone")), h("span.v", null, `${ms.title} · ${fmtDay(parseDay(ms.date))}`)) : null,
+      h("div.prop", null, h("span", null, tn("s.inbox.sprint")), h("span.v", null, ctx.state.sprints.find((s) => s.id === it.sprint)?.name || it.sprint)),
     ),
   );
 }
@@ -972,8 +972,8 @@ function thread(ctx, it) {
   const ta = h("textarea", {
     id: `note-${it.id}`,
     rows: 2,
-    placeholder: `Leave a note for ${noteAddressee(it, ctx.state)}…`,
-    "aria-label": "Note",
+    placeholder: tn("s.inbox.leaveANoteFor", { 0: noteAddressee(it, ctx.state) }),
+    "aria-label": tn("s.inbox.note"),
     "aria-describedby": hintId,
     disabled: ro,
     value: draft,
@@ -997,7 +997,7 @@ function thread(ctx, it) {
     const text = (ctx.ui.notes[it.id] || "").trim();
     if (!text) return;
     ctx.ui.notes[it.id] = "";
-    ctx.act(() => ctx.store.addNote(it.id, text), "Note added", "note", undoOf(ctx, it.id, "note"));
+    ctx.act(() => ctx.store.addNote(it.id, text), tn("s.inbox.noteAdded"), "note", undoOf(ctx, it.id, "note"));
   };
   const fileInput = h("input.attach-input", {
     type: "file",
@@ -1058,14 +1058,14 @@ function thread(ctx, it) {
         fileInput,
         h(
           "button.clip",
-          { type: "button", "aria-label": "Attach a file", "aria-describedby": hintId, "data-tour": "attachments", disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
+          { type: "button", "aria-label": tn("s.inbox.attachAFile"), "aria-describedby": hintId, "data-tour": "attachments", disabled: ro, dataset: { fk: "attach" }, onclick: () => fileInput.click() },
           icon("clip"),
         ),
         h(
           "button.clip",
           {
             type: "button",
-            "aria-label": "Paste a link",
+            "aria-label": tn("s.inbox.pasteALink"),
             "aria-expanded": linkOpen ? "true" : "false",
             disabled: ro,
             onclick: () => {
@@ -1080,17 +1080,17 @@ function thread(ctx, it) {
       h(
         "span.hint",
         null,
-        ctx.state.project.notesHint || "Agents read notes on their next check",
+        ctx.state.project.notesHint || tn("s.inbox.agentsReadNotesOnTheir"),
         " ",
-        h("span.attach-hint", { id: hintId }, "Attach a screenshot or paste a link for the agent."),
+        h("span.attach-hint", { id: hintId }, tn("s.inbox.attachAScreenshotOrPaste")),
       ),
-      h("button.btn", { type: "submit", disabled: ro }, "Add note"),
+      h("button.btn", { type: "submit", disabled: ro }, tn("s.inbox.addNote")),
     ),
   );
   return h(
     "section.thread",
     { "aria-labelledby": "h-activity" },
-    h("h3", { id: "h-activity" }, "Activity", events.length ? h("span", null, String(events.length)) : null),
+    h("h3", { id: "h-activity" }, tn("s.inbox.activity"), events.length ? h("span", null, String(events.length)) : null),
     events.map((ev) => {
       const p = ctx.person(ev.actor);
       return h(
@@ -1098,10 +1098,10 @@ function thread(ctx, it) {
         null,
         avatar(p),
         h("span", null, h("b", { style: "font-weight:500" }, p?.name || ev.actor), " ", ev.kind === "note" ? h("span.note", null, ev.text) : ev.text),
-        h("span.ev-t", null, agoTime(ev.at, ctx), ev.repliedAt ? [" · replied ", relTimeEl(ev.repliedAt, ctx)] : null),
+        h("span.ev-t", null, agoTime(ev.at, ctx), ev.repliedAt ? [tn("s.inbox.replied"), relTimeEl(ev.repliedAt, ctx)] : null),
       );
     }),
-    events.length ? null : h("p.sub", { style: "margin:0" }, "No activity yet."),
+    events.length ? null : h("p.sub", { style: "margin:0" }, tn("s.inbox.noActivityYet")),
     form,
   );
 }
@@ -1115,7 +1115,7 @@ const TYPE_LABEL = {
   "image/gif": "GIF",
   "image/webp": "WebP",
   "application/pdf": "PDF",
-  "text/plain": "Text",
+  get "text/plain"() { return tn("s.inbox.text"); },
   "text/csv": "CSV",
   "application/json": "JSON",
 };
@@ -1185,7 +1185,7 @@ function previewImage(src) {
 function showAttachError(ctx, itemId, message) {
   playSound("refused");
   ctx.ui.attachError[itemId] = message;
-  if (/paste a link/i.test(message)) {
+  if (/paste a link|pegá un enlace/i.test(message)) {
     ctx.ui.attachLinkOpen[itemId] = true;
     ctx.setPendingFocus("attach-link");
   }
@@ -1199,12 +1199,12 @@ function readAsDataUrl(file, mime) {
       const raw = String(reader.result || "");
       const comma = raw.indexOf(",");
       if (comma < 0) {
-        reject(new Error("Could not read that file."));
+        reject(new Error(tn("s.inbox.couldNotReadThatFile")));
         return;
       }
       resolve(`data:${mime};base64,${raw.slice(comma + 1)}`);
     };
-    reader.onerror = () => reject(reader.error || new Error("Could not read that file."));
+    reader.onerror = () => reject(reader.error || new Error(tn("s.inbox.couldNotReadThatFile")));
     reader.readAsDataURL(file);
   });
 }
@@ -1219,17 +1219,17 @@ async function storeAttachment(ctx, itemId, file) {
     ctx.ui.attachError[itemId] = "";
     await ctx.store.addAttachment(itemId, file);
     playSound("landed");
-    ctx.announce?.(`Attached ${file.name}`);
+    ctx.announce?.(tn("s.inbox.attached", { 0: file.name }));
     return true;
   } catch (err) {
-    showAttachError(ctx, itemId, err?.message || "That file was not attached.");
+    showAttachError(ctx, itemId, err?.message || tn("s.inbox.thatFileWasNotAttached"));
     return false;
   }
 }
 
 async function takeFiles(ctx, itemId, files) {
   if (ctx.readOnly) {
-    showAttachError(ctx, itemId, "This sprint is read-only.");
+    showAttachError(ctx, itemId, tn("s.store.thisSprintIsReadOnly"));
     return;
   }
   for (const file of files) {
@@ -1242,7 +1242,7 @@ async function takeFiles(ctx, itemId, files) {
     try {
       url = await readAsDataUrl(file, classified.type);
     } catch (err) {
-      showAttachError(ctx, itemId, err?.message || "Could not read that file.");
+      showAttachError(ctx, itemId, err?.message || tn("s.inbox.couldNotReadThatFile"));
       return;
     }
     const ok = await storeAttachment(ctx, itemId, {
@@ -1258,13 +1258,13 @@ async function takeFiles(ctx, itemId, files) {
 async function submitLink(ctx, itemId) {
   armSound();
   if (ctx.readOnly) {
-    showAttachError(ctx, itemId, "This sprint is read-only.");
+    showAttachError(ctx, itemId, tn("s.store.thisSprintIsReadOnly"));
     return;
   }
   const raw = String(ctx.ui.attachDraft[itemId] || "").trim();
   const href = safeUrl(raw);
   if (!href || !/^https?:\/\//i.test(raw)) {
-    showAttachError(ctx, itemId, "That link needs to be an http or https URL.");
+    showAttachError(ctx, itemId, tn("s.store.thatLinkNeedsToBe"));
     return;
   }
   const ok = await storeAttachment(ctx, itemId, { name: linkAttachmentName(href), url: href });
@@ -1282,7 +1282,7 @@ function linkRow(ctx, it) {
       type: "url",
       inputmode: "url",
       placeholder: "https://",
-      "aria-label": "Link to attach",
+      "aria-label": tn("s.inbox.linkToAttach"),
       autocomplete: "off",
       spellcheck: "false",
       value: ctx.ui.attachDraft[it.id] || "",
@@ -1301,7 +1301,7 @@ function linkRow(ctx, it) {
         }
       },
     }),
-    h("button.btn", { type: "button", onclick: () => submitLink(ctx, it.id) }, "Add link"),
+    h("button.btn", { type: "button", onclick: () => submitLink(ctx, it.id) }, tn("s.inbox.addLink")),
   );
 }
 
@@ -1324,9 +1324,9 @@ function attachmentChips(ctx, it) {
               "button",
               {
                 type: "button",
-                "aria-label": `Remove ${file.name}`,
+                "aria-label": tn("s.inbox.remove", { 0: file.name }),
                 onclick: () => {
-                  ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || "Could not remove that file."));
+                  ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || tn("s.inbox.couldNotRemoveThatFile")));
                 },
               },
               icon("close"),
@@ -1345,7 +1345,7 @@ function attachmentsBlock(ctx, it) {
   return h(
     "section.files",
     { "aria-labelledby": "h-files" },
-    h("h3", { id: "h-files" }, "Attachments", h("span", null, String(rows.length))),
+    h("h3", { id: "h-files" }, tn("s.tour.attachments"), h("span", null, String(rows.length))),
     h(
       "div",
       { role: "list" },
@@ -1369,9 +1369,9 @@ function attachmentsBlock(ctx, it) {
                 "button.rm",
                 {
                   type: "button",
-                  "aria-label": `Remove ${file.name}`,
+                  "aria-label": tn("s.inbox.remove", { 0: file.name }),
                   onclick: () => {
-                    ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || "Could not remove that file."));
+                    ctx.store.removeAttachment(it.id, file.id).catch((err) => showAttachError(ctx, it.id, err?.message || tn("s.inbox.couldNotRemoveThatFile")));
                   },
                 },
                 icon("close"),

@@ -1,6 +1,6 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
-import { countPhrase, zonedParts } from "../analytics.js";
+import { t as tn, tc } from "../i18n.js";
+import { zonedParts } from "../analytics.js";
 import { collectRegister, decisionStatus, filterRegister, groupByDay, parseChoice, pendingDecisions, rangeFor, RANGES, registerFacets } from "../register.js";
 import { isoDay } from "../model.js";
 import { dayHeading, relTimeEl, statusPill } from "./common.js";
@@ -10,6 +10,10 @@ import { getLocale } from "../i18n.js";
 const WHO_KEY = { operator: "log.who.you", agent: "log.who.agent" };
 
 const decCount = (n) => tn(n === 1 ? "dec.count.one" : "dec.count", { n });
+
+/** The register kinds this page knows; any other is the agent's own word. */
+const KINDS = ["decision", "confirmation", "answer", "scope", "priority", "release", "policy", "risk", "note"];
+const kindLabel = (kind) => (KINDS.includes(kind) ? tn(`regkind.${kind}`) : kind);
 
 function whoLabel(ctx, actor) {
   if (WHO_KEY[actor]) return tn(WHO_KEY[actor]);
@@ -46,7 +50,7 @@ export function registerEntry(ctx, e, { onSelect = null, selected = false, statu
         null,
         h(`span.rg-st.st-${st}`, null, tn(`dec.status.${st}`)),
         h("span.rg-who", null, whoLabel(ctx, e.actor)),
-        h("span.rg-kind", null, e.kind),
+        h("span.rg-kind", null, kindLabel(e.kind)),
         e.items.length ? h("span.rg-items", null, itemLinks(ctx, e)) : null,
         // A plain-text source repeats on most rows; it stays in the detail pane.
         e.sourceUrl ? h("a.rg-src", { href: e.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, tn("dec.source")) : null,
@@ -65,7 +69,7 @@ function decisionDetail(ctx, e, all) {
   return h(
     "div.rg-detail-in",
     { dataset: { detail: e.id } },
-    h("div.rg-d-h", null, h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)), h("span.rg-kind", null, e.kind), h("span.mono.sub", null, e.id)),
+    h("div.rg-d-h", null, h(`span.rg-st.st-${status}`, null, tn(`dec.status.${status}`)), h("span.rg-kind", null, kindLabel(e.kind)), h("span.mono.sub", null, e.id)),
     choice ? h("p.rg-d-choice", null, tn("dec.chose"), " ", h("b", null, choice.id), choice.label ? ` · ${choice.label}` : "") : null,
     h("p.rg-d-who", null, whoLabel(ctx, e.actor), " · ", absTime(e.at, ctx.tz, getLocale()) || e.at),
     h("p.rg-d-text", null, e.text),
@@ -286,7 +290,7 @@ export function registerView(ctx) {
         "div.rg-row",
         null,
         selectBox("who", tn("dec.f.who"), facets.who.map((w) => [w, whoLabel(ctx, w)]), ui.who),
-        selectBox("kind", tn("dec.f.kind"), facets.kinds.map((k) => [k, k]), ui.kind),
+        selectBox("kind", tn("dec.f.kind"), facets.kinds.map((k) => [k, kindLabel(k)]), ui.kind),
         itemSelect,
       ),
       h(
@@ -341,8 +345,8 @@ export function itemDecisions(ctx, it) {
   return h(
     "section.linked.rg-item",
     { "aria-labelledby": "h-rg-item" },
-    h("h3", { id: "h-rg-item" }, "Decisions", h("span", null, countPhrase(rows.length, "decision"))),
+    h("h3", { id: "h-rg-item" }, tn("an.decisions"), h("span", null, tc("count.decision", rows.length))),
     h("ol.rg-ol", null, shown.map((e) => registerEntry(ctx, e))),
-    h("a.rg-all", { href: ctx.href("register", null, { tab: it.id }) }, rows.length > shown.length ? `All ${rows.length} decisions` : "Open in the register"),
+    h("a.rg-all", { href: ctx.href("register", null, { tab: it.id }) }, rows.length > shown.length ? tn("s.register.allDecisions", { 0: rows.length }) : tn("s.register.openInTheRegister")),
   );
 }

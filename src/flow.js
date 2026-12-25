@@ -1,23 +1,24 @@
 // Pure PR-flow derivations: stages, the stage funnel, cycle/queue/CI times,
 // merged per day, throughput per lane, and the burn-up. No DOM. The UI reads.
 
+import { t } from "./i18n.js";
 import { zonedParts } from "./analytics.js";
 import { addDays, explicitUrl, isoDay, parseDay, sanitizeColor } from "./model.js";
 
 /** Used when `project.stages` is absent. Ids are what a link's `stage` names. */
 export const DEFAULT_STAGES = [
-  { id: "draft", label: "Draft", color: "mute" },
-  { id: "review", label: "Review", color: "violet" },
-  { id: "queue", label: "Queue", color: "amber" },
-  { id: "integrated", label: "Integrated", color: "blue" },
-  { id: "released", label: "Released", color: "green" },
-  { id: "closed", label: "Closed", color: "red" },
+  { id: "draft", get label() { return t("s.flow.draft"); }, color: "mute" },
+  { id: "review", get label() { return t("s.flow.review"); }, color: "violet" },
+  { id: "queue", get label() { return t("s.flow.queue"); }, color: "amber" },
+  { id: "integrated", get label() { return t("s.flow.integrated"); }, color: "blue" },
+  { id: "released", get label() { return t("s.flow.released"); }, color: "green" },
+  { id: "closed", get label() { return t("s.flow.closed"); }, color: "red" },
 ];
 
 /** Link `state` to the default stage id, when a link has no `stage`. */
 export const STATE_TO_STAGE = { draft: "draft", open: "review", review: "review", queued: "queue", merged: "integrated", closed: "closed" };
 
-export const UNSTAGED = { id: "", label: "No stage", color: "faint" };
+export const UNSTAGED = { id: "", get label() { return t("s.flow.noStage"); }, color: "faint" };
 
 const ID_RE = /^[A-Za-z0-9._-]{1,40}$/;
 
@@ -240,14 +241,14 @@ function stats(values) {
 
 /** "45m", "6.5h", "3.2d". */
 export function fmtHours(hours) {
-  if (hours == null || !Number.isFinite(hours)) return "n/a";
+  if (hours == null || !Number.isFinite(hours)) return t("flow.na");
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
   if (hours < 48) return `${Math.round(hours * 10) / 10}h`;
   return `${Math.round((hours / 24) * 10) / 10}d`;
 }
 
 export function fmtMinutes(min) {
-  if (min == null || !Number.isFinite(min)) return "n/a";
+  if (min == null || !Number.isFinite(min)) return t("flow.na");
   if (min < 90) return `${Math.round(min * 10) / 10}m`;
   return `${Math.round((min / 60) * 10) / 10}h`;
 }
@@ -259,7 +260,7 @@ const HOUR = 3600000;
  * (YYYY-MM-DD in `tz`). `lane` narrows to one lane id. Every section carries
  * `missing`: the field names that would fill it, or "" when it has data.
  */
-export function computeFlow(state, { start, end, tz, lane = null, live = null } = {}) {
+export function computeFlow(state, { start, end, tz, lane = null, live = null, sprint = null } = {}) {
   const zone = tz || state?.project?.timezone || "UTC";
   const stages = resolveStages(state);
   let records = collectPrRecords(state);
@@ -284,7 +285,7 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
   const merged = {
     days: perDay,
     total: mergedInWindow.length,
-    missing: mergedAll.size ? "" : "a merge time: `mergedAt` on a pull request, a `pr_merged` event, or `updated` on a merged link",
+    missing: mergedAll.size ? "" : t("s.flow.aMergeTimeMergedatOn"),
   };
 
   // cycle, queue, CI. Only merged PRs in the window with both ends present.
@@ -299,9 +300,9 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
     if (q != null && end_ >= q) queueHours.push((end_ - q) / HOUR);
     if (r.ciMinutes != null) ci.push(r.ciMinutes);
   }
-  const cycle = { ...stats(cycleHours), missing: cycleHours.length ? "" : "`openedAt` and `mergedAt` on the same pull request (or `pr_opened` and `pr_merged` events)" };
-  const queue = { ...stats(queueHours), missing: queueHours.length ? "" : "`queueEnteredAt` and `mergedAt` on the same pull request" };
-  const ciStats = { ...stats(ci), total: ci.reduce((a, b) => a + b, 0), missing: ci.length ? "" : "`ciMinutes` on merged pull requests" };
+  const cycle = { ...stats(cycleHours), missing: cycleHours.length ? "" : t("s.flow.openedatAndMergedatOnThe") };
+  const queue = { ...stats(queueHours), missing: queueHours.length ? "" : t("s.flow.queueenteredatAndMergedatOnThe") };
+  const ciStats = { ...stats(ci), total: ci.reduce((a, b) => a + b, 0), missing: ci.length ? "" : t("s.flow.ciminutesOnMergedPullRequests") };
 
   // throughput per lane: merged in the window, plus the lane's median cycle time.
   const byLane = new Map();
@@ -315,11 +316,11 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
   const lanes = [...byLane.values()]
     .map((row) => ({ lane: row.lane, merged: row.merged, cycleMedian: median(row.cycle) }))
     .sort((a, b) => b.merged - a.merged || a.lane.localeCompare(b.lane));
-  const throughput = { lanes, missing: lanes.length ? "" : "a merge time and a lane (`lane` or `group`) on pull requests" };
+  const throughput = { lanes, missing: lanes.length ? "" : t("s.flow.aMergeTimeAndA") };
 
-  const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
+  const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : t("s.flow.pullRequestLinksWithStage") };
 
-  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live }) };
+  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live, sprint }) };
 }
 
 /**
@@ -327,8 +328,13 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
  * and done per snapshot day, for dates inside `start`..`end`. Newest snapshot
  * wins when a date repeats.
  */
-export function burnup(state, { start, end, live = null } = {}) {
-  const raw = Array.isArray(state?.snapshots) ? state.snapshots : [];
+export function burnup(state, { start, end, live = null, sprint = null } = {}) {
+  const all = Array.isArray(state?.snapshots) ? state.snapshots : [];
+  // A snapshot that names its sprint counts that sprint only. Older ones do not say what they count
+  // (usually every sprint), so they are used only when the sprint has none of its own.
+  const own = sprint ? all.filter((snap) => snap?.sprint === sprint) : [];
+  const scoped = own.length > 0;
+  const raw = scoped ? own : sprint ? all.filter((snap) => !snap?.sprint) : all;
   const byDate = new Map();
   for (const snap of raw) {
     const date = typeof snap?.date === "string" ? snap.date.slice(0, 10) : "";
@@ -337,6 +343,7 @@ export function burnup(state, { start, end, live = null } = {}) {
     if (end && date > end) continue;
     const counts = snap.counts && typeof snap.counts === "object" ? snap.counts : null;
     if (!counts) continue;
+    // The same scope as sprintProgress: cancelled items are neither done nor part of the total.
     let sum = 0;
     // Cancelled items are out of scope, as in sprintProgress().
     for (const [k, v] of Object.entries(counts)) if (k !== "cancelled" && Number.isFinite(v) && v >= 0) sum += v;
@@ -345,20 +352,21 @@ export function burnup(state, { start, end, live = null } = {}) {
     const total = Number.isFinite(snap.total) && snap.total >= 0 && snap.total !== sum + cancelled ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
-    byDate.set(date, at ? { date, total, done, at } : { date, total, done });
+    const n = (status) => (Number.isFinite(counts[status]) && counts[status] >= 0 ? counts[status] : 0);
+    const byState = { done, review: n("in_review"), progress: n("in_progress"), blocked: n("blocked"), todo: n("todo") };
+    byDate.set(date, at ? { date, total, done, at, byState } : { date, total, done, byState });
   }
-  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
-  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
-  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
-  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
-    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
+  // Today is counted live, with sprintProgress, like every headline on the page: a snapshot taken
+  // earlier today (or counting a different set) must not contradict it. Past days stay as recorded.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true, byState: live.byState || byDate.get(live.date)?.byState });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
   const span = points.length > 1 ? parseDay(points[points.length - 1].date) - parseDay(points[0].date) : 0;
   for (const p of points) p.t = span > 0 ? (parseDay(p.date) - parseDay(points[0].date)) / span : 0.5;
   let missing = "";
-  if (!raw.length) missing = "`snapshots`: one entry per day with `date` and `counts` by status";
-  else if (!points.length) missing = "`snapshots` dated inside this sprint (each needs `date` and `counts`)";
-  return { points, max: Math.max(1, ...points.map((p) => p.total)), missing };
+  if (!raw.length) missing = t("s.flow.snapshotsOneEntryPerDay");
+  else if (!points.length) missing = t("s.flow.snapshotsDatedInsideThisSprint");
+  return { points, max: Math.max(1, ...points.map((p) => p.total)), missing, scoped };
 }

@@ -17,6 +17,7 @@
 // list: it is a fallback that app.js chains after whichever adapter connected,
 // so an entry the host channel fails to write still reaches the agent.
 
+import { t } from "./i18n.js";
 import { connectArtifactDb, createDbSync } from "./dbsync.js";
 import { chatgptAdapter } from "./chatgpt.js";
 import { githubAdapter } from "./github.js";
@@ -42,7 +43,7 @@ export const artifactDbAdapter = {
     const conn = await connectArtifactDb(env.win.claude, env.options || {});
     if (!conn || conn.canWrite === false) return null;
     return {
-      note: "this artifact's database",
+      note: t("s.transport.thisArtifactSDatabase"),
       forProject: (project) => createDbSync({ db: conn.db, uid: conn.uid, projectId: project?.id }),
     };
   },

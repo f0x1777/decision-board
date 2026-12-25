@@ -2,7 +2,7 @@
 // shows what the coordinator publishes. Absent stays absent.
 
 import { validStamp } from "./panels.js";
-import { normalizeLocale } from "./i18n.js";
+import { normalizeLocale, t } from "./i18n.js";
 import { cleanProviderExtras } from "./honest.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
@@ -55,7 +55,7 @@ export function cleanModels(board, issues) {
       issue(issues, "/project/locale", 'locale must be a language code such as "en" or "es".');
       delete project.locale;
     } else if (normalizeLocale(project.locale) === "en" && !/^en([-_]|$)/i.test(project.locale.trim())) {
-      issue(issues, "/project/locale", `Locale "${project.locale}" is not supported; the page uses English.`);
+      issue(issues, "/project/locale", t("s.providers.localeIsNotSupportedThe", { 0: project.locale }));
     }
   }
   cleanProviders(board, issues);
@@ -75,16 +75,16 @@ function cleanProviders(board, issues) {
   board.providers.slice(0, LIMITS.providers).forEach((row, i) => {
     const path = `/providers/${i}`;
     if (!row || typeof row !== "object" || Array.isArray(row)) {
-      issue(issues, path, "A provider must be an object.");
+      issue(issues, path, t("s.providers.aProviderMustBeAn"));
       return;
     }
     const id = token(row.id);
     if (!id) {
-      issue(issues, `${path}/id`, "A provider id is required (letters, digits, dot, dash, underscore).");
+      issue(issues, `${path}/id`, t("s.providers.aProviderIdIsRequired"));
       return;
     }
     if (seen.has(id)) {
-      issue(issues, path, `Duplicate provider id "${id}".`);
+      issue(issues, path, t("s.providers.duplicateProviderId", { 0: id }));
       return;
     }
     seen.add(id);
@@ -102,21 +102,21 @@ function cleanProviders(board, issues) {
     for (const key of ["since", "until"]) {
       if (row[key] == null || row[key] === "") continue;
       if (!day(row[key])) {
-        issue(issues, `${path}/${key}`, `${key} must be a real day, YYYY-MM-DD.`);
+        issue(issues, `${path}/${key}`, t("s.providers.mustBeARealDay", { 0: key }));
         delete row[key];
       }
     }
     if (row.docsUrl != null && row.docsUrl !== "") {
       const url = httpsUrl(row.docsUrl);
       if (!url) {
-        issue(issues, `${path}/docsUrl`, "docsUrl must be an https URL.");
+        issue(issues, `${path}/docsUrl`, t("s.providers.docsurlMustBeAnHttps"));
         delete row.docsUrl;
       } else row.docsUrl = url;
     }
     cleanProviderExtras(row, path, issues);
     kept.push(row);
   });
-  if (board.providers.length > LIMITS.providers) issue(issues, "/providers", `Only the first ${LIMITS.providers} providers are shown.`);
+  if (board.providers.length > LIMITS.providers) issue(issues, "/providers", t("s.providers.onlyTheFirstProvidersAre", { 0: LIMITS.providers }));
   board.providers = kept;
 }
 
@@ -133,12 +133,12 @@ function cleanUsage(board, issues) {
   board.usage.slice(0, LIMITS.usage).forEach((row, i) => {
     const path = `/usage/${i}`;
     if (!row || typeof row !== "object" || Array.isArray(row)) {
-      issue(issues, path, "A usage row must be an object.");
+      issue(issues, path, t("s.providers.aUsageRowMustBe"));
       return;
     }
     const date = day(row.date);
     if (!date) {
-      issue(issues, `${path}/date`, "date must be a real day, YYYY-MM-DD.");
+      issue(issues, `${path}/date`, t("s.providers.dateMustBeAReal"));
       return;
     }
     const member = token(row.member);
@@ -163,12 +163,12 @@ function cleanUsage(board, issues) {
     // One row per date, member and kind (the same key mergeBoards uses). The first wins.
     const key = `${row.date}|${row.member}|${row.kind || ""}`;
     if (seenKeys.has(key)) {
-      issue(issues, path, `Duplicate usage row for ${row.date}, ${row.member}${row.kind ? `, ${row.kind}` : ""}; the first one is kept.`);
+      issue(issues, path, t("s.providers.duplicateUsageRowForThe", { 0: row.date, 1: row.member, 2: row.kind ? `, ${row.kind}` : "" }));
       return;
     }
     seenKeys.add(key);
     if (row.costUsd != null && !(typeof row.costUsd === "number" && Number.isFinite(row.costUsd) && row.costUsd >= 0)) {
-      issue(issues, `${path}/costUsd`, "costUsd must be a number, zero or more.");
+      issue(issues, `${path}/costUsd`, t("s.providers.costusdMustBeANumber"));
       delete row.costUsd;
     }
     if (row.tokens != null && !(Number.isInteger(row.tokens) && row.tokens >= 0)) {
@@ -177,7 +177,7 @@ function cleanUsage(board, issues) {
     }
     kept.push(row);
   });
-  if (board.usage.length > LIMITS.usage) issue(issues, "/usage", `Only the first ${LIMITS.usage} usage rows are read.`);
+  if (board.usage.length > LIMITS.usage) issue(issues, "/usage", t("s.providers.onlyTheFirstUsageRows", { 0: LIMITS.usage }));
   board.usage = kept;
 }
 

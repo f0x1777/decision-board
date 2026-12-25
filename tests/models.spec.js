@@ -197,7 +197,7 @@ test("items show their model, reviewer and why", async ({ page }) => {
   const model = page.locator("aside.props [data-prop='model']");
   await expect(model).toContainText("Opus");
   await expect(model).toContainText("Reviewer · GPT");
-  await expect(page.locator("aside.props [data-prop='model-why']")).toContainText("Touches secrets");
+  await expect(page.locator("aside.props [data-prop='model-why']")).toContainText("Toca secretos");
 });
 
 test("project.locale es translates the models screen", async ({ page }) => {

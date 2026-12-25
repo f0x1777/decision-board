@@ -1,6 +1,7 @@
 // What the operator is asked to do, and when they were asked.
 // Pure helpers shared by the views, the lite validator and scripts/check-refs.mjs.
 
+import { t, getLocale } from "./i18n.js";
 import { questionFor, safeUrl, turn } from "./model.js";
 
 export const ACTION_HOW = ["reply", "run", "open", "do"];
@@ -51,9 +52,9 @@ export function askedInfo(iso, now, tz = "UTC") {
   const today = dayKey(now, zone);
   const day = dayKey(d, zone);
   const yesterday = dayKey(new Date(now.getTime() - 86400000), zone);
-  const word = day === today ? "today" : day === yesterday ? "yesterday" : opts({ month: "short", day: "numeric" }).format(d);
+  const word = day === today ? t("time.today") : day === yesterday ? t("time.yesterday") : new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: opts({}).resolvedOptions().timeZone, month: "short", day: "numeric" }).format(d);
   const s = Math.max(0, (now.getTime() - d.getTime()) / 1000);
-  const rel = s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+  const rel = s < 60 ? t("time.justNow") : s < 3600 ? t("time.minAgo", { n: Math.floor(s / 60) }) : s < 86400 ? t("time.hAgo", { n: Math.floor(s / 3600) }) : t("time.dAgo", { n: Math.floor(s / 86400) });
   return { stamp: `${word} ${time}`, rel };
 }
 
@@ -68,7 +69,7 @@ export function askedAtOf(item, state) {
 /** "Asked today 16:32, 2 h ago", or null. */
 export function askedText(iso, now, tz) {
   const info = askedInfo(iso, now, tz);
-  return info ? `Asked ${info.stamp}, ${info.rel}` : null;
+  return info ? t("s.action.asked", { 0: info.stamp, 1: info.rel }) : null;
 }
 
 /** Name for the note box: the item's agent, never the operator. */
@@ -76,7 +77,7 @@ export function noteAddressee(item, state) {
   const people = new Map((state?.people || []).map((p) => [p.id, p.name || p.id]));
   const operator = state?.project?.operator;
   const pick = (id) => (id && id !== operator ? people.get(id) || id : null);
-  return pick(item?.agent) || pick(item?.owner) || "the agent";
+  return pick(item?.agent) || pick(item?.owner) || t("note.theAgent");
 }
 
 /** An item that is open and waiting on the operator, by the model's own turn function (decisions and confirmations stay open until resolved). */

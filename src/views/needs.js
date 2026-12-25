@@ -1,11 +1,11 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
+import { t as tn, tc } from "../i18n.js";
 import { actionType, nowFor, safeColor, turn } from "../model.js";
 import { ageMs, blockImpact, isStuck } from "../decide.js";
 import { blockingMark } from "./signals.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter } from "./common.js";
 
-const KIND = { confirm: "Confirm", decision: "Decision", task: "Task" };
+const KIND = { get confirm() { return tn("s.inbox.confirm"); }, get decision() { return tn("s.focus.decision"); }, get task() { return tn("s.focus.task"); } };
 const RANK = { confirm: 0, decision: 1, task: 2 };
 
 /** Open items on each project's current sprint, tagged with that project. */
@@ -54,8 +54,8 @@ export function needsView(ctx) {
   const rows = only ? all.filter((row) => actionType(row.item, row.state) === only) : all;
   const n = new Set(rows.map((row) => row.projectId)).size;
   const lead = all.length
-    ? `${actionSummary(counts)} · ${n} ${n === 1 ? "project" : "projects"}, on each current sprint.`
-    : "Nothing needs you on the current sprints.";
+    ? `${actionSummary(counts)} · ${tc("count.projectNeeds", n)}`
+    : tn("s.needs.nothingNeedsYouOnThe");
   return h(
     "section.view",
     { "aria-labelledby": "h-needs" },
@@ -68,7 +68,7 @@ export function needsView(ctx) {
         ? null
         : only
           ? h("div.empty", null, h("b", null, tn("act.empty.title")), tn("act.empty.body"))
-          : h("div.empty", null, h("b", null, "Nothing needs you"), "Open items on each current sprint show up here."),
+          : h("div.empty", null, h("b", null, tn("s.inbox.nothingNeedsYou")), tn("s.needs.openItemsOnEachCurrent")),
       rows.map((row) =>
         h(
           isStuck(row.item, row.state.project, nowFor(row.state)) ? "a.need.stuck" : "a.need",

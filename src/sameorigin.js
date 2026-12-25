@@ -11,6 +11,7 @@
 //
 // The backend decides where entries go. The template is not tied to one backend.
 
+import { t } from "./i18n.js";
 import { SYNC_KINDS, entryDocument } from "./dbsync.js";
 
 export const ACK_POLL_MS = 30000;
@@ -143,7 +144,7 @@ export const sameOriginAdapter = {
   async connect(env) {
     if (!(env?.projects || []).some((project) => writable(project, env))) return null;
     return {
-      note: "this board's server",
+      note: t("s.sameorigin.thisBoardSServer"),
       forProject(project) {
         const cfg = writable(project, env) ? apiConfig(project) : null;
         return cfg ? createSameOriginSync({ cfg, project, fetchImpl: env.fetch || undefined }) : null;
