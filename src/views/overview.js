@@ -586,7 +586,7 @@ function calendarCard(ctx, r) {
     h(
       "div.weeks",
       { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
-      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`))),
+      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, tn("ov.cal.week", { n: w.index + 1 })))),
     ),
     upcoming.length
       ? h(
@@ -626,7 +626,7 @@ function feedCard(ctx) {
           return h(
             "div.fe",
             null,
-            avatar(p),
+            avatar(p || { initials: whoName(ctx, a.who).slice(0, 1).toUpperCase() }),
             h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, whoName(ctx, a.who)), " ", a.text),
             agoTime(a.at, ctx),
           );

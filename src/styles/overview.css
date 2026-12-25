@@ -164,3 +164,12 @@
 }
 /* for-you rows: a long exclusion note wraps */
 .pv-excl{white-space:normal;height:auto;min-width:0}
+/* Phone: the time goes under the title, so a long title keeps the full width. */
+@media (max-width:900px){
+  .view [data-home-section="doing"] .qrow{grid-template-columns:18px minmax(0,1fr);row-gap:2px}
+  .view [data-home-section="doing"] .qrow>:nth-child(n+3){grid-column:2;justify-self:start;text-align:left}
+  .view [data-home-section="doing"] .qrow .t{display:block}
+  .view .feed .fe{grid-template-columns:22px minmax(0,1fr);row-gap:2px}
+  .view .feed .fe>:nth-child(3){grid-column:2;justify-self:start;text-align:left}
+}
+.view .feed .fe p{white-space:normal;overflow-wrap:anywhere}

@@ -971,7 +971,7 @@ export function waitingOnLine(ctx, it) {
   if (!w) return null;
   const url = w.ref ? explicitUrl(w.ref) : null;
   const ref = !w.ref ? null : w.kind === "card" && ctx.item(w.ref) ? depLink(ctx, w.ref) : url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, w.ref) : h("span.mono", null, w.ref);
-  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.group.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
+  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.short.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
 }
 
 export function propsPane(ctx, it) {

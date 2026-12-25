@@ -65,3 +65,7 @@ body{font-size:var(--fs-m);line-height:1.5}
 }
 .pal-in input:focus-visible{outline:0}
 .pal-in:focus-within{box-shadow:inset 0 -2px 0 var(--signal)}
+/* Names and the plan line wrap instead of being cut. */
+.wn{white-space:normal;overflow-wrap:anywhere}
+.sprintcard .row.sub.plan-side span{white-space:normal}
+.lk .tt{white-space:normal;overflow-wrap:anywhere}

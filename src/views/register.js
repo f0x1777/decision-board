@@ -33,6 +33,9 @@ export function itemLinks(ctx, entry) {
   });
 }
 
+// A short id (D28) fits the narrow column; a long one gets its own line instead of breaking into pieces.
+const idTag = (id) => h(`span.rg-id${String(id).length > 6 ? ".long" : ""}`, null, id);
+
 export function registerEntry(ctx, e, { onSelect = null, selected = false, status = null } = {}) {
   const st = status || decisionStatus(e, ctx.state);
   const choice = parseChoice(e.text);
@@ -46,7 +49,7 @@ export function registerEntry(ctx, e, { onSelect = null, selected = false, statu
   return h(
     `li.rg-e${selected ? ".is-sel" : ""}`,
     { dataset: { id: e.id, kind: e.kind, who: e.actor, status: st } },
-    e.origin === "board" ? null : h("span.rg-id", null, e.id),
+    e.origin === "board" ? null : idTag(e.id),
     h(
       "div.rg-b",
       null,
@@ -133,7 +136,7 @@ export function registerView(ctx) {
     const n = shown.length + pend.length;
     const total = all.length + pending.length;
     const base = n === total ? decCount(total) : tn("dec.countOf", { n, total });
-    count.textContent = `${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
+    count.textContent = `${pending.length ? `${tc("dec.pendingCount", pending.length)} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
       list.append(
@@ -185,7 +188,7 @@ export function registerView(ctx) {
               return h(
                 "li.rg-e.pending",
                 { dataset: { id: p.id, status: "pending" } },
-                h("span.rg-id", null, p.id),
+                idTag(p.id),
                 h(
                   "div.rg-b",
                   null,

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setLocale } from "../src/i18n.js";
 import test, { before } from "node:test";
 import { collectActivity, foldRepoEvents } from "../src/analytics.js";
 import { groupProgress, sprintProgress } from "../src/model.js";
@@ -9,6 +10,7 @@ import {
   DEFAULT_STAGES,
   filterByStage,
   fmtHours,
+  fmtMinutes,
   funnelOf,
   median,
   percentile,
@@ -300,4 +302,14 @@ test("today is the live count even when a snapshot of the same day exists", () =
   assert.equal(points.length, 2);
   assert.equal(points[0].total, 8); // cancelled items are out of scope, as in sprintProgress
   assert.deepEqual([points[1].done, points[1].total, points[1].live], [0, 3, true]);
+});
+
+test("durations use the board language's decimal mark", () => {
+  setLocale("es");
+  try {
+    assert.equal(fmtHours(6.54), "6,5h");
+    assert.equal(fmtMinutes(120.5), "2h");
+  } finally {
+    setLocale("en");
+  }
 });

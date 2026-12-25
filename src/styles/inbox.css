@@ -230,3 +230,7 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .needs .need,.needs .need.stuck,.needs .need[data-act]:not(.stuck){box-shadow:none;border-radius:var(--r-s)}
 .need.stuck .t::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--amber)}
 @media (max-width:900px){.need .t{white-space:normal}}
+/* The ask keeps its line breaks, and row captions wrap instead of ending in an ellipsis. */
+.view p.lede{white-space:pre-line}
+.item .s{flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+.item .s .sl{flex:1 0 100%;white-space:normal}

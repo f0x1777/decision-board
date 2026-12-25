@@ -1559,6 +1559,10 @@ body{font-size:var(--fs-m);line-height:1.5}
 }
 .pal-in input:focus-visible{outline:0}
 .pal-in:focus-within{box-shadow:inset 0 -2px 0 var(--signal)}
+/* Names and the plan line wrap instead of being cut. */
+.wn{white-space:normal;overflow-wrap:anywhere}
+.sprintcard .row.sub.plan-side span{white-space:normal}
+.lk .tt{white-space:normal;overflow-wrap:anywhere}
 
 /* Shared components. Markup helpers: src/ui.js. Usage: docs/design-system.md */
 
@@ -1879,6 +1883,10 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 .needs .need,.needs .need.stuck,.needs .need[data-act]:not(.stuck){box-shadow:none;border-radius:var(--r-s)}
 .need.stuck .t::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--amber)}
 @media (max-width:900px){.need .t{white-space:normal}}
+/* The ask keeps its line breaks, and row captions wrap instead of ending in an ellipsis. */
+.view p.lede{white-space:pre-line}
+.item .s{flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+.item .s .sl{flex:1 0 100%;white-space:normal}
 
 /* Overview: the four answers first, then what needs you and what is stuck, then everything else.
    Flat: blocks are separated by a rule and space, not boxed. */
@@ -2046,6 +2054,15 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 }
 /* for-you rows: a long exclusion note wraps */
 .pv-excl{white-space:normal;height:auto;min-width:0}
+/* Phone: the time goes under the title, so a long title keeps the full width. */
+@media (max-width:900px){
+  .view [data-home-section="doing"] .qrow{grid-template-columns:18px minmax(0,1fr);row-gap:2px}
+  .view [data-home-section="doing"] .qrow>:nth-child(n+3){grid-column:2;justify-self:start;text-align:left}
+  .view [data-home-section="doing"] .qrow .t{display:block}
+  .view .feed .fe{grid-template-columns:22px minmax(0,1fr);row-gap:2px}
+  .view .feed .fe>:nth-child(3){grid-column:2;justify-self:start;text-align:left}
+}
+.view .feed .fe p{white-space:normal;overflow-wrap:anywhere}
 
 /* Analytics screen. Loaded after components.css, so rules here win over the legacy ones.
    Legacy .an-*, .db-* and .fl-* rules are still in src/styles.css. */
@@ -2439,16 +2456,24 @@ span.pl-n{color:var(--mute)}
 .rmx .rm-tools{padding:var(--sp-3) var(--gutter) 0;font-size:var(--fs-s)}
 .rmx .rm{padding-top:var(--sp-3)}
 .rmx .rm-wrap{padding:0 var(--gutter)}
-.rmx .rm-grid{grid-template-columns:260px minmax(0,1fr)}
+.rmx .rm-grid{grid-template-columns:300px minmax(0,1fr)}
 .rmx .rm-l .mono,.rmx .rm-head{font-size:var(--fs-xs)}
 .rmx-head{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);margin:0 var(--gutter);padding:var(--sp-3) 0;border-block:1px solid var(--line)}
 .rmx-stat{font-size:var(--fs-xl);font-weight:600;min-height:28px;text-align:left}
 button.rmx-stat{text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:4px}
 button.rmx-stat:hover{text-decoration-color:currentColor}
 .rmx-stat.late{color:var(--red)}
-/* A short bar keeps its shape and drops its text; the row label and the hover card have it. */
-.rmx .bar{container:rmbar / inline-size}
-@container rmbar (max-width:60px){.bar .bar-t,.bar .bar-m{display:none}}
+/* A bar never cuts its text: the whole count, the short one, or nothing. The row label and hover card have it all. */
+.rmx .bar{container:rmbar / inline-size;padding:0 6px}
+.bar .bar-m .short{display:none}
+@container rmbar (max-width:299px){.bar .bar-m .full{display:none}.bar .bar-m .short{display:inline}}
+@container rmbar (max-width:55px){.bar .bar-m svg{display:none}}
+@container rmbar (max-width:35px){.bar .bar-m{display:none}}
+/* Row labels wrap, so a long title is read whole. */
+.rmx .rm-l{height:auto;min-height:52px;padding-block:6px}
+.rmx .rm-l b{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.rmx .rm-l>.rm-work{flex-wrap:wrap;overflow:visible}
+.rmx .rm-r{height:auto}
 .rmx-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);flex-basis:100%;color:var(--mute);font-size:var(--fs-xs)}
 .rmx-legend span{display:inline-flex;align-items:center;gap:6px}
 .rmx-k{display:inline-block;width:18px;height:10px;border-radius:3px}
@@ -2529,6 +2554,7 @@ a.gchip:hover{background:var(--sel)}
   .rg-split .rg-detail{display:none}
   .rg-more summary{line-height:var(--tap)}
 }
+.rg-e:has(> .rg-id.long){grid-template-columns:minmax(0,1fr)}
 
 /* Log screen. Loaded after components.css, so rules here win over the legacy ones. */
 .audit.set{padding:0 var(--gutter) var(--sp-8);max-width:1400px;margin:0}
@@ -2550,7 +2576,7 @@ li.au .au-who{font-size:var(--fs-s)}
    Use the tokens and components in docs/design-system.md. */
 .view .scroll>.set:has(>.set-col){max-width:1440px;margin:0;padding:0 var(--gutter) var(--sp-8);display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--sp-8);align-items:start}
 .set-col{min-width:0;max-width:720px}
-@media (min-width:1500px){.view .scroll>.set:has(>.set-col){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1360px){.view .scroll>.set:has(>.set-col){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.set-col .srow .sel{width:100%;max-width:none;min-height:var(--tap);font-size:var(--fs-xl)}}
 
 /* Reference screen. Loaded after components.css, so rules here win over the legacy ones.
@@ -5926,6 +5952,16 @@ const EN = {
   "inbox.tab.open": "For you",
   "inbox.tab.waiting": "Waiting",
   "wait.on": "Waiting on",
+  "wait.short.operator": "you",
+  "wait.short.third": "a third party",
+  "wait.short.card": "another card",
+  "wait.short.pr": "a pull request",
+  "wait.short.codex": "Codex",
+  "wait.short.promotion": "a promotion",
+  "wait.short.agent": "an agent",
+  "wait.short.queued": "its turn to start",
+  "wait.short.unspecified": "no reason given",
+  "ov.cal.week": "W{n}",
   "wait.group.operator": "Waiting on you",
   "wait.group.third": "Waiting on a third party",
   "wait.group.card": "Waiting on another card",
@@ -5936,7 +5972,8 @@ const EN = {
   "wait.group.queued": "Not started",
   "wait.group.unspecified": "Blocked, no reason given",
   "inbox.tab.resolved": "Resolved",
-  "dec.pendingCount": "{n} pending",
+  "dec.pendingCount.one": "{n} pending",
+  "dec.pendingCount.other": "{n} pending",
   "dec.source": "Source",
   "dec.empty.title": "No decisions recorded yet",
   "dec.empty.body": "Agents publish a `register` array in the board JSON: id, at, actor, kind, text, items. Your confirmations, answers and choices on this board appear here too.",
@@ -7895,6 +7932,16 @@ const ES = {
   "inbox.tab.open": "Para vos",
   "inbox.tab.waiting": "En espera",
   "wait.on": "Espera a",
+  "wait.short.operator": "vos",
+  "wait.short.third": "un tercero",
+  "wait.short.card": "otra tarjeta",
+  "wait.short.pr": "un pull request",
+  "wait.short.codex": "Codex",
+  "wait.short.promotion": "una publicación",
+  "wait.short.agent": "un agente",
+  "wait.short.queued": "turno para empezar",
+  "wait.short.unspecified": "sin motivo anotado",
+  "ov.cal.week": "S{n}",
   "wait.group.operator": "Espera a vos",
   "wait.group.third": "Espera a un tercero",
   "wait.group.card": "Espera a otra tarjeta",
@@ -7905,7 +7952,8 @@ const ES = {
   "wait.group.queued": "Sin empezar",
   "wait.group.unspecified": "Bloqueada, sin motivo",
   "inbox.tab.resolved": "Resueltas",
-  "dec.pendingCount": "{n} pendientes",
+  "dec.pendingCount.one": "{n} pendiente",
+  "dec.pendingCount.other": "{n} pendientes",
   "dec.source": "Fuente",
   "dec.empty.title": "Todavía no hay decisiones",
   "dec.empty.body": "Los agentes publican un arreglo `register` en el JSON del tablero: id, at, actor, kind, text, items. Tus confirmaciones, respuestas y elecciones en este tablero también aparecen acá.",
@@ -8915,9 +8963,9 @@ const ES = {
   "count.needYou.other": "{n} te necesitan",
   "count.mergedSprint.one": "{n} pull request integrado en este sprint. El punto es el promedio de los últimos 7 días.",
   "count.mergedSprint.other": "{n} pull requests integrados en este sprint. El punto es el promedio de los últimos 7 días.",
-  "count.undated.one": "{n} pull request vinculado no tiene fecha `updated`. Cuenta en estos totales y por grupo, no en los gráficos por día y hora.",
-  "count.undated.other": "{n} pull requests vinculados no tienen fecha `updated`. Cuentan en estos totales y por grupo, no en los gráficos por día y hora.",
-  "an.undatedWithout": "{list} sin fecha `updated`",
+  "count.undated.one": "{n} pull request vinculado no tiene fecha de actualización. Cuenta en estos totales y por grupo, no en los gráficos por día y hora.",
+  "count.undated.other": "{n} pull requests vinculados no tienen fecha de actualización. Cuentan en estos totales y por grupo, no en los gráficos por día y hora.",
+  "an.undatedWithout": "{list} sin fecha de actualización",
   "flow.today": "hoy",
   "flow.na": "s/d",
   "act.about": "unos {n} min",
@@ -9126,11 +9174,11 @@ const ES = {
   "an.kpi.commitsHead": "Commits",
   "an.kpi.yours.one": "{n} decisión tuya, guardada en este navegador.",
   "an.kpi.yours.many": "{n} decisiones tuyas, guardadas en este navegador.",
-  "an.kpi.undated.one": "{n} pull request vinculado no tiene fecha `updated`. Cuenta en estos totales y por grupo, no en los gráficos por día y hora.",
-  "an.kpi.undated.many": "{n} pull requests vinculados no tienen fecha `updated`. Cuentan en estos totales y por grupo, no en los gráficos por día y hora.",
+  "an.kpi.undated.one": "{n} pull request vinculado no tiene fecha de actualización. Cuenta en estos totales y por grupo, no en los gráficos por día y hora.",
+  "an.kpi.undated.many": "{n} pull requests vinculados no tienen fecha de actualización. Cuentan en estos totales y por grupo, no en los gráficos por día y hora.",
   "an.hot.none": "Todavía no hay eventos en este sprint",
-  "an.hot.undated.one": "{n} pull request vinculado sin fecha `updated`",
-  "an.hot.undated.many": "{n} pull requests vinculados sin fecha `updated`",
+  "an.hot.undated.one": "{n} pull request vinculado sin fecha de actualización",
+  "an.hot.undated.many": "{n} pull requests vinculados sin fecha de actualización",
   "an.hot.caption": "Hora más activa: {day} {hour}:00 · {events}",
   "an.events.one": "{n} evento",
   "an.events.many": "{n} eventos",
@@ -11008,7 +11056,7 @@ function cleanItemExtras(item, path, issues) {
 function rigorValues(items) {
   const seen = [];
   for (const it of items || []) if (it.rigor && !seen.includes(it.rigor)) seen.push(it.rigor);
-  return seen;
+  return seen.sort((a, b) => a.localeCompare(b));
 }
 
 // ---------- home ----------
@@ -20645,6 +20693,9 @@ function itemLinks(ctx, entry) {
   });
 }
 
+// A short id (D28) fits the narrow column; a long one gets its own line instead of breaking into pieces.
+const idTag = (id) => h(`span.rg-id${String(id).length > 6 ? ".long" : ""}`, null, id);
+
 function registerEntry(ctx, e, { onSelect = null, selected = false, status = null } = {}) {
   const st = status || decisionStatus(e, ctx.state);
   const choice = parseChoice(e.text);
@@ -20658,7 +20709,7 @@ function registerEntry(ctx, e, { onSelect = null, selected = false, status = nul
   return h(
     `li.rg-e${selected ? ".is-sel" : ""}`,
     { dataset: { id: e.id, kind: e.kind, who: e.actor, status: st } },
-    e.origin === "board" ? null : h("span.rg-id", null, e.id),
+    e.origin === "board" ? null : idTag(e.id),
     h(
       "div.rg-b",
       null,
@@ -20745,7 +20796,7 @@ function registerView(ctx) {
     const n = shown.length + pend.length;
     const total = all.length + pending.length;
     const base = n === total ? decCount(total) : tn("dec.countOf", { n, total });
-    count.textContent = `${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
+    count.textContent = `${pending.length ? `${tc("dec.pendingCount", pending.length)} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
       list.append(
@@ -20797,7 +20848,7 @@ function registerView(ctx) {
               return h(
                 "li.rg-e.pending",
                 { dataset: { id: p.id, status: "pending" } },
-                h("span.rg-id", null, p.id),
+                idTag(p.id),
                 h(
                   "div.rg-b",
                   null,
@@ -22128,7 +22179,7 @@ function waitingOnLine(ctx, it) {
   if (!w) return null;
   const url = w.ref ? explicitUrl(w.ref) : null;
   const ref = !w.ref ? null : w.kind === "card" && ctx.item(w.ref) ? depLink(ctx, w.ref) : url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, w.ref) : h("span.mono", null, w.ref);
-  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.group.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
+  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.short.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
 }
 
 function propsPane(ctx, it) {
@@ -22725,11 +22776,29 @@ function filterAudit(rows, { kinds = null, who = "", q = "" } = {}) {
 return { AUDIT_KINDS, auditEntries, auditSummary, filterAudit };
 })();
 
+// src/num.js
+__mods["src/num.js"] = (() => {
+const { getLocale } = __mods["src/i18n.js"];
+// Numbers as the board's language writes them: thousands separator, decimal mark.
+
+const TAGS = { es: "es-AR" };
+
+/** 40000 -> "40,000" or "40.000". Non-numbers come back unchanged. */
+function formatNumber(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return value;
+  const locale = getLocale();
+  return new Intl.NumberFormat(TAGS[locale] || locale, { maximumFractionDigits: 3 }).format(value);
+}
+
+return { formatNumber };
+})();
+
 // src/flow.js
 __mods["src/flow.js"] = (() => {
 const { t } = __mods["src/i18n.js"];
 const { zonedParts } = __mods["src/analytics.js"];
 const { addDays, explicitUrl, isoDay, parseDay, sanitizeColor } = __mods["src/model.js"];
+const { formatNumber } = __mods["src/num.js"];
 // Pure PR-flow derivations: stages, the stage funnel, cycle/queue/CI times,
 // merged per day, throughput per lane, and the burn-up. No DOM. The UI reads.
 
@@ -22972,14 +23041,14 @@ function stats(values) {
 function fmtHours(hours) {
   if (hours == null || !Number.isFinite(hours)) return t("flow.na");
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
-  if (hours < 48) return `${Math.round(hours * 10) / 10}h`;
-  return `${Math.round((hours / 24) * 10) / 10}d`;
+  if (hours < 48) return `${formatNumber(Math.round(hours * 10) / 10)}h`;
+  return `${formatNumber(Math.round((hours / 24) * 10) / 10)}d`;
 }
 
 function fmtMinutes(min) {
   if (min == null || !Number.isFinite(min)) return t("flow.na");
-  if (min < 90) return `${Math.round(min * 10) / 10}m`;
-  return `${Math.round((min / 60) * 10) / 10}h`;
+  if (min < 90) return `${formatNumber(Math.round(min * 10) / 10)}m`;
+  return `${formatNumber(Math.round((min / 60) * 10) / 10)}h`;
 }
 
 const HOUR = 3600000;
@@ -24369,23 +24438,6 @@ function sprintSteps(ctx) {
 return { sprintPicker, sprintSwitch, sprintSteps };
 })();
 
-// src/num.js
-__mods["src/num.js"] = (() => {
-const { getLocale } = __mods["src/i18n.js"];
-// Numbers as the board's language writes them: thousands separator, decimal mark.
-
-const TAGS = { es: "es-AR" };
-
-/** 40000 -> "40,000" or "40.000". Non-numbers come back unchanged. */
-function formatNumber(value) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return value;
-  const locale = getLocale();
-  return new Intl.NumberFormat(TAGS[locale] || locale, { maximumFractionDigits: 3 }).format(value);
-}
-
-return { formatNumber };
-})();
-
 // src/views/log.js
 __mods["src/views/log.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -25323,7 +25375,7 @@ function calendarCard(ctx, r) {
     h(
       "div.weeks",
       { style: { gridTemplateColumns: r.weeks.map((w) => `${w.days}fr`).join(" ") } },
-      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, `W${w.index + 1}`))),
+      r.weeks.map((w) => h("div", { title: sprint.weeks?.[w.index] || "" }, h("b", null, tn("ov.cal.week", { n: w.index + 1 })))),
     ),
     upcoming.length
       ? h(
@@ -25363,7 +25415,7 @@ function feedCard(ctx) {
           return h(
             "div.fe",
             null,
-            avatar(p),
+            avatar(p || { initials: whoName(ctx, a.who).slice(0, 1).toUpperCase() }),
             h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, whoName(ctx, a.who)), " ", a.text),
             agoTime(a.at, ctx),
           );
@@ -28001,7 +28053,9 @@ function workState(item) {
   const label = workLine(item);
   if (!label) return null;
   const { merged, total } = w.prs;
-  return { label, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
+  // What a narrow bar can hold: the merged (or resolved) share alone.
+  const short = total ? `${merged}/${total}` : `${w.issues.resolved}/${w.issues.total}`;
+  return { label, short, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
 }
 
 function cardData(item) {
@@ -28217,9 +28271,8 @@ function roadmapView(ctx) {
                   dataset: data,
                   "aria-label": tn("s.roadmap.to", { 0: it.id, 1: it.title, 2: shortDay(parseDay(it.start)), 3: shortDay(parseDay(it.due)), 4: merge ? `, ${merge.label}` : "" }),
                 },
-                h("span.bar-t", null, it.summary || it.title),
                 merge
-                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), merge.label)
+                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), h("span.full", null, merge.label), h("span.short", { "aria-hidden": "true" }, merge.short))
                   : null,
               )
             : null,

@@ -10,3 +10,4 @@
   .rg-split .rg-detail{display:none}
   .rg-more summary{line-height:var(--tap)}
 }
+.rg-e:has(> .rg-id.long){grid-template-columns:minmax(0,1fr)}

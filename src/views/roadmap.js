@@ -106,7 +106,9 @@ function workState(item) {
   const label = workLine(item);
   if (!label) return null;
   const { merged, total } = w.prs;
-  return { label, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
+  // What a narrow bar can hold: the merged (or resolved) share alone.
+  const short = total ? `${merged}/${total}` : `${w.issues.resolved}/${w.issues.total}`;
+  return { label, short, merged, total, kind: total ? (merged === total ? "merged" : "pending") : "issues" };
 }
 
 function cardData(item) {
@@ -322,9 +324,8 @@ export function roadmapView(ctx) {
                   dataset: data,
                   "aria-label": tn("s.roadmap.to", { 0: it.id, 1: it.title, 2: shortDay(parseDay(it.start)), 3: shortDay(parseDay(it.due)), 4: merge ? `, ${merge.label}` : "" }),
                 },
-                h("span.bar-t", null, it.summary || it.title),
                 merge
-                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), merge.label)
+                  ? h("span.bar-m", null, icon(merge.kind === "merged" ? "check" : merge.kind === "issues" ? "issue" : "pr"), h("span.full", null, merge.label), h("span.short", { "aria-hidden": "true" }, merge.short))
                   : null,
               )
             : null,

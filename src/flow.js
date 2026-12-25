@@ -4,6 +4,7 @@
 import { t } from "./i18n.js";
 import { zonedParts } from "./analytics.js";
 import { addDays, explicitUrl, isoDay, parseDay, sanitizeColor } from "./model.js";
+import { formatNumber } from "./num.js";
 
 /** Used when `project.stages` is absent. Ids are what a link's `stage` names. */
 export const DEFAULT_STAGES = [
@@ -243,14 +244,14 @@ function stats(values) {
 export function fmtHours(hours) {
   if (hours == null || !Number.isFinite(hours)) return t("flow.na");
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
-  if (hours < 48) return `${Math.round(hours * 10) / 10}h`;
-  return `${Math.round((hours / 24) * 10) / 10}d`;
+  if (hours < 48) return `${formatNumber(Math.round(hours * 10) / 10)}h`;
+  return `${formatNumber(Math.round((hours / 24) * 10) / 10)}d`;
 }
 
 export function fmtMinutes(min) {
   if (min == null || !Number.isFinite(min)) return t("flow.na");
-  if (min < 90) return `${Math.round(min * 10) / 10}m`;
-  return `${Math.round((min / 60) * 10) / 10}h`;
+  if (min < 90) return `${formatNumber(Math.round(min * 10) / 10)}m`;
+  return `${formatNumber(Math.round((min / 60) * 10) / 10)}h`;
 }
 
 const HOUR = 3600000;

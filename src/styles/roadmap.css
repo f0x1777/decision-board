@@ -2,16 +2,24 @@
 .rmx .rm-tools{padding:var(--sp-3) var(--gutter) 0;font-size:var(--fs-s)}
 .rmx .rm{padding-top:var(--sp-3)}
 .rmx .rm-wrap{padding:0 var(--gutter)}
-.rmx .rm-grid{grid-template-columns:260px minmax(0,1fr)}
+.rmx .rm-grid{grid-template-columns:300px minmax(0,1fr)}
 .rmx .rm-l .mono,.rmx .rm-head{font-size:var(--fs-xs)}
 .rmx-head{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);margin:0 var(--gutter);padding:var(--sp-3) 0;border-block:1px solid var(--line)}
 .rmx-stat{font-size:var(--fs-xl);font-weight:600;min-height:28px;text-align:left}
 button.rmx-stat{text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:4px}
 button.rmx-stat:hover{text-decoration-color:currentColor}
 .rmx-stat.late{color:var(--red)}
-/* A short bar keeps its shape and drops its text; the row label and the hover card have it. */
-.rmx .bar{container:rmbar / inline-size}
-@container rmbar (max-width:60px){.bar .bar-t,.bar .bar-m{display:none}}
+/* A bar never cuts its text: the whole count, the short one, or nothing. The row label and hover card have it all. */
+.rmx .bar{container:rmbar / inline-size;padding:0 6px}
+.bar .bar-m .short{display:none}
+@container rmbar (max-width:299px){.bar .bar-m .full{display:none}.bar .bar-m .short{display:inline}}
+@container rmbar (max-width:55px){.bar .bar-m svg{display:none}}
+@container rmbar (max-width:35px){.bar .bar-m{display:none}}
+/* Row labels wrap, so a long title is read whole. */
+.rmx .rm-l{height:auto;min-height:52px;padding-block:6px}
+.rmx .rm-l b{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.rmx .rm-l>.rm-work{flex-wrap:wrap;overflow:visible}
+.rmx .rm-r{height:auto}
 .rmx-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);flex-basis:100%;color:var(--mute);font-size:var(--fs-xs)}
 .rmx-legend span{display:inline-flex;align-items:center;gap:6px}
 .rmx-k{display:inline-block;width:18px;height:10px;border-radius:3px}
