@@ -1,7 +1,7 @@
 import { h } from "../h.js";
 import { t as tn } from "../i18n.js";
 import { ring } from "../h.js";
-import { actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintProgress } from "../model.js";
+import { LINK_STATES, actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintProgress } from "../model.js";
 import { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { availability, compactNumber, coordinatorModels, modelSlot, tokenReport, usageByModel } from "../modelguide.js";
@@ -63,7 +63,7 @@ function agentColumn(ctx, agent, items) {
   const closed = sorted.filter(isClosed);
   const card = (it) => {
     const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
-    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
+    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${(LINK_STATES[pr.state] || pr.state || "").toLowerCase()}` : null, it.status === "blocked" ? tn("s.model.blocked").toLowerCase() : null]);
   };
   return h(
     "section.col",

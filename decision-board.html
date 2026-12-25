@@ -23731,7 +23731,7 @@ return { analyticsView };
 __mods["src/views/team.js"] = (() => {
 const { h, ring } = __mods["src/h.js"];
 const { t: tn } = __mods["src/i18n.js"];
-const { actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintProgress } = __mods["src/model.js"];
+const { LINK_STATES, actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintProgress } = __mods["src/model.js"];
 const { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
 const { sprintSeg } = __mods["src/views/overview.js"];
 const { availability, compactNumber, coordinatorModels, modelSlot, tokenReport, usageByModel } = __mods["src/modelguide.js"];
@@ -23792,7 +23792,7 @@ function agentColumn(ctx, agent, items) {
   const closed = sorted.filter(isClosed);
   const card = (it) => {
     const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
-    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${pr.state}` : null, it.status === "blocked" ? "blocked" : null]);
+    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${(LINK_STATES[pr.state] || pr.state || "").toLowerCase()}` : null, it.status === "blocked" ? tn("s.model.blocked").toLowerCase() : null]);
   };
   return h(
     "section.col",
