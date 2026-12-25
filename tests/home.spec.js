@@ -48,12 +48,12 @@ test("project.home is respected and a named view in the address wins", async ({ 
   await open(page, { mutate: (b) => { b.project.home = "goals"; } });
   await expect(page.getByRole("heading", { level: 1, name: "Goals" })).toBeVisible();
   await page.goto("/?data=data/variant.json#inbox");
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(page.locator("h1#h-inbox")).toBeVisible();
   await page.goto("/?data=data/variant.json#overview");
   await expect(page.locator("[data-home]")).toBeVisible();
 
   await open(page, { mutate: (b) => { b.project.home = "inbox"; } });
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(page.locator("h1#h-inbox")).toBeVisible();
 
   await open(page, { mutate: (b) => { b.project.home = "reference"; } });
   await expect(page.getByRole("heading", { level: 1, name: "Reference" })).toBeVisible();

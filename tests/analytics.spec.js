@@ -15,7 +15,7 @@ async function openAnalytics(page, hash = "/#analytics") {
 
 test("analytics is in the nav and on the overview cards", async ({ page }) => {
   const errors = await openAnalytics(page, "/#overview");
-  await expect(page.locator("nav a[href='#analytics'], nav a[href$='/analytics']")).toBeVisible();
+  await expect(page.locator("nav a.nav[href='#analytics'], nav a.nav[href$='/analytics']")).toBeVisible();
   await expect(page.locator("#h-prog").locator("..").getByRole("link", { name: "Analytics" })).toBeVisible();
   await page.locator("#h-prs").locator("..").getByRole("link", { name: "Analytics" }).click();
   await page.waitForURL(/#(?:\/p\/[^/?#]+\/)?analytics(?:$|[/?])/);
