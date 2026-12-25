@@ -97,9 +97,10 @@ test("Everything shows every sprint, undated items and hidden groups, and persis
   await expect(scope.getByRole("button", { name: "Everything" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("link", { name: /^DAT-7 / })).toBeVisible();
   await expect(page.locator(".rm-l a", { hasText: "Publish 0.9.0" })).toBeVisible();
-  const undated = page.locator(".rm-l", { hasText: "Rotate the staging database password" });
-  await expect(undated).toBeVisible();
-  await expect(page.locator(".rm-nd").first()).toHaveText("No dates");
+  // Undated items are not empty rows: they are listed under the timeline.
+  const undated = page.locator("[data-undated]");
+  await undated.locator("summary").click();
+  await expect(undated.getByRole("link", { name: /Rotate the staging database password/ })).toBeVisible();
   await expect(page.locator(".crumb")).toContainText("every sprint");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("decision-board:roadmap-scope"))).toBe("all");
 
@@ -115,7 +116,8 @@ test("Everything shows every sprint, undated items and hidden groups, and persis
 test("the roadmap progress and Everything fit a 400px window", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 800 });
   await page.goto("/#/p/quarry/roadmap");
-  await page.waitForSelector(".rm-grid");
+  await page.waitForSelector(".rmx-weeks");
+  await page.getByRole("button", { name: "View and filters" }).click();
   await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everything" }).click();
   await expect(page.locator(".rm-sum .rm-prog")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -141,19 +143,12 @@ test("the sprint roadmap says it counts only dated items; Everything does not", 
   await expect(page.locator("[data-dated-only]")).toHaveCount(0);
 });
 
-test("at 375px Everything centres today in the area right of the pinned labels", async ({ page }) => {
+test("on a phone the timeline is a list by week, not a shrunk chart", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/#/p/quarry/roadmap");
-  await page.waitForSelector(".rm-grid");
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everything" }).click();
-  await page.waitForFunction(() => document.querySelector(".rm-wrap")?.scrollLeft > 0);
-  const box = await page.evaluate(() => {
-    const line = document.querySelector(".today-line").getBoundingClientRect();
-    const labels = document.querySelector(".rm-l").getBoundingClientRect();
-    return { x: line.left, labelsRight: labels.right, width: innerWidth };
-  });
-  expect(box.x).toBeGreaterThan(box.labelsRight + 20);
-  expect(box.x).toBeLessThan(box.width - 20);
+  await expect(page.locator(".rmx-weeks")).toBeVisible();
+  await expect(page.locator(".rm-grid")).toBeHidden();
+  await expect(page.locator(".rmx-week").first().locator(".rmx-row").first()).toBeVisible();
 });
 
 test("the remembered Everything scroll belongs to one project", async ({ page }) => {

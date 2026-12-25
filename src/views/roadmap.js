@@ -1,7 +1,9 @@
 import { h, icon } from "../h.js";
-import { t as tn, lazyPair } from "../i18n.js";
-import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, previewDataset, workCounts, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
-import { issueBar, issueDetail, laneDot, prCount, sprintBanner, workLine } from "./common.js";
+import { t as tn, tc, lazyPair } from "../i18n.js";
+import { openDialog, pageHead, emptyState } from "../ui.js";
+import { isOpen } from "../counts.js";
+import { PROGRESS_ORDER, addDays, daysBetween, dueIn, issueCoverage, parseDay, previewDataset, workCounts, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
+import { issueBar, issueDetail, laneDot, prCount, shortDay, sprintBanner, statusPill, workLine } from "./common.js";
 import { sprintSeg } from "./overview.js";
 import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScope } from "../prefs.js";
 import { pipelineView, roadmapModeSeg } from "./pipeline.js";
@@ -46,8 +48,8 @@ function byStart(a, b) {
   return (ad ? a.start.localeCompare(b.start) : 0) || a.id.localeCompare(b.id);
 }
 
-/** Horizontal scroll of the long Everything timeline per project, kept across redraws. No entry: start at today. */
-const everythingScrolls = new Map();
+/** Horizontal scroll of the timeline per project and scope, kept across redraws. No entry: start at today. */
+const timelineScrolls = new Map();
 
 function progressDetail(p) {
   return PROGRESS_ORDER.filter((key) => p.counts[key]).map((key) => tn(`rm.st.${key}`, { n: p.counts[key] })).join(", ");
@@ -117,6 +119,131 @@ function cardData(item) {
   return data;
 }
 
+const isDated = (it) => Boolean(it.start && it.due);
+const mondayOf = (day) => addDays(day, -((day.getUTCDay() + 6) % 7));
+
+/** One task in a week or dialog list. */
+function taskRow(ctx, it, onPick) {
+  const lane = ctx.lane(it.lane);
+  const work = workLine(it);
+  return h(
+    "li.rmx-row",
+    { dataset: { item: it.id } },
+    h(
+      "a",
+      { href: ctx.itemHref(it), onclick: onPick || null },
+      h(`span.rmx-title${it.status === "cancelled" ? ".is-cancelled" : ""}`, null, it.title),
+      h(
+        "span.rmx-meta",
+        null,
+        statusPill(it.status),
+        h("span", null, it.due ? tn("rmx.due", { day: shortDay(parseDay(it.due)) }) : tn("rm.noDates")),
+        lane ? h("span.rmx-lane", null, laneDot(lane), lane.name) : null,
+        h("span.mono", null, it.id),
+        work ? h("span", null, work) : null,
+      ),
+    ),
+  );
+}
+
+function taskList(ctx, items, onPick) {
+  return h("ul.rmx-list", null, items.map((it) => taskRow(ctx, it, onPick)));
+}
+
+/** Sort by due date, then id. */
+const byDue = (a, b) => (a.due || "").localeCompare(b.due || "") || a.id.localeCompare(b.id);
+
+/**
+ * The timeline as a list: late first, then this week and the ones after,
+ * then what is finished, then what has no date. A task sits in the week it is due.
+ */
+function weekList(ctx, items) {
+  const thisWeek = mondayOf(ctx.today).getTime();
+  const late = items.filter((it) => it.due && isOpen(it) && dueIn(it, ctx.today) < 0).sort(byDue);
+  const upcoming = new Map();
+  const finished = [];
+  for (const it of items.filter((x) => x.due && !late.includes(x)).sort(byDue)) {
+    if (!isOpen(it)) finished.push(it);
+    else {
+      const key = mondayOf(parseDay(it.due)).getTime();
+      if (!upcoming.has(key)) upcoming.set(key, []);
+      upcoming.get(key).push(it);
+    }
+  }
+  const undated = items.filter((it) => !it.due).sort(byDue);
+  const block = (id, title, list, tone) =>
+    h(`section.rmx-week${tone ? `.${tone}` : ""}`, { dataset: { week: id } }, h("h2", null, title, " ", h("span.rmx-n", null, String(list.length))), taskList(ctx, list));
+  const folded = (id, title, list) =>
+    list.length ? h("details.rmx-week", { dataset: { week: id } }, h("summary", null, `${title} (${list.length})`), taskList(ctx, list)) : null;
+  const weekTitle = (key) => {
+    const from = new Date(key);
+    const range = `${shortDay(from)} – ${shortDay(addDays(from, 6))}`;
+    const offset = Math.round((key - thisWeek) / (7 * 86400000));
+    if (offset === 0) return tn("rmx.week.this", { range });
+    if (offset === 1) return tn("rmx.week.next", { range });
+    return tn("rmx.week.of", { range });
+  };
+  return h(
+    "div.rmx-weeks",
+    null,
+    late.length ? block("late", tn("rmx.late"), late, "late") : null,
+    [...upcoming.keys()].sort((a, b) => a - b).map((key) => block(shortIso(key), weekTitle(key), upcoming.get(key))),
+    !late.length && !upcoming.size ? h("p.rm-note", null, tn("rmx.nothingOpen")) : null,
+    folded("done", tn("rmx.finished"), finished),
+    folded("undated", tn("rm.noDates"), undated),
+  );
+}
+
+const shortIso = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/** The answer in numbers: late and due this week. Each opens the tasks it counts. */
+function headline(ctx, items) {
+  const open = items.filter((it) => it.due && isOpen(it));
+  const late = open.filter((it) => dueIn(it, ctx.today) < 0).sort(byDue);
+  const monday = mondayOf(ctx.today).getTime();
+  const week = open.filter((it) => dueIn(it, ctx.today) >= 0 && mondayOf(parseDay(it.due)).getTime() === monday).sort(byDue);
+  const count = (id, text, list, tone) => {
+    if (!list.length) return h("span.rmx-stat", { dataset: { stat: id } }, text);
+    return h(
+      `button.rmx-stat${tone ? `.${tone}` : ""}`,
+      {
+        type: "button",
+        dataset: { stat: id, fk: `rmx-${id}` },
+        onclick: () => {
+          let dialog = null;
+          const body = taskList(ctx, list, () => dialog.close());
+          dialog = openDialog({ title: text, closeLabel: tn("rmx.close"), body });
+        },
+      },
+      text,
+    );
+  };
+  return h("div.rmx-head", null, count("late", tc("rmx.nLate", late.length), late, "late"), count("week", tc("rmx.nWeek", week.length), week));
+}
+
+function legend() {
+  const key = (cls, text) => h("span", null, h(`i.rmx-k.${cls}`, { "aria-hidden": "true" }), text);
+  return h("div.rmx-legend", null, key("merged", tn("rmx.key.merged")), key("pending", tn("rmx.key.pending")), key("done", tn("rmx.key.done")), key("today", tn("s.register.today")));
+}
+
+/** On a phone the list comes first; view, scope and group sit behind one button. */
+function filterToggle(ctx) {
+  return h(
+    "button.btn.ghost.rmx-filters",
+    {
+      type: "button",
+      "aria-expanded": ctx.ui.rmxFilters ? "true" : "false",
+      "aria-controls": "rmx-tools",
+      onclick: (event) => {
+        ctx.ui.rmxFilters = !ctx.ui.rmxFilters;
+        event.currentTarget.setAttribute("aria-expanded", String(ctx.ui.rmxFilters));
+        document.getElementById("rmx-tools").classList.toggle("open", ctx.ui.rmxFilters);
+      },
+    },
+    tn("rmx.filters"),
+  );
+}
+
 export function roadmapView(ctx) {
   if (ctx.route.tab === "pipeline") return pipelineView(ctx);
   const mode = readRoadmapGroup();
@@ -132,6 +259,7 @@ export function roadmapView(ctx) {
   const visible = groups.filter((group) => !hidden.has(group.id));
   const visibleItems = visible.flatMap((group) => group.items);
 
+  const scrollKey = `${projectId}|${everything ? "all" : "sprint"}${everything ? "" : `|${ctx.sprint.id}`}`;
   const todayIdx = daysBetween(r.start, ctx.today);
   const showToday = todayIdx >= 0 && todayIdx < r.days;
   const pctOf = (n) => `calc(100% / ${r.days} * ${n})`;
@@ -149,7 +277,7 @@ export function roadmapView(ctx) {
   };
   const setScope = (next) => {
     writeRoadmapScope(next);
-    everythingScrolls.delete(projectId);
+    timelineScrolls.delete(next === "all" ? `${projectId}|all` : `${projectId}|sprint|${ctx.sprint.id}`);
     if (next === "all") hidden.clear();
     ctx.redraw();
   };
@@ -170,11 +298,10 @@ export function roadmapView(ctx) {
     if (mode !== "none") {
       cells.push(h(`div.rm-g${index === 0 ? ".first" : ""}`, null, h("div.rm-gi", null, h("h2", null, groupDot(ctx, mode, group.id), group.name), progressBar(group.items, group.name), issueBar(group.items, group.name))));
     }
-    for (const it of group.items) {
+    for (const it of group.items.filter(isDated)) {
       const lane = ctx.lane(it.lane);
-      const hasDates = Boolean(it.start && it.due);
-      const s = hasDates ? Math.max(0, daysBetween(r.start, parseDay(it.start))) : 0;
-      const e = hasDates ? Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due))) : -1;
+      const s = Math.max(0, daysBetween(r.start, parseDay(it.start)));
+      const e = Math.min(r.days - 1, daysBetween(r.start, parseDay(it.due)));
       const href = ctx.itemHref(it);
       const merge = workState(it);
       const data = cardData(it);
@@ -185,9 +312,7 @@ export function roadmapView(ctx) {
           "div.rm-r",
           null,
           showToday ? h("div.today-line", { style: { left: pctOf(todayIdx + 0.5) }, "aria-hidden": "true" }) : null,
-          !hasDates
-            ? h("span.rm-nd", null, tn("rm.noDates"))
-            : e >= s
+          e >= s
             ? h(
                 `a.${barClass}`,
                 {
@@ -195,7 +320,7 @@ export function roadmapView(ctx) {
                   // Merged share drawn solid, the rest outlined: merged vs pending reads at a glance.
                   style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge?.total ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
                   dataset: data,
-                  "aria-label": tn("s.roadmap.to", { 0: it.id, 1: it.title, 2: fmtDay(parseDay(it.start)), 3: fmtDay(parseDay(it.due)), 4: merge ? `, ${merge.label}` : "" }),
+                  "aria-label": tn("s.roadmap.to", { 0: it.id, 1: it.title, 2: shortDay(parseDay(it.start)), 3: shortDay(parseDay(it.due)), 4: merge ? `, ${merge.label}` : "" }),
                 },
                 h("span.bar-t", null, it.summary || it.title),
                 merge
@@ -253,110 +378,112 @@ export function roadmapView(ctx) {
       )
     : null;
 
+  // Every task in view that the list shows: the same groups, dated or not.
+  const listed = everything ? visibleItems : visibleItems.concat(ctx.sprintItems.filter((it) => !isDated(it) && !hidden.has(groupId(mode, it))));
+  const undated = listed.filter((it) => !isDated(it)).sort(byDue);
+  const range = `${shortDay(r.start)} – ${shortDay(r.end)}${everything ? ` · ${tn("rm.everythingCrumb")}` : ""}`;
+
   let wrap = null;
   const view = h(
-    "section.view",
+    "section.view.rmx",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${fmtDay(r.start)} – ${fmtDay(r.end)}${everything ? ` · ${tn("rm.everythingCrumb")}` : ""}`), h("span.sp"), seg),
+    pageHead({ id: "h-rm", title: tn("nav.roadmap"), sub: `${range}. ${tn("rmx.sub")}`, actions: [seg] }),
     everything ? null : sprintBanner(ctx),
-    shown.length
-      ? h(
-          "div.rm-tools",
-          null,
-          roadmapModeSeg(ctx, "timeline"),
-          scopeLine,
-          h(
-            "div.rm-line",
-            null,
-            h("span.lbl", { id: "rm-group-lbl" }, tn("s.inbox.group")),
+    h(
+      "div.scroll",
+      null,
+      shown.length || undated.length ? headline(ctx, listed) : null,
+      filterToggle(ctx),
+      shown.length
+        ? h(
+            "div.rm-tools",
+            { id: "rmx-tools", class: ctx.ui.rmxFilters ? "open" : null },
+            roadmapModeSeg(ctx, "timeline"),
+            scopeLine,
             h(
-              "div.seg",
-              { role: "group", "aria-labelledby": "rm-group-lbl" },
-              MODES.map(([id, label]) =>
-                h(
-                  "button",
-                  {
-                    type: "button",
-                    "aria-pressed": mode === id ? "true" : "false",
-                    dataset: { fk: `rm-group-${id}` },
-                    onclick: () => setMode(id),
-                  },
-                  label,
+              "div.rm-line",
+              null,
+              h("span.lbl", { id: "rm-group-lbl" }, tn("s.inbox.group")),
+              h(
+                "div.seg",
+                { role: "group", "aria-labelledby": "rm-group-lbl" },
+                MODES.map(([id, label]) =>
+                  h("button", { type: "button", "aria-pressed": mode === id ? "true" : "false", dataset: { fk: `rm-group-${id}` }, onclick: () => setMode(id) }, label),
                 ),
               ),
             ),
-          ),
-          mode === "none"
-            ? null
-            : h(
-                "div.rm-chips",
-                { role: "group", "aria-label": tn("s.roadmap.showGroups") },
-                h(
-                  "button.rm-chip",
-                  {
-                    type: "button",
-                    "aria-pressed": hidden.size === 0 ? "true" : "false",
-                    dataset: { fk: "rm-chip-all" },
-                    onclick: () => {
-                      hidden.clear();
-                      ctx.redraw();
-                    },
-                  },
-                  tn("s.register.all"),
-                ),
-                groups.map((group) =>
+            mode === "none"
+              ? null
+              : h(
+                  "div.rm-chips",
+                  { role: "group", "aria-label": tn("s.roadmap.showGroups") },
                   h(
                     "button.rm-chip",
                     {
                       type: "button",
-                      "aria-pressed": isolated(group.id) ? "true" : "false",
-                      dataset: { fk: `rm-chip-${group.id || "none"}` },
-                      onclick: () => toggleGroup(group.id),
+                      "aria-pressed": hidden.size === 0 ? "true" : "false",
+                      dataset: { fk: "rm-chip-all" },
+                      onclick: () => {
+                        hidden.clear();
+                        ctx.redraw();
+                      },
                     },
-                    groupDot(ctx, mode, group.id),
-                    group.name,
+                    tn("s.register.all"),
+                  ),
+                  groups.map((group) =>
+                    h(
+                      "button.rm-chip",
+                      { type: "button", "aria-pressed": isolated(group.id) ? "true" : "false", dataset: { fk: `rm-chip-${group.id || "none"}` }, onclick: () => toggleGroup(group.id) },
+                      groupDot(ctx, mode, group.id),
+                      group.name,
+                    ),
                   ),
                 ),
-              ),
-          visible.length ? [summary, ctx.density === "compact" ? null : issuesLine] : h("p.rm-note", null, tn("s.pipeline.nothingInThisFilter")),
-        )
-      : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
-    h(
-      "div.scroll",
-      null,
+            visible.length ? [summary, ctx.density === "compact" ? null : issuesLine] : h("p.rm-note", null, tn("s.pipeline.nothingInThisFilter")),
+            legend(),
+          )
+        : h("div.rm-tools", { id: "rmx-tools", class: ctx.ui.rmxFilters ? "open" : null }, roadmapModeSeg(ctx, "timeline"), scopeLine),
       shown.length
         ? h(
             "div.rm",
             null,
             (wrap = h(
               "div.rm-wrap",
-              everything
-                ? {
-                    onscroll: (event) => {
-                      if (event.currentTarget.isConnected) everythingScrolls.set(projectId, event.currentTarget.scrollLeft);
-                    },
-                  }
-                : null,
-              h("div.rm-grid", { style: { "--days": String(r.days), minWidth: `${Math.max(900, 220 + r.days * 22)}px` } }, cells),
+              {
+                tabindex: "0",
+                role: "region",
+                "aria-label": tn("nav.roadmap"),
+                onscroll: (event) => {
+                  if (event.currentTarget.isConnected && event.currentTarget.clientWidth) timelineScrolls.set(scrollKey, event.currentTarget.scrollLeft);
+                },
+              },
+              h("div.rm-grid", { style: { "--days": String(r.days), minWidth: `${Math.max(900, 260 + r.days * 22)}px` } }, cells),
             )),
+            undated.length
+              ? h("details.rmx-undated", { dataset: { undated: "" } }, h("summary", null, tc("rmx.nUndated", undated.length)), taskList(ctx, undated))
+              : null,
           )
+        : null,
+      listed.length ? weekList(ctx, listed) : null,
+      shown.length || listed.length
+        ? null
         : everything
-        ? h("div.set", null, h("div.empty", null, h("b", null, tn("s.roadmap.noItemsOnThisBoard")), tn("s.roadmap.itemsAppearHereOnceThe")))
-        : h("div.set", null, h("div.empty", null, h("b", null, tn("s.roadmap.noDatedItemsInThis")), tn("s.roadmap.itemsWithBothStartAnd"))),
+          ? emptyState({ title: tn("s.roadmap.noItemsOnThisBoard"), text: tn("s.roadmap.itemsAppearHereOnceThe") })
+          : emptyState({ title: tn("s.roadmap.noDatedItemsInThis"), text: tn("s.roadmap.itemsWithBothStartAnd") }),
     ),
   );
-  if (everything && wrap) {
+  if (wrap) {
     requestAnimationFrame(() => {
-      if (!wrap.isConnected) return;
-      if (everythingScrolls.has(projectId)) {
-        wrap.scrollLeft = everythingScrolls.get(projectId);
+      if (!wrap.isConnected || !wrap.clientWidth) return;
+      if (timelineScrolls.has(scrollKey)) {
+        wrap.scrollLeft = timelineScrolls.get(scrollKey);
         return;
       }
       const line = wrap.querySelector(".today-line");
       const row = line?.parentElement;
       if (line && row) {
         // The label column stays pinned on the left, so centre today in the area to its right.
-        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 220;
+        const labels = wrap.querySelector(".rm-l")?.offsetWidth || 260;
         wrap.scrollLeft = Math.max(0, row.offsetLeft + line.offsetLeft - (wrap.clientWidth + labels) / 2);
       }
     });
