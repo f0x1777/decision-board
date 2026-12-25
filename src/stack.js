@@ -2,6 +2,7 @@
 // overlay action, exported with the answers, until the coordinator writes it back.
 
 import { t } from "./i18n.js";
+import { clip } from "./text.js";
 import { cleanApplied, cleanTaskExtras } from "./honest.js";
 import { VERSION_POLICIES, cleanVersion } from "./modelguide.js";
 
@@ -15,7 +16,7 @@ const MEMBER_STATUS = new Set(["active", "trial", "retired"]);
 export const EFFORTS = ["auto", "low", "medium", "high", "max"];
 const EFFORT_SET = new Set(EFFORTS);
 
-const CLASS_LABEL = { get audit() { return t("s.stack.audit"); }, get code() { return t("s.stack.code"); }, get review() { return t("s.flow.review"); }, get research() { return t("s.stack.research"); }, get design() { return t("s.stack.design"); }, get ops() { return t("s.stack.ops"); } };
+const CLASS_LABEL = { get audit() { return t("s.stack.audit"); }, get code() { return t("s.stack.code"); }, get review() { return t("md.classReview"); }, get research() { return t("s.stack.research"); }, get design() { return t("s.stack.design"); }, get ops() { return t("s.stack.ops"); } };
 const EFFORT_LABEL = { get auto() { return t("s.stack.auto"); }, get low() { return t("s.stack.low"); }, get medium() { return t("s.stack.medium"); }, get high() { return t("s.stack.high"); }, get max() { return t("s.stack.max"); } };
 
 function issue(issues, path, message) {
@@ -30,11 +31,13 @@ function cleanToken(value) {
 
 function cleanLine(value, max) {
   if (typeof value !== "string") return "";
-  return value
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
+  return clip(
+    value
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+    max,
+  );
 }
 
 function cleanChoice(row, path, issues) {
@@ -130,7 +133,7 @@ function cleanMember(member, path, issues) {
     else member.provider = provider;
   }
   if (member.role != null && member.role !== "") {
-    const role = cleanLine(member.role, 160);
+    const role = cleanLine(member.role, 400);
     if (!role) delete member.role;
     else member.role = role;
   }

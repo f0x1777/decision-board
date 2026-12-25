@@ -4,6 +4,7 @@
 import { validStamp } from "./panels.js";
 import { normalizeLocale, t } from "./i18n.js";
 import { cleanProviderExtras } from "./honest.js";
+import { clip } from "./text.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -95,7 +96,7 @@ function cleanProviders(board, issues) {
       delete row.status;
     }
     if (row.note != null) {
-      const note = line(row.note, 300);
+      const note = clip(line(row.note, 2000), 400);
       if (note) row.note = note;
       else delete row.note;
     }
@@ -118,6 +119,12 @@ function cleanProviders(board, issues) {
   });
   if (board.providers.length > LIMITS.providers) issue(issues, "/providers", t("s.providers.onlyTheFirstProvidersAre", { 0: LIMITS.providers }));
   board.providers = kept;
+  // A model whose provider matches no row would read as "never used" on every provider.
+  const roster = Array.isArray(board.roster) ? board.roster : [];
+  roster.forEach((m, i) => {
+    if (kept.length && m?.kind === "model" && typeof m.provider === "string" && m.provider.trim() && !providerFor(board, m))
+      issue(issues, `/roster/${i}/provider`, t("md.unknownProvider", { provider: line(m.provider, 80) }));
+  });
 }
 
 function cleanUsage(board, issues) {
@@ -214,7 +221,12 @@ export function providerFor(state, member) {
   if (!ref) return null;
   const list = Array.isArray(state?.providers) ? state.providers : [];
   const lower = ref.toLowerCase();
-  return list.find((p) => p.id === ref) || list.find((p) => String(p.name || "").toLowerCase() === lower) || null;
+  return (
+    list.find((p) => p.id === ref) ||
+    list.find((p) => String(p.id || "").toLowerCase() === lower) ||
+    list.find((p) => String(p.name || "").toLowerCase() === lower) ||
+    null
+  );
 }
 
 /**

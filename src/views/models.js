@@ -4,10 +4,13 @@
 // text node (h()), never markup.
 
 import { h } from "../h.js";
-import { topbar, relTimeEl } from "./common.js";
+import { relTimeEl } from "./common.js";
+import { pageHead, sortableTable } from "../ui.js";
+import { clip } from "../text.js";
+import { isMoving } from "../counts.js";
 import { isoDay, parseDay, sprintRange } from "../model.js";
 import { getLocale, t } from "../i18n.js";
-import { hasModels, providerFor, usageSummary } from "../providers.js";
+import { hasModels, modelLabel, providerFor, usageSummary } from "../providers.js";
 import { panelsFor } from "../panels.js";
 import { panelCard } from "./panels.js";
 import { availability, compactNumber, modelSlot, tierGroups, usageByModel, versionPolicy } from "../modelguide.js";
@@ -50,6 +53,19 @@ export function modelName(state, id, label) {
   return h("span.mg-name", null, h("i.mg-sw", { style: { background: slot ? `var(--m${slot})` : "var(--m0)" }, "aria-hidden": "true" }), label ?? rosterName(state, id));
 }
 
+// Sections and request panels the operator opened; a re-render rebuilds the page.
+const openSet = new Set();
+
+/** A <details> that stays open across re-renders. Set on click too: a re-render can land before the toggle event. */
+function fold(key, cls, summary, ...body) {
+  return h(
+    `details.${cls}`,
+    { open: openSet.has(key), ontoggle: (e) => (e.currentTarget.open ? openSet.add(key) : openSet.delete(key)) },
+    h("summary", { dataset: { fk: `fold-${key}` }, onclick: (e) => (e.currentTarget.parentElement.open ? openSet.delete(key) : openSet.add(key)) }, summary),
+    ...body,
+  );
+}
+
 export function modelsView(ctx) {
   const state = ctx.state;
   const roster = Array.isArray(state.roster) ? state.roster : [];
@@ -59,32 +75,73 @@ export function modelsView(ctx) {
   const groups = tierGroups(state);
   const notes = panelsFor(state, "reference");
   const any = hasModels(state);
-  const modelCount = roster.filter((m) => m.kind === "model").length;
-  const tierCount = groups.filter((g) => g.key).length;
-  const crumb = any ? [t(modelCount === 1 ? "mg.crumb.model" : "mg.crumb.models", { n: modelCount }), tierCount ? t(tierCount === 1 ? "mg.crumb.tier" : "mg.crumb.tiers", { n: tierCount }) : ""].filter(Boolean).join(" · ") : "";
   return h(
     "section.view",
-    { "aria-label": t("models.title") },
-    topbar(t("models.title"), crumb),
+    { "aria-labelledby": "h-models" },
+    pageHead({ id: "h-models", title: t("models.title"), sub: any ? t("md.sub") : "" }),
     h(
       "div.scroll",
       null,
       h(
-        "div.ov.stack-view.models-view",
+        "div.stack-view.models-view",
         null,
         any ? leadBlock(state, editable) : null,
-        providersSection(ctx, editable, today),
+        any ? runningSection(ctx) : null,
         routing.length ? tasksSection(ctx, routing, editable) : null,
-        groups.length ? tiersSection(ctx, groups, today) : null,
-        rulesSection(state),
+        providersSection(ctx, editable, today),
         usageSection(ctx),
-        roster.some((m) => m.kind === "model") ? versionSection(ctx, editable) : null,
-        any ? othersSection(ctx, roster) : null,
-        roster.length && editable ? adjustSection(ctx, roster) : null,
+        groups.length || roster.some((m) => m.kind !== "model") || state.modelGuide ? guideSection(ctx, groups, roster, today) : null,
+        roster.length && (editable || roster.some((m) => m.kind === "model")) ? adjustSection(ctx, roster, editable) : null,
         notes.length ? notesSection(ctx, notes) : null,
         !any && !notes.length ? h("div.empty", null, h("b", null, t("models.empty.title")), t("models.empty.body")) : null,
       ),
     ),
+  );
+}
+
+/** What is in progress right now, by the model each card declares. Declared, not measured. */
+function runningSection(ctx) {
+  const moving = ctx.sprintItems.filter(isMoving);
+  const by = new Map();
+  for (const it of moving) {
+    const key = modelLabel(ctx.state, it.model);
+    by.set(key, [...(by.get(key) || []), it]);
+  }
+  const groups = [...by].sort((a, b) => (a[0] === "") - (b[0] === "") || b[1].length - a[1].length);
+  return h(
+    "section.md-now",
+    { "aria-labelledby": "md-now" },
+    h("h2", { id: "md-now" }, t("md.now")),
+    h("p.section-lead", null, t("md.nowLead")),
+    groups.length
+      ? h(
+          "div.md-runs",
+          null,
+          groups.map(([name, list]) =>
+            fold(
+              `run-${name}`,
+              "md-run",
+              [
+                h("b", null, name || t("md.noModel")),
+                h("span.md-bar", { "aria-hidden": "true" }, h("i", { style: { width: `${(list.length / moving.length) * 100}%` } })),
+                h("span.md-n", null, t(list.length === 1 ? "md.task1" : "md.tasksN", { n: list.length })),
+              ],
+              h("ul", null, list.map((it) => h("li", null, h("a", { href: ctx.itemHref(it) }, it.title)))),
+            ),
+          ),
+        )
+      : h("p.stack-meta", null, t("md.nothingNow")),
+  );
+}
+
+function guideSection(ctx, groups, roster, today) {
+  return fold(
+    "guide",
+    "md-guide",
+    h("h2", null, t("md.guide")),
+    groups.length ? tiersSection(ctx, groups, today) : null,
+    rulesSection(ctx.state),
+    othersSection(ctx, roster),
   );
 }
 
@@ -96,7 +153,7 @@ function leadBlock(state, editable) {
   return h(
     "div.mg-lead",
     null,
-    guide.lead ? h("p.mg-lead-text", null, guide.lead) : h("p.stack-lead", null, editable ? t("models.lead.editable") : t("models.lead.readonly")),
+    guide.lead ? h("p.mg-lead-text", null, guide.lead) : h("p.stack-lead", null, editable ? t("md.leadEdit") : t("models.lead.readonly")),
     guide.note ? h("p.mg-note", { dataset: { guide: "note" } }, guide.note) : null,
   );
 }
@@ -140,7 +197,7 @@ function modelCard(ctx, m, today, usage) {
   // The tier card shows what the board publishes; a local request is marked, not applied.
   const published = vp.board || vp;
   const meta = [p?.name || m.provider, m.version ? t("mg.version", { v: m.version }) : null].filter(Boolean).join(" · ");
-  const pillText = av.status === "limited" && av.until ? t("mg.avail.limitedUntil", { date: day(av.until) }) : t(`mg.avail.${av.status}`);
+  const pill = availPill(av);
   const used = Array.isArray(m.usedFor) && m.usedFor.length ? m.usedFor.map(classLabel).join(", ") : "";
   const facts = [
     [t("mg.bestFor"), m.bestFor || m.role],
@@ -154,7 +211,7 @@ function modelCard(ctx, m, today, usage) {
       "div.mg-model-h",
       null,
       h("h3", null, modelName(state, m.id, m.name)),
-      h(`span.pill.${AVAIL_PILL[av.status]}`, { dataset: { status: av.status }, title: p?.note || "" }, pillText),
+      h(`span.pill.${pill.tone}`, { dataset: { status: av.status }, title: p?.note || "" }, pill.text),
     ),
     meta ? h("p.stack-meta", null, meta) : null,
     h(
@@ -168,6 +225,20 @@ function modelCard(ctx, m, today, usage) {
     ),
     factsBlock(ctx, facts),
   );
+}
+
+/** A limit whose date has passed is not proof that the model works again: say so. */
+export function availPill(av) {
+  if (av.reason === "limit-ended") return { tone: "amb", text: t("hm.state.limitExpired", { date: day(av.until) }) };
+  if (av.status === "limited" && av.until) return { tone: AVAIL_PILL.limited, text: t("mg.avail.limitedUntil", { date: day(av.until) }) };
+  return { tone: AVAIL_PILL[av.status], text: t(`mg.avail.${av.status}`) };
+}
+
+/** Long board text: cut at a word, the rest one click away. */
+function longText(text, key, cls = "") {
+  const full = String(text || "");
+  if (full.length <= 160) return h(`p${cls}`, null, full);
+  return fold(key, "md-more", clip(full, 160), h(`p${cls}`, null, full));
 }
 
 /** Compact: the first fact (best for) stays, the rest opens on demand. */
@@ -230,7 +301,7 @@ function providersSection(ctx, editable, today) {
     "section",
     { "aria-labelledby": "hm-providers" },
     h("h2", { id: "hm-providers" }, t("models.providers")),
-    sectionNote("hm-providers-note", editable, providers.some((p) => !applier(p, [switchRequest(ctx.state.routingOverrides, p.id)]))),
+    sectionNote("hm-providers-note", editable, providers.some((p) => !applier(p))),
     grouped(providers, (list) => h("ul.card.hm-list", null, list.map((p) => providerRow(ctx, p, usage, editable, today)))),
   );
 }
@@ -254,7 +325,8 @@ function providerRow(ctx, p, usage, editable, today) {
       : until
         ? t(`hm.state.${status}Until`, { date: day(until) })
         : t(`hm.state.${status}`);
-  const acc = usage.have ? usage.providers.get(p.id) : null;
+  const mapped = (ctx.state.roster || []).some((m) => providerFor(ctx.state, m)?.id === p.id);
+  const acc = usage.have && mapped ? usage.providers.get(p.id) : null;
   return h(
     "li.prov.hm-row",
     { dataset: { provider: p.id, status: p.status || "", state: status } },
@@ -270,11 +342,13 @@ function providerRow(ctx, p, usage, editable, today) {
         p.docsUrl ? h("a.prov-docs", { href: p.docsUrl, target: "_blank", rel: "noopener noreferrer" }, t("provider.docs")) : null,
       ),
       h("p.hm-use", null, providerUse(ctx.state, p)),
-      p.note ? h("p.prov-note", null, p.note) : null,
+      p.note ? longText(p.note, `note-${p.id}`, ".prov-note") : null,
       p.checkedAt || p.source
         ? h("p.stack-meta", null, p.checkedAt ? [t("hm.checked"), " ", relTimeEl(p.checkedAt, ctx, { abs: false })] : null, p.source ? `${p.checkedAt ? " · " : ""}${p.source}` : null)
         : null,
-      acc ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(acc.series), h("p.stack-meta", null, usageLine(acc))) : null,
+      acc
+        ? h("div.usage.mg-pusage", { dataset: { usage: "provider" } }, bars(acc.series), h("p.stack-meta", null, usageLine(acc, staleness(ctx))))
+        : h("p.stack-meta", { dataset: { usage: "unknown" } }, usage.have ? t("md.noModelsForProvider") : t("md.noData")),
     ),
     providerSwitch(ctx, p, editable, today),
   );
@@ -285,30 +359,32 @@ function providerSwitch(ctx, p, editable, today) {
   const held = unusable(p, today);
   const value = held ? t("hm.wanted", { value: t(on ? "hm.on" : "hm.off") }) : t(on ? "hm.on" : "hm.off");
   const blocked = held ? h("p.hm-unusable", null, held.until ? t("hm.unusableUntil", { date: day(held.until) }) : t("hm.unusable")) : null;
-  if (!editable) return h("div.hm-ctl", null, blocked, h("p.hm-value", null, value));
   const request = switchRequest(ctx.state.routingOverrides, p.id);
   const asked = request ? request.enabled : on;
-  const by = applier(p, [request]);
+  const line = requestLine(requestState(p, request, request?.enabled === on), request && t(request.enabled ? "hm.on" : "hm.off"));
+  const send = () => ctx.act(() => ctx.store.setRouting({ providerId: p.id, enabled: !asked }), t("hm.act"));
+  // A switch is drawn only when something confirmed it applies this value. Otherwise: the value, and a request.
+  if (!editable || !applier(p))
+    return h(
+      "div.hm-ctl",
+      null,
+      blocked,
+      h("p.hm-value", null, value),
+      editable ? h("button.btn", { type: "button", dataset: { fk: `prov-${p.id}` }, "aria-describedby": "hm-providers-note", onclick: send }, t(asked ? "md.askOff" : "md.askOn", { name: p.name })) : null,
+      line,
+    );
   return h(
     "div.hm-ctl",
     null,
     blocked,
     h(
-      `button.hm-switch${by ? "" : ".pref"}${held ? ".held" : ""}`,
-      {
-        type: "button",
-        role: "switch",
-        "aria-checked": on ? "true" : "false",
-        "aria-label": t(by ? "hm.switch" : "hm.switchPref", { name: p.name }),
-        "aria-describedby": by ? null : "hm-providers-note",
-        dataset: { fk: `prov-${p.id}` },
-        onclick: () => ctx.act(() => ctx.store.setRouting({ providerId: p.id, enabled: !asked }), t("hm.act")),
-      },
+      `button.hm-switch${held ? ".held" : ""}`,
+      { type: "button", role: "switch", "aria-checked": on ? "true" : "false", "aria-label": t("hm.switch", { name: p.name }), dataset: { fk: `prov-${p.id}` }, onclick: send },
       h("i", { "aria-hidden": "true" }),
       h("span", null, value),
     ),
-    held ? null : enforcement(ctx, by),
-    requestLine(requestState(p, request, request?.enabled === on), request && t(request.enabled ? "hm.on" : "hm.off")),
+    held ? null : enforcement(ctx, applier(p, [request])),
+    line,
   );
 }
 
@@ -330,7 +406,8 @@ function tasksSection(ctx, routing, editable) {
     "section",
     { "aria-labelledby": "hm-tasks" },
     h("h2", { id: "hm-tasks" }, t("hm.tasks")),
-    sectionNote("hm-tasks-note", editable, routing.some((row) => !applier(row, taskRequests(ctx.state, row).all))),
+    h("p.section-lead", null, t("md.tasksLead")),
+    sectionNote("hm-tasks-note", editable, routing.some((row) => !applier(row))),
     grouped(routing, (list) => h("div.hm-tasks", null, list.map((row) => taskRow(ctx, row, editable)))),
   );
 }
@@ -344,22 +421,24 @@ function taskRow(ctx, row, editable) {
   const model = override ? override.model || "auto" : request ? "auto" : shown(row, "model");
   const hint = resolvedHint(state, row, model, effort);
   const by = applier(row, all);
+  const live = editable && Boolean(applier(row));
   const asked = { primary: request?.primary ?? wanted, fallback: request?.fallback ?? backup };
+  const keyLabel = (key) => t(key === "primary" ? "hm.default" : "hm.backup");
+  const value = (key, current) =>
+    h("div.hm-pick", { dataset: { pick: key } }, h("span.hm-k", null, keyLabel(key)), current ? modelName(state, current) : h("span", null, t("hm.noBackup")));
   const pick = (key, current) => {
-    const label = t(key === "primary" ? "hm.default" : "hm.backup");
-    if (!editable) return h("div.hm-pick", { dataset: { pick: key } }, h("span.hm-k", null, label), current ? modelName(state, current) : h("span", null, t("hm.noBackup")));
+    const label = keyLabel(key);
     const ids = (state.roster || []).map((m) => m.id);
     if (current && !ids.includes(current)) ids.push(current);
     const other = asked[key === "primary" ? "fallback" : "primary"];
     return h(
       "div.hm-pick",
-      { dataset: { pick: key } },
+      live ? { dataset: { pick: key } } : null,
       h("span.hm-k", { "aria-hidden": "true" }, label),
       h(
-        `select${by ? "" : ".pref"}`,
+        "select",
         {
           "aria-label": `${label} · ${taskName(row)}`,
-          "aria-describedby": by ? null : "hm-tasks-note",
           dataset: { fk: `hm-${row.taskClass}-${key}` },
           onchange: (e) => e.target.value !== asked[key] && ctx.act(() => ctx.store.setRouting({ taskClass: row.taskClass, ...asked, [key]: e.target.value }), t("hm.act")),
         },
@@ -380,8 +459,18 @@ function taskRow(ctx, row, editable) {
       "div.hm-want",
       null,
       h("div.hm-title", null, h("h3", null, taskName(row)), h("p.hm-use", null, taskWhy(row))),
-      h("div.hm-picks", null, pick("primary", wanted), pick("fallback", backup)),
-      editable ? effortControls(ctx, row, model, effort, by) : null,
+      h("div.hm-picks", null, live ? [pick("primary", wanted), pick("fallback", backup)] : [value("primary", wanted), value("fallback", backup)]),
+      live ? effortControls(ctx, row, model, effort, by) : null,
+      !live && editable
+        ? fold(
+            `ask-${row.taskClass}`,
+            "hm-ask",
+            t("md.askChange"),
+            h("p.stack-meta", null, t("md.askNote")),
+            h("div.hm-picks", null, pick("primary", wanted), pick("fallback", backup)),
+            effortControls(ctx, row, model, effort, by),
+          )
+        : null,
       enforcement(ctx, by),
       requestLine(
         requestState(row, request, request?.primary === wanted && request?.fallback === backup),
@@ -393,19 +482,22 @@ function taskRow(ctx, row, editable) {
       ),
       requestLine(requestState(row, override, overrideMatches), override && `${override.model === "auto" ? t("models.auto") : rosterName(state, override.model)} · ${effortLabel(override.effort)}`),
       hint ? h("p.stack-hint", null, hint) : null,
-      h(
-        "details.hm-rigor",
-        null,
-        h("summary", null, t("hm.more")),
+      fold(
+        `rigor-${row.taskClass}`,
+        "hm-rigor",
+        t("hm.more"),
         row.reviewer ? h("p.stack-meta", null, `${t("models.when.reviewer")}: ${rosterName(state, row.reviewer)}`) : null,
         h("p.stack-meta.mg-rigor", null, `${t("models.when.rigor")}: `, rigorText(row)),
       ),
     ),
-    ranBlock(state, row),
+    ranBlock(ctx, row),
   );
 }
 
-function ranBlock(state, row) {
+const DAY_MS = 86400000;
+
+function ranBlock(ctx, row) {
+  const state = ctx.state;
   const m = measured(row, state.roster);
   if (!m)
     return h(
@@ -419,6 +511,7 @@ function ranBlock(state, row) {
     "div.hm-ran",
     { dataset: { ran: "measured" } },
     h("p.hm-k", null, t("hm.ran")),
+    daysBefore(isoDay(ctx.today), m.to) > 2 ? h("span.pill.amb", { dataset: { old: "true" } }, t("md.oldMeasure", { date: day(m.to) })) : null,
     h("p.hm-rate", null, h("b", null, m.rate), " ", t("hm.match", { n: count(m.match), total: count(m.sample), name: rosterName(state, wantedModel(row)) })),
     h("ul.hm-runs", null, m.runs.map((r) => h("li", null, h("span", null, rosterName(state, r.model)), h("span.hm-track", { "aria-hidden": "true" }, h("i", { style: { width: `${(r.n / m.sample) * 100}%` } })), h("span.mono", null, count(r.n))))),
     h("p.stack-meta", null, [t("hm.period", { from: day(m.from), to: day(m.to) }), t("hm.source", { source: m.source }), m.unrecorded ? t("hm.unrecorded", { n: count(m.unrecorded) }) : ""].filter(Boolean).join(" · ")),
@@ -428,6 +521,8 @@ function ranBlock(state, row) {
 function overrideState(row, override) {
   return requestState(row, override, overrideStatus(row, override) === "applied");
 }
+
+const daysBefore = (today, date) => Math.round((Date.parse(today) - Date.parse(date)) / DAY_MS);
 
 function rigorText(row) {
   const parts = rigorLabels(row.rigor);
@@ -455,18 +550,72 @@ function rulesSection(state) {
 
 // ---------- usage ----------
 
+/** How old the usage feed is: { known, old, noWeek }. A feed older than the 7-day window says nothing about it. */
+function staleness(ctx) {
+  const at = Date.parse(ctx.state.usageMeta?.generatedAt || "");
+  if (Number.isNaN(at)) return { known: false, old: false, noWeek: false };
+  const age = (ctx.now.getTime() - at) / DAY_MS;
+  return { known: true, old: age > 1, noWeek: age > 7 };
+}
+
+/** What a model is for: its tasks on this board, else what the board says about it. */
+function modelUse(state, m) {
+  const names = (pick) => (state.routing || []).filter((row) => pick(row) === m.id).map(taskName).join(", ");
+  const primary = names(wantedModel);
+  const backup = names((row) => row.fallback);
+  const tasks = [primary ? t("hm.defaultFor", { what: primary }) : "", backup ? t("hm.backupFor", { what: backup }) : ""].filter(Boolean).join(" · ");
+  if (tasks) return tasks;
+  if (Array.isArray(m.usedFor) && m.usedFor.length) return m.usedFor.map(classLabel).join(", ");
+  return clip(m.bestFor || m.role || "", 100) || t("hm.noUse");
+}
+
+let usageSort = null;
+
 function usageSection(ctx) {
   const state = ctx.state;
-  if (!Array.isArray(state.usage) || !state.usage.length) {
-    return Array.isArray(state.roster) && state.roster.length ? h("section", { "aria-labelledby": "mg-usage" }, h("h2", { id: "mg-usage" }, t("mg.usage")), h("p.stack-meta", null, t("usage.none"))) : null;
+  const roster = Array.isArray(state.roster) ? state.roster : [];
+  const published = Array.isArray(state.usage) && state.usage.length > 0;
+  if (!published) {
+    return roster.length ? h("section", { "aria-labelledby": "mg-usage" }, h("h2", { id: "mg-usage" }, t("mg.usage")), h("p.stack-meta", null, t("usage.none"))) : null;
   }
-  const rows = usageByModel(state, usageWindow(ctx));
+  const used = usageByModel(state, usageWindow(ctx));
   const summary = usageSummary(state, usageWindow(ctx));
-  const withCost = rows.some((r) => (summary.members.get(r.id)?.costUsd || 0) > 0);
-  const cols = ["model", "runs7", "tokens7", "runsSprint", "tokensSprint", "share", "last", "trend", ...(withCost ? ["cost"] : [])];
+  // Every model of the board has a row; one without records shows that, not a zero.
+  const rows = [
+    ...used,
+    ...roster.filter((m) => m.kind === "model" && !used.some((r) => r.id === m.id)).map((m) => ({ id: m.id, name: m.name || m.id, runs7: 0, runsSprint: 0, tokens7: null, tokensSprint: null, none: true })),
+  ].map((r) => ({ ...r, member: roster.find((m) => m.id === r.id), acc: summary.members.get(r.id) }));
+  const fresh = staleness(ctx);
   const meta = state.usageMeta || {};
-  const max = Math.max(1, ...rows.map((r) => r.tokensSprint || 0));
-  const fresh = meta.generatedAt ? relTimeEl(meta.generatedAt, ctx, { abs: true }) : null;
+  const max = Math.max(1, ...used.map((r) => r.tokensSprint || 0));
+  const withCost = rows.some((r) => (r.acc?.costUsd || 0) > 0);
+  const top = used.find((r) => r.tokensSprint > 0);
+  const num = (r, v) => (r.none ? h("span.mg-unknown", null, t("md.noRuns")) : count(v));
+  const tokens = (r, v, partial) => (r.none ? "–" : tokenCell(v, partial));
+  const col = (id, label, value, render, extra = {}) => ({ id, label, value, render, ...extra });
+  const columns = [
+    col("model", t("mg.col.model"), (r) => r.name, (r) => h("span", { dataset: { member: r.id } }, modelName(state, r.id, r.name))),
+    col("use", t("md.col.use"), (r) => modelUse(state, r.member || { id: r.id })),
+    col("runs7", t("mg.col.runs7"), (r) => (fresh.noWeek || r.none ? null : r.runs7), (r) => (fresh.noWeek ? h("span.mg-unknown", null, t("md.noData")) : num(r, r.runs7)), { num: true }),
+    col("tokens7", t("mg.col.tokens7"), (r) => (fresh.noWeek ? null : r.tokens7), (r) => (fresh.noWeek ? "–" : tokens(r, r.tokens7, r.partial7)), { num: true }),
+    col("runsSprint", t("mg.col.runsSprint"), (r) => (r.none ? null : r.runsSprint), (r) => num(r, r.runsSprint), { num: true }),
+    col("tokensSprint", t("mg.col.tokensSprint"), (r) => r.tokensSprint, (r) => tokens(r, r.tokensSprint, r.partialSprint), { num: true }),
+    col("share", t("mg.col.share"), (r) => r.acc?.share || null, (r) => h("span", { dataset: { col: "share" } }, r.acc?.share > 0 ? `${Math.round(r.acc.share * 100)}%` : "–"), { num: true }),
+    col("last", t("mg.col.last"), (r) => r.acc?.lastUsed || null, (r) => h("span", { dataset: { col: "last" } }, r.acc?.lastUsed ? day(r.acc.lastUsed) : t("usage.never"))),
+    col("trend", t("mg.col.trend"), (r) => (r.none ? null : r.runs7), (r) => h("span.mg-trend", { dataset: { col: "trend" } }, r.acc && !fresh.noWeek && !r.none ? bars(r.acc.series) : "–")),
+    ...(withCost ? [col("cost", t("mg.col.cost"), (r) => r.acc?.costUsd || null, (r) => h("span", { dataset: { col: "cost" } }, r.acc?.costUsd > 0 ? t("usage.cost", { n: r.acc.costUsd.toFixed(2) }) : "–"), { num: true })] : []),
+  ];
+  const table = sortableTable({
+    label: t("mg.usageTable"),
+    sortLabel: t("md.sortBy"),
+    columns,
+    rows,
+    sort: usageSort || { id: "tokensSprint", dir: "desc" },
+    locale: lang(),
+    onSort: (next) => (usageSort = next),
+  });
+  table.classList.add("mg-utbl");
+  table.dataset.table = "usage";
   return h(
     "section",
     { "aria-labelledby": "mg-usage" },
@@ -476,57 +625,28 @@ function usageSection(ctx) {
       null,
       h(
         "p.mg-fresh",
-        { dataset: { fresh: meta.generatedAt ? "stamped" : "unknown" } },
-        fresh ? [t("mg.fresh"), " ", fresh] : t("mg.freshUnknown"),
+        { dataset: { fresh: fresh.known ? "stamped" : "unknown" } },
+        fresh.known ? [t("mg.fresh"), " ", relTimeEl(meta.generatedAt, ctx, { abs: true })] : t("mg.freshUnknown"),
+        fresh.old ? h("span.pill.amb", { dataset: { old: "true" } }, t("md.oldData")) : null,
         meta.note ? h("span.stack-hint", null, ` · ${meta.note}`) : null,
       ),
-      rows.length
-        ? [
-            h(
-              "div.mg-bars",
-              { role: "img", "aria-label": `${t("mg.bars")}: ${rows.map((r) => `${r.name} ${r.tokensSprint == null ? t("mg.tokens.unknown") : compactNumber(r.tokensSprint)}`).join(", ")}` },
-              h("p.mg-bars-t", null, t("mg.bars")),
-              rows.map((r) =>
-                h(
-                  "div.mg-bar",
-                  { dataset: { member: r.id }, title: r.tokensSprint == null ? t("mg.tokens.unknownWhy") : `${r.name} · ${count(r.tokensSprint)}` },
-                  h("span.mg-bar-n", null, r.name),
-                  h("span.mg-bar-track", null, r.tokensSprint ? h("i", { style: { width: `${Math.max(1.5, (r.tokensSprint / max) * 100)}%` } }) : null),
-                  h("span.mg-bar-v", null, tokenCell(r.tokensSprint, r.partialSprint)),
-                ),
-              ),
-            ),
-            h(
-              "div.tbl-wrap",
-              { tabindex: "0", role: "region", "aria-label": t("mg.usageTable") },
+      used.length
+        ? h(
+            "div.mg-bars",
+            { role: "img", "aria-label": `${t("mg.bars")}: ${used.map((r) => `${r.name} ${r.tokensSprint == null ? t("mg.tokens.unknown") : compactNumber(r.tokensSprint)}`).join(", ")}` },
+            h("p.mg-bars-t", null, t("mg.bars"), top ? h("b", null, ` · ${t("md.topModel", { name: top.name, share: Math.round((top.tokensSprint / used.reduce((n, r) => n + (r.tokensSprint || 0), 0)) * 100) })}`) : null),
+            used.map((r) =>
               h(
-                "table.tbl.mg-utbl",
-                { dataset: { table: "usage" } },
-                h("thead", null, h("tr", null, cols.map((k) => h("th", { scope: "col" }, t(`mg.col.${k}`))))),
-                h(
-                  "tbody",
-                  null,
-                  rows.map((r) => {
-                    const acc = summary.members.get(r.id);
-                    return h(
-                      "tr",
-                      { dataset: { member: r.id } },
-                      h("th", { scope: "row" }, modelName(state, r.id, r.name)),
-                      h("td.mono", { "data-label": t("mg.col.runs7") }, String(r.runs7)),
-                      h("td", { "data-label": t("mg.col.tokens7") }, tokenCell(r.tokens7, r.partial7)),
-                      h("td.mono", { "data-label": t("mg.col.runsSprint") }, String(r.runsSprint)),
-                      h("td", { "data-label": t("mg.col.tokensSprint") }, tokenCell(r.tokensSprint, r.partialSprint)),
-                      h("td.mono", { "data-label": t("mg.col.share"), dataset: { col: "share" } }, acc && acc.share > 0 ? `${Math.round(acc.share * 100)}%` : "–"),
-                      h("td", { "data-label": t("mg.col.last"), dataset: { col: "last" } }, acc?.lastUsed ? day(acc.lastUsed) : t("usage.never")),
-                      h("td.mg-trend", { "data-label": t("mg.col.trend"), dataset: { col: "trend" } }, acc ? bars(acc.series) : null),
-                      withCost ? h("td.mono", { "data-label": t("mg.col.cost"), dataset: { col: "cost" } }, acc?.costUsd > 0 ? t("usage.cost", { n: acc.costUsd.toFixed(2) }) : "–") : null,
-                    );
-                  }),
-                ),
+                "div.mg-bar",
+                { dataset: { member: r.id }, title: r.tokensSprint == null ? t("mg.tokens.unknownWhy") : `${r.name} · ${count(r.tokensSprint)}` },
+                h("span.mg-bar-n", null, r.name),
+                h("span.mg-bar-track", null, r.tokensSprint ? h("i", { style: { width: `${Math.max(1.5, (r.tokensSprint / max) * 100)}%` } }) : null),
+                h("span.mg-bar-v", null, tokenCell(r.tokensSprint, r.partialSprint)),
               ),
             ),
-          ]
+          )
         : h("p.stack-meta", null, t("mg.noRecent")),
+      table,
     ),
   );
 }
@@ -541,8 +661,8 @@ function bars(series) {
   );
 }
 
-function usageLine(acc) {
-  const runs = acc.runs7 === 1 ? t("usage.run7") : t("usage.runs7", { n: acc.runs7 });
+function usageLine(acc, fresh) {
+  const runs = fresh.noWeek ? t("md.noWeek") : acc.runs7 === 1 ? t("usage.run7") : t("usage.runs7", { n: acc.runs7 });
   const parts = [runs, t("usage.runsSprint", { n: acc.runsSprint })];
   if (acc.share > 0) parts.push(t("usage.share", { n: Math.round(acc.share * 100) }));
   parts.push(acc.lastUsed ? t("usage.last", { date: day(acc.lastUsed) }) : t("usage.never"));
@@ -554,15 +674,15 @@ function usageLine(acc) {
 function versionSection(ctx, editable) {
   const state = ctx.state;
   const list = state.roster.filter((m) => m.kind === "model");
+  if (!list.length) return null;
   return h(
     "section",
     { "aria-labelledby": "mg-version" },
-    h("h2", { id: "mg-version" }, t("mg.versionPolicy")),
+    h("h3", { id: "mg-version" }, t("mg.versionPolicy")),
     h(
       "div.card.mg-version",
       null,
       h("p.stack-meta", null, editable ? t("mg.versionLead.editable") : t("mg.versionLead.readonly")),
-      editable ? sectionNote("hm-version-note", true, list.some((m) => !applier(m, memberRequests(state, m)))) : null,
       h("div.mg-vrows", null, list.map((m) => versionRow(ctx, m, editable))),
     ),
   );
@@ -571,10 +691,17 @@ function versionSection(ctx, editable) {
 function versionRow(ctx, m, editable) {
   const vp = versionPolicy(ctx.state, m);
   const by = applier(m, memberRequests(ctx.state, m));
+  const live = Boolean(applier(m));
   const status = requestState(m, vp.override, vp.status === "applied");
   const current = vp.board || { policy: vp.policy, version: vp.version };
   const boardText = current.policy ? policyText(current) : t("mg.policyUnset");
   const group = `${t("mg.versionPolicy")} · ${m.name}`;
+  if (!editable)
+    return h(
+      "div.mg-vrow",
+      { dataset: { agent: m.id, policy: vp.policy || "unset", how: "readonly" } },
+      h("div.mg-vname", null, modelName(ctx.state, m.id, m.name), h("span.stack-meta", null, `${t("mg.onBoard")} · ${boardText}${current.policy === "latest" && current.version ? ` (${current.version})` : ""}`)),
+    );
   const set = (policy, version) => ctx.act(() => ctx.store.setRouting({ agentId: m.id, versionPolicy: policy, ...(version != null ? { version } : {}) }), t("mg.act.version"));
   const input = h("input.mg-vin", {
     type: "text",
@@ -582,7 +709,7 @@ function versionRow(ctx, m, editable) {
     "aria-label": t("mg.pinVersion", { name: m.name }),
     placeholder: m.version || t("mg.versionPh"),
     maxlength: "60",
-    disabled: !editable || vp.policy !== "pinned",
+    disabled: vp.policy !== "pinned",
     dataset: { fk: `ver-${m.id}-input` },
     onchange: (e) => {
       const v = e.target.value.trim();
@@ -595,7 +722,6 @@ function versionRow(ctx, m, editable) {
       {
         type: "button",
         "aria-pressed": vp.policy === policy ? "true" : "false",
-        disabled: !editable,
         dataset: { fk: `ver-${m.id}-${policy}` },
         onclick: (e) => {
           if (policy === vp.policy) return;
@@ -613,9 +739,9 @@ function versionRow(ctx, m, editable) {
   );
   return h(
     "div.mg-vrow",
-    { dataset: { agent: m.id, policy: vp.policy || "unset", how: by ? "applied" : "preference" } },
+    { dataset: { agent: m.id, policy: vp.policy || "unset", how: live ? "applied" : "preference" } },
     h("div.mg-vname", null, modelName(ctx.state, m.id, m.name), h("span.stack-meta", null, `${t("mg.onBoard")} · ${boardText}${current.policy === "latest" && current.version ? ` (${current.version})` : ""}`)),
-    h(`div.seg${by ? "" : ".pref"}`, { role: "group", "aria-label": group }, buttons),
+    h("div.seg", { role: "group", "aria-label": group }, buttons),
     input,
     h("div.hm-vstate", null, enforcement(ctx, by), requestLine(status)),
   );
@@ -641,7 +767,7 @@ function othersSection(ctx, roster) {
             "li",
             { dataset: { agent: m.id } },
             h("div.prov-head", null, h("b", null, m.name), h("span.chip", null, t(`models.kind.${m.kind}`)), m.provider ? h("span.stack-meta", null, m.provider) : null),
-            m.role ? h("p.prov-note", null, m.role) : null,
+            m.role ? longText(m.role, `other-${m.id}`, ".prov-note") : null,
           ),
         ),
       ),
@@ -649,19 +775,17 @@ function othersSection(ctx, roster) {
   );
 }
 
-// ---------- adjust routing (editable boards) ----------
+// ---------- changes: version policy and per-member model and effort ----------
 
-// Re-renders rebuild the page: remember whether the operator opened the section.
-let adjustOpen = false;
-
-function adjustSection(ctx, roster) {
-  return h(
-    "details.mg-adjust",
-    { open: adjustOpen, ontoggle: (e) => (adjustOpen = e.currentTarget.open) },
-    // Set on click too: a re-render can land before the toggle event fires.
-    h("summary", { onclick: (e) => (adjustOpen = !e.currentTarget.parentElement.open) }, h("h2", null, t("mg.adjust.members"))),
-    sectionNote("hm-members-note", true, roster.some((m) => !applier(m, memberRequests(ctx.state, m)))),
-    h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m))),
+function adjustSection(ctx, roster, editable) {
+  const unenforced = roster.some((m) => !applier(m));
+  return fold(
+    "adjust",
+    "mg-adjust",
+    h("h2", null, t(editable ? "md.changes" : "md.versions")),
+    editable && unenforced ? h("p.stack-meta", { dataset: { note: "preference" } }, t("md.askNote")) : null,
+    versionSection(ctx, editable),
+    editable ? [h("h3.mg-adjust-h", null, t("mg.adjust.members")), h("div.stack-rows", null, roster.map((m) => rowCard(ctx, m)))] : null,
   );
 }
 
@@ -676,7 +800,7 @@ function rowCard(ctx, row) {
     "article.card",
     { dataset: { agent: row.id } },
     h("h3", null, row.name),
-    row.role ? h("p.stack-meta", null, row.role) : null,
+    row.role ? longText(row.role, `role-${row.id}`, ".stack-meta") : null,
     memberControls(ctx, row, model, effort, by),
     hint ? h("p.stack-hint", null, hint) : null,
     enforcement(ctx, by),
@@ -694,7 +818,7 @@ function memberControls(ctx, row, model, effort, by) {
     null,
     h("label", { for: selectId }, t("models.model")),
     h(
-      `select${by ? "" : ".pref"}`,
+      "select",
       {
         id: selectId,
         dataset: { fk: selectId },
@@ -722,7 +846,7 @@ const focusKey = (target, effort) => `eff-${target.taskClass || `m-${target.agen
 
 function effortButtons(ctx, target, model, effort, by) {
   return h(
-    `div.seg${by ? "" : ".pref"}`,
+    "div.seg",
     { role: "group", "aria-label": `${t("models.effort")} · ${target.taskClass || target.agentId}` },
     EFFORTS.map((next) =>
       h(
