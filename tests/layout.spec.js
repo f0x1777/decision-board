@@ -218,10 +218,10 @@ test("the Delivery headline counts only elapsed days", async ({ page }) => {
   await expect(card.locator(".minibars span[data-day='2026-12-12']")).toHaveAttribute("data-n", "0");
 });
 
-test("the Done-vs-scope heading has no live percentage and the Team closed label is translated", async ({ page }) => {
+test("the Done-vs-scope heading has no live percentage and the Team done count is translated", async ({ page }) => {
   await open(page, { mutate: (b) => { b.project.locale = "es"; } });
   await expect(page.locator("[data-home-section='trend'] h3")).not.toContainText("%");
   await page.goto("/?data=data/layout.json#team");
   await page.waitForSelector(".team");
-  await expect(page.locator(".tk-done summary").first()).toContainText("cerradas");
+  await expect(page.locator(".col-s button[data-set='done']").first()).toContainText("Hechas");
 });
