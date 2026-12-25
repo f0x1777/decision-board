@@ -241,7 +241,10 @@ Analytics (the Flow sections, for the sprint in view and the lane filter) comput
 | CI time per pull request: median, p90, total | `ciMinutes` on merged pull requests |
 | Throughput by lane: merged per lane and its median cycle time | a merge time and a lane |
 | Stage funnel | pull request `links` or events with a `number` |
-| Burn-up: done against total scope | `snapshots` |
+| Pace, done against total, open tasks by state | `snapshots` |
+| Issues opened against closed per day; open issues | `issueDays` (`opened`, `closed`, `open`) |
+| Merge heatmap; median hours to merge and in queue (days with 5 or more) | `mergedAt`, `openedAt`, `queueEnteredAt` |
+| Runs per model, last 7 days | `usage` |
 
 An empty section says which field it needs.
 
@@ -265,15 +268,15 @@ The properties also show `blockedSince` and the package's `preparedAt` when pres
 
 ## `snapshots`
 
-One entry per day, written by the agent. **Snapshots are sprint-scoped**: `counts` and `total` cover the items of the sprint in view (the same items the Overview's progress counts), not every item on the board, so the burn-up and the Overview agree. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
+One entry per day, written by the agent. Set `sprint` to the sprint id and count only that sprint's items, without cancelled ones: the items the Overview's progress counts. Snapshots without `sprint` are older ones that usually count every sprint; they are used only when the sprint in view has none of its own, and the page says so. Dates outside the sprint in view are ignored. When a date repeats, the last entry wins.
 
-The chart also adds one **live point** for today (the board's `asOf`, else the clock in the board timezone): the sprint's current item count. It is computed in the page, not stored, and is added only when the board has `snapshots` and none of them is dated today. A stored snapshot for today is never replaced by it. The chart caption says "live count" when the last point is the live one. The lane filter does not change the burn-up, because snapshots are not per lane.
+Today is counted live (the board's `asOf`, else the clock in the board timezone) with the same function as the headline, and replaces a stored snapshot of the same day. It is added only when the board has `snapshots`. The group filter does not change these charts, because snapshots are not per group.
 
 ```json
 { "date": "2026-12-05", "counts": { "todo": 12, "in_progress": 4, "in_review": 2, "blocked": 1, "done": 3 } }
 ```
 
-`counts` maps a status to a count (leave `cancelled` out of it). `done` is the burn-up's done line. Scope is `total` when set, else the sum of `counts`.
+`counts` maps a status to a count (leave `cancelled` out of it). `done` is the done line. Scope is `total` when set, else the sum of `counts`.
 
 ## Pipeline stages
 
@@ -582,3 +585,7 @@ storage. See [adapters.md](adapters.md) and [HOSTS.md](HOSTS.md).
 ## `project.github` (optional)
 
 `{ owner, repo, issue?, agents?, acks? }` names the GitHub repository that receives the operator's entries. Without a token the page uses the issue link channel; with one it posts comments. `acks` is `[{ entry, at, by? }]`: entries the agent already read from `decision-board-entry` issues. The page cannot read a private repository, so an entry stays pending until it is listed here and the board is published. See [INSTALL-FOR-AGENTS.md section 5d](../INSTALL-FOR-AGENTS.md).
+
+## `issueDays`
+
+Optional. Issues opened and closed per day, from the tracker: `{ "date": "2026-12-05", "opened": 4, "closed": 6, "open": 120 }`. `open` is the count at the end of the day; without it the open issues chart says it is missing. Nothing is reconstructed.

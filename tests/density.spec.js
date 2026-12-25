@@ -27,8 +27,7 @@ test("compact is the default: decisions, blockers and per-lane progress, the res
   await expect(page.locator("#h-prog")).toBeVisible();
   // Only done and blocked stay as KPIs; the progress table drops review, in progress and to do.
   await expect(page.locator("[data-home-kpis] [data-kpi]")).toHaveCount(2);
-  await expect(page.locator("table.prog th[data-col='in_progress']")).toHaveCount(0);
-  await expect(page.locator("table.prog th[data-col='blocked']")).toHaveCount(1);
+  await expect(page.locator("table.lt thead th[data-col='blocked']")).toHaveCount(1);
   // The secondary cards exist but stay closed.
   const more = page.locator("details.ov-more");
   await expect(more).not.toHaveAttribute("open", "");
@@ -43,7 +42,7 @@ test("density=full on the project restores the whole Overview", async ({ page })
   await expect(page.locator("[data-home-kpis] [data-kpi]")).toHaveCount(5);
   await expect(page.locator("details.ov-more")).toHaveCount(0);
   await expect(page.locator("#h-doing")).toBeVisible();
-  await expect(page.locator("table.prog th[data-col='in_progress']")).toHaveCount(1);
+  await expect(page.locator("table.lt thead th[data-col='blocked']")).toHaveCount(1);
 });
 
 test("the viewer's own choice beats the project and can be switched back", async ({ page }) => {

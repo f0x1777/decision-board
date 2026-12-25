@@ -95,21 +95,6 @@ test("Roadmap and detail count PRs and issues apart, with the same numbers", asy
   await expect(page.locator("#h-linked [data-work]")).toHaveText("PRs 1/3 merged · Issues 1/2 resolved");
 });
 
-test("Analytics: merged PRs by lane as a donut whose legend adds up, hidden for one lane", async ({ page }) => {
-  const errors = await open(page, flowBoard(), "/#analytics");
-  const share = page.locator("[data-share]");
-  await expect(share.locator("svg.an-donut path")).toHaveCount(2);
-  const rows = share.locator("tbody tr");
-  await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText("Beta");
-  await expect(rows.first()).toContainText("67%");
-  const sum = await share.locator("tbody td.num:not(.sub)").evaluateAll((els) => els.reduce((n, el) => n + Number(el.textContent), 0));
-  await expect(share.locator(".an-donut-n")).toHaveText(String(sum));
-  await page.goto("/#analytics?lane=a");
-  await expect(page.locator("[data-share]")).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
-
 test("Decisions and Log read in Spanish on a Spanish board, day headings included", async ({ page }) => {
   const board = flowBoard();
   board.project.locale = "es";
@@ -159,28 +144,3 @@ test("review: roadmap bars and hover cards carry the same PR and issue summary a
   await expect(closed).toHaveClass(/pending/);
 });
 
-test("review: the donut uses the merge dates of the merge chart, draws one lane as a ring and keeps tiny slices", async ({ page }) => {
-  const board = flowBoard();
-  board.repoActivity = [];
-  // Merged links dated only by mergedAt (no updated): they count, in the range of their merge date.
-  board.items[0].links = [{ type: "pr", number: 1, state: "merged", mergedAt: "2026-12-03T10:00:00Z", lane: "a" }];
-  board.items[2].links = [];
-  await open(page, board, "/#analytics");
-  const share = page.locator("[data-share]");
-  await expect(share.locator(".an-donut-n")).toHaveText("1");
-  await expect(share.locator("svg circle.ring")).toHaveCount(1);
-});
-
-test("review: a 999-to-1 donut still draws the small slice", async ({ page }) => {
-  const big = flowBoard();
-  big.repoActivity = [];
-  big.items.forEach((i) => { i.links = []; });
-  big.items[0].links = Array.from({ length: 999 }, (_, n) => ({ type: "pr", number: 1000 + n, state: "merged", mergedAt: "2026-12-03T10:00:00Z", lane: "a" }));
-  big.items[2].links = [{ type: "pr", number: 5, state: "merged", mergedAt: "2026-12-03T10:00:00Z", lane: "b" }];
-  await open(page, big, "/#analytics");
-  const boxes = await page.locator("[data-share] svg path").evaluateAll((els) => els.map((el) => el.getBBox().width));
-  expect(boxes.length).toBe(2);
-  for (const w of boxes) expect(w).toBeGreaterThan(0);
-  // No surface-colored stroke over the fill: the gaps are geometric, so a thin slice keeps its color.
-  expect(await page.locator("[data-share] svg path").first().evaluate((el) => getComputedStyle(el).stroke)).toBe("none");
-});

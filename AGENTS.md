@@ -182,7 +182,9 @@ Linear is connected, add those links too (`type`: `linear`, plus `url` and
 For the pipeline and flow analytics, add `stage` (an id from `project.stages`) to a
 pull request link, and `openedAt`, `mergedAt`, `queueEnteredAt`, `ciMinutes` when you
 know them. Publish `repoActivity` lifecycle events (`pr_opened`, `pr_merged`,
-`pr_closed`, `review`) and a daily `snapshots` entry. Record each numbered decision
+`pr_closed`, `review`) and a daily `snapshots` entry with the `sprint` id and that
+sprint's counts (cancelled items left out). Add `issueDays` (`date`, `opened`,
+`closed`, `open`) when the tracker can give them. Record each numbered decision
 in `register` (`id`, `at`, `actor`, `kind`, `text`, `items`). Shapes are in
 [docs/data-model.md](docs/data-model.md).
 

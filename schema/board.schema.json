@@ -250,6 +250,20 @@
       "description": "The decisions register. Numbered decisions the agent publishes. The Decisions view lists them with search and filters, and each item's detail shows its own. The operator's confirmations, answers, and choices on the board are added to the view from the overlay; they are not written here. (This is not `decisions`, which holds per-item choices recorded elsewhere.)",
       "items": { "$ref": "#/$defs/registerEntry" }
     },
+    "issueDays": {
+      "type": "array",
+      "description": "Issues opened and closed per day, from the tracker. Analytics charts it only when present.",
+      "items": {
+        "type": "object",
+        "required": ["date", "opened", "closed"],
+        "properties": {
+          "date": { "$ref": "#/$defs/day" },
+          "opened": { "type": "integer", "minimum": 0 },
+          "closed": { "type": "integer", "minimum": 0 },
+          "open": { "type": "integer", "minimum": 0, "description": "Issues open at the end of that day." }
+        }
+      }
+    },
     "snapshots": {
       "type": "array",
       "description": "Optional daily status counts for the Analytics burn-up. One entry per day. The UI only reads this array.",
@@ -410,12 +424,13 @@
       "required": ["date", "counts"],
       "properties": {
         "date": { "$ref": "#/$defs/day" },
+        "sprint": { "type": "string", "description": "The sprint these counts cover: its items only, without cancelled ones. Write it on every new snapshot; without it the page says the scope may be wider." },
         "counts": {
           "type": "object",
-          "description": "Items per status on that day, e.g. {\"todo\": 4, \"in_progress\": 3, \"done\": 9}. Done is `counts.done`.",
+          "description": "Items per status on that day, e.g. {\"todo\": 4, \"in_progress\": 3, \"done\": 9}. Done is `counts.done`. A `cancelled` count is out of scope.",
           "additionalProperties": { "type": "integer", "minimum": 0 }
         },
-        "total": { "type": "integer", "minimum": 0, "description": "Scope that day. Absent: the sum of counts." },
+        "total": { "type": "integer", "minimum": 0, "description": "Scope that day. Absent: the sum of counts without `cancelled`." },
         "at": { "type": "string", "format": "date-time", "description": "When the snapshot was taken. Optional; the burn-up caption falls back to `date`." }
       }
     },

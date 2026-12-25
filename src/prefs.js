@@ -3,6 +3,7 @@
 
 import { sanitizeColor } from "./model.js";
 import { normalizeChartPrefs } from "./chartaxis.js";
+import { parseLaneSort } from "./lanesort.js";
 
 const ONBOARD_KEY = "decision-board:onboarded";
 const SOUND_KEY = "decision-board:sound";
@@ -426,4 +427,18 @@ export function writeDensityPref(value) {
   memory.density = next;
   writeRaw(DENSITY_KEY, next);
   return next;
+}
+
+const LANE_SORT_KEY = "decision-board:lane-sort";
+let laneSort = null;
+
+/** The lane table's sort ("left:desc"), shared by Overview and Analytics. Local only. */
+export function readLaneSort() {
+  const raw = readRaw(LANE_SORT_KEY);
+  return parseLaneSort(raw.ok && raw.value ? raw.value : laneSort);
+}
+
+export function writeLaneSort(sort) {
+  laneSort = `${sort.key}:${sort.dir}`;
+  writeRaw(LANE_SORT_KEY, laneSort);
 }

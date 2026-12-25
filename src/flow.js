@@ -259,7 +259,7 @@ const HOUR = 3600000;
  * (YYYY-MM-DD in `tz`). `lane` narrows to one lane id. Every section carries
  * `missing`: the field names that would fill it, or "" when it has data.
  */
-export function computeFlow(state, { start, end, tz, lane = null, live = null } = {}) {
+export function computeFlow(state, { start, end, tz, lane = null, live = null, sprint = null } = {}) {
   const zone = tz || state?.project?.timezone || "UTC";
   const stages = resolveStages(state);
   let records = collectPrRecords(state);
@@ -319,7 +319,7 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
 
   const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
 
-  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live }) };
+  return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live, sprint }) };
 }
 
 /**
@@ -327,8 +327,13 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
  * and done per snapshot day, for dates inside `start`..`end`. Newest snapshot
  * wins when a date repeats.
  */
-export function burnup(state, { start, end, live = null } = {}) {
-  const raw = Array.isArray(state?.snapshots) ? state.snapshots : [];
+export function burnup(state, { start, end, live = null, sprint = null } = {}) {
+  const all = Array.isArray(state?.snapshots) ? state.snapshots : [];
+  // A snapshot that names its sprint counts that sprint only. Older ones do not say what they count
+  // (usually every sprint), so they are used only when the sprint has none of its own.
+  const own = sprint ? all.filter((snap) => snap?.sprint === sprint) : [];
+  const scoped = own.length > 0;
+  const raw = scoped ? own : sprint ? all.filter((snap) => !snap?.sprint) : all;
   const byDate = new Map();
   for (const snap of raw) {
     const date = typeof snap?.date === "string" ? snap.date.slice(0, 10) : "";
@@ -337,18 +342,20 @@ export function burnup(state, { start, end, live = null } = {}) {
     if (end && date > end) continue;
     const counts = snap.counts && typeof snap.counts === "object" ? snap.counts : null;
     if (!counts) continue;
+    // The same scope as sprintProgress: cancelled items are neither done nor part of the total.
     let sum = 0;
-    for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
+    for (const [status, v] of Object.entries(counts)) if (status !== "cancelled" && Number.isFinite(v) && v >= 0) sum += v;
     const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
-    byDate.set(date, at ? { date, total, done, at } : { date, total, done });
+    const n = (status) => (Number.isFinite(counts[status]) && counts[status] >= 0 ? counts[status] : 0);
+    const byState = { done, review: n("in_review"), progress: n("in_progress"), blocked: n("blocked"), todo: n("todo") };
+    byDate.set(date, at ? { date, total, done, at, byState } : { date, total, done, byState });
   }
-  // The live point is today's sprint item count, so the line ends where the Overview's progress is.
-  // Snapshots are sprint-scoped like the live point. A stored snapshot for the same day always wins:
-  // the live point only fills a day that has none, and carries `live: true` so the chart can say so.
-  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && !byDate.has(live.date) && (!start || live.date >= start) && (!end || live.date <= end)) {
-    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true });
+  // Today is counted live, with sprintProgress, like every headline on the page: a snapshot taken
+  // earlier today (or counting a different set) must not contradict it. Past days stay as recorded.
+  if (raw.length && live && /^\d{4}-\d{2}-\d{2}$/.test(live.date || "") && (!start || live.date >= start) && (!end || live.date <= end)) {
+    byDate.set(live.date, { date: live.date, total: live.total, done: live.done, live: true, byState: live.byState || byDate.get(live.date)?.byState });
   }
   const points = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   // `t`: position between the first and last snapshot by elapsed days (0..1), so gaps look like gaps.
@@ -357,5 +364,5 @@ export function burnup(state, { start, end, live = null } = {}) {
   let missing = "";
   if (!raw.length) missing = "`snapshots`: one entry per day with `date` and `counts` by status";
   else if (!points.length) missing = "`snapshots` dated inside this sprint (each needs `date` and `counts`)";
-  return { points, max: Math.max(1, ...points.map((p) => p.total)), missing };
+  return { points, max: Math.max(1, ...points.map((p) => p.total)), missing, scoped };
 }

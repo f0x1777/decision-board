@@ -13,8 +13,9 @@ import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { sprintSwitch } from "./sprintswitch.js";
-import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } from "./common.js";
-import { lanesWithMoves, planProgress } from "../plan.js";
+import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planText, sprintBanner, statusIcon, topbar } from "./common.js";
+import { planProgress } from "../plan.js";
+import { laneTable } from "./lanetable.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -78,7 +79,7 @@ export function overviewView(ctx) {
           { dataset: { home: "true", density: compact ? "compact" : "full" } },
           paraVosCard(ctx),
           riskCard(ctx, items, stale),
-          progressCard(ctx, items, sp, stale, compact),
+          progressCard(ctx, items, sp, stale),
           goalsStrip(ctx),
           queuePanel(ctx),
           respondidoSection(ctx),
@@ -240,43 +241,12 @@ function riskSets(ctx, items) {
 const OPEN = new Set(["todo", "in_progress", "in_review", "blocked"]);
 const mine0 = (ctx, items) => !items.some((it) => ctx.turn(it) === "you");
 
-const STATUS_COLS = [
-  ["done", "ov.prog.done", "--green"],
-  ["in_review", "ov.prog.review", "--violet"],
-  ["in_progress", "ov.prog.progress", "--blue"],
-  ["blocked", "ov.prog.blocked", "--red"],
-  ["todo", "ov.prog.todo", null],
-];
-
-/** One row per lane: a status bar and the counts behind it, numbers right-aligned. */
-function progressCard(ctx, items, sp, stale, compact = false) {
-  // Compact shows done, blocked and % per lane; the review, in-progress and to-do counts stay in Analytics.
-  const cols = compact ? STATUS_COLS.filter(([s]) => s === "done" || s === "blocked") : STATUS_COLS;
+/** Progress by lane: the lane table Analytics also uses. */
+function progressCard(ctx, items, sp, stale) {
   const staleN = stale.length;
   // Original plan: what was planned in this sprint, including cards that moved to another one.
   const plan = planProgress(ctx.state.items, ctx.sprint.id);
-  const movedLanes = plan ? lanesWithMoves(ctx.state.items, ctx.sprint.id) : new Set();
-  const rows = ctx.state.lanes
-    .map((lane) => ({ lane, list: items.filter((i) => i.lane === lane.id) }))
-    .filter((r) => r.list.length || movedLanes.has(r.lane.id));
-  const noLane = items.filter((i) => !ctx.state.lanes.some((l) => l.id === i.lane));
-  const lanePlan = (key, total) => {
-    const text = total || !plan ? null : planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: key }));
-    return text ? h("span.plan-lane", { dataset: { planLane: key } }, text) : null;
-  };
-  const line = (key, label, list, href, total = false, name = key) => {
-    const lp = sprintProgress(list);
-    const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
-    const seg = (s, v) => (c[s] ? h("i", { style: { width: `${(c[s] / (lp.total || 1)) * 100}%`, background: `var(${v})` } }) : null);
-    return h(
-      `tr${total ? ".tot" : ""}`,
-      { dataset: { lane: key } },
-      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label, lanePlan(key, total)),
-      h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
-      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
-      h("td.num.pct", null, `${lp.pct}%`),
-    );
-  };
+  const table = laneTable(ctx, { id: "ov", items });
   return h(
     "section.card.c-w.c-prog",
     { "aria-labelledby": "h-prog", dataset: { homeSection: "progress" } },
@@ -288,28 +258,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
     ),
     plan ? h("p.plan-line", { dataset: { planLine: "" } }, planText(ctx, plan)) : null,
-    rows.length || noLane.length
-      ? h(
-          "div.tbl-wrap.prog-wrap",
-          null,
-          h(
-            "table.prog",
-            null,
-            h(
-              "thead",
-              null,
-              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
-            ),
-            h(
-              "tbody",
-              null,
-              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, ctx.href("inbox", null, { lane: lane.id, tab: null }), false, lane.name)),
-              noLane.length ? line("", h("span.sub", null, "—"), noLane, null) : null,
-            ),
-            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true)),
-          ),
-        )
-      : h("p.empty-card", null, tn("ov.prog.empty")),
+    table || h("p.empty-card", null, tn("ov.prog.empty")),
   );
 }
 
@@ -381,9 +330,9 @@ function prCard(ctx) {
 /** Done against scope from the daily snapshots: the one chart that says whether the sprint will land. */
 function trendCard(ctx, items, range) {
   const sp = sprintProgress(items);
-  // Exactly the Analytics burn-up: stored snapshots win; the live count only fills a day without one.
+  // Exactly the Analytics burn-up: past days are the stored snapshots, today is the live count.
   const live = sp.total ? { date: isoDay(ctx.today), total: sp.total, done: sp.done } : null;
-  const bu = burnup(ctx.state, { start: isoDay(range.start), end: isoDay(range.end), live });
+  const bu = burnup(ctx.state, { start: isoDay(range.start), end: isoDay(range.end), live, sprint: ctx.sprint.id });
   const pts = bu.points;
   const maxY = bu.max;
   let body;
@@ -506,7 +455,7 @@ function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
   const goals = ctx.state.goals || [];
   // Done delta against the newest snapshot before today, when there is one.
   const todayIso = isoDay(ctx.today);
-  const prev = burnup(ctx.state, { start: isoDay(r.start), end: todayIso }).points.filter((p) => p.date < todayIso).pop();
+  const prev = burnup(ctx.state, { start: isoDay(r.start), end: todayIso, sprint: ctx.sprint.id }).points.filter((p) => p.date < todayIso).pop();
   const delta = prev ? sp.done - prev.done : null;
   const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
