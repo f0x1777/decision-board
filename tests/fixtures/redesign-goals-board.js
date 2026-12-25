@@ -39,6 +39,11 @@ export function goalsBoard({ long = false, locale = "es" } = {}) {
       { type: "pr_merged", number: 1, at: "2026-12-08T16:00:00Z", lane: "a", title: "Mover la base de prueba" },
       { type: "pr_merged", number: 3, at: "2026-12-01T16:00:00Z", lane: "a", title: "Portada" },
     ],
+    panels: [
+      { id: "riesgos", title: "Riesgos abiertos", kind: "table", columns: ["Riesgo", "Qué se hace", "Responsable"], rows: [["El proveedor de correo limita los envíos", `Se reparte en dos horarios${tail}`, "Agente"], ["La copia de seguridad no se probó", "Ensayo el viernes", "Vos"]], updatedAt: "2026-12-14" },
+      { id: "plan", title: "Plan de la semana", kind: "list", items: ["Rotar la clave", "Probar la copia de seguridad"], description: "Lo que sigue en los próximos días." },
+      { id: "nota", title: "Cómo se publica", kind: "text", text: "Primero a la prueba y después a producción.\n\n- Se revisa\n- Se publica" },
+    ],
     goals: [
       { id: "cov", label: `Fuentes cubiertas${tail}`, unit: "%", baseline: 10, milestone: 70, final: 90, milestoneLabel: "Primera etapa", current: 40, previous: { value: 30, at: "2026-12-01" }, updatedAt: "2026-12-14", status: "on_track", lane: "a", note: "Medido con la corrida diaria." },
       { id: "err", label: "Errores por cada 100 pedidos", unit: "%", baseline: 14, target: 5, current: 13, previous: { value: 12 }, updatedAt: "2026-12-01", status: "behind", due: "2026-12-14" },

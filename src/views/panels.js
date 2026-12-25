@@ -1,5 +1,6 @@
 import { h } from "../h.js";
-import { t as tn, tc } from "../i18n.js";
+import { getLocale, t as tn, tc } from "../i18n.js";
+import { pageHead } from "../ui.js";
 import { relTimeEl } from "./common.js";
 import { goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
 
@@ -10,6 +11,18 @@ export function inline(text) {
   return inlineParts(text).map((part) => (part.type === "bold" ? h("strong", null, part.text) : part.type === "code" ? h("code", null, part.text) : part.text));
 }
 
+/** Sorts the body by one column; a second press on it reverses the order. */
+function sortBy(table, index, button) {
+  const th = button.closest("th");
+  const dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+  for (const other of table.querySelectorAll("thead th")) other.setAttribute("aria-sort", "none");
+  th.setAttribute("aria-sort", dir);
+  const body = table.tBodies[0];
+  const text = (row) => row.cells[index]?.textContent.trim() || "";
+  const sign = dir === "ascending" ? 1 : -1;
+  body.append(...[...body.rows].sort((a, b) => sign * text(a).localeCompare(text(b), getLocale(), { numeric: true })));
+}
+
 function tableBody(panel) {
   return h(
     "div.tbl-wrap",
@@ -17,8 +30,12 @@ function tableBody(panel) {
     h(
       "table.tbl",
       null,
-      h("thead", null, h("tr", null, panel.columns.map((c) => h("th", { scope: "col" }, c)))),
-      h("tbody", null, panel.rows.map((row) => h("tr", null, panel.columns.map((_, i) => h(i === 0 ? "th" : "td", i === 0 ? { scope: "row" } : null, inline(row[i] ?? "")))))),
+      h(
+        "thead",
+        null,
+        h("tr", null, panel.columns.map((c, i) => h("th", { scope: "col", aria: { sort: "none" } }, h("button.pn-sort", { type: "button", onclick: (e) => sortBy(e.currentTarget.closest("table"), i, e.currentTarget) }, c)))),
+      ),
+      h("tbody", null, panel.rows.map((row) => h("tr", null, panel.columns.map((_, i) => h(i === 0 ? "th" : "td", i === 0 ? { scope: "row" } : { dataset: { label: panel.columns[i] } }, h("span", null, inline(row[i] ?? ""))))))),
     ),
   );
 }
@@ -71,7 +88,7 @@ export function referenceView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ref" },
-    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${tc("count.section", panels.length)}`)),
+    pageHead({ id: "h-ref", title: tn("nav.reference"), sub: tn("ref.sub"), actions: [h("span.crumb", null, tc("count.section", panels.length))] }),
     h(
       "div.scroll",
       null,

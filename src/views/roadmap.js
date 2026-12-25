@@ -465,7 +465,7 @@ export function roadmapView(ctx) {
           )
         : null,
       listed.length ? weekList(ctx, listed) : null,
-      shown.length || listed.length
+      shown.length
         ? null
         : everything
           ? emptyState({ title: tn("s.roadmap.noItemsOnThisBoard"), text: tn("s.roadmap.itemsAppearHereOnceThe") })
