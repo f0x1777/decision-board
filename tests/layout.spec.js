@@ -30,10 +30,9 @@ test("the summary leads with what needs the operator, then risks, then progress 
 test("every KPI tile is a link with a label, and the done tile matches the lane table total", async ({ page }) => {
   await open(page);
   const tiles = page.locator("[data-home-kpis] a.hk");
-  await expect(tiles).toHaveCount(await page.locator("[data-home-kpis] [data-kpi]").count());
-  // The tiles keep their native link role: assistive technology announces them as links.
-  await expect(page.locator("[data-home-kpis]").getByRole("link")).toHaveCount(await tiles.count());
-  for (const href of await tiles.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) expect(href).toMatch(/^#/);
+  await expect(tiles).toHaveCount(4);
+  // Every number in the answers is a real link, the ones inside the sentences too.
+  for (const href of await page.locator("[data-home-kpis] a").evaluateAll((els) => els.map((el) => el.getAttribute("href")))) expect(href).toMatch(/^#/);
   const done = (await page.locator("[data-kpi='done'] b").textContent()).split("/");
   const total = page.locator("table.lt tfoot tr");
   await expect(total.locator("[data-col='done'] .lt-v")).toHaveText(`${done[0]} of ${done[1]}`);

@@ -370,9 +370,6 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
 
 /* overview bento */
 .ov{padding:24px 28px 40px;max-width:1320px;margin:0 auto;width:100%}
-.ov-h{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
-.ov-h h2{font-size:24px;letter-spacing:-.02em;margin:0;font-weight:600}
-.ov-h p{margin:4px 0 0;color:var(--mute)}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .card{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:16px;min-width:0;display:flex;flex-direction:column}
 .agents{margin:0 0 12px}
@@ -864,7 +861,6 @@ span.pl-n{color:var(--mute)}
   .strip div{font-size:0;height:22px;border-radius:3px}
   .weeks{font-size:11px}
   .weeks div span{display:none}
-  .ov-h h2{font-size:20px}
   .obj{padding:40px 14px 12px}
   .opt{grid-template-columns:18px 18px minmax(0,1fr)}
   .opt .pill{grid-column:3;justify-self:start}
@@ -1072,10 +1068,6 @@ body.focus-on{overflow:hidden}
 .c-h{grid-column:span 6}
 .c-w{grid-column:span 12}
 @media (max-width:900px){.c-h,.c-w{grid-column:span 12}}
-.hk-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px}
-.hk{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:12px 16px;min-width:0}
-.hk b{display:block;font:500 24px/1.1 "Geist Mono",monospace;letter-spacing:-.02em}
-.hk span{color:var(--mute);font-size:12px}
 .tbl-wrap{overflow-x:auto;max-width:100%;border-radius:var(--r-s)}
 .tbl-wrap:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -1298,36 +1290,9 @@ body.focus-on{overflow:hidden}
 .card-foot:hover{text-decoration:underline}
 .nowrap{white-space:nowrap;font-size:12px}
 .qrow .s .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.hk-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-a.hk{display:flex;flex-direction:column;gap:2px;color:var(--ink);transition:box-shadow 160ms var(--ease)}
-a.hk:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--edge2)}
-.hk b{font-variant-numeric:tabular-nums}
-.hk b.t-sig{color:var(--signal)}
-.hk b.t-red{color:var(--red)}
-.hk small{color:var(--faint,var(--mute));font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* lane table */
 /* delivery */
-.deliv-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.minibars{display:flex;align-items:flex-end;gap:2px;height:64px;padding-bottom:1px;border-bottom:1px solid var(--edge2)}
-.minibars span{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
-.minibars i{display:block;width:100%;background:var(--signal);border-radius:3px 3px 0 0;opacity:.85}
-.minibars span:hover i{opacity:1}
-.minibars span.today i{background:var(--ink)}
-.minibars span.future{background:repeating-linear-gradient(0deg,transparent 0 6px,var(--wash) 6px 7px)}
-.minibars-x{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:11px}
-.statline{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;font-size:12px}
-.statline div{display:flex;gap:6px;align-items:baseline}
-.statline dt{color:var(--mute)}
-.statline dd{margin:0;font:500 12.5px "Geist Mono",monospace}
 /* trend */
-.trend-cap{margin:0 0 8px;font-size:13px;line-height:1.45}
-.trend-cap b{font-weight:600}
-.trend{height:120px}
-.trend-svg{width:100%;height:100%;display:block;overflow:visible}
-.trend-svg .ax{stroke:var(--edge2);stroke-width:1;vector-effect:non-scaling-stroke}
-.trend-svg .scope{fill:none;stroke:color-mix(in srgb,var(--ink) 45%,var(--panel));stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
-.trend-svg .done{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
-.trend-svg .dot{fill:var(--green);stroke:var(--panel);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .legend i.ln{width:14px;height:0;border-radius:0;border-top:2px solid var(--green)}
 .legend i.ln.scope{border-top:2px dashed color-mix(in srgb,var(--ink) 45%,var(--panel))}
 /* compact goals */
@@ -1353,10 +1318,6 @@ a.hk:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--edge2)}
 @media (max-width:900px){
   .app{grid-template-rows:auto 1fr;align-content:start}
   .c-risk,.c-hero{grid-column:span 12}
-}
-@media (max-width:600px){
-  .hk-row{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hk-row .hk:last-child:nth-child(odd){grid-column:1 / -1}
 }
 .card.panel{align-self:start}
 .card.slim{flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px 16px}
@@ -1395,9 +1356,6 @@ a.hk:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--edge2)}
 /* goals view: one card per goal, riskiest first */
 .goals-v{max-width:980px}
 .goal-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.gs{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border-radius:var(--r-s);background:var(--wash);font-size:12.5px;color:var(--mute)}
-.gs b{font:600 15px "Geist Mono",monospace;color:var(--ink)}
-.gs-behind b{color:var(--red)}.gs-at_risk b{color:var(--amber)}.gs-achieved b{color:var(--signal)}
 .goal-list{display:flex;flex-direction:column;gap:10px}
 .goal{border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:14px 16px;border-left:3px solid var(--edge2)}
 .goal[data-status="behind"]{border-left-color:var(--red)}.goal[data-status="at_risk"]{border-left-color:var(--amber)}.goal[data-status="on_track"]{border-left-color:var(--green)}.goal[data-status="achieved"]{border-left-color:var(--signal)}
@@ -1507,16 +1465,8 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .rg-pick{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;border-radius:4px}
 .rg-pick:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 .rg-e:has(.rg-pick):hover{background:var(--wash)}
-.hk small .dest{color:var(--mute)}
 
 /* Density: compact shows decisions, per-lane progress and blockers; the rest sits behind one control. */
-.ov-more{margin-top:12px}
-.ov-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;font-size:13px;font-weight:500;color:var(--signal)}
-.ov-more>summary::-webkit-details-marker{display:none}
-.ov-more>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
-.ov-more[open]>summary::before{transform:rotate(45deg)}
-.ov-more>.bento{margin-top:8px}
-.ov-density{display:flex;justify-content:flex-end;margin-top:12px}
 .bento[data-density="compact"]{margin-bottom:0}
 
 /* Compact inbox: two columns; the properties live in a Details disclosure under the card. */
@@ -1539,25 +1489,10 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
   .rigorbar::-webkit-scrollbar{display:none}
   .rigorbar>*{flex:none}
   .item .t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
-  .ov-h{align-items:flex-start}
-  .ov-h .btn.pri{min-height:44px}
-}
-@media (max-width:600px){
-  .hk-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .hk{padding:10px 12px}
-  .hk small{display:none}
 }
 .an-tip .row i.fl-key{width:6px;height:6px;border-radius:50%}
 
-/* For you strip, goals row, merge queue, answered, expandable text, confirm button. Tokens only. */
-.pv,.gs,.mq,.ans{grid-column:span 12;grid-row:auto}
-.pv-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:10px 0;border-top:1px solid var(--edge)}
-.pv-row:first-of-type{border-top:0}
-.pv-main{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pv-title{overflow-wrap:anywhere}
-.pv-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.pv-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
-.pv-detail[hidden]{display:none}
+/* Expandable text, confirm button. Tokens only. */
 .confirm-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .confirm-ctl .btn:disabled{opacity:.6;cursor:default}
 .confirm-status.err{color:var(--red)}
@@ -1565,13 +1500,6 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .linkbtn{background:none;border:0;padding:0;color:var(--signal);font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
 .linkbtn:hover{text-decoration:underline}
 .expandable{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.gs{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px}
-.gs-cell{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
-.gs-label{font-weight:500;max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mq-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
-.mq-size{font-size:15px}
-.ans summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;font-weight:500}
-.ans-row{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--edge)}
 @media (max-width:640px){.pv-row{grid-template-columns:1fr}.pv-ctl,.confirm-ctl{align-items:flex-start}}
 
 /* Nested cards: sub-card list on the parent, breadcrumb on the child, indented groups in lists. */
@@ -1587,7 +1515,6 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .nest-grp{margin:0 0 0 14px;padding-left:8px;border-left:2px solid var(--edge)}
 .nest-grp>summary{cursor:pointer;font-size:12px;color:var(--mute);padding:2px 0}
 .nest-sub{list-style:none;margin:0;padding:0}
-.pv-child{margin-left:18px;border-left:2px solid var(--edge);padding-left:10px}
 
 .plan-line{margin:0 0 8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .an-note.plan-line{margin:4px 0 8px}
@@ -1878,6 +1805,4 @@ i.k-merged{background:var(--green)}
 a.foryou { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; text-decoration: none; }
 a.count, a.stale { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 24px; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .seg-n { opacity: .7; }
-.movement { margin-bottom: 12px; }
-.movement p { margin: 4px 0; }
 .empty-else { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }

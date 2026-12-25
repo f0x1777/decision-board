@@ -1,3 +1,150 @@
-/* Overview screen. Loaded after components.css, so rules here win over the legacy ones.
-   Move this screen's rules out of src/styles.css into this file when you rebuild it.
-   Use the tokens and components in docs/design-system.md. */
+/* Overview: the four answers first, then what needs you and what is stuck, then everything else.
+   Flat: blocks are separated by a rule and space, not boxed. */
+.ovx{width:100%;padding:0 var(--gutter) 40px}
+.ovx-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3) var(--sp-4);flex-wrap:wrap;padding:0 0 var(--sp-4)}
+.ovx-h>div{min-width:0;flex:1 1 260px}
+.ovx-h h2{margin:0;font-size:var(--fs-display);line-height:1.25;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.ovx-h p{margin:var(--sp-1) 0 0;color:var(--mute)}
+.ovx-h .btn{flex:none}
+
+/* the four answers */
+.ovx-answers{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));border-block:1px solid var(--line);margin-bottom:var(--sp-6)}
+.ovx-a{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--sp-3) var(--sp-5) var(--sp-4)}
+.ovx-a:first-child{padding-left:0}
+.ovx-a+.ovx-a{border-left:1px solid var(--line)}
+.ovx-a .hk{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-2);min-height:var(--tap);align-content:center;color:var(--ink);border-radius:var(--r-s)}
+.ovx-a .hk:hover span{text-decoration:underline;text-underline-offset:3px}
+.ovx-a .hk b{font-size:28px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ovx-a .hk b.t-sig{color:var(--signal)}
+.ovx-a .hk b.t-red{color:var(--red)}
+.ovx-a .hk span{font-size:var(--fs-l);font-weight:500}
+.ovx-a p{margin:0;color:var(--mute);font-size:var(--fs-s);overflow-wrap:anywhere}
+.ovx-a p b{font-weight:500;color:var(--ink)}
+.ovx-a p a{display:inline-block;min-height:24px;line-height:24px;color:var(--signal);font-weight:500}
+.ovx-a p a:hover{text-decoration:underline}
+.ovx-a .ovx-first a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:0;line-height:1.4;padding:3px 0}
+.ovx-a .statusmix,.ovx-spark{margin-top:auto}
+.ovx-a .statusmix{height:10px}
+.ovx-spark{display:block;width:100%;height:28px}
+.ovx-spark polyline{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
+
+/* blocks */
+.ovx-grid{container-type:inline-size;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:row dense;column-gap:var(--sp-8);row-gap:var(--sp-7);align-items:start}
+.ovx-grid>*{grid-column:span 12}
+.ovx-grid>.card{background:none;box-shadow:none;border-radius:0;padding:var(--sp-3) 0 0;border-top:1px solid var(--line)}
+.ovx-grid>.card h3{margin:0;font-size:var(--fs-l);font-weight:600;flex-wrap:wrap}
+.ovx-grid>.card h3 .more{font-size:var(--fs-s)}
+.ovx-grid>.card h3 a.more,.ovx-grid>.card h3 a.count,.ovx-grid>.card h3 a.an-jump{color:var(--signal)}
+.ovx-grid>.card h3 a{display:inline-flex;align-items:center;min-height:24px}
+.ovx-lead{margin:2px 0 var(--sp-3);color:var(--mute);font-size:var(--fs-s);max-width:70ch}
+.ovx-grid>.card.slim{flex-direction:row;align-items:baseline;gap:var(--sp-3);flex-wrap:wrap}
+.ovx-grid>.card.clamp{max-height:300px}
+.ovx-grid>.card.clamp.open{max-height:none}
+.ovx-grid>.card.clamp::after{background:linear-gradient(transparent,var(--ground) 70%)}
+.ovx-grid>.card .clamp-btn{left:0}
+.ovx-grid .empty-card{color:var(--mute)}
+@container (min-width:880px){
+  .ovx-grid>.c-hero:not(.c-w){grid-column:span 7}
+  .ovx-grid>.c-risk:not(.c-w){grid-column:span 5}
+  .ovx-grid>.c-hero:not(.c-w){grid-row:span 2}
+  .ovx-grid>.mq{grid-column:span 5}
+  .ovx-grid>.c-hero.c-w~.mq{grid-column:span 12}
+  .ovx-grid>.c-h{grid-column:span 6}
+}
+@container (min-width:1600px){
+  .ovx-grid>.c-h{grid-column:span 4}
+}
+
+/* Two columns: the spare height of the long list goes under the right column's last block, not between blocks. */
+@media (min-width:1180px){.ovx-grid:has(>.c-hero:not(.c-w)){grid-template-rows:min-content 1fr}}
+
+/* for you */
+.pv-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-2) var(--sp-3);align-items:start;padding:var(--sp-3) 0;border-top:1px solid var(--line)}
+.pv-row[hidden]{display:none}
+.pv-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pv-title{font-weight:600;overflow-wrap:anywhere}
+.pv-title .mono{font-size:var(--fs-xs);color:var(--mute);font-weight:500}
+.pv-excl.pill{white-space:normal;height:auto;margin-left:var(--sp-2)}
+.pv-main .sub{font-size:var(--fs-s);overflow-wrap:anywhere}
+.pv-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-1)}
+.pv-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:var(--sp-2)}
+.pv-detail[hidden]{display:none}
+.pv-child{margin-left:18px;border-left:2px solid var(--line);padding-left:10px}
+.pv-all{align-self:flex-start;min-height:var(--tap)}
+.pv .linkbtn{min-height:24px}
+
+/* stuck rows: the whole title, up to two lines */
+.ovx-grid .qrow .t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ovx-grid .qrow .s{white-space:normal;overflow-wrap:anywhere}
+
+/* goals, queue, answered */
+.ovx-grid .c-goals{overflow-x:auto}
+.mq-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2) var(--sp-5)}
+.mq-size{font-size:var(--fs-title)}
+.mq p{margin:var(--sp-2) 0 0;overflow-wrap:anywhere}
+.mq .ovx-lead{margin:2px 0 var(--sp-3)}
+.mq .mq-old{color:var(--amber);font-size:var(--fs-s);margin:0 0 var(--sp-2)}
+.ans summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;min-height:28px;font-weight:600;font-size:var(--fs-l)}
+.ans summary .more{font-weight:400;color:var(--mute);font-size:var(--fs-s)}
+.ans-row{display:flex;flex-direction:column;gap:2px;padding:var(--sp-2) 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+
+/* goals and latest: whole names, no cut-off */
+.ovx-grid .tbl.goals.compact .gl{white-space:normal;overflow-wrap:anywhere}
+@container (max-width:560px){
+  .ovx-grid .tbl.goals.compact thead{display:none}
+  .ovx-grid .tbl.goals.compact th,.ovx-grid .tbl.goals.compact td{display:block;width:100%;padding:2px 0;border:0;text-align:left}
+}
+.ovx-grid .feed .fe p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+
+/* delivery and trend */
+.deliv-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:var(--sp-3) 0 10px}
+.minibars{display:flex;align-items:flex-end;gap:2px;height:64px;padding-bottom:1px;border-bottom:1px solid var(--edge2)}
+.minibars span{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.minibars i{display:block;width:100%;background:var(--signal);border-radius:3px 3px 0 0}
+.minibars span.today i{background:var(--ink)}
+.minibars span.future{background:repeating-linear-gradient(0deg,transparent 0 6px,var(--wash) 6px 7px)}
+.minibars-x{display:flex;justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-1);font-size:var(--fs-xs)}
+.statline{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4);margin:var(--sp-3) 0 0;font-size:var(--fs-xs)}
+.statline div{display:flex;gap:6px;align-items:baseline}
+.statline dt{color:var(--mute)}
+.statline dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.trend-cap{margin:var(--sp-2) 0;font-size:var(--fs-s);line-height:1.45}
+.trend-cap b{font-weight:600}
+.trend{height:120px}
+.trend-svg{width:100%;height:100%;display:block;overflow:visible}
+.trend-svg .ax{stroke:var(--edge2);stroke-width:1;vector-effect:non-scaling-stroke}
+.trend-svg .scope{fill:none;stroke:color-mix(in srgb,var(--ink) 45%,var(--ground));stroke-width:2;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.trend-svg .done{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
+.trend-svg .dot{fill:var(--green);stroke:var(--ground);stroke-width:1.5;vector-effect:non-scaling-stroke}
+
+/* below the grid */
+.ovx .card.check{margin-top:var(--sp-7);background:none;box-shadow:none;border-radius:0;border-top:1px solid var(--line);padding:var(--sp-3) 0 0}
+.ovx-more{margin-top:var(--sp-6)}
+.ovx-more>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--tap);font-weight:500;color:var(--signal)}
+.ovx-more>summary::-webkit-details-marker{display:none}
+.ovx-more>summary::after{content:"+";font-size:var(--fs-xl)}
+.ovx-more[open]>summary::after{content:"−"}
+.ovx-more>.ovx-grid{margin-top:var(--sp-3)}
+.ovx-density{display:flex;justify-content:flex-end;margin-top:var(--sp-3)}
+
+@media (max-width:1100px){
+  .ovx-answers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ovx-a:nth-child(odd){padding-left:0;border-left:0}
+  .ovx-a:nth-child(n+3){border-top:1px solid var(--line)}
+}
+@media (max-width:900px){
+  .ovx-h{align-items:flex-start}
+  .ovx-h .btn{min-height:var(--tap);display:inline-flex;align-items:center}
+  .ovx-a p a,.ovx-grid>.card h3 a,.pv .linkbtn{min-height:var(--tap);line-height:var(--tap)}
+}
+@media (max-width:600px){
+  /* the tab bar already opens the inbox */
+  .ovx-h .btn{display:none}
+  .ovx-a{padding:var(--sp-2) var(--sp-3) var(--sp-3)}
+  .ovx-a:first-child{grid-column:1 / -1;padding-left:0;border-bottom:1px solid var(--line)}
+  .ovx-a:nth-child(2){padding-left:0;border-left:0}
+  .ovx-a:nth-child(3){padding-left:var(--sp-3);border-left:1px solid var(--line);border-top:0}
+  .ovx-a:nth-child(4){grid-column:1 / -1;padding-left:0;border-left:0}
+  .pv-row{grid-template-columns:minmax(0,1fr)}
+  .pv-ctl,.pv-ctl .confirm-ctl{flex-direction:row;flex-wrap:wrap;align-items:center}
+}
