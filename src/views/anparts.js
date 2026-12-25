@@ -4,6 +4,7 @@ import { h } from "../h.js";
 import { getLocale, t } from "../i18n.js";
 import { WEEKDAYS } from "../analytics.js";
 import { fmtDay, parseDay } from "../model.js";
+import { shiftDay } from "../anstats.js";
 import { labelPlan } from "../chartaxis.js";
 import { shortDay } from "./common.js";
 
@@ -12,6 +13,9 @@ export const tc = (key, n, vars) => t(`${key}.${n === 1 ? "one" : "many"}`, { ..
 
 /** "Dec 7", or "7 dic". */
 export const dayText = (iso) => shortDay(parseDay(iso));
+
+/** Says so when the newest record is older than yesterday. */
+export const stale = (last, today) => (last && last < shiftDay(today, -1) ? h("p.an-note.an-wider", { dataset: { stale: "" } }, t("an.ch.stale", { day: dayText(last) })) : null);
 
 /** Monday = 0. */
 export function weekdayName(index, long = false) {
