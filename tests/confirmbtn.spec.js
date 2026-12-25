@@ -72,6 +72,8 @@ test("overview: For you strip, deadline in ART, expandable detail, queue panel",
   await board(page);
   await page.goto("/#/p/quarry/overview");
   const row = page.locator('[data-pv-row="PLT-18"]');
+  // Five rows by default, soonest deadline first; this one is further down.
+  await page.locator("[data-pv-all]").click();
   await expect(row).toBeVisible();
   await expect(row.locator("[data-pv-deadline]")).toContainText("15:00 ART");
   await expect(row.locator('[data-confirm-btn="PLT-18"]')).toBeVisible();

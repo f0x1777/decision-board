@@ -1,8 +1,7 @@
 import { h } from "../h.js";
 import { t, getLocale } from "../i18n.js";
 import { absTime } from "../reltime.js";
-import { deadlineText, confirmOf, paraVos, respondidos } from "../confirmbtn.js";
-import { goalProgress, goalTargetText, goalValueText } from "../panels.js";
+import { deadlineText, confirmOf, respondidos } from "../confirmbtn.js";
 import { confirmButton } from "./confirm.js";
 import { actionOf } from "../action.js";
 import { previewDataset } from "../model.js";
@@ -58,40 +57,30 @@ function row(ctx, it, nested = false) {
   );
 }
 
-/** The strip at the top: only cards waiting on the operator, soonest deadline first. */
-export function paraVosCard(ctx) {
-  // Children sit under their parent when the parent is in the strip too; otherwise they show on their own.
-  const rows = nestedOrder(paraVos(ctx.sprintItems, ctx.now));
+const SHOWN = 5;
+
+/** What needs the operator, in the order given. Five rows, the rest behind one button. */
+export function paraVosCard(ctx, items, href) {
+  // Children sit under their parent when the parent is in the list too; otherwise they show on their own.
+  const rows = nestedOrder(items);
   const shown = new Set(rows.map((r) => r.id));
+  const list = rows.map((it) => row(ctx, it, Boolean(it.parent && shown.has(it.parent))));
+  const rest = list.slice(SHOWN);
+  for (const el of rest) el.hidden = !ctx.ui.pvAll;
+  const more = rest.length
+    ? h("button.linkbtn.pv-all", { type: "button", "aria-expanded": String(Boolean(ctx.ui.pvAll)), dataset: { pvAll: "" } }, ctx.ui.pvAll ? t("more.less") : t("pv.all", { n: rest.length }))
+    : null;
+  more?.addEventListener("click", () => {
+    ctx.ui.pvAll = !ctx.ui.pvAll;
+    for (const el of rest) el.hidden = !ctx.ui.pvAll;
+    more.setAttribute("aria-expanded", String(ctx.ui.pvAll));
+    more.textContent = ctx.ui.pvAll ? t("more.less") : t("pv.all", { n: rest.length });
+  });
   return h(
     rows.length ? "section.card.c-hero.pv" : "section.card.c-hero.c-w.slim.pv",
     { "aria-labelledby": "h-needs", dataset: { paraVos: String(rows.length) } },
-    h("h3", { id: "h-needs" }, t("pv.title"), h("span.more", null, t("pv.count", { n: rows.length }))),
-    rows.length ? rows.map((it) => row(ctx, it, Boolean(it.parent && shown.has(it.parent)))) : h("p.empty-card", null, t("pv.empty")),
-  );
-}
-
-/** One compact row of sprint goals: current, milestone, %, status colour, measured time in ART. */
-export function goalsStrip(ctx) {
-  const goals = ctx.state.goals || [];
-  if (!goals.length) return null;
-  const pill = { on_track: "grn", at_risk: "amb", behind: "red", achieved: "sig" };
-  return h(
-    "section.card.gs",
-    { "aria-label": t("gs.title"), dataset: { goalsStrip: "" } },
-    goals.map((g) => {
-      const p = goalProgress(g);
-      const cur = typeof g.current === "number" ? goalValueText(g.current, g.unit) : t("gs.noValue");
-      const target = goalTargetText(g);
-      return h(
-        "div.gs-cell",
-        { dataset: { goal: g.id, status: g.status || "" } },
-        h("span.gs-label", { title: g.label }, g.label),
-        h(`span.pill.${pill[g.status] || "mut"}`, null, g.status ? t(`goal.${g.status}`) : "—"),
-        h("span.mono", null, `${cur}${target ? ` → ${target}` : ""}`, p ? ` · ${p.pct}%` : ""),
-        g.updatedAt ? h("span.sub", null, t("gs.measured", { time: absTime(g.updatedAt, ctx.tz, "es").replace(/ ART$/, "") })) : null,
-      );
-    }),
+    h("h3", { id: "h-needs" }, t("pv.title"), h("span.more", null, rows.length ? h("a.count", { href }, t("pv.count", { n: rows.length })) : t("pv.count", { n: 0 }))),
+    rows.length ? [h("p.ovx-lead", null, t("pv.lead")), list, more] : h("p.empty-card", null, t("pv.empty")),
   );
 }
 
@@ -103,17 +92,21 @@ export function queuePanel(ctx) {
   if (!q || typeof q !== "object") return h("section.card.mq", { dataset: { queuePanel: "none" }, "aria-label": t("q.title") }, h("h3", null, t("q.title")), h("p.sub", null, t("q.none")));
   const rates = q.perHour || {};
   const block = q.lastBlock;
+  const at = Date.parse(q.computedAt);
+  const old = ctx.now.getTime() - at > 6 * 3600000;
   return h(
     "section.card.mq",
     { "aria-label": t("q.title"), dataset: { queuePanel: "" } },
-    h("h3", null, t("q.title"), q.computedAt ? h("span.more", null, t("q.at", { time: absTime(q.computedAt, ctx.tz, "es").replace(/ ART$/, "") })) : null),
+    h("h3", null, t("q.title"), q.computedAt ? h("span.more", null, t("q.at", { time: absTime(q.computedAt, ctx.tz, getLocale()) })) : null),
+    h("p.ovx-lead", null, t("q.lead")),
+    old ? h("p.mq-old", { dataset: { queueOld: "" } }, t("q.old")) : null,
     h(
       "div.mq-row",
       null,
       h("b.mq-size", { dataset: { queueSize: "" } }, typeof q.size === "number" ? t("q.size", { n: q.size }) : "—"),
       ["1h", "6h", "24h", "7d"].map((w) => h("span.mq-rate", { dataset: { window: w } }, h("span.sub", null, w), " ", h("b.mono", null, t("q.rate", { n: fmtRate(rates[w]) })))),
     ),
-    h("p.sub", { dataset: { queueBlock: "" } }, `${t("q.blocker")}: `, block ? `${block.text}${block.at ? ` · ${absTime(block.at, ctx.tz, "es")}` : ""}` : t("q.noBlocker")),
+    h("p.sub", { dataset: { queueBlock: "" } }, `${t("q.blocker")}: `, block ? `${block.text}${block.at ? ` · ${absTime(block.at, ctx.tz, getLocale())}` : ""}` : t("q.noBlocker")),
   );
 }
 
@@ -131,7 +124,7 @@ export function respondidoSection(ctx) {
         { dataset: { ansRow: it.id } },
         h("b", null, h("span.mono", null, it.id), " ", it.title),
         expandable(it.lastAnswer.text),
-        h("span.sub", null, t("ans.at", { time: absTime(it.lastAnswer.at, ctx.tz, "es").replace(/ ART$/, "") })),
+        h("span.sub", null, t("ans.at", { time: absTime(it.lastAnswer.at, ctx.tz, getLocale()) })),
       ),
     ),
   );

@@ -20,10 +20,9 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
 test("with project.home unset and content, the board opens on the Overview as a home", async ({ page }) => {
   await open(page);
   await expect(page.locator("[data-home]")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: /1 thing needs you/ })).toBeVisible();
-  await expect(page.locator("[data-home-kpis] [data-kpi]")).toHaveCount(5);
+  await expect(page.locator("[data-home-kpis] a.hk")).toHaveCount(4);
   await expect(page.locator("[data-kpi='needs']")).toContainText("1");
-  await expect(page.locator("[data-kpi='goals']")).toContainText("0/3");
+  await expect(page.locator("[data-home-section='goals']")).toContainText("0 of 3 met");
   // Needs you comes first, then in progress, recent movement, groups and goals.
   const order = await page.locator("[data-home] > section").evaluateAll((els) => els.map((el) => el.querySelector("h3")?.textContent || ""));
   expect(order[0]).toMatch(/For you/);
@@ -175,7 +174,7 @@ for (const scheme of ["light", "dark"]) {
     await open(page, { width: 400, height: 800 });
     await expect(page.locator("[data-home]")).toBeVisible();
     expect(await noSideScroll(page)).toBe(true);
-    const tile = await page.locator(".hk").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const tile = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const lum = tile.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
     if (scheme === "dark") expect(lum).toBeLessThan(80);
     else expect(lum).toBeGreaterThan(200);

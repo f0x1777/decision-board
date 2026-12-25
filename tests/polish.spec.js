@@ -17,7 +17,7 @@ test("a lite board renders, stays quiet, and has an empty state on every sparse 
   await expect(page.locator(".ws small.stale")).toHaveCount(0);
 
   await page.locator("nav[data-tour='views'] a[href='#overview']").click();
-  await expect(page.locator("#h-ov")).toContainText("need you");
+  await expect(page.locator("[data-kpi='needs']")).toContainText("need you");
   await page.locator("nav[data-tour='views'] a[href='#team']").click();
   await expect(page.getByText("No agents on this board")).toBeVisible();
   await page.locator("nav[data-tour='views'] a[href='#roadmap']").click();
