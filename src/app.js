@@ -6,7 +6,7 @@ import { forgetToken, githubConfig as rawGithubConfig, saveToken } from "./githu
 import { apiConfig } from "./sameorigin.js";
 import { deliveryEntries, pendingEntries } from "./delivery.js";
 import { docsForPending, planIssues } from "./ghlink.js";
-import { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
+import { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } from "./model.js";
 import { acceptTarget, linkLabel, pendingItems } from "./decide.js";
 import { focusPanel } from "./views/focus.js";
 import { armSound, playSound } from "./sound.js";
@@ -1502,7 +1502,7 @@ function focusChoose(n) {
   const pos = focusPosition();
   const it = pos.item;
   if (!it || it.kind !== "decision") return;
-  const q = questionFor(it, state);
+  const q = questionFor(it, state) && openQuestionFor(it, state);
   const opt = q?.options?.[n - 1];
   if (!opt) return;
   rememberNext();

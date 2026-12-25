@@ -312,6 +312,15 @@
     },
     {
       "id": "WEB-12",
+      "comparisons": [
+        {
+          "id": "hero-copy",
+          "title": "Hero",
+          "kind": "text",
+          "current": { "text": "Search your documents." },
+          "proposed": { "text": "Find any document in seconds." }
+        }
+      ],
       "kind": "task",
       "title": "Review the v1.0 landing copy",
       "summary": "Draft is in the PR preview · 6 sections",

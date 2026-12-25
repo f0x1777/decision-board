@@ -4,7 +4,7 @@ import { t as tn } from "../i18n.js";
 import { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } from "../prefs.js";
 import {
   STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy,
-  issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
+  issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, itemQuestions, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers,
   WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
@@ -14,6 +14,7 @@ import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
+import { questionShownInPairs, renderComparisons } from "./compare.js";
 import { isStaleItem, itemStaleAfterHours } from "../evidence.js";
 import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
@@ -345,6 +346,7 @@ function readPane(ctx, it) {
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
+    renderComparisons(ctx, it, (q) => questionCard(ctx, it, q)),
     renderMermaid(it.mermaid),
     nestedBlock(ctx, it),
     actionCard(ctx, it),
@@ -594,10 +596,17 @@ function confirmCard(ctx, it) {
 function decisionCard(ctx, it) {
   const q = questionFor(it, ctx.state);
   if (!q) return missingRefNotice(it);
+  // Already drawn next to its pair.
+  return questionShownInPairs(it, ctx.state, q.id) ? null : questionCard(ctx, it, q);
+}
+
+/** The answer card for one question of an item: its own, or one linked from a comparison pair. */
+function questionCard(ctx, it, q) {
+  const main = q.id === questionFor(it, ctx.state)?.id;
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
-  const rec = recommendationOf(it);
+  const rec = main ? recommendationOf(it) : null;
   const recommendedId = rec?.option || q.recommended;
   const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
 
@@ -631,13 +640,17 @@ function decisionCard(ctx, it) {
   });
 
   const answered = q.answer;
+  const target = main ? acceptTarget(it, ctx.state) : null;
+  // Stay on the item while another of its questions is still open.
+  const nextAfter = () => (itemQuestions(it, ctx.state).every((x) => x.id === q.id || x.answer) ? nextOpenHref(ctx, it) : null);
   
   const handleAnswer = () => {
-    const nextHref = nextOpenHref(ctx, it);
+    const nextHref = nextAfter();
     const choice = draft.choice;
     return ctx.act(
       async () => {
         await ctx.store.answer(q.id, choice, draft.text);
+        if (!nextHref) return;
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
@@ -649,7 +662,7 @@ function decisionCard(ctx, it) {
 
   return h(
     "section.slab",
-    { "aria-label": "Decision", dataset: { flash: "" } },
+    { "aria-label": "Decision", dataset: { flash: "", question: q.id } },
     h(
       "div.slab-h",
       null,
@@ -657,14 +670,14 @@ function decisionCard(ctx, it) {
       h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
-    adviceNote(it, ctx.state),
+    main ? adviceNote(it, ctx.state) : null,
     opts,
     ta,
     h(
       "div.slab-f",
       null,
       h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
-      acceptTarget(it, ctx.state)
+      target
         ? h(
             "button.btn.sig",
             {
@@ -672,13 +685,12 @@ function decisionCard(ctx, it) {
               disabled: ro,
               "data-accept": "1",
               onclick: () => {
-                const target = acceptTarget(it, ctx.state);
-                if (!target) return;
                 draft.choice = target.choice;
-                const nextHref = nextOpenHref(ctx, it);
+                const nextHref = nextAfter();
                 return ctx.act(
                   async () => {
                     await ctx.store.answer(target.questionId, target.choice, draft.text);
+                    if (!nextHref) return;
                     ctx.setPendingFocus("detail");
                     ctx.go(nextHref);
                   },
@@ -692,8 +704,8 @@ function decisionCard(ctx, it) {
           )
         : null,
       h(
-        acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
-        { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleAnswer },
+        target ? "button.btn" : "button.btn.sig",
+        { type: "button", disabled: ro, dataset: { fk: main ? "confirm" : `answer-${q.id}` }, onclick: handleAnswer },
         answered ? "Update answer" : "Send answer",
       ),
     ),

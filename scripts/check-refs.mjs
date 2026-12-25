@@ -7,6 +7,8 @@
 
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { readComparisons } from "../src/compare.js";
+import { translate } from "../src/i18n.js";
 import { nowFor, packageFor, questionFor, waitingOnProblems } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
 import { parentProblems } from "../src/nested.js";
@@ -73,6 +75,17 @@ export function checkRefs(board) {
     if (it.question && qIds.has(it.question)) {
       const q = questions.find((x) => x.id === it.question);
       if (q.item && q.item !== it.id) problems.push(`item ${it.id}: question "${q.id}" belongs to item "${q.item}"`);
+    }
+    for (const entry of readComparisons(it)) {
+      if (!entry.ok) {
+        problems.push(`item ${it.id}: comparison ${entry.title ? `"${entry.title}" ` : ""}cannot be shown: ${translate("en", entry.key, entry.vars)}`);
+        continue;
+      }
+      const { id, question } = entry.pair;
+      if (!question) continue;
+      const q = questions.find((x) => x?.id === question);
+      if (!q) problems.push(`item ${it.id}: comparison "${id}" asks question "${question}", which does not exist`);
+      else if (q.item !== it.id) problems.push(`item ${it.id}: comparison "${id}" asks question "${q.id}", which belongs to item "${q.item}"`);
     }
     if (it.package && pIds.has(it.package)) {
       const p = packages.find((x) => x.id === it.package);
