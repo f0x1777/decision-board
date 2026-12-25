@@ -13,9 +13,10 @@ test("roadmap groups by lane, agent, or none, and the choice persists", async ({
   await expect(page.getByRole("heading", { name: "Platform" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Data" })).toBeVisible();
 
+  // A chip isolates its group, it does not hide it.
   await page.getByRole("button", { name: "Data", exact: true }).click();
-  await expect(page.getByRole("link", { name: /^DAT-7 / })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^PLT-8 / })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^PLT-8 / })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^DAT-7 / })).toBeVisible();
   await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(page.getByRole("link", { name: /^DAT-7 / })).toBeVisible();
 
@@ -89,7 +90,7 @@ test("Everything shows every sprint, undated items and hidden groups, and persis
   // Sprint scope: an undated item and an item from an older sprint are not on the timeline.
   await expect(page.locator(".rm-l a", { hasText: "Rotate the staging database password" })).toHaveCount(0);
   await expect(page.locator(".rm-l a", { hasText: "Publish 0.9.0" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Data", exact: true }).click();
+  await page.getByRole("button", { name: "Platform", exact: true }).click();
   await expect(page.getByRole("link", { name: /^DAT-7 / })).toHaveCount(0);
 
   await scope.getByRole("button", { name: "Everything" }).click();

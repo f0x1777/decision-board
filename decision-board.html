@@ -23119,9 +23119,12 @@ function roadmapView(ctx) {
     if (next === "all") hidden.clear();
     ctx.redraw();
   };
+  // A chip isolates its group; tapping the isolated one shows everything again.
+  const isolated = (id) => hidden.size > 0 && groups.every((g) => hidden.has(g.id) === (g.id !== id));
   const toggleGroup = (id) => {
-    if (hidden.has(id)) hidden.delete(id);
-    else hidden.add(id);
+    const again = isolated(id);
+    hidden.clear();
+    if (!again) for (const g of groups) if (g.id !== id) hidden.add(g.id);
     ctx.redraw();
   };
 
@@ -23272,7 +23275,7 @@ function roadmapView(ctx) {
                     "button.rm-chip",
                     {
                       type: "button",
-                      "aria-pressed": hidden.has(group.id) ? "false" : "true",
+                      "aria-pressed": isolated(group.id) ? "true" : "false",
                       dataset: { fk: `rm-chip-${group.id || "none"}` },
                       onclick: () => toggleGroup(group.id),
                     },
