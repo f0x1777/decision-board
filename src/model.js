@@ -1,6 +1,8 @@
 import { getLocale, t, tc } from "./i18n.js";
 // Pure derivations over the resolved board state. No DOM in here.
 
+import { readComparisons } from "./compare.js";
+
 export const STATUSES = {
   get todo() { return t("s.model.toDo"); },
   get in_progress() { return t("s.model.inProgress"); },
@@ -235,6 +237,25 @@ export const questionFor = (item, state) => resolveRef(item, state?.questions, "
 export const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
+ * Every question the operator answers on an item: its own, then those of its
+ * valid comparison pairs. A pair that cannot be drawn cannot ask anything.
+ */
+export function itemQuestions(item, state) {
+  const own = questionFor(item, state);
+  const out = own ? [own] : [];
+  for (const entry of readComparisons(item, state?.questions)) {
+    const q = entry.ok && entry.pair.question ? (state?.questions || []).find((x) => x.id === entry.pair.question) : null;
+    if (q && !out.includes(q)) out.push(q);
+  }
+  return out;
+}
+
+/** The first of them still waiting for an answer, else the item's own. */
+export function openQuestionFor(item, state) {
+  return itemQuestions(item, state).find((q) => !q.answer) || questionFor(item, state) || null;
+}
+
+/**
  * Who or what an open item waits on. `waitingOn.kind` names it; the page groups the Waiting tab by it.
  * Order here is display order.
  */
@@ -295,10 +316,10 @@ export function turn(item, state) {
     return "you";
   }
   if (item.kind === "decision") {
-    const q = questionFor(item, state);
+    const asked = itemQuestions(item, state);
     // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
-    if (!q) return "waiting";
-    if (q.answer) return "resolved";
+    if (!asked.length) return "waiting";
+    if (asked.every((x) => x.answer)) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";

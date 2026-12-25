@@ -2,11 +2,12 @@
 
 import { t } from "../i18n.js";
 import { h } from "../h.js";
-import { confirmation, detailBrief, questionFor, taskBlockers } from "../model.js";
+import { confirmation, detailBrief, openQuestionFor, questionFor, taskBlockers } from "../model.js";
 import { actionOf, replyOnly } from "../action.js";
 import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.js";
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
+import { renderComparisons } from "./compare.js";
 import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { laneDot } from "./common.js";
 
@@ -90,12 +91,14 @@ function quiet(label, onclick, extra) {
 export function focusPanel(ctx, pos, session, actions) {
   if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
   const it = pos.item;
-  const rec = recommendationOf(it);
-  const q = it.kind === "decision" ? questionFor(it, ctx.state) : null;
+  const q = it.kind === "decision" ? openQuestionFor(it, ctx.state) : null;
+  // The recommendation is about the item's own question, not one linked from a comparison pair.
+  const own = it.kind !== "decision" || Boolean(q && q.id === questionFor(it, ctx.state)?.id);
+  const rec = own ? recommendationOf(it) : null;
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const pkg = cs?.pkg;
   const diff = it.kind === "confirm" ? confirmDiff(it, pkg) : null;
-  const canAccept = Boolean(acceptTarget(it, ctx.state));
+  const canAccept = own && Boolean(acceptTarget(it, ctx.state));
   const stuck = isStuck(it, ctx.state.project, ctx.now);
   const lane = ctx.lane(it.lane);
   const links = [...(it.links || [])];
@@ -140,6 +143,7 @@ export function focusPanel(ctx, pos, session, actions) {
       it.kind === "task" ? actionBody(it, ctx) : null,
       it.kind === "task" ? noActionNotice(it, ctx) : null,
       renderVisuals(it.visuals, "item"),
+      renderComparisons(ctx, it),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
       (it.kind === "decision" && !q) || (it.kind === "confirm" && !pkg) ? missingRefNotice(it) : null,

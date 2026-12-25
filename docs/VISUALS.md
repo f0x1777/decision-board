@@ -166,3 +166,78 @@ longer than about 4 seconds, or the browser is offline, the code block stays
 and the page shows no error.
 
 The UI never writes `visuals` or `mermaid` back into the board JSON.
+
+## Comparisons (current vs proposed)
+
+Use `comparisons` when the operator has to judge a change by looking at it: new
+copy, a redesigned screen, a page preview. It is separate from the `compare`
+visual above, which is a table of short values.
+
+```json
+{
+  "id": "WEB-90",
+  "kind": "decision",
+  "question": "q-hero",
+  "comparisons": [
+    {
+      "id": "hero-copy",
+      "title": "Hero",
+      "kind": "text",
+      "current": { "source": "https://example.com/", "capturedAt": "2026-12-01T10:00:00Z", "text": "Loose leaf tea for your home." },
+      "proposed": { "source": "Draft 3", "text": "Fresh tea, picked this season." },
+      "question": "q-hero"
+    },
+    {
+      "id": "home-shot",
+      "title": "Home page",
+      "kind": "image",
+      "current": { "images": [{ "viewport": "desktop", "src": "compare/home/current.png", "width": 1280, "height": 900 }] },
+      "proposed": { "images": [{ "viewport": "desktop", "src": "compare/home/proposed.png", "width": 1280, "height": 1400 }] },
+      "question": "q-hero"
+    },
+    {
+      "id": "home-live",
+      "title": "Home page, live",
+      "kind": "html",
+      "current": null,
+      "proposed": { "src": "compare/home/proposed.html" },
+      "question": "q-hero"
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `id` | Unique inside the item, at most 80 characters. |
+| `title` | In the board's language, at most 140 characters. |
+| `kind` | `text`, `image` or `html`. |
+| `current`, `proposed` | `null` means the thing is new or removed. Never both. |
+| side `label`, `source`, `capturedAt` | Optional. `source` is plain text or an http(s) URL. `capturedAt` is an ISO date-time. |
+| `text` side | `text`, at most 4,000 characters. |
+| `image` side | `images`: one `desktop` and/or one `mobile` entry with `src`, and optional `width` and `height`. |
+| `html` side | `src`. |
+| `question` | Optional question id. Several pairs may share one. |
+
+**Questions.** A linked question must have the same `item` as the pair;
+otherwise the pair is shown as invalid. "n of m decided" counts only the pairs
+that link a question. A
+`decision` item still sets its own `question`, normally one that a pair links;
+it stays with the operator until that one and every linked one are answered.
+
+**Sources.** An html `src` is a relative path under `compare/`. An image `src` is
+that or an `https` URL. Relative paths take ASCII letters, digits and
+`. _ ~ @ + - /` only, with no `..`, query or fragment. A pair that breaks a rule
+shows the reason on the card; `npm run check-refs` reports it before you publish.
+
+**Publishing.** The files are not embedded in the board or in
+`decision-board.html`. Put the `compare/` folder next to the page you serve, and
+keep it in place while the item is on the board.
+
+- Previews run in `sandbox=""` frames: no scripts, forms or same-origin access.
+  Export static HTML with its CSS, and load nothing that needs a script.
+- The host must allow the page to frame its own files
+  (no `X-Frame-Options: DENY`).
+- Serve `compare/*.html` with `Content-Security-Policy: sandbox`. The board only
+  opens previews inside a sandbox, but a direct visit to the file would otherwise
+  run its scripts on the board's origin.

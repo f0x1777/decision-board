@@ -1,7 +1,7 @@
 // Several writers, one project. Each file is merged by id. The page only reads.
 
 import { t } from "./i18n.js";
-import { turn, nowFor, questionFor } from "./model.js";
+import { itemQuestions, turn, nowFor, questionFor } from "./model.js";
 import { isStuck } from "./decide.js";
 
 const LISTS = ["items", "packages", "questions", "people", "lanes", "sprints", "milestones", "activity", "confirmations", "decisions", "roster", "routing", "providers", "usage", "register", "panels", "goals"];
@@ -179,6 +179,7 @@ export function annotateAnswers(payload, board) {
     if (item.id) byId.set(item.id, item.agent);
     const qid = item.question || questionFor(item, board)?.id;
     if (qid) byQuestion.set(qid, item.agent);
+    for (const q of itemQuestions(item, board)) byQuestion.set(q.id, item.agent);
   }
   const out = payload && typeof payload === "object" ? payload : {};
   for (const answer of out.answers || []) {
