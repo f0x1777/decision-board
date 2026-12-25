@@ -125,10 +125,10 @@ export function acceptTarget(item, state) {
   if (!rec || !item) return null;
   if (item.kind === "decision") {
     const q = questionFor(item, state);
-    if (!q) return null;
+    // One step never overwrites a recorded answer; changing one is an explicit choice on the card.
+    if (!q || q.answer) return null;
     const opt = (q.options || []).find((entry) => entry.id === rec.option);
     if (!opt) return null;
-    if (q.answer?.choice === opt.id) return null;
     return { kind: "answer", questionId: q.id, choice: opt.id };
   }
   if (item.kind === "confirm") {

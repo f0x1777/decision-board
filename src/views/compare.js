@@ -14,12 +14,13 @@ const FRAME = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, hei
  * pair that links a question. Without it (focus mode) the pairs are read only.
  */
 export function renderComparisons(ctx, item, renderQuestion) {
-  const entries = readComparisons(item);
+  const entries = readComparisons(item, ctx.state.questions);
   if (!entries.length) return null;
   const questions = new Map((ctx.state.questions || []).map((q) => [q.id, q]));
   const pairs = entries.filter((e) => e.ok).map((e) => e.pair);
-  const decided = pairs.filter((p) => questions.get(p.question)?.answer).length;
-  const asked = pairs.some((p) => p.question);
+  // Only pairs that ask a question on the board can be decided.
+  const linked = pairs.filter((p) => questions.has(p.question));
+  const decided = linked.filter((p) => questions.get(p.question).answer).length;
   const firstFor = new Map();
   return h(
     "section.cmp",
@@ -28,7 +29,7 @@ export function renderComparisons(ctx, item, renderQuestion) {
       "div.cmp-head",
       null,
       h("h3", null, t("cmp.title")),
-      asked ? h("span.cmp-count", { dataset: { cmpCount: "" } }, t("cmp.decided", { done: decided, total: pairs.length })) : null,
+      linked.length ? h("span.cmp-count", { dataset: { cmpCount: "" } }, t("cmp.decided", { done: decided, total: linked.length })) : null,
     ),
     entries.map((entry) => {
       if (!entry.ok) {
@@ -54,7 +55,7 @@ export function renderComparisons(ctx, item, renderQuestion) {
 
 /** True when a valid pair shows this item's question, so the page must not draw it twice. */
 export function questionShownInPairs(item, state, questionId) {
-  return Boolean(questionId) && itemQuestions(item, state).some((q) => q.id === questionId) && readComparisons(item).some((e) => e.ok && e.pair.question === questionId);
+  return Boolean(questionId) && itemQuestions(item, state).some((q) => q.id === questionId) && readComparisons(item, state.questions).some((e) => e.ok && e.pair.question === questionId);
 }
 
 function pairCard(ctx, item, pair, q, answer) {

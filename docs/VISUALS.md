@@ -219,7 +219,9 @@ visual above, which is a table of short values.
 | `html` side | `src`. |
 | `question` | Optional question id. Several pairs may share one. |
 
-**Questions.** Give each linked question the same `item` as the pair. A
+**Questions.** A linked question must have the same `item` as the pair;
+otherwise the pair is shown as invalid. "n of m decided" counts only the pairs
+that link a question. A
 `decision` item still sets its own `question`, normally one that a pair links;
 it stays with the operator until that one and every linked one are answered.
 

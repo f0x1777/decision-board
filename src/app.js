@@ -1502,7 +1502,7 @@ function focusChoose(n) {
   const pos = focusPosition();
   const it = pos.item;
   if (!it || it.kind !== "decision") return;
-  const q = questionFor(it, state) && openQuestionFor(it, state);
+  const q = openQuestionFor(it, state);
   const opt = q?.options?.[n - 1];
   if (!opt) return;
   rememberNext();

@@ -4,14 +4,15 @@ import { comparisons, item, questions } from "./fixtures/compare-board.js";
 
 const file = (name) => new URL(`./fixtures/compare/${name}`, import.meta.url);
 
-async function open(page, width, extra = []) {
+async function open(page, width, extra = [], patch = () => {}) {
   const errors = [];
   page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
   page.on("pageerror", (err) => errors.push(err.message));
   await page.route("**/data/sample.json", async (route) => {
     const board = await (await route.fetch()).json();
     board.items.unshift({ ...item, comparisons: [...comparisons, ...extra] });
-    board.questions.push(...questions);
+    board.questions.push(...structuredClone(questions));
+    patch(board.items[0], board.questions);
     await route.fulfill({ json: board });
   });
   await page.context().route("**/compare/*.{html,png}", (route) => {
@@ -99,7 +100,7 @@ for (const width of [375, 1280]) {
 test("answering next to the pairs counts them and keeps the item open until all are decided", async ({ page }) => {
   await open(page, 1280);
   const count = page.locator(".read [data-cmp-count]");
-  await expect(count).toHaveText("0 of 4 decided");
+  await expect(count).toHaveText("0 of 3 decided");
   // One card per question, each next to the first pair that asks it, and none repeated below.
   await expect(page.locator('.read [data-question="q-web-90"]')).toHaveCount(1);
   await expect(pair(page, "home-shot")).toContainText("Decided together with “Hero headline and lead”.");
@@ -107,16 +108,41 @@ test("answering next to the pairs counts them and keeps the item open until all 
   const first = pair(page, "hero-copy");
   await first.getByRole("radio", { name: /Ship the proposed/ }).check();
   await first.getByRole("button", { name: "Send answer" }).click();
-  await expect(count).toHaveText("2 of 4 decided");
+  await expect(count).toHaveText("2 of 3 decided");
   await expect(page.locator("#detail-title")).toHaveText(item.title);
 
   await pair(page, "home-live").getByRole("button", { name: "Send answer" }).click();
   await page.goto("/#inbox/WEB-90");
-  await expect(count).toHaveText("3 of 4 decided");
+  await expect(count).toHaveText("3 of 3 decided");
 });
 
 test("an invalid pair shows its reason and the card survives", async ({ page }) => {
   await open(page, 1280, [{ ...comparisons[2], id: "bad", title: "Checkout", proposed: { src: "../secret.html" } }]);
   await expect(page.locator(".read [data-cmp-invalid]")).toContainText("must be a relative path under compare/");
   await expect(pair(page, "hero-copy")).toBeVisible();
+});
+
+test("focus mode cannot accept over an answer already given", async ({ page }) => {
+  await open(page, 1280, [], (shown, all) => {
+    shown.recommendation = { option: "A" };
+    all.find((q) => q.id === "q-web-90").answer = { choice: "B", at: "2026-12-02T10:00:00.000Z" };
+  });
+  await page.keyboard.press("f");
+  const card = page.locator(".focus-card");
+  for (let i = 0; i < 30 && !(await card.getByText(item.title).count()); i += 1) await page.keyboard.press("s");
+  await expect(card.locator(".prompt")).toHaveText("Is the new page layout approved?");
+  await page.keyboard.press("a");
+  await page.keyboard.press("Enter");
+  const stored = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("decision-board:overlay")).flatMap(([, v]) => JSON.parse(v).answers || []));
+  expect(stored).toEqual([]);
+});
+
+test("without item.question the linked questions are answerable and nothing is reported missing", async ({ page }) => {
+  await open(page, 1280, [], (shown) => delete shown.question);
+  await expect(page.locator(".read [data-question]")).toHaveCount(2);
+  await expect(page.locator(".read")).not.toContainText("has to attach");
+  await page.keyboard.press("f");
+  const card = page.locator(".focus-card");
+  for (let i = 0; i < 30 && !(await card.getByText(item.title).count()); i += 1) await page.keyboard.press("s");
+  await expect(card.locator(".prompt")).toHaveText("Which hero should ship?");
 });

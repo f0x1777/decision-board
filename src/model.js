@@ -241,7 +241,7 @@ export const packageFor = (item, state) => resolveRef(item, state?.packages, "pa
 export function itemQuestions(item, state) {
   const own = questionFor(item, state);
   const out = own ? [own] : [];
-  for (const entry of readComparisons(item)) {
+  for (const entry of readComparisons(item, state?.questions)) {
     const q = entry.ok && entry.pair.question ? (state?.questions || []).find((x) => x.id === entry.pair.question) : null;
     if (q && !out.includes(q)) out.push(q);
   }
@@ -250,7 +250,7 @@ export function itemQuestions(item, state) {
 
 /** The first of them still waiting for an answer, else the item's own. */
 export function openQuestionFor(item, state) {
-  return itemQuestions(item, state).find((q) => !q.answer) || questionFor(item, state);
+  return itemQuestions(item, state).find((q) => !q.answer) || questionFor(item, state) || null;
 }
 
 /**
@@ -314,10 +314,10 @@ export function turn(item, state) {
     return "you";
   }
   if (item.kind === "decision") {
-    const q = questionFor(item, state);
+    const asked = itemQuestions(item, state);
     // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
-    if (!q) return "waiting";
-    if (itemQuestions(item, state).every((x) => x.answer)) return "resolved";
+    if (!asked.length) return "waiting";
+    if (asked.every((x) => x.answer)) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";

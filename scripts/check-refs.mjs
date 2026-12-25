@@ -76,7 +76,7 @@ export function checkRefs(board) {
       const q = questions.find((x) => x.id === it.question);
       if (q.item && q.item !== it.id) problems.push(`item ${it.id}: question "${q.id}" belongs to item "${q.item}"`);
     }
-    for (const entry of readComparisons(it)) {
+    for (const entry of readComparisons(it, questions)) {
       if (!entry.ok) {
         problems.push(`item ${it.id}: comparison ${entry.title ? `"${entry.title}" ` : ""}cannot be shown: ${translate("en", entry.key, entry.vars)}`);
         continue;
@@ -85,7 +85,6 @@ export function checkRefs(board) {
       if (!question) continue;
       const q = questions.find((x) => x?.id === question);
       if (!q) problems.push(`item ${it.id}: comparison "${id}" asks question "${question}", which does not exist`);
-      else if (q.item !== it.id) problems.push(`item ${it.id}: comparison "${id}" asks question "${q.id}", which belongs to item "${q.item}"`);
     }
     if (it.package && pIds.has(it.package)) {
       const p = packages.find((x) => x.id === it.package);

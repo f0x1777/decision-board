@@ -5,8 +5,10 @@ import Ajv from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { checkRefs } from "../scripts/check-refs.mjs";
 import { compareImageSrc, compareRelative, diffWords, readComparisons, validateComparison } from "../src/compare.js";
+import { acceptTarget } from "../src/decide.js";
 import { translate } from "../src/i18n.js";
-import { turn } from "../src/model.js";
+import { itemQuestions, turn } from "../src/model.js";
+import { annotateAnswers } from "../src/writers.js";
 import { comparisons, item, questions } from "./fixtures/compare-board.js";
 
 const base = comparisons[0];
@@ -93,4 +95,45 @@ test("the schema accepts the fixture and refuses what the page refuses", () => {
   ]) {
     assert.equal(check(pair), false, JSON.stringify(pair));
   }
+});
+
+const answered = (q, choice) => ({ ...q, answer: { choice } });
+const linked = (id) => ({ ...base, id, question: id });
+const asks = (id, itemId) => ({ id, item: itemId, prompt: id, options: [{ id: "a", label: "A" }, { id: "b", label: "B" }] });
+
+test("accept never acts on a question that is already answered", () => {
+  const it = { id: "D1", kind: "decision", question: "q1", recommendation: { option: "a" }, comparisons: [linked("q2")] };
+  const state = { items: [it], questions: [answered(asks("q1", "D1"), "b"), asks("q2", "D1")] };
+  assert.equal(acceptTarget(it, state), null);
+});
+
+test("open linked questions reach the operator without item.question, and check-refs names the gap", () => {
+  const it = { id: "D2", kind: "decision", title: "Two pairs", comparisons: [linked("q1"), linked("q2")] };
+  const questions = [asks("q1", "D2"), asks("q2", "D2")];
+  const state = { items: [it], questions };
+  assert.equal(turn(it, state), "you");
+  questions[0].answer = { choice: "a" };
+  assert.equal(turn(it, state), "you");
+  questions[1].answer = { choice: "a" };
+  assert.equal(turn(it, state), "resolved");
+  assert.match(checkRefs({ items: [it], questions }).join("\n"), /set item\.question/);
+});
+
+test("a pair cannot ask another item's question", () => {
+  const it = { id: "D3", kind: "decision", question: "q3", comparisons: [linked("q4")] };
+  const state = { items: [it, { id: "D4", kind: "decision", question: "q4" }], questions: [asks("q3", "D3"), asks("q4", "D4")] };
+  assert.deepEqual(itemQuestions(it, state).map((q) => q.id), ["q3"]);
+  const [entry] = readComparisons(it, state.questions);
+  assert.equal(entry.ok, false);
+  assert.equal(entry.key, "cmp.bad.foreign");
+  assert.match(checkRefs(state).join("\n"), /belongs to item D4/);
+});
+
+test("answers to pair questions name the item's agent", () => {
+  const board = {
+    items: [{ id: "D5", kind: "decision", agent: "designer", question: "q5", comparisons: [linked("q6")] }],
+    questions: [asks("q5", "D5"), asks("q6", "D5")],
+  };
+  const out = annotateAnswers({ answers: [{ question: "q5" }, { question: "q6" }] }, board);
+  assert.deepEqual(out.answers.map((a) => a.agent), ["designer", "designer"]);
 });

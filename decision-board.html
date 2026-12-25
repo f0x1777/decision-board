@@ -4713,11 +4713,19 @@ function validateComparison(spec, seen = new Set()) {
   }
 }
 
-/** Every entry of `item.comparisons`, validated. Entries past the cap are reported, not dropped silently. */
-function readComparisons(item) {
+/**
+ * Every entry of `item.comparisons`, validated. Entries past the cap are reported, not dropped silently.
+ * With the board's `questions`, a pair linking another item's question is invalid: it must not answer it.
+ */
+function readComparisons(item, questions = []) {
   const list = Array.isArray(item?.comparisons) ? item.comparisons : [];
   const seen = new Set();
-  const out = list.slice(0, MAX_COMPARISONS).map((spec) => validateComparison(spec, seen));
+  const out = list.slice(0, MAX_COMPARISONS).map((spec) => {
+    const entry = validateComparison(spec, seen);
+    const q = entry.ok && entry.pair.question ? questions.find((x) => x?.id === entry.pair.question) : null;
+    if (!q || q.item === item.id) return entry;
+    return { ok: false, title: entry.pair.title, key: "cmp.bad.foreign", vars: { id: q.id, item: q.item } };
+  });
   if (list.length > MAX_COMPARISONS) out.push({ ok: false, title: "", key: "cmp.bad.tooMany", vars: { max: MAX_COMPARISONS, n: list.length } });
   return out;
 }
@@ -5026,7 +5034,7 @@ const packageFor = (item, state) => resolveRef(item, state?.packages, "package",
 function itemQuestions(item, state) {
   const own = questionFor(item, state);
   const out = own ? [own] : [];
-  for (const entry of readComparisons(item)) {
+  for (const entry of readComparisons(item, state?.questions)) {
     const q = entry.ok && entry.pair.question ? (state?.questions || []).find((x) => x.id === entry.pair.question) : null;
     if (q && !out.includes(q)) out.push(q);
   }
@@ -5035,7 +5043,7 @@ function itemQuestions(item, state) {
 
 /** The first of them still waiting for an answer, else the item's own. */
 function openQuestionFor(item, state) {
-  return itemQuestions(item, state).find((q) => !q.answer) || questionFor(item, state);
+  return itemQuestions(item, state).find((q) => !q.answer) || questionFor(item, state) || null;
 }
 
 /**
@@ -5099,10 +5107,10 @@ function turn(item, state) {
     return "you";
   }
   if (item.kind === "decision") {
-    const q = questionFor(item, state);
+    const asked = itemQuestions(item, state);
     // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
-    if (!q) return "waiting";
-    if (itemQuestions(item, state).every((x) => x.answer)) return "resolved";
+    if (!asked.length) return "waiting";
+    if (asked.every((x) => x.answer)) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";
@@ -6356,6 +6364,7 @@ const EN = {
   "cmp.bad.html": "The {side} src must be a relative path under compare/.",
   "cmp.bad.images": "The {side} side needs one desktop or mobile image, at most one of each.",
   "cmp.bad.src": "A {side} image src must be a path under compare/ or an https URL.",
+  "cmp.bad.foreign": "Question {id} belongs to item {item}.",
   "cmp.bad.tooMany": "Only the first {max} of {n} comparisons are shown.",
 };
 
@@ -7058,6 +7067,7 @@ const ES = {
   "cmp.bad.html": "El src de {side} debe ser una ruta relativa dentro de compare/.",
   "cmp.bad.images": "El lado {side} necesita una imagen desktop o mobile, como máximo una de cada una.",
   "cmp.bad.src": "Cada imagen de {side} debe estar en compare/ o ser una URL https.",
+  "cmp.bad.foreign": "La pregunta {id} pertenece al ítem {item}.",
   "cmp.bad.tooMany": "Solo se muestran las primeras {max} de {n} comparaciones.",
 };
 
@@ -9263,10 +9273,10 @@ function acceptTarget(item, state) {
   if (!rec || !item) return null;
   if (item.kind === "decision") {
     const q = questionFor(item, state);
-    if (!q) return null;
+    // One step never overwrites a recorded answer; changing one is an explicit choice on the card.
+    if (!q || q.answer) return null;
     const opt = (q.options || []).find((entry) => entry.id === rec.option);
     if (!opt) return null;
-    if (q.answer?.choice === opt.id) return null;
     return { kind: "answer", questionId: q.id, choice: opt.id };
   }
   if (item.kind === "confirm") {
@@ -9349,7 +9359,7 @@ return { detectWorkUrl, linkKind, DEFAULT_BLOCKED_HOURS, blockedAfterHours, bloc
 
 // src/writers.js
 __mods["src/writers.js"] = (() => {
-const { turn, nowFor, questionFor } = __mods["src/model.js"];
+const { itemQuestions, turn, nowFor, questionFor } = __mods["src/model.js"];
 const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
@@ -9529,6 +9539,7 @@ function annotateAnswers(payload, board) {
     if (item.id) byId.set(item.id, item.agent);
     const qid = item.question || questionFor(item, board)?.id;
     if (qid) byQuestion.set(qid, item.agent);
+    for (const q of itemQuestions(item, board)) byQuestion.set(q.id, item.agent);
   }
   const out = payload && typeof payload === "object" ? payload : {};
   for (const answer of out.answers || []) {
@@ -14606,12 +14617,13 @@ const FRAME = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, hei
  * pair that links a question. Without it (focus mode) the pairs are read only.
  */
 function renderComparisons(ctx, item, renderQuestion) {
-  const entries = readComparisons(item);
+  const entries = readComparisons(item, ctx.state.questions);
   if (!entries.length) return null;
   const questions = new Map((ctx.state.questions || []).map((q) => [q.id, q]));
   const pairs = entries.filter((e) => e.ok).map((e) => e.pair);
-  const decided = pairs.filter((p) => questions.get(p.question)?.answer).length;
-  const asked = pairs.some((p) => p.question);
+  // Only pairs that ask a question on the board can be decided.
+  const linked = pairs.filter((p) => questions.has(p.question));
+  const decided = linked.filter((p) => questions.get(p.question).answer).length;
   const firstFor = new Map();
   return h(
     "section.cmp",
@@ -14620,7 +14632,7 @@ function renderComparisons(ctx, item, renderQuestion) {
       "div.cmp-head",
       null,
       h("h3", null, t("cmp.title")),
-      asked ? h("span.cmp-count", { dataset: { cmpCount: "" } }, t("cmp.decided", { done: decided, total: pairs.length })) : null,
+      linked.length ? h("span.cmp-count", { dataset: { cmpCount: "" } }, t("cmp.decided", { done: decided, total: linked.length })) : null,
     ),
     entries.map((entry) => {
       if (!entry.ok) {
@@ -14646,7 +14658,7 @@ function renderComparisons(ctx, item, renderQuestion) {
 
 /** True when a valid pair shows this item's question, so the page must not draw it twice. */
 function questionShownInPairs(item, state, questionId) {
-  return Boolean(questionId) && itemQuestions(item, state).some((q) => q.id === questionId) && readComparisons(item).some((e) => e.ok && e.pair.question === questionId);
+  return Boolean(questionId) && itemQuestions(item, state).some((q) => q.id === questionId) && readComparisons(item, state.questions).some((e) => e.ok && e.pair.question === questionId);
 }
 
 function pairCard(ctx, item, pair, q, answer) {
@@ -15462,9 +15474,9 @@ function quiet(label, onclick, extra) {
 function focusPanel(ctx, pos, session, actions) {
   if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
   const it = pos.item;
-  const q = it.kind === "decision" && questionFor(it, ctx.state) ? openQuestionFor(it, ctx.state) : null;
+  const q = it.kind === "decision" ? openQuestionFor(it, ctx.state) : null;
   // The recommendation is about the item's own question, not one linked from a comparison pair.
-  const own = !q || q.id === questionFor(it, ctx.state)?.id;
+  const own = it.kind !== "decision" || Boolean(q && q.id === questionFor(it, ctx.state)?.id);
   const rec = own ? recommendationOf(it) : null;
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const pkg = cs?.pkg;
@@ -17647,7 +17659,8 @@ function confirmCard(ctx, it) {
 
 function decisionCard(ctx, it) {
   const q = questionFor(it, ctx.state);
-  if (!q) return missingRefNotice(it);
+  // Without item.question the linked questions are still answerable next to their pairs.
+  if (!q) return itemQuestions(it, ctx.state).length ? null : missingRefNotice(it);
   // Already drawn next to its pair.
   return questionShownInPairs(it, ctx.state, q.id) ? null : questionCard(ctx, it, q);
 }
@@ -25339,7 +25352,7 @@ function focusChoose(n) {
   const pos = focusPosition();
   const it = pos.item;
   if (!it || it.kind !== "decision") return;
-  const q = questionFor(it, state) && openQuestionFor(it, state);
+  const q = openQuestionFor(it, state);
   const opt = q?.options?.[n - 1];
   if (!opt) return;
   rememberNext();

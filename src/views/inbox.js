@@ -595,7 +595,8 @@ function confirmCard(ctx, it) {
 
 function decisionCard(ctx, it) {
   const q = questionFor(it, ctx.state);
-  if (!q) return missingRefNotice(it);
+  // Without item.question the linked questions are still answerable next to their pairs.
+  if (!q) return itemQuestions(it, ctx.state).length ? null : missingRefNotice(it);
   // Already drawn next to its pair.
   return questionShownInPairs(it, ctx.state, q.id) ? null : questionCard(ctx, it, q);
 }

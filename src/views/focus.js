@@ -90,9 +90,9 @@ function quiet(label, onclick, extra) {
 export function focusPanel(ctx, pos, session, actions) {
   if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
   const it = pos.item;
-  const q = it.kind === "decision" && questionFor(it, ctx.state) ? openQuestionFor(it, ctx.state) : null;
+  const q = it.kind === "decision" ? openQuestionFor(it, ctx.state) : null;
   // The recommendation is about the item's own question, not one linked from a comparison pair.
-  const own = !q || q.id === questionFor(it, ctx.state)?.id;
+  const own = it.kind !== "decision" || Boolean(q && q.id === questionFor(it, ctx.state)?.id);
   const rec = own ? recommendationOf(it) : null;
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const pkg = cs?.pkg;

@@ -702,6 +702,7 @@ const EN = {
   "cmp.bad.html": "The {side} src must be a relative path under compare/.",
   "cmp.bad.images": "The {side} side needs one desktop or mobile image, at most one of each.",
   "cmp.bad.src": "A {side} image src must be a path under compare/ or an https URL.",
+  "cmp.bad.foreign": "Question {id} belongs to item {item}.",
   "cmp.bad.tooMany": "Only the first {max} of {n} comparisons are shown.",
 };
 
@@ -1404,6 +1405,7 @@ const ES = {
   "cmp.bad.html": "El src de {side} debe ser una ruta relativa dentro de compare/.",
   "cmp.bad.images": "El lado {side} necesita una imagen desktop o mobile, como máximo una de cada una.",
   "cmp.bad.src": "Cada imagen de {side} debe estar en compare/ o ser una URL https.",
+  "cmp.bad.foreign": "La pregunta {id} pertenece al ítem {item}.",
   "cmp.bad.tooMany": "Solo se muestran las primeras {max} de {n} comparaciones.",
 };
 

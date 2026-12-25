@@ -97,11 +97,19 @@ export function validateComparison(spec, seen = new Set()) {
   }
 }
 
-/** Every entry of `item.comparisons`, validated. Entries past the cap are reported, not dropped silently. */
-export function readComparisons(item) {
+/**
+ * Every entry of `item.comparisons`, validated. Entries past the cap are reported, not dropped silently.
+ * With the board's `questions`, a pair linking another item's question is invalid: it must not answer it.
+ */
+export function readComparisons(item, questions = []) {
   const list = Array.isArray(item?.comparisons) ? item.comparisons : [];
   const seen = new Set();
-  const out = list.slice(0, MAX_COMPARISONS).map((spec) => validateComparison(spec, seen));
+  const out = list.slice(0, MAX_COMPARISONS).map((spec) => {
+    const entry = validateComparison(spec, seen);
+    const q = entry.ok && entry.pair.question ? questions.find((x) => x?.id === entry.pair.question) : null;
+    if (!q || q.item === item.id) return entry;
+    return { ok: false, title: entry.pair.title, key: "cmp.bad.foreign", vars: { id: q.id, item: q.item } };
+  });
   if (list.length > MAX_COMPARISONS) out.push({ ok: false, title: "", key: "cmp.bad.tooMany", vars: { max: MAX_COMPARISONS, n: list.length } });
   return out;
 }
