@@ -1,6 +1,8 @@
 import { h } from "../h.js";
 import { t as tn, tc } from "../i18n.js";
-import { filterByStage, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
+import { collectPrRecords, funnelOf, prKey, prLinks, resolveStages, stageInfo, stageOf } from "../flow.js";
+import { pageHead } from "../ui.js";
+import { disclose, moreList } from "./anparts.js";
 import { explicitUrl, issueCoverage, safeColor } from "../model.js";
 import { readRoadmapGroup, writeRoadmapGroup } from "../prefs.js";
 import { issueBar, laneDot, sprintBanner, statusPill } from "./common.js";
@@ -38,11 +40,11 @@ function groupTitle(ctx, mode, id) {
   return mode === "agent" ? ctx.person(id)?.name || id : ctx.lane(id)?.name || id;
 }
 
-function prRow(ctx, stages, link) {
+function prRow(ctx, stages, link, stageFor) {
   const number = Number.isInteger(link.number) ? `#${link.number}` : "PR";
   const url = explicitUrl(link.url);
   const title = typeof link.title === "string" ? link.title : "";
-  const stage = stageOf(link, stages);
+  const stage = stageFor(link);
   return h(
     "li.pl-pr",
     { dataset: { stage } },
@@ -66,7 +68,14 @@ export function pipelineView(ctx) {
   const itemLinks = ctx.sprintItems.flatMap((item) => prLinks(item));
   // Item links first: where a lane and an item list the same PR, the funnel counts the copy the item shows.
   const everything = [...itemLinks, ...laneLinks];
-  const funnel = funnelOf(everything, stages);
+  // One stage per pull request, the same Analytics shows: the merged record across links and repository activity.
+  const records = new Map(collectPrRecords(ctx.state).map((r) => [r.key, r]));
+  const stageFor = (link) => {
+    const record = records.get(prKey(link, "x"));
+    return stageOf(record || link, stages);
+  };
+  const funnel = funnelOf(everything.map((link, i) => records.get(prKey(link, i)) || link), stages);
+  const inSelection = (links) => (selected.size ? links.filter((link) => selected.has(stageFor(link))) : links);
   // A stage that no longer exists on this board cannot be un-selected from a chip; drop it.
   const known = new Set(funnel.rows.map((row) => row.id));
   for (const id of [...selected]) if (!known.has(id)) selected.delete(id);
@@ -141,15 +150,15 @@ export function pipelineView(ctx) {
   const sections = [];
   for (const group of groups) {
     const rows = [];
-    const direct = filterByStage(group.links, stages, selected);
-    let quiet = 0;
+    const direct = inSelection(group.links);
+    const quiet = [];
     for (const item of group.items.slice().sort((a, b) => a.id.localeCompare(b.id))) {
       const all = prLinks(item);
-      const prs = filterByStage(all, stages, selected);
+      const prs = inSelection(all);
       // An item with issues but no pull request links still shows its issue coverage, unless a stage filter is on.
       const issuesOnly = !all.length && !selected.size && issueCoverage(item).total > 0;
       if (!all.length && !issuesOnly) {
-        quiet += 1;
+        quiet.push(item);
         continue;
       }
       if (!prs.length && !issuesOnly) continue;
@@ -166,19 +175,21 @@ export function pipelineView(ctx) {
             h("span.pl-cnt", null, tc("count.prShort", prs.length)),
             issueBar(item, item.id, { compact: true }),
           ),
-          prs.length ? h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link))) : null,
+          prs.length ? h("ul.pl-prs", null, prs.map((link) => prRow(ctx, stages, link, stageFor))) : null,
         ),
       );
     }
-    if (!rows.length && !direct.length && (selected.size || !quiet)) continue;
+    if (!rows.length && !direct.length && (selected.size || !quiet.length)) continue;
     sections.push(
       h(
         "section.pl-g",
         { dataset: { group: group.id } },
         h("h2.rm-g", null, mode === "lane" && group.id ? laneDot(ctx.lane(group.id)) : null, groupTitle(ctx, mode, group.id)),
-        direct.length ? h("ul.pl-prs.pl-direct", null, direct.map((link) => prRow(ctx, stages, link))) : null,
+        direct.length ? h("ul.pl-prs.pl-direct", null, direct.map((link) => prRow(ctx, stages, link, stageFor))) : null,
         rows.length ? h("ul.pl-its", null, rows) : null,
-        quiet && !selected.size ? h("p.rm-note", null, tn("pl.quiet", { list: tc("count.item", quiet) })) : null,
+        quiet.length && !selected.size
+          ? disclose(`quiet-${group.id}`, tn("pl.quiet", { list: tc("count.item", quiet.length) }), ctx.ui.plOpen || (ctx.ui.plOpen = new Set()), moreList(quiet, (item) => h("li", null, h("a", { href: ctx.itemHref(item) }, item.title), h("span.k", null, item.id))))
+          : null,
       ),
     );
   }
@@ -187,7 +198,7 @@ export function pipelineView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-rm" },
-    h("div.top", null, h("h1", { id: "h-rm" }, tn("nav.roadmap")), h("span.crumb", null, `· ${tc("count.pr", funnel.total)}`), h("span.sp"), sprintSeg(ctx, "roadmap")),
+    pageHead({ id: "h-rm", title: tn("nav.roadmap"), sub: `${tc("count.pr", funnel.total)} · ${tn("fx.pl.lead")}`, actions: [sprintSeg(ctx, "roadmap")] }),
     sprintBanner(ctx),
     h(
       "div.rm-tools",

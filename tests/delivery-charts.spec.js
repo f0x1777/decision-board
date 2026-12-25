@@ -16,9 +16,11 @@ async function open(page, { width = 1280, scheme = "light" } = {}) {
 
 const day = (page) => page.locator("[data-chart='day']");
 const hour = (page) => page.locator("[data-chart='hour']");
+const hourly = (page) => page.locator("button[data-when='day']").click();
 
 test("the day chart has a labelled y axis with round ticks and dated x labels", async ({ page }) => {
   const errors = await open(page);
+  await hourly(page);
   await expect(day(page).locator(".an-ytitle")).toHaveText("Events per day (PRs, commits, decisions)");
   const ticks = await day(page).locator(".an-tick span").allTextContents();
   expect(ticks[0]).toBe("0");
@@ -88,6 +90,7 @@ test("the range control narrows the day chart and the table view shows the value
 
 test("the hour chart picks a day and averages over the range", async ({ page }) => {
   const errors = await open(page);
+  await hourly(page);
   await expect(page.locator("#an-hours span")).toHaveText("Dec 9");
   await page.locator("[data-hour-controls] select").selectOption("2026-12-01");
   await expect(page.locator("#an-hours span")).toHaveText("Dec 1");
@@ -133,6 +136,7 @@ test("today and the hour picker use the board timezone, not UTC", async ({ page 
   board.project.timezone = "America/Argentina/Buenos_Aires";
   board.project.asOf = "2026-12-09T01:00:00Z"; // Dec 8, 22:00 in Buenos Aires
   const errors = await openBoard(page, board);
+  await hourly(page);
   await expect(day(page).locator(".an-col.today")).toHaveAttribute("data-slot", "2026-12-08");
   await expect(page.locator("[data-hour-controls] select")).toHaveValue("2026-12-08");
   await page.locator("button[data-range='7']").click();
@@ -156,6 +160,7 @@ test("clicking an hour before the sprint lists that hour's events", async ({ pag
   const board = flowBoard();
   board.repoActivity = [...board.repoActivity, { type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", title: "Pre-sprint fix" }];
   const errors = await openBoard(page, board);
+  await hourly(page);
   await page.locator("button[data-range='14']").click();
   await page.locator("[data-hour-controls] select").selectOption("2026-11-30");
   await hour(page).locator(".an-col").nth(9).click();
@@ -176,6 +181,7 @@ test("accessible names count only the visible series", async ({ page }) => {
 
 test("average bars are focusable marks with two-decimal values", async ({ page }) => {
   const errors = await open(page);
+  await hourly(page);
   await page.locator("button[data-fk='hour-mode-true']").click();
   await expect(hour(page).locator("button.an-col")).toHaveCount(0);
   await expect(hour(page).locator("span.an-col[tabindex='0'][role='img']")).toHaveCount(24);
@@ -195,6 +201,7 @@ test("an hour picked in an empty sprint still lists its events", async ({ page }
   board.project.asOf = "2026-12-03T12:00:00Z";
   board.repoActivity = [{ type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", title: "Pre-sprint fix", url: "https://example.org/o/r/commit/abc1234" }];
   const errors = await openBoard(page, board);
+  await hourly(page);
   await page.locator("button[data-range='7']").click();
   await page.locator("[data-hour-controls] select").selectOption("2026-11-30");
   await hour(page).locator(".an-col").nth(9).click();
@@ -206,6 +213,7 @@ test("narrowing the range clears an hour picked outside it", async ({ page }) =>
   const board = flowBoard();
   board.repoActivity = [...board.repoActivity, { type: "commit", lane: "a", at: "2026-11-30T09:00:00Z", sha: "abc1234", title: "Pre-sprint fix" }];
   const errors = await openBoard(page, board);
+  await hourly(page);
   await page.locator("button[data-range='14']").click();
   await page.locator("[data-hour-controls] select").selectOption("2026-11-30");
   await hour(page).locator(".an-col").nth(9).click();
@@ -218,6 +226,7 @@ test("narrowing the range clears an hour picked outside it", async ({ page }) =>
 
 test("with only decisions visible an empty hour is named with its zero count", async ({ page }) => {
   const errors = await open(page);
+  await hourly(page);
   await page.locator("button[data-series='commit']").click();
   await page.locator("button[data-series='pr']").click();
   const names = await hour(page).locator(".an-col").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));

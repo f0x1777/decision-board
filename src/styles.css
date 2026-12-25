@@ -749,22 +749,6 @@ span.rg-src{color:var(--mute);font-weight:400}
 .fn-list li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--edge)}
 .fn-list li:first-child{border-top:0}
 .fn-list b{font-weight:500}
-.pl{padding:12px 28px 40px}
-.pl-sum{display:flex;flex-direction:column;gap:12px;margin:0 0 8px}
-.pl-chips .rm-chip{min-height:26px}
-.pl-c{color:var(--faint);font:500 11px "Geist Mono",monospace}
-.pl-g{margin-top:6px}
-.pl-its,.pl-prs{list-style:none;margin:0;padding:0}
-.pl-it{padding:8px 0;border-top:1px solid var(--edge)}
-.pl-ih{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
-.pl-it-t{font-weight:500;min-width:0;overflow-wrap:anywhere}
-.pl-cnt{color:var(--faint);font-size:12px}
-.pl-prs{margin:6px 0 0 14px;padding-left:12px;border-left:1px solid var(--edge2)}
-.pl-direct{margin-left:0;padding-left:0;border-left:0}
-.pl-pr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 0;min-width:0}
-.pl-n{font:500 12px "Geist Mono",monospace;color:var(--signal);flex:none}
-span.pl-n{color:var(--mute)}
-.pl-t{flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
 .fl-chart{position:relative}
 .fl-plot{position:relative;height:88px}
 .fl-plot .an-bars{height:100%}
@@ -789,7 +773,6 @@ span.pl-n{color:var(--mute)}
 .fl-burn .done-dot{fill:var(--green)}
 .fl-total-key{display:inline-block;width:14px;height:0;border-top:2px dashed color-mix(in srgb,var(--ink) 45%,var(--panel))}
 @media (max-width:900px){
-  .pl{padding-left:16px;padding-right:16px}
   .rg-q{max-width:none}
   .rg-f select,.rg-f input,.rg-q{min-height:44px}
   .fl-stats{grid-template-columns:minmax(0,1fr)}
@@ -1785,53 +1768,6 @@ i.k-merged{background:var(--green)}
   .hm-ran{border-left:0;padding-left:0;border-top:1px solid var(--edge);padding-top:10px}
 }
 /* current vs proposed */
-.cmp{container-type:inline-size;display:flex;flex-direction:column;gap:12px;min-width:0;margin:0 0 16px}
-.cmp-head,.cmp-pair-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.cmp-head h3{margin:0;font-size:13px;font-weight:600}
-.cmp-count{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
-.cmp-pair{min-width:0;padding:14px 16px;border-radius:16px;background:var(--panel);box-shadow:var(--lift);display:flex;flex-direction:column;gap:10px}
-.cmp-pair h4{margin:0;font-size:13px;font-weight:600}
-.cmp-pair .slab{margin:2px 0 0}
-.cmp-invalid p,.cmp-note{margin:0;color:var(--mute)}
-.cmp-tools{display:flex;flex-wrap:wrap;gap:8px}
-.cmp-seg{display:inline-flex;align-self:flex-start;gap:2px;padding:2px;border-radius:var(--r-s);background:var(--wash2)}
-.cmp-seg button{min-height:28px;padding:0 10px;border-radius:6px;color:var(--mute)}
-.cmp-seg button[aria-pressed="true"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink);font-weight:500}
-.cmp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
-.cmp-side{display:flex;flex-direction:column;gap:6px;min-width:0}
-.cmp-side-h,.cmp-overlay .cmp-side-h{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
-.cmp-side-h b{font-weight:600}
-.cmp-meta{color:var(--mute);font-size:12px}
-.cmp-meta a{text-decoration:underline}
-.cmp-text{margin:0;padding:10px 12px;border-radius:var(--r-s);background:var(--wash);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
-.cmp-text del{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
-.cmp-text ins{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--green);background:color-mix(in srgb,var(--green) 16%,transparent)}
-.cmp-empty{margin:0;padding:18px 12px;border:1px dashed var(--edge2);border-radius:var(--r-s);color:var(--mute);text-align:center}
-.cmp-shot{display:block;width:100%;border-radius:var(--r-s);box-shadow:0 0 0 1px var(--edge2);overflow:hidden;cursor:zoom-in}
-.cmp-shot img,.cmp-layer img{display:block;width:100%;height:auto}
-.cmp-mobile .cmp-shot{max-width:390px}
-.cmp-overlay{display:flex;flex-direction:column;gap:6px}
-.cmp-mobile .cmp-overlay{max-width:390px}
-.cmp-range{width:100%;height:44px;margin:0;accent-color:var(--signal);touch-action:pan-y}
-.cmp-ends{display:flex;justify-content:space-between;gap:12px}
-.cmp-ends>:last-child{text-align:right}
-.cmp-stage{--split:50%;display:grid;position:relative;background:var(--wash2);border-radius:var(--r-s);box-shadow:0 0 0 1px var(--edge2);overflow:hidden}
-.cmp-layer{grid-area:1/1;align-self:start;min-width:0}
-.cmp-layer.cmp-current{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
-.cmp-layer.cmp-proposed{clip-path:inset(0 0 0 var(--split))}
-.cmp-divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;margin-left:-1px;background:var(--signal);pointer-events:none}
-.cmp-frame{--scale:1;position:relative;width:100%;max-width:var(--w);height:calc(var(--h) * var(--scale));overflow:hidden;border-radius:var(--r-s);box-shadow:0 0 0 1px var(--edge2);background:#fff}
-.cmp-frame iframe{position:absolute;top:0;left:0;width:var(--w);height:var(--h);border:0;transform:scale(var(--scale));transform-origin:0 0}
-.cmp-open{align-self:flex-start}
-.cmp-full{width:min(1400px,96vw);max-height:92vh;padding:0;border:0;border-radius:var(--r);background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
-.cmp-full[open]{display:flex;flex-direction:column}
-.cmp-full::backdrop{background:rgba(0,0,0,.6)}
-.cmp-full-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--edge)}
-.cmp-full-scroll{overflow:auto;min-height:0;text-align:center}
-.cmp-full img{display:block;max-width:100%;height:auto;margin:0 auto}
-/* A desktop page in half a narrow pane is unreadable, so those two frames stack first. */
-@container (max-width:760px){.cmp-desktop .cmp-frames{grid-template-columns:minmax(0,1fr)}}
-@container (max-width:460px){.cmp-cols{grid-template-columns:minmax(0,1fr)}.cmp-pair{padding:12px 10px}.cmp-pair .slab-h .faces{display:none}}
 
 /* Analytics template charts. */
 .db-card{min-width:0}
