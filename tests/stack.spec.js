@@ -9,6 +9,8 @@ test("stack shows routing and a change stays pending until it is sent", async ({
   expect(height).toBeGreaterThan(200);
   const code = page.locator("article[data-task='code']");
   await expect(code.getByRole("heading", { name: "Code" })).toBeVisible();
+  await page.getByRole("heading", { name: /Model guide/ }).click();
+  await code.getByText("Ask for a change").click();
   await expect(code.getByText(/using Sonnet, medium effort/)).toBeVisible();
   for (const name of ["Opus", "Sonnet", "Grok", "Codex"]) await expect(page.locator(".mg-tier h3", { hasText: name }).first()).toBeVisible();
   await expect(page.locator(".mg-others")).toContainText("Builder agent");
@@ -56,6 +58,7 @@ test("lumen stack shows its roster", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/p/lumen/stack");
   await page.waitForSelector(".stack-view");
+  await page.getByRole("heading", { name: /Model guide/ }).click();
   await expect(page.locator(".mg-tier h3", { hasText: "Sonnet" })).toBeVisible();
   await expect(page.locator("article[data-task='code']").getByRole("heading", { name: "Code" })).toBeVisible();
   await expect(page.locator("article[data-task='research']").getByRole("heading", { name: "Research" })).toBeVisible();
@@ -70,6 +73,7 @@ test("stack fits a phone and stays readable in the dark", async ({ page }) => {
   await page.waitForSelector("article[data-task='code']");
   const docWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(docWidth).toBeLessThanOrEqual(375);
+  await page.locator("article[data-task='review']").getByText("Ask for a change").click();
   await page.locator("article[data-task='review']").getByRole("button", { name: "Reset to auto" }).click();
   await expect(page.locator("article[data-task='review'] [data-state='pending']")).toBeVisible();
   const after = await page.evaluate(() => document.documentElement.scrollWidth);

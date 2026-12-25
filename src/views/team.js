@@ -1,100 +1,178 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
-import { ring } from "../h.js";
-import { LINK_STATES, actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset, sprintProgress } from "../model.js";
-import { actionBadge, face, kindIcon, sprintBanner, statusIcon, topbar } from "./common.js";
+import { getLocale, t as tn } from "../i18n.js";
+import { absTime } from "../reltime.js";
+import { LINK_STATES, actionType, dueIn, fmtDay, isoDay, parseDay, previewDataset } from "../model.js";
+import { actionBadge, face, kindIcon, relTimeEl, sprintBanner, statusIcon } from "./common.js";
+import { pageHead, stat, statusMix } from "../ui.js";
+import { inSet, isBlocked, isCounted, isDone, isMoving } from "../counts.js";
 import { sprintSeg } from "./overview.js";
 import { availability, compactNumber, coordinatorModels, modelSlot, tokenReport, usageByModel } from "../modelguide.js";
 import { providerFor } from "../providers.js";
-import { count, modelName, usageWindow } from "./models.js";
+import { availPill, count, modelName, usageWindow } from "./models.js";
+
+// Which list a column shows, per person. A re-render rebuilds the page.
+const picked = new Map();
+const ORDER = { blocked: 0, in_progress: 1, in_review: 2, todo: 3, done: 4 };
+const byStatus = (a, b) => (ORDER[a.status] ?? 9) - (ORDER[b.status] ?? 9);
+const labels = () => ({ done: tn("tm.done"), in_review: tn("tm.inReview"), in_progress: tn("tm.inProgress"), blocked: tn("tm.blocked"), todo: tn("tm.todo") });
 
 export function teamView(ctx) {
   const items = ctx.sprintItems;
-  const moving = items.filter((i) => i.status === "in_progress" || i.status === "in_review").length;
   const agents = ctx.state.people.filter((p) => p.kind === "agent");
   const me = ctx.person(ctx.state.project.operator) || { id: ctx.state.project.operator || "you", name: tn("s.lite.you"), kind: "human", initials: "Y" };
+  const agentIds = new Set(agents.map((a) => a.id));
+  // Everything that has no column of its own, so the done counts of the columns add up to the total.
+  const rest = items.filter((i) => !agentIds.has(i.owner) && !(i.owner === me.id && (isDone(i) || ctx.turn(i) === "you")));
+  const asOf = ctx.state.project.asOf;
 
   return h(
     "section.view",
     { "aria-labelledby": "h-team" },
-    h("div.top", null, h("h1", { id: "h-team" }, tn("nav.team")), h("span.crumb", null, tn("team.crumb", { agents: agents.length, moving })), h("span.sp"), sprintSeg(ctx, "team")),
+    pageHead({
+      id: "h-team",
+      title: tn("nav.team"),
+      sub: [tn("tm.sub"), asOf ? ` ${tn("tm.asOf")} ${absTime(asOf, ctx.tz, getLocale())}.` : ""],
+      actions: [sprintSeg(ctx, "team")],
+    }),
     sprintBanner(ctx),
     h(
       "div.scroll",
       null,
-      teamBand(ctx),
+      totals(ctx, items),
       h(
         "div.team",
         null,
         youColumn(ctx, me, items),
         agents.length ? agents.map((a) => agentColumn(ctx, a, items)) : h("div.empty", null, h("b", null, tn("s.team.noAgentsOnThisBoard")), tn("s.team.peopleMarkedAsAgentsAppear")),
+        agents.length && rest.length ? otherColumn(ctx, rest) : null,
       ),
+      teamBand(ctx),
     ),
   );
+}
+
+/** The board-wide numbers; each opens the same list in the inbox. */
+function totals(ctx, items) {
+  const to = (tab) => ctx.href("inbox", null, { tab, lane: null, agent: null, rigor: null });
+  const one = (set, text, value) => stat({ value: h("a", { href: to(set), dataset: { total: set || "open" } }, String(value)), text });
+  const counted = items.filter(isCounted);
+  const counts = Object.fromEntries(Object.keys(labels()).map((key) => [key, counted.filter((i) => i.status === key).length]));
+  return h(
+    "section.stats.tm-totals",
+    { "aria-label": tn("tm.totals") },
+    stat({ value: h("a", { href: to("done"), dataset: { total: "done" } }, tn("tm.doneOf", { done: inSet("done", items, ctx).length, total: counted.length })), text: tn("tm.allWork"), graphic: statusMix(counts, labels()) }),
+    one("moving", tn("tm.moving"), inSet("moving", items, ctx).length),
+    one("blocked", tn("tm.blocked"), inSet("blocked", items, ctx).length),
+    one(null, tn("tm.forYou"), items.filter((i) => ctx.turn(i) === "you").length),
+  );
+}
+
+/** A column: who, four counts that each show their own list, and the list. */
+function column(ctx, { key, name, head, sets, fallback, note, attrs = {} }) {
+  const current = sets.find((set) => set.id === picked.get(key));
+  const shown = current ? current.list : fallback;
+  return h(
+    "section.col.tm-col",
+    { "aria-label": name, ...attrs },
+    head,
+    h(
+      "div.col-s",
+      null,
+      sets.map((set) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": current === set ? "true" : "false",
+            dataset: { set: set.id, fk: `tm-${key}-${set.id}`, ...(set.hot && set.list.length ? { hot: "" } : {}) },
+            onclick: () => {
+              if (current === set) picked.delete(key);
+              else picked.set(key, set.id);
+              ctx.redraw();
+            },
+          },
+          h("b", null, String(set.list.length)),
+          h("span", null, set.label),
+        ),
+      ),
+    ),
+    h("p.tm-showing", null, current ? current.label : note),
+    shown.length ? h("div.tm-list", null, shown.map((it) => card(ctx, it, key))) : h("p.none", null, tn(current ? "tm.emptySet" : "tm.idle")),
+  );
+}
+
+function card(ctx, it, key) {
+  const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
+  const prText = pr ? [pr.number != null ? `#${pr.number}` : pr.label || "PR", pr.state ? (LINK_STATES[pr.state] || pr.state).toLowerCase() : ""].filter(Boolean).join(" ") : null;
+  const icon = key === "you" && ctx.turn(it) === "you" ? kindIcon(it, "you") : statusIcon(it.status);
+  const who = key === "rest" ? ctx.person(it.owner)?.name || it.owner : null;
+  const due = key === "you" && it.kind === "task" && it.due ? fmtDay(parseDay(it.due)) : null;
+  return task(ctx, it, icon, [who, it.id, it.model ? modelText(ctx, it.model) : null, prText, due]);
+}
+
+function setsOf(list) {
+  const counted = list.filter(isCounted);
+  const of = (test) => counted.filter(test).sort(byStatus);
+  return [
+    { id: "moving", label: tn("tm.moving"), list: of(isMoving) },
+    { id: "blocked", label: tn("tm.blocked"), list: of(isBlocked), hot: true },
+    { id: "todo", label: tn("tm.todo"), list: of((i) => !isDone(i) && !isMoving(i) && !isBlocked(i)) },
+    { id: "done", label: tn("tm.done"), list: of(isDone) },
+  ];
+}
+
+function header(ctx, who, sub, list) {
+  const counted = list.filter(isCounted);
+  const counts = Object.fromEntries(Object.keys(labels()).map((key) => [key, counted.filter((i) => i.status === key).length]));
+  return [h("div.col-h", null, who.face, h("div.who", null, h("b", null, who.name), sub ? h("span", null, sub) : null)), counted.length ? statusMix(counts, labels()) : null];
 }
 
 function youColumn(ctx, me, items) {
   const mine = items.filter((i) => ctx.turn(i) === "you");
-  const resolvedMine = items.filter((i) => ctx.turn(i) === "resolved" && (i.owner === me.id || i.kind !== "task"));
-  const late = mine.filter((i) => (dueIn(i, ctx.today) ?? 1) < 0).length;
-  const frac = resolvedMine.length / Math.max(1, resolvedMine.length + mine.length);
-  return h(
-    "section.col",
-    { "aria-label": me.name },
-    h("div.col-h", null, face(me), h("div.who", null, h("b", null, me.name), h("span", null, me.role || tn("s.team.operator"))), ring(frac, "var(--amber)")),
-    h(
-      "div.col-s",
-      null,
-      h("div", null, h("b", null, String(mine.length)), h("span", null, tn("counts.forYou.short"))),
-      h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, tn("team.confirm"))),
-      h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, tn("s.team.late"))),
-    ),
-    mine.length ? mine.map((it) => task(ctx, it, kindIcon(it, "you"), [it.id, it.kind === "task" && it.due ? fmtDay(parseDay(it.due)) : tn(`kind.${it.kind}`)])) : h("p.none", null, tn("s.team.nothingWaitingOnYou")),
-  );
+  const own = items.filter((i) => i.owner === me.id);
+  const sets = [
+    { id: "you", label: tn("tm.forYou"), list: mine },
+    { id: "confirm", label: tn("tm.confirm"), list: mine.filter((i) => i.kind === "confirm") },
+    { id: "late", label: tn("tm.late"), list: mine.filter((i) => (dueIn(i, ctx.today) ?? 1) < 0), hot: true },
+    { id: "done", label: tn("tm.done"), list: own.filter(isDone) },
+  ];
+  return column(ctx, {
+    key: "you",
+    name: me.name,
+    head: header(ctx, { face: face(me), name: me.name }, me.role || tn("s.team.operator"), []),
+    sets,
+    fallback: mine,
+    note: mine.length ? tn("tm.waitingOnYou") : tn("s.team.nothingWaitingOnYou"),
+  });
 }
 
 function agentColumn(ctx, agent, items) {
   const own = items.filter((i) => i.owner === agent.id);
-  const c = (s) => own.filter((i) => i.status === s).length;
-  const order = { blocked: 0, in_progress: 1, in_review: 2, todo: 3, done: 4 };
-  const sorted = [...own].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
-  const isClosed = (it) => it.status === "done" || it.status === "cancelled";
-  const open = sorted.filter((it) => !isClosed(it));
-  const closed = sorted.filter(isClosed);
-  const card = (it) => {
-    const pr = (it.links || []).find((l) => l.type === "pr" && l.state !== "merged" && l.state !== "closed");
-    return task(ctx, it, statusIcon(it.status), [it.id, it.model, pr ? `#${pr.number} ${(LINK_STATES[pr.state] || pr.state || "").toLowerCase()}` : null, it.status === "blocked" ? tn("s.model.blocked").toLowerCase() : null]);
-  };
-  return h(
-    "section.col",
-    { "aria-label": agent.name },
-    h(
-      "div.col-h",
-      null,
-      face(agent),
-      h("div.who", null, h("b", null, agent.name), h("span", null, [agent.role, modelText(ctx, agent.model)].filter(Boolean).join(" · "))),
-      ring(c("done") / Math.max(1, sprintProgress(own).total), "var(--green)"),
-    ),
-    h(
-      "div.col-s",
-      null,
-      h("div", null, h("b", null, String(c("in_progress") + c("in_review"))), h("span", null, tn("s.team.moving"))),
-      h("div", null, h("b", { style: c("blocked") ? "color:var(--red)" : null }, String(c("blocked"))), h("span", null, tn("team.blocked"))),
-      h("div", null, h("b", null, String(c("done"))), h("span", null, tn("team.done"))),
-    ),
-    sorted.length
-      ? [
-          open.map(card),
-          // Finished work stays one click away instead of burying the open work.
-          closed.length ? h("details.tk-done", null, h("summary", null, tn("team.closed", { n: closed.length })), closed.map(card)) : null,
-        ]
-      : h("p.none", null, tn("s.team.noItemsThisSprint")),
-  );
+  return ownerColumn(ctx, agent.id, agent.name, { face: face(agent), name: agent.name }, [agent.role, modelText(ctx, agent.model)].filter(Boolean).join(" · "), own);
+}
+
+function otherColumn(ctx, rest) {
+  return ownerColumn(ctx, "rest", tn("tm.others"), { face: null, name: tn("tm.others") }, tn("tm.othersWhy"), rest);
+}
+
+function ownerColumn(ctx, key, name, who, sub, own) {
+  const sets = setsOf(own);
+  const cancelled = own.filter((i) => !isCounted(i));
+  if (cancelled.length) sets.push({ id: "cancelled", label: tn("tm.cancelled"), list: cancelled });
+  const now = own.filter((i) => isCounted(i) && (isMoving(i) || isBlocked(i))).sort(byStatus);
+  return column(ctx, {
+    key,
+    name,
+    head: header(ctx, who, sub, own),
+    sets,
+    fallback: now,
+    note: own.length ? tn("tm.now") : tn("s.team.noItemsThisSprint"),
+  });
 }
 
 function task(ctx, it, ico, chips) {
   const act = actionType(it, ctx.state);
-  return h("a.tk", { href: ctx.itemHref(it), dataset: { ...(act ? { act } : {}), ...previewDataset(it) } }, ico, h("div", { style: "min-width:0" }, h("p", null, it.title), h("div.chips", null, actionBadge(act), chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
+  return h("a.tk", { href: ctx.itemHref(it), dataset: { ...(act ? { act } : {}), ...previewDataset(it) } }, ico, h("div", { style: "min-width:0" }, h("p", { title: it.title }, it.title), h("div.chips", null, actionBadge(act), chips.filter(Boolean).map((c) => h("span.chip", null, c)))));
 }
 
 /** A person's model as written, shown by its roster name when it is a roster id. */
@@ -105,8 +183,6 @@ function modelText(ctx, ref) {
 }
 
 // ---------- coordinators and tokens by model ----------
-
-const AVAIL_PILL = { available: "grn", limited: "amb", disabled: "red" };
 
 function teamBand(ctx) {
   const rows = coordinatorModels(ctx.state);
@@ -140,7 +216,7 @@ function coordinatorsCard(ctx, rows) {
               ? h("span.tm-meta", null, [provider, member?.tier ? tn("mg.tier", { key: member.tier }) : ""].filter(Boolean).join(" · "))
               : null,
           ),
-          av ? h(`span.pill.${AVAIL_PILL[av.status]}`, { dataset: { status: av.status } }, tn(`mg.avail.${av.status}`)) : h("span"),
+          av ? h(`span.pill.${availPill(av).tone}`, { dataset: { status: av.status } }, availPill(av).text) : h("span"),
         );
       }),
     ),
@@ -172,6 +248,7 @@ function tokensCard(ctx) {
     "section.card.tm-tokens",
     { "aria-labelledby": "tm-tok-h" },
     h("h3", { id: "tm-tok-h" }, tn("team.tokens")),
+    tokenNote(ctx, slices, label),
     slices.length
       ? h(
           "div.tm-donut-wrap",
@@ -194,6 +271,17 @@ function tokensCard(ctx) {
         )
       : h("p.none", null, report.state === "zero" ? tn("team.tokensZero") : tn("team.tokensNone")),
     gaps.length ? h("p.tm-meta.tm-unknown", null, tn("team.unknown", { list: gaps.join(", ") })) : null,
+  );
+}
+
+/** The chart's answer in one sentence, and how old the figures are. */
+function tokenNote(ctx, slices, label) {
+  const at = ctx.state.usageMeta?.generatedAt;
+  return h(
+    "p.tm-meta",
+    null,
+    slices.length ? `${tn("md.topModel", { name: label(slices[0]), share: Math.round(slices[0].share * 100) })}. ` : null,
+    at ? [tn("mg.fresh"), " ", relTimeEl(at, ctx, { abs: true })] : tn("mg.freshUnknown"),
   );
 }
 

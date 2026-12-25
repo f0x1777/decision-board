@@ -82,6 +82,7 @@ test("compact Models: the tier guard and the extra guidance fold; full prints th
   await expect(folds.first()).not.toHaveAttribute("open", "");
   await open(page, { demo: MODELS, hash: "#models", project: { locale: "en", density: "full" } });
   await expect(page.locator("details.mg-more")).toHaveCount(0);
+  await page.getByRole("heading", { name: /Model guide/ }).click();
   await expect(page.locator(".mg-facts").first()).toBeVisible();
 });
 
