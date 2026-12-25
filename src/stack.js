@@ -2,6 +2,7 @@
 // overlay action, exported with the answers, until the coordinator writes it back.
 
 import { t } from "./i18n.js";
+import { cleanApplied, cleanTaskExtras } from "./honest.js";
 import { VERSION_POLICIES, cleanVersion } from "./modelguide.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
@@ -182,6 +183,7 @@ function cleanRoute(row, path, issues) {
     return false;
   }
   row.taskClass = taskClass;
+  cleanTaskExtras(row, path, issues);
   const primary = cleanToken(row.primary);
   if (!primary || primary === "auto") {
     issue(issues, `${path}/primary`, "primary must be a roster id.");
@@ -250,6 +252,7 @@ export function cleanStack(board, issues) {
       board.roster.forEach((member, index) => {
         const path = `/roster/${index}`;
         if (!cleanMember(member, path, issues)) return;
+        cleanApplied(member, path, issues);
         if (seen.has(member.id)) {
           issue(issues, path, t("s.stack.duplicateRosterId", { 0: member.id }));
           return;
@@ -317,7 +320,9 @@ export function latestOverride(overrides, target) {
   let found = null;
   for (const entry of overrides || []) {
     // A version-policy change is its own override (modelguide.js), not a model or effort choice.
+    // Default/backup and provider requests (honest.js) are not either.
     if (!entry || typeof entry.versionPolicy === "string") continue;
+    if (typeof entry.model !== "string" && typeof entry.effort !== "string") continue;
     if (target?.taskClass && entry.taskClass === target.taskClass) found = entry;
     if (target?.agentId && entry.agentId === target.agentId) found = entry;
   }
@@ -396,6 +401,8 @@ export function rosterBreakdown(state) {
 export function routingChange(board, input) {
   if (board?.project?.routingEditable !== true) throw new Error(t("s.stack.routingOnThisBoardIs"));
   if (input?.versionPolicy != null) return versionChange(board, input);
+  if (input?.providerId != null) return switchChange(board, input);
+  if (input?.primary != null) return assignmentChange(board, input);
   const taskClass = cleanToken(input?.taskClass);
   const agentId = cleanToken(input?.agentId);
   if (Boolean(taskClass) === Boolean(agentId)) throw new Error(t("s.stack.nameATaskClassOr"));
@@ -410,6 +417,25 @@ export function routingChange(board, input) {
   if (taskClass) out.taskClass = taskClass;
   else out.agentId = agentId;
   return out;
+}
+
+function switchChange(board, input) {
+  const providerId = cleanToken(input.providerId);
+  if (!(board.providers || []).some((p) => p && p.id === providerId)) throw new Error(t("stack.unknownProvider"));
+  if (typeof input.enabled !== "boolean") throw new Error(t("stack.onOff"));
+  return { providerId, enabled: input.enabled };
+}
+
+/** Default and backup model of a task. An empty fallback means no backup. */
+function assignmentChange(board, input) {
+  const taskClass = cleanToken(input.taskClass);
+  if (!(board.routing || []).some((row) => row && row.taskClass === taskClass)) throw new Error(t("s.stack.unknownTaskClass", { 0: taskClass }));
+  const roster = new Set((board.roster || []).map((member) => member && member.id).filter(Boolean));
+  const primary = cleanToken(input.primary);
+  const fallback = cleanToken(input.fallback);
+  if (!roster.has(primary) || (fallback && !roster.has(fallback))) throw new Error(t("stack.pickId"));
+  if (primary === fallback) throw new Error(t("stack.differ"));
+  return { taskClass, primary, fallback };
 }
 
 function versionChange(board, input) {

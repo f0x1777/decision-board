@@ -506,7 +506,11 @@ export function resolveState(board, overlay) {
     state.routingOverrides.push(copy);
     const who = copy.taskClass || copy.agentId || "routing";
     const text =
-      copy.versionPolicy === "pinned"
+      typeof copy.enabled === "boolean"
+        ? t(copy.enabled ? "store.providerOn" : "store.providerOff", { provider: copy.providerId })
+        : typeof copy.primary === "string"
+          ? t("store.defaults", { who, primary: copy.primary, backup: copy.fallback || t("store.noBackup") })
+          : copy.versionPolicy === "pinned"
         ? t("store.pinned", { who, version: copy.version })
         : copy.versionPolicy === "latest"
           ? t("store.latest", { who })

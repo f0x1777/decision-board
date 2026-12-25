@@ -182,7 +182,7 @@ export function availability(state, member, today) {
   if (member.status === "retired") return { status: "disabled", reason: "retired", until: null };
   const p = providerFor(state, member);
   if (p?.status === "disabled" || p?.status === "not_configured") return { status: "disabled", reason: p.status, until: null };
-  if (p?.status === "limited") {
+  if (p?.status === "limited" || p?.status === "out_of_quota" || p?.status === "paused") {
     const until = typeof p.until === "string" && DAY_RE.test(p.until) ? p.until : null;
     const now = parse(today);
     if (until && Number.isFinite(now) && parse(until) < now) return { status: "available", reason: "limit-ended", until };

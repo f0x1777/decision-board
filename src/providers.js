@@ -3,10 +3,11 @@
 
 import { validStamp } from "./panels.js";
 import { normalizeLocale, t } from "./i18n.js";
+import { cleanProviderExtras } from "./honest.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-export const PROVIDER_STATUSES = ["connected", "limited", "disabled", "not_configured"];
+export const PROVIDER_STATUSES = ["connected", "limited", "disabled", "not_configured", "paused", "out_of_quota"];
 const STATUS_SET = new Set(PROVIDER_STATUSES);
 const LIMITS = { providers: 50, usage: 5000 };
 export const IDLE_DAYS = 7;
@@ -90,7 +91,7 @@ function cleanProviders(board, issues) {
     row.id = id;
     row.name = line(row.name, 80) || id;
     if (row.status != null && row.status !== "" && !STATUS_SET.has(row.status)) {
-      issue(issues, `${path}/status`, "status must be connected, limited, disabled, or not_configured.");
+      issue(issues, `${path}/status`, `status must be one of ${PROVIDER_STATUSES.join(", ")}.`);
       delete row.status;
     }
     if (row.note != null) {
@@ -112,6 +113,7 @@ function cleanProviders(board, issues) {
         delete row.docsUrl;
       } else row.docsUrl = url;
     }
+    cleanProviderExtras(row, path, issues);
     kept.push(row);
   });
   if (board.providers.length > LIMITS.providers) issue(issues, "/providers", t("s.providers.onlyTheFirstProvidersAre", { 0: LIMITS.providers }));
@@ -313,7 +315,11 @@ export function usageSummary(state, { today, sprintStart = null, sprintEnd = nul
 export function modelsSummary(state, window) {
   const list = Array.isArray(state?.providers) ? state.providers : [];
   const counts = { connected: 0, limited: 0, disabled: 0, not_configured: 0 };
-  for (const p of list) if (p.status in counts) counts[p.status] += 1;
+  const alias = { paused: "disabled", out_of_quota: "limited" };
+  for (const p of list) {
+    const status = alias[p.status] || p.status;
+    if (status in counts) counts[status] += 1;
+  }
   const usage = usageSummary(state, window);
   return { providers: list.length, counts, have: usage.have, runs7: usage.total7, idle: usage.idle.size };
 }
