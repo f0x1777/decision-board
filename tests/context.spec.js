@@ -47,7 +47,8 @@ test("without a context only what the card does not show is derived", async ({ p
   await open(page, { hash: "#inbox/PLT-12" });
   const block = page.locator(".read details.ctx");
   await block.getByText("More context").click();
-  await expect(block).toContainText("Why you are being asked");
+  await expect(block).toContainText("About this");
+  await expect(block).not.toContainText("Why you are being asked");
   // The reading pane already prints the package: it is not repeated here.
   await expect(block).not.toContainText("How to revert");
   await page.keyboard.press("f");

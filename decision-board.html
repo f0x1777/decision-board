@@ -179,6 +179,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 @media(max-width:760px){.ctx-steps{display:block}.ctx-steps li{border-top:0;border-left:3px solid var(--edge2);padding:4px 0 4px 10px}.ctx-steps li.done{border-left-color:var(--green)}.ctx-steps li.now{border-left-color:var(--signal)}}
 .view{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
 .view>.scroll{flex:1;min-height:0;overflow:auto}
+/* Containing block for .sr-only (absolute): without it the page scrolls past the app. */
+.view>.scroll,.read,.list,.side{position:relative}
 .banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
 .banner b{color:var(--ink);font-weight:500}
 .banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
@@ -1842,6 +1844,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 /* A desktop page in half a narrow pane is unreadable, so those two frames stack first. */
 @container (max-width:760px){.cmp-desktop .cmp-frames{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:460px){.cmp-cols{grid-template-columns:minmax(0,1fr)}.cmp-pair{padding:12px 10px}.cmp-pair .slab-h .faces{display:none}}
+/* Counts that open their list */
+.lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
+a.foryou { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; text-decoration: none; }
+a.count, a.stale { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 24px; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.seg-n { opacity: .7; }
+.movement { margin-bottom: 12px; }
+.movement p { margin: 4px 0; }
+.empty-else { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -5773,6 +5784,7 @@ const EN = {
   "act.summary": "{n} for you: {parts}",
   "ctx.more": "More context",
   "ctx.why": "Why you are being asked",
+  "ctx.about": "About this",
   "ctx.options": "What happens with each option",
   "ctx.noAnswer": "If you do not answer",
   "ctx.option.confirm": "Confirm as is",
@@ -6163,7 +6175,7 @@ const EN = {
   "set.pill.current": "Current",
   "set.pill.past": "Closed",
   "set.pill.planned": "Planned",
-  "inbox.tab.open": "Open",
+  "inbox.tab.open": "For you",
   "inbox.tab.waiting": "Waiting",
   "wait.on": "Waiting on",
   "wait.group.operator": "Waiting on you",
@@ -6511,6 +6523,36 @@ const EN = {
   "cmp.bad.src": "A {side} image src must be a path under compare/ or an https URL.",
   "cmp.bad.foreign": "Question {id} belongs to item {item}.",
   "cmp.bad.tooMany": "Only the first {max} of {n} comparisons are shown.",
+  "counts.forYou": "For you",
+  "counts.forYou.short": "for you",
+  "counts.forYou.n": "{n} for you",
+  "counts.open": "{n} open",
+  "counts.status.in_progress": "In progress",
+  "counts.status.in_review": "In review",
+  "counts.status.blocked": "Blocked",
+  "counts.status.todo": "To do",
+  "counts.status.done": "Done",
+  "counts.set.all": "All items",
+  "counts.set.work": "Open",
+  "counts.set.done": "Done",
+  "counts.set.progress": "In progress",
+  "counts.set.review": "In review",
+  "counts.set.moving": "Moving",
+  "counts.set.blocked": "Blocked",
+  "counts.set.todo": "To do",
+  "counts.set.stale": "Stale",
+  "counts.set.risk": "At risk",
+  "counts.set.riskwaiting": "At risk, waiting on others",
+  "counts.clearSet": "Clear list filter",
+  "counts.empty.title": "Nothing in this list",
+  "counts.empty.filters": "Filtered by: {list}",
+  "counts.empty.clear": "Clear filters",
+  "counts.allMoving": "All {n} moving",
+  "counts.move.title": "Progress",
+  "counts.move.day": "Since yesterday",
+  "counts.move.week": "Last 7 days",
+  "counts.move.line": "{closed} closed · {added} added · net {net} open",
+  "counts.move.none": "Not enough daily snapshots yet",
 };
 
 const ES = {
@@ -6576,6 +6618,7 @@ const ES = {
   "act.summary": "{n} para vos: {parts}",
   "ctx.more": "Más contexto",
   "ctx.why": "Por qué te lo pregunto",
+  "ctx.about": "Sobre esto",
   "ctx.options": "Qué pasa con cada opción",
   "ctx.noAnswer": "Si no respondés",
   "ctx.option.confirm": "Confirmar tal cual",
@@ -6966,7 +7009,7 @@ const ES = {
   "set.pill.current": "Actual",
   "set.pill.past": "Cerrado",
   "set.pill.planned": "Planificado",
-  "inbox.tab.open": "Abiertas",
+  "inbox.tab.open": "Para vos",
   "inbox.tab.waiting": "En espera",
   "wait.on": "Espera a",
   "wait.group.operator": "Espera a vos",
@@ -7274,6 +7317,36 @@ const ES = {
   "cmp.bad.src": "Cada imagen de {side} debe estar en compare/ o ser una URL https.",
   "cmp.bad.foreign": "La pregunta {id} pertenece al ítem {item}.",
   "cmp.bad.tooMany": "Solo se muestran las primeras {max} de {n} comparaciones.",
+  "counts.forYou": "Para vos",
+  "counts.forYou.short": "para vos",
+  "counts.forYou.n": "{n} para vos",
+  "counts.open": "{n} abiertas",
+  "counts.status.in_progress": "En curso",
+  "counts.status.in_review": "En revisión",
+  "counts.status.blocked": "Bloqueadas",
+  "counts.status.todo": "Por hacer",
+  "counts.status.done": "Hechas",
+  "counts.set.all": "Todas",
+  "counts.set.work": "Abiertas",
+  "counts.set.done": "Hechas",
+  "counts.set.progress": "En curso",
+  "counts.set.review": "En revisión",
+  "counts.set.moving": "En movimiento",
+  "counts.set.blocked": "Bloqueadas",
+  "counts.set.todo": "Por hacer",
+  "counts.set.stale": "Sin novedades",
+  "counts.set.risk": "En riesgo",
+  "counts.set.riskwaiting": "En riesgo, esperan a otros",
+  "counts.clearSet": "Quitar el filtro de lista",
+  "counts.empty.title": "Nada en esta lista",
+  "counts.empty.filters": "Filtrado por: {list}",
+  "counts.empty.clear": "Quitar filtros",
+  "counts.allMoving": "Las {n} en movimiento",
+  "counts.move.title": "Avance",
+  "counts.move.day": "Desde ayer",
+  "counts.move.week": "Últimos 7 días",
+  "counts.move.line": "{closed} cerradas · {added} nuevas · neto {net} abiertas",
+  "counts.move.none": "Todavía no hay suficientes fotos diarias",
 };
 
 const DICT = { en: EN, es: ES };
@@ -12946,6 +13019,153 @@ function chainSyncs(list) {
 return { DEFAULT_LOCAL_PORT, PROBE_TIMEOUT_MS, REQUEST_TIMEOUT_MS, POLL_MS, TOKEN_KEY_PREFIX, localInboxConfig, shouldProbe, localInboxUrl, isLocalPage, probeLocalInbox, readLocalToken, writeLocalToken, createLocalInboxSync, chainSyncs };
 })();
 
+// src/evidence.js
+__mods["src/evidence.js"] = (() => {
+// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
+// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
+
+const TERMINAL = new Set(["merged", "closed"]);
+
+/**
+ * The status an item's pull request links prove, or null when they prove nothing.
+ *
+ * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
+ *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
+ *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
+ *   it, never with a PR.
+ * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
+ * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
+ *   no PR links, or only closed-unmerged PRs: null.
+ * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
+ *   item is `blocked`, with a reason naming how many are released.
+ *
+ * Returns { status: "done" | "blocked", reason }.
+ */
+function evidenceStatus(item) {
+  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
+  if (item.status === "done" && item.until !== "prod") return null;
+  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
+  const waiting = (list) => {
+    const released = list.filter((l) => l.stage === "released").length;
+    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
+  };
+  if (item.status === "done") {
+    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
+    const merged = prs.filter((l) => l.state === "merged");
+    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
+  }
+  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
+  const merged = prs.filter((l) => l.state === "merged");
+  if (!merged.length) return null;
+  if (item.until === "prod") {
+    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
+    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
+  }
+  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
+}
+
+/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
+function itemStaleAfterHours(project) {
+  const v = project?.itemStaleAfterHours;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
+}
+
+/**
+ * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
+ * `updatedAt` are never stale (no evidence either way).
+ */
+function isStaleItem(item, project, now) {
+  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
+  const t = new Date(item.updatedAt).getTime();
+  if (Number.isNaN(t)) return false;
+  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
+}
+
+/** Stale open items, oldest update first. */
+function staleItems(items, project, now) {
+  return (Array.isArray(items) ? items : [])
+    .filter((it) => isStaleItem(it, project, now))
+    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+}
+
+/** Item ids that appear more than once, in first-seen order. */
+function duplicateIds(items) {
+  const seen = new Set();
+  const dup = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
+    if (id == null || id === "") continue;
+    if (seen.has(id) && !dup.includes(id)) dup.push(id);
+    seen.add(id);
+  }
+  return dup;
+}
+
+return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
+})();
+
+// src/counts.js
+__mods["src/counts.js"] = (() => {
+const { dueIn, turn } = __mods["src/model.js"];
+const { isStaleItem } = __mods["src/evidence.js"];
+// One definition per number. Every view counts with these, and every count link
+// opens the inbox list built from the same predicate (`?tab=<set>`).
+
+const isCounted = (it) => it?.status !== "cancelled";
+const isDone = (it) => it?.status === "done";
+const isOpen = (it) => isCounted(it) && !isDone(it);
+const isBlocked = (it) => it?.status === "blocked";
+const isMoving = (it) => it?.status === "in_progress" || it?.status === "in_review";
+const isForYou = (it, state) => turn(it, state) === "you";
+const underAgent = (it, id) => it.agent === id || it.group === id || it.parentAgent === id;
+
+const isStale = (it, { state, now }) => isStaleItem(it, state.project, now);
+const isOverdue = (it, { today }) => {
+  const days = dueIn(it, today);
+  return days != null && days < 0;
+};
+const isAtRisk = (it, ctx) => isOpen(it) && (isBlocked(it) || isOverdue(it, ctx) || isStale(it, ctx));
+
+/** Named sets a count can open. `turn`-based tabs (open, waiting, resolved) stay in the inbox view. */
+const SETS = {
+  all: isCounted,
+  work: isOpen,
+  done: isDone,
+  progress: (it) => it?.status === "in_progress",
+  review: (it) => it?.status === "in_review",
+  moving: isMoving,
+  blocked: isBlocked,
+  todo: (it) => isOpen(it) && !isMoving(it) && !isBlocked(it),
+  stale: isStale,
+  risk: isAtRisk,
+  riskwaiting: (it, ctx) => isAtRisk(it, ctx) && turn(it, ctx.state) === "waiting",
+};
+
+/** Items of a set. `ctx` needs `state`, `now` and `today` for the stale and risk sets. */
+function inSet(set, items, ctx) {
+  return items.filter((it) => SETS[set](it, ctx));
+}
+
+/**
+ * Closed, added and net change of open items between two daily snapshots: the latest one and the newest
+ * one at least `days` before today. Null when there is no such pair, or a gap makes the base too old for the
+ * window (a day late is allowed per full week).
+ * `points` are burnup() points (cancelled items already out of `total`).
+ */
+function movement(points, { today, days }) {
+  const latest = points.filter((p) => p.date <= today).at(-1);
+  const before = (n) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  const cutoff = before(days);
+  const base = points.filter((p) => p.date <= cutoff).at(-1);
+  if (!latest || !base || latest.date <= base.date || base.date < before(days + Math.floor(days / 7))) return null;
+  const closed = latest.done - base.done;
+  const added = latest.total - base.total;
+  return { closed, added, net: added - closed, from: base.date, to: latest.date };
+}
+
+return { isCounted, isDone, isOpen, isBlocked, isMoving, isForYou, underAgent, SETS, inSet, movement };
+})();
+
 // src/chartaxis.js
 __mods["src/chartaxis.js"] = (() => {
 const { addDays, isoDay, parseDay } = __mods["src/model.js"];
@@ -15902,7 +16122,11 @@ function contextFor(item, { question = null, pkg = null, main = true, packageSho
     const summary = text(item?.summary);
     const lede = text(item?.lede);
     context = readContext(null).context;
-    if (main && lede && summary && summary !== lede) context.why = summary;
+    if (main && lede && summary && summary !== lede) {
+      // A card summary is not a written reason, so it gets a neutral heading.
+      context.why = summary;
+      context.whyKey = "ctx.about";
+    }
     if (pkg && !packageShown) {
       derived = [
         { key: "ctx.changes", text: text(pkg.changes) },
@@ -16001,7 +16225,7 @@ function contextBlock(ctx, item, opts = {}) {
     h(
       "div.ctx-body",
       null,
-      c.why ? [h("h4", null, t("ctx.why")), h("p", null, c.why)] : null,
+      c.why ? [h("h4", null, t(c.whyKey || "ctx.why")), h("p", null, c.why)] : null,
       c.graphic ? graphic(c.graphic) : null,
       rows.length ? [h("h4", null, t("ctx.options")), h("dl", null, rows.map((r) => [h("dt", null, r.label), h("dd", null, r.text)]))] : null,
       c.ifNoAnswer ? [h("h4", null, t("ctx.noAnswer")), h("p", null, c.ifNoAnswer)] : null,
@@ -16407,91 +16631,6 @@ function bindHoverPreview(doc = document, resolveItem = () => null) {
 }
 
 return { bindHoverPreview };
-})();
-
-// src/evidence.js
-__mods["src/evidence.js"] = (() => {
-// Status from evidence: what an item's linked pull requests say its status is, and which open items nobody
-// has touched for a while. Pure functions; the page and scripts/check-refs.mjs share them.
-
-const TERMINAL = new Set(["merged", "closed"]);
-
-/**
- * The status an item's pull request links prove, or null when they prove nothing.
- *
- * - Only agent tasks (`kind` "task" or absent, `needs: "agent"`) that are not done or cancelled and not marked
- *   `until: "manual"` are derived. A task without `needs` is the operator's, as the page reads it. A decision
- *   closes with its answer, a confirmation with its confirmation and an operator task when the operator does
- *   it, never with a PR.
- * - `until: "prod"` items are checked even when done: done with a merged PR that is not released is blocked.
- * - Every `type: "pr"` link must be `merged` or `closed`, and at least one merged. One open (or stateless) PR,
- *   no PR links, or only closed-unmerged PRs: null.
- * - `until: "prod"`: done only when every merged PR has `stage: "released"` (in production). Until then the
- *   item is `blocked`, with a reason naming how many are released.
- *
- * Returns { status: "done" | "blocked", reason }.
- */
-function evidenceStatus(item) {
-  if (!item || (item.kind && item.kind !== "task") || item.needs !== "agent" || item.until === "manual" || item.status === "cancelled") return null;
-  if (item.status === "done" && item.until !== "prod") return null;
-  const prs = (Array.isArray(item.links) ? item.links : []).filter((l) => l && l.type === "pr");
-  const waiting = (list) => {
-    const released = list.filter((l) => l.stage === "released").length;
-    return { status: "blocked", reason: `Merged, waiting for release (${released}/${list.length} PRs released).` };
-  };
-  if (item.status === "done") {
-    // until: "prod" and done: any merged PR that is not released yet makes done untrue.
-    const merged = prs.filter((l) => l.state === "merged");
-    return merged.some((l) => l.stage !== "released") ? waiting(merged) : null;
-  }
-  if (!prs.length || !prs.every((l) => TERMINAL.has(l.state))) return null;
-  const merged = prs.filter((l) => l.state === "merged");
-  if (!merged.length) return null;
-  if (item.until === "prod") {
-    if (merged.some((l) => l.stage !== "released")) return waiting(merged);
-    return { status: "done", reason: `All ${merged.length} merged PRs are released.` };
-  }
-  return { status: "done", reason: `All ${prs.length} linked PRs are merged or closed (${merged.length} merged).` };
-}
-
-/** Hours after which an open item without an update counts as stale: `project.itemStaleAfterHours`, default 24. */
-function itemStaleAfterHours(project) {
-  const v = project?.itemStaleAfterHours;
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 24;
-}
-
-/**
- * An open item whose `updatedAt` is older than itemStaleAfterHours. Done and cancelled items, and items without a valid
- * `updatedAt` are never stale (no evidence either way).
- */
-function isStaleItem(item, project, now) {
-  if (!item || item.status === "done" || item.status === "cancelled" || typeof item.updatedAt !== "string" || !(now instanceof Date)) return false;
-  const t = new Date(item.updatedAt).getTime();
-  if (Number.isNaN(t)) return false;
-  return now.getTime() - t > itemStaleAfterHours(project) * 3600000;
-}
-
-/** Stale open items, oldest update first. */
-function staleItems(items, project, now) {
-  return (Array.isArray(items) ? items : [])
-    .filter((it) => isStaleItem(it, project, now))
-    .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
-}
-
-/** Item ids that appear more than once, in first-seen order. */
-function duplicateIds(items) {
-  const seen = new Set();
-  const dup = [];
-  for (const it of Array.isArray(items) ? items : []) {
-    const id = typeof it?.id === "string" ? it.id.trim() : it?.id;  // the page trims ids
-    if (id == null || id === "") continue;
-    if (seen.has(id) && !dup.includes(id)) dup.push(id);
-    seen.add(id);
-  }
-  return dup;
-}
-
-return { evidenceStatus, itemStaleAfterHours, isStaleItem, staleItems, duplicateIds };
 })();
 
 // src/analytics.js
@@ -17284,7 +17423,10 @@ function registerView(ctx) {
     const shown = ui.status && ui.status !== "pending" ? filtered.filter((e) => statusOf.get(e.id) === ui.status) : ui.status === "pending" ? [] : filtered;
     const needle = ui.q.trim().toLowerCase();
     const pend = (!ui.status || ui.status === "pending") && !ui.who && !ui.kind && !item && ui.range === "all" ? pending.filter((p) => !needle || `${p.id} ${p.title}`.toLowerCase().includes(needle)) : [];
-    const base = shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length });
+    // Pending asks are listed too, so they count in both figures.
+    const n = shown.length + pend.length;
+    const total = all.length + pending.length;
+    const base = n === total ? decCount(total) : tn("dec.countOf", { n, total });
     count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {
@@ -17708,8 +17850,9 @@ const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, itemQuestions, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, setActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
+const { SETS, inSet } = __mods["src/counts.js"];
 const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
@@ -17736,7 +17879,8 @@ function nextOpenHref(ctx, currentItem) {
   const all = inboxGroups(ctx).flatMap((g) => g.items);
   const i = all.findIndex((x) => x.id === currentItem.id);
   const next = i >= 0 ? all[i + 1] : null;
-  return next ? ctx.itemHref(next) : ctx.href("inbox", null, {});
+  // Same list and filters as the row that was just handled.
+  return ctx.href("inbox", next ? next.id : null, {});
 }
 
 function undoOf(ctx, itemId, label) {
@@ -17758,6 +17902,7 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 function inboxGroups(ctx) {
   const tab = currentTab(ctx);
+  if (Object.hasOwn(SETS, tab)) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
   let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
     const only = getActionFilter();
@@ -17781,8 +17926,19 @@ function inboxGroups(ctx) {
   return [{ key: "resolved", title: "Resolved", sub: "", items: nestedOrder(items) }].filter((g) => g.items.length);
 }
 
+/** A counted set: what waits on the operator first, then by status. */
+function statusGroups(ctx, items) {
+  const you = (it) => ctx.turn(it) === "you";
+  return [
+    { key: "set-you", title: tn("counts.forYou"), items: items.filter(you) },
+    ...["in_progress", "in_review", "blocked", "todo", "done"].map((status) => ({ key: `set-${status}`, title: tn(`counts.status.${status}`), items: items.filter((it) => !you(it) && (it.status || "todo") === status) })),
+  ]
+    .filter((g) => g.items.length)
+    .map((g) => ({ ...g, sub: "", items: nestedOrder(g.items) }));
+}
+
 function currentTab(ctx) {
-  if (ctx.route.tab && TABS.some(([k]) => k === ctx.route.tab)) return ctx.route.tab;
+  if (ctx.route.tab && (Object.hasOwn(SETS, ctx.route.tab) || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
   if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
@@ -17809,7 +17965,7 @@ function inboxView(ctx) {
     "nav.seg",
     { "aria-label": "Inbox filter" },
     TABS.map(([k]) =>
-      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.sr-only", null, ` (${counts[k]})`)),
+      h("a", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), aria: { current: k === tab ? "true" : null } }, tn(`inbox.tab.${k}`), h("span.seg-n.mono", null, ` ${counts[k]}`)),
     ),
   );
 
@@ -17833,6 +17989,9 @@ function inboxView(ctx) {
       h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
+      Object.hasOwn(SETS, tab)
+        ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
+        : null,
       h("span.sp"),
       h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, "Focus", h("kbd", null, "f")),
       seg,
@@ -17948,6 +18107,8 @@ function nestedLi(ctx, r, sel) {
 function listPane(ctx, groups, sel, tab) {
   const chips = tab === "open" ? actionChips(actionCounts(ctx.visibleItems, ctx.state), () => ctx.redraw()) : null;
   if (!groups.length) {
+    const filtered = filteredEmpty(ctx, tab);
+    if (filtered) return h("div.list", null, chips, filtered);
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
       waiting: ["Nothing is waiting", "Everything open is in your hands."],
@@ -17965,6 +18126,32 @@ function listPane(ctx, groups, sel, tab) {
     { "aria-label": "Inbox items", "data-tour": "list" },
     chips,
     groups.map((g) => groupBlock(ctx, groups, g, sel)),
+  );
+}
+
+/** An empty list under a filter says which filter, offers to clear it, and links the lists that do have items. */
+function filteredEmpty(ctx, tab) {
+  const { lane, agent, rigor } = ctx.route;
+  const only = tab === "open" ? getActionFilter() : null;
+  const names = [
+    lane ? ctx.lane(lane)?.name || lane : null,
+    agent ? ctx.person(agent)?.name || agent : null,
+    rigor ? `Rigor ${rigor}` : null,
+    only ? tn(`act.${only}`) : null,
+    Object.hasOwn(SETS, tab) ? tn(`counts.set.${tab}`) : null,
+  ].filter(Boolean);
+  if (!names.length) return null;
+  const elsewhere = [
+    ...TABS.map(([k]) => [k, tn(`inbox.tab.${k}`), ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === k).length]),
+    ["done", tn("counts.set.done"), inSet("done", ctx.visibleItems, ctx).length],
+  ].filter(([k, , n]) => k !== tab && n);
+  return h(
+    "div.empty",
+    { dataset: { emptyFiltered: "" } },
+    h("b", null, only ? tn("act.empty.title") : tn("counts.empty.title")),
+    h("p", null, tn("counts.empty.filters", { list: names.join(", ") })),
+    h("button.btn", { type: "button", onclick: () => { setActionFilter(null); ctx.go(ctx.href("inbox", null, { lane: null, agent: null, rigor: null, tab: null })); ctx.redraw(); } }, tn("counts.empty.clear")),
+    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), onclick: () => setActionFilter(null) }, `${label} ${n}`))) : null,
   );
 }
 
@@ -17987,7 +18174,8 @@ function listRow(ctx, it, sel) {
   return h(
     isStuck(it, ctx.state.project, ctx.now) ? "a.item.stuck" : "a.item",
     {
-      href: ctx.itemHref(it),
+      // Keeps the list's filters, so picking a row does not swap the list under the reader.
+      href: ctx.href("inbox", it.id),
       aria: { current: sel && sel.id === it.id ? "true" : null },
       dataset: { id: it.id, fk: `item-${it.id}`, ...(act ? { act } : {}), ...previewDataset(it) },
       onclick: () => ctx.setNavSource("list"),
@@ -19038,6 +19226,109 @@ function attachmentsBlock(ctx, it) {
 return { inboxGroups, currentTab, selectedItem, inboxView, waitingOnLine, propsPane };
 })();
 
+// src/audit.js
+__mods["src/audit.js"] = (() => {
+const { explicitUrl } = __mods["src/model.js"];
+const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
+const { normalizeActor } = __mods["src/register.js"];
+// The audit log: everything that happened on the board, on one timeline.
+// Pure. No DOM. Sources: activity (operator actions and agent updates),
+// register (published decisions) and repoActivity (pull request lifecycle).
+
+
+/** Display order of the kind filters. */
+const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
+
+function clean(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function activityKind(entry) {
+  if (entry.kind === "note") return "note";
+  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
+  if (!isHumanDecision(entry)) return "update";
+  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
+}
+
+function registerKind(kind) {
+  return /confirm/i.test(kind || "") ? "confirm" : "decision";
+}
+
+function repoKind(raw) {
+  if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
+  if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
+  if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
+  if (raw.type === "review") return "review";
+  if (raw.type === "commit") return "commit";
+  return null;
+}
+
+/**
+ * Every dated entry, newest first: { id, at, day, kind, who, text, items, pr }.
+ * `who` is "operator", an actor id, or "repo" for repository events. An entry
+ * without a valid time is skipped. Unsafe URLs are dropped.
+ */
+function auditEntries(state, { tz } = {}) {
+  const zone = tz || state?.project?.timezone || "UTC";
+  const operator = state?.project?.operator || "";
+  const out = [];
+  const push = (row, at) => {
+    const parts = typeof at === "string" ? zonedParts(at, zone) : null;
+    if (!parts) return;
+    out.push({ ...row, at: new Date(at).toISOString(), day: parts.day });
+  };
+  (state?.activity || []).forEach((entry, i) => {
+    if (!entry || typeof entry !== "object") return;
+    push({ id: clean(entry.id, 60) || `act-${i}`, kind: activityKind(entry), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items: entry.item ? [clean(entry.item, 60)] : [], pr: null }, entry.at);
+  });
+  (Array.isArray(state?.register) ? state.register : []).forEach((entry, i) => {
+    if (!entry || typeof entry !== "object") return;
+    const items = (Array.isArray(entry.items) ? entry.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => clean(v, 60));
+    push({ id: clean(entry.id, 60) || `reg-${i}`, kind: registerKind(entry.kind), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items, pr: null }, entry.at);
+  });
+  (Array.isArray(state?.repoActivity) ? state.repoActivity : []).forEach((raw, i) => {
+    if (!raw || typeof raw !== "object") return;
+    const kind = repoKind(raw);
+    if (!kind) return;
+    const number = Number.isInteger(raw.number) ? raw.number : null;
+    const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
+    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
+    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
+  });
+  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return out;
+}
+
+/** Counts by kind for entries in the seven days up to `now`. */
+function auditSummary(rows, now) {
+  const since = now.getTime() - 7 * 86400000;
+  const out = {};
+  for (const r of rows) {
+    const t = Date.parse(r.at);
+    if (t >= since && t <= now.getTime() + 60000) out[r.kind] = (out[r.kind] || 0) + 1;
+  }
+  return out;
+}
+
+/** `kinds`: a Set (empty or absent = all). `who`: an exact who. `q`: case-insensitive over text, kind, who, items and PR number. */
+function filterAudit(rows, { kinds = null, who = "", q = "" } = {}) {
+  const needle = q.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (kinds && kinds.size && !kinds.has(r.kind)) return false;
+    if (who && r.who !== who) return false;
+    if (!needle) return true;
+    const hay = [r.text, r.kind, r.who, ...r.items, r.pr?.number != null ? `#${r.pr.number}` : ""].join(" ").toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+return { AUDIT_KINDS, auditEntries, auditSummary, filterAudit };
+})();
+
 // src/flow.js
 __mods["src/flow.js"] = (() => {
 const { zonedParts } = __mods["src/analytics.js"];
@@ -19380,8 +19671,11 @@ function burnup(state, { start, end, live = null } = {}) {
     const counts = snap.counts && typeof snap.counts === "object" ? snap.counts : null;
     if (!counts) continue;
     let sum = 0;
-    for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
-    const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
+    // Cancelled items are out of scope, as in sprintProgress().
+    for (const [k, v] of Object.entries(counts)) if (k !== "cancelled" && Number.isFinite(v) && v >= 0) sum += v;
+    const cancelled = Number.isFinite(counts.cancelled) && counts.cancelled >= 0 ? counts.cancelled : 0;
+    // A stored total that adds up to every status, cancelled included, drops the cancelled ones too.
+    const total = Number.isFinite(snap.total) && snap.total >= 0 && snap.total !== sum + cancelled ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
     byDate.set(date, at ? { date, total, done, at } : { date, total, done });
@@ -20536,11 +20830,151 @@ function sprintSteps(ctx) {
 return { sprintPicker, sprintSwitch, sprintSteps };
 })();
 
+// src/views/log.js
+__mods["src/views/log.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
+const { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } = __mods["src/audit.js"];
+const { dayHeading, relTimeEl } = __mods["src/views/common.js"];
+const PAGE = 200;
+const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
+
+function uiState(ctx) {
+  return ctx.ui.log || (ctx.ui.log = { q: "", kinds: new Set(), limit: PAGE });
+}
+
+function whoName(ctx, who) {
+  if (who === "operator") return tn("log.who.you");
+  if (who === "repo") return tn("log.who.repo");
+  if (who === "agent") return tn("log.who.agent");
+  return ctx.person(who)?.name || who;
+}
+
+function clock(iso, tz) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}
+
+function row(ctx, r) {
+  const items = r.items.map((id) => {
+    const it = ctx.item(id);
+    return it ? h("a.iid", { href: ctx.itemHref(it), title: it.title, "aria-label": `${it.id}: ${it.title}` }, it.id) : h("span.iid", null, id);
+  });
+  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.label) : h("span.iid.pr", null, r.pr.label)) : null;
+  return h(
+    "li.au",
+    { dataset: { kind: r.kind, who: r.who } },
+    h("span.au-time.mono", null, clock(r.at, ctx.tz)),
+    h(`span.au-kind.k-${r.kind}`, null, icon(KIND_ICON[r.kind] || "log"), tn(`log.kind.${r.kind}`)),
+    h("span.au-who", null, whoName(ctx, r.who)),
+    h("p.au-what", null, r.text),
+    h("span.au-obj", null, pr, items),
+    relTimeEl(r.at, ctx),
+  );
+}
+
+function logView(ctx) {
+  const ui = uiState(ctx);
+  const mineOnly = ctx.route.tab === "yours";
+  const all = auditEntries(ctx.state, { tz: ctx.tz });
+  const week = auditSummary(all, ctx.now);
+  const totals = {};
+  for (const r of all) totals[r.kind] = (totals[r.kind] || 0) + 1;
+  const kinds = AUDIT_KINDS.filter((k) => totals[k]);
+
+  const list = h("div.au-list", { "aria-live": "polite" });
+  const count = h("span.crumb", { id: "log-count" });
+  const paint = () => {
+    const shown = filterAudit(all, { kinds: ui.kinds, who: mineOnly ? "operator" : "", q: ui.q });
+    count.textContent = `· ${shown.length === all.length ? tn("log.count", { n: all.length }) : tn("log.countOf", { n: shown.length, total: all.length })}`;
+    list.replaceChildren();
+    if (!all.length) {
+      list.append(h("div.empty", null, h("b", null, tn("log.empty.title")), tn("log.empty.body")));
+      return;
+    }
+    if (!shown.length) {
+      list.append(h("div.empty", null, h("b", null, tn("log.none")), h("button.btn", { type: "button", onclick: () => { ui.q = ""; ui.kinds.clear(); ctx.redraw(); } }, tn("log.clear"))));
+      return;
+    }
+    const page = shown.slice(0, ui.limit);
+    let day = null;
+    let ol = null;
+    for (const r of page) {
+      if (r.day !== day) {
+        day = r.day;
+        const n = shown.filter((x) => x.day === day).length;
+        ol = h("ol.au-ol");
+        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
+      }
+      ol.append(row(ctx, r));
+    }
+    if (shown.length > page.length) {
+      list.append(h("button.btn.au-more", { type: "button", onclick: () => { ui.limit += PAGE; paint(); } }, tn("log.more", { n: Math.min(PAGE, shown.length - page.length), left: shown.length - page.length })));
+    }
+  };
+
+  const toggle = (k) => {
+    if (ui.kinds.has(k)) ui.kinds.delete(k);
+    else ui.kinds.add(k);
+    ui.limit = PAGE;
+    ctx.setPendingFocus(`log-k-${k}`);
+    ctx.redraw();
+  };
+  const summary = h(
+    "section.au-sum",
+    { dataset: { auditSummary: "" }, "aria-label": tn("log.week") },
+    h("span.au-sum-h", null, tn("log.week")),
+    kinds.length ? kinds.map((k) => h("span.au-stat", { dataset: { kind: k } }, h("b", null, String(week[k] || 0)), tn(`log.kind.${k}`))) : null,
+  );
+  const chips = h(
+    "div.au-kinds",
+    { role: "group", "aria-label": tn("log.filter") },
+    h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.size ? "false" : "true", dataset: { fk: "log-k-all" }, onclick: () => { ui.kinds.clear(); ui.limit = PAGE; ctx.redraw(); } }, tn("log.all")),
+    kinds.map((k) =>
+      h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.has(k) ? "true" : "false", dataset: { fk: `log-k-${k}`, kind: k } }, h(`i.au-dot.k-${k}`, { "aria-hidden": "true" }), tn(`log.kind.${k}`), h("span.n.mono", null, String(totals[k]))),
+    ),
+  );
+  for (const b of chips.querySelectorAll("button[data-kind]")) b.addEventListener("click", () => toggle(b.dataset.kind));
+  const search = h("input.rg-q", {
+    type: "search",
+    placeholder: tn("log.search"),
+    "aria-label": tn("log.search"),
+    value: ui.q,
+    dataset: { fk: "log-q" },
+    oninput: (e) => {
+      ui.q = e.target.value;
+      ui.limit = PAGE;
+      paint();
+    },
+  });
+  const seg = h(
+    "nav.seg",
+    { "aria-label": tn("log.scope") },
+    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, tn("log.everything")),
+    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, tn("log.yours")),
+  );
+  paint();
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-log" },
+    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), count, h("span.sp"), seg),
+    h("div.scroll", null, h("div.set.wide.audit", null, summary, h("div.au-tools", null, search, chips), list)),
+  );
+}
+
+return { whoName, logView };
+})();
+
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
 const { getLocale, t: tn } = __mods["src/i18n.js"];
 const { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } = __mods["src/model.js"];
+const { inSet, isOpen, movement, underAgent } = __mods["src/counts.js"];
+const { auditEntries } = __mods["src/audit.js"];
 const { blockImpact, comparePending } = __mods["src/decide.js"];
 const { itemStaleAfterHours, staleItems } = __mods["src/evidence.js"];
 const { blockingMark } = __mods["src/views/signals.js"];
@@ -20553,7 +20987,8 @@ const { GOAL_ORDER, goalsCompact, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
 const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
-const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionBadge, setActionFilter, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { whoName } = __mods["src/views/log.js"];
 const { lanesWithMoves, planProgress } = __mods["src/plan.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -20591,7 +21026,7 @@ function overviewView(ctx) {
     trendCard(ctx, items, r),
     goalsCard(ctx),
     doingCard(ctx, items),
-    feedCard(ctx, items),
+    feedCard(ctx),
     calendarCard(ctx, r),
     groupCard(ctx, items),
     modelsCard(ctx),
@@ -20600,7 +21035,13 @@ function overviewView(ctx) {
 
   return h(
     "section.view",
-    { "aria-labelledby": "h-ov" },
+    {
+      "aria-labelledby": "h-ov",
+      // As from the sidebar: a count opens its whole list, so an inbox link drops the Confirm/Answer/Do chip.
+      onclick: (e) => {
+        if (e.target.closest?.("a[href*='inbox']")) setActionFilter(null);
+      },
+    },
     topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
     sprintBanner(ctx),
     h(
@@ -20612,6 +21053,7 @@ function overviewView(ctx) {
         null,
         header(ctx, items, mine, r, compact),
         kpiStrip(ctx, items, mine, sp, stale, r, compact),
+        movementCard(ctx),
         h(
           "div.bento",
           { dataset: { home: "true", density: compact ? "compact" : "full" } },
@@ -20659,7 +21101,7 @@ function header(ctx, items, mine, r, compact = false) {
     "div.ov-h",
     null,
     h("div", null, h("h2", { id: "h-ov" }, heading), h("p", null, lead)),
-    h("a.btn.pri", { href: ctx.href("inbox", null, {}) }, tn("ov.openInbox")),
+    h("a.btn.pri", { href: listHref(ctx, null) }, tn("ov.openInbox")),
   );
 }
 
@@ -20703,6 +21145,32 @@ function progressChecklist(ctx) {
   );
 }
 
+/** The inbox list behind a number: the given set, without the filters of the current view. */
+const listHref = (ctx, tab, filter = {}) => ctx.href("inbox", null, { lane: null, agent: null, rigor: null, ...filter, tab });
+const countLink = (ctx, n, tab, filter, label) => (n ? h("a.count", { href: listHref(ctx, tab, filter), "aria-label": label || null }, String(n)) : "0");
+
+/** Closed, added and net change from the daily snapshots. */
+function movementCard(ctx) {
+  if (ctx.readOnly) return null;
+  const range = sprintRange(ctx.sprint);
+  const today = isoDay(ctx.today);
+  const { points } = burnup(ctx.state, { start: isoDay(range.start), end: today });
+  const signed = (n) => `${n > 0 ? "+" : ""}${n}`;
+  const rows = [[1, "counts.move.day"], [7, "counts.move.week"]].map(([days, key]) => {
+    const m = movement(points, { today, days });
+    return h(
+      "p",
+      { dataset: { move: String(days) } },
+      h("b", null, tn(key)),
+      " ",
+      m
+        ? h("span", null, tn("counts.move.line", { closed: m.closed, added: m.added, net: signed(m.net) }), h("small.sub", null, ` ${dayLabel(parseDay(m.from))} → ${dayLabel(parseDay(m.to))}`))
+        : h("span.sub", null, tn("counts.move.none")),
+    );
+  });
+  return h("section.card.movement", { "aria-labelledby": "h-move", dataset: { homeSection: "movement" } }, h("h3", { id: "h-move" }, tn("counts.move.title")), rows);
+}
+
 const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
 
 function riskCard(ctx, items, stale) {
@@ -20718,7 +21186,7 @@ function riskCard(ctx, items, stale) {
   const staleOpen = yours(staleAll);
   const lateBlocked = blocked.filter(late).length;
   // Only items that wait on an agent are in the Waiting tab the footer links to; a resolved item still marked blocked is not.
-  const agentN = [...all.blocked, ...all.overdue, ...staleAll].filter((i) => ctx.turn(i) === "waiting").length;
+  const agentN = inSet("riskwaiting", items, ctx).length;
   const hours = itemStaleAfterHours(ctx.state.project);
   const row = (it, right) => {
     const owner = ctx.person(it.agent || it.owner);
@@ -20744,7 +21212,7 @@ function riskCard(ctx, items, stale) {
   return h(
     mine0(ctx, items) ? "section.card.c-risk.c-w" : "section.card.c-risk",
     { "aria-labelledby": "h-risk", dataset: { homeSection: "attention" } },
-    h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", null, String(blocked.length + overdue.length + staleOpen.length))),
+    h("h3", { id: "h-risk" }, tn("ov.risk"), h("span.more", { dataset: { riskTotal: "" } }, countLink(ctx, inSet("risk", items, ctx).length, "risk"))),
     empty && !agentN ? h("p.empty-card", null, tn("ov.risk.empty")) : null,
     blocked.length
       ? h("div", { dataset: { risk: "blocked" } },
@@ -20756,7 +21224,7 @@ function riskCard(ctx, items, stale) {
     overdue.slice(0, 3).map((it) => row(it, dueRight(it))),
     staleOpen.length ? h("h4.sub-h", null, tn("ov.risk.stale", { h: hours }), h("span.mono", null, String(staleOpen.length))) : null,
     staleOpen.slice(0, 3).map((it) => row(it, staleRight(it))),
-    agentN ? h("a.card-foot", { href: ctx.href("inbox", null, { tab: "waiting" }) }, tn("ov.risk.agentOnly", { n: agentN })) : null,
+    agentN ? h("a.card-foot", { href: listHref(ctx, "riskwaiting") }, tn("ov.risk.agentOnly", { n: agentN })) : null,
   );
 }
 
@@ -20778,6 +21246,8 @@ function riskSets(ctx, items) {
 
 const OPEN = new Set(["todo", "in_progress", "in_review", "blocked"]);
 const mine0 = (ctx, items) => !items.some((it) => ctx.turn(it) === "you");
+
+const SET_OF_STATUS = { done: "done", in_review: "review", in_progress: "progress", blocked: "blocked", todo: "todo" };
 
 const STATUS_COLS = [
   ["done", "ov.prog.done", "--green"],
@@ -20803,6 +21273,18 @@ function progressCard(ctx, items, sp, stale, compact = false) {
     const text = total || !plan ? null : planLaneText(planProgress(ctx.state.items, ctx.sprint.id, { lane: key }));
     return text ? h("span.plan-lane", { dataset: { planLane: key } }, text) : null;
   };
+  const openCell = (key, total, list) => {
+    const open = list.filter(isOpen).length;
+    const you = list.filter((i) => ctx.turn(i) === "you").length;
+    const filter = total ? {} : { lane: key };
+    const linked = Boolean(key) || total;
+    return h(
+      "td.num",
+      { dataset: { col: "open" } },
+      linked ? countLink(ctx, open, "work", filter) : String(open),
+      you && linked ? h("a.foryou.mono", { href: listHref(ctx, null, filter), title: tn("counts.forYou"), "aria-label": tn("counts.forYou.n", { n: you }) }, String(you)) : null,
+    );
+  };
   const line = (key, label, list, href, total = false, name = key) => {
     const lp = sprintProgress(list);
     const c = { done: lp.done, in_review: lp.review, in_progress: lp.progress, blocked: lp.blocked, todo: lp.todo };
@@ -20811,8 +21293,9 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       `tr${total ? ".tot" : ""}`,
       { dataset: { lane: key } },
       h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label, lanePlan(key, total)),
+      openCell(key, total, list),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
-      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
+      ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, key || total ? countLink(ctx, c[s], SET_OF_STATUS[s], total ? {} : { lane: key }, `${name}: ${c[s]} ${tn(`counts.status.${s}`)}`) : String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
     );
   };
@@ -20824,7 +21307,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
       { id: "h-prog" },
       tn("ov.prog"),
       h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, tn("nav.analytics")),
-      h("span.more", null, tn("ov.prog.items", { n: sp.total }), staleN ? h("span.stale", { dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
+      h("span.more", null, h("a.count", { href: listHref(ctx, "all") }, tn("ov.prog.items", { n: sp.total })), staleN ? h("a.stale", { href: listHref(ctx, "stale"), dataset: { stale: String(staleN) } }, tn("ov.prog.stale", { n: staleN })) : null),
     ),
     plan ? h("p.plan-line", { dataset: { planLine: "" } }, planText(ctx, plan)) : null,
     rows.length || noLane.length
@@ -20837,15 +21320,15 @@ function progressCard(ctx, items, sp, stale, compact = false) {
             h(
               "thead",
               null,
-              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
+              h("tr", null, h("th", { scope: "col" }, tn("ov.prog.lane")), h("th.mixcell", { scope: "col" }, h("span.sr-only", null, tn("ov.prog.mix"))), h("th.num", { scope: "col", dataset: { col: "open" } }, tn("counts.set.work")), ...cols.map(([s, k, v]) => h("th.num", { scope: "col", dataset: { col: s } }, v ? h("i.key", { style: { background: `var(${v})` }, "aria-hidden": "true" }) : null, tn(k))), h("th.num", { scope: "col" }, tn("ov.prog.pct"))),
             ),
             h(
               "tbody",
               null,
-              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, ctx.href("inbox", null, { lane: lane.id, tab: null }), false, lane.name)),
+              rows.map(({ lane, list }) => line(lane.id, [laneDot(lane), h("span", null, lane.name)], list, listHref(ctx, "work", { lane: lane.id }), false, lane.name)),
               noLane.length ? line("", h("span.sub", null, "—"), noLane, null) : null,
             ),
-            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true)),
+            h("tfoot", null, line("all", tn("ov.prog.total"), items, null, true, tn("ov.prog.total"))),
           ),
         )
       : h("p.empty-card", null, tn("ov.prog.empty")),
@@ -21014,28 +21497,28 @@ function calendarCard(ctx, r) {
   );
 }
 
-function feedCard(ctx, items) {
-  const ids = new Set(items.map((i) => i.id));
-  // Only the last three days: old entries make an active board look abandoned.
+function feedCard(ctx) {
+  // The same entries as the Log. Only the last three days: old entries make an active board look abandoned.
+  const all = auditEntries(ctx.state, { tz: ctx.tz });
   const since = ctx.now.getTime() - 3 * 86400000;
-  const feed = ctx.state.activity.filter((a) => ids.has(a.item) && !(Date.parse(a.at) < since)).slice(0, 6);
+  const feed = all.filter((a) => !(Date.parse(a.at) < since)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
   return h(
     feed.length ? "section.card.c-h.feed" : "section.card.c-w.slim.feed",
     { "aria-labelledby": "h-latest", dataset: { homeSection: "latest" } },
     h("h3", { id: "h-latest" }, tn("ov.latest"), h("a.more", { href: ctx.href("log", null, {}) }, tn("ov.latest.log"))),
     feed.length
       ? feed.map((a) => {
-          const p = ctx.person(a.actor);
-          const it = ctx.item(a.item);
+          const p = ctx.person(a.who);
+          const it = ctx.item(a.items[0]);
           return h(
             "div.fe",
             null,
             avatar(p),
-            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, p?.name || a.actor), " ", a.text),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, whoName(ctx, a.who)), " ", a.text),
             agoTime(a.at, ctx),
           );
         })
-      : h("p.empty-card", null, ctx.state.activity.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
+      : h("p.empty-card", null, all.length ? tn("ov.latest.quiet") : tn("ov.latest.empty")),
   );
 }
 
@@ -21043,23 +21526,14 @@ function feedCard(ctx, items) {
 
 function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
   const goals = ctx.state.goals || [];
-  // Done delta against the newest snapshot before today, when there is one.
-  const todayIso = isoDay(ctx.today);
-  const prev = burnup(ctx.state, { start: isoDay(r.start), end: todayIso }).points.filter((p) => p.date < todayIso).pop();
-  const delta = prev ? sp.done - prev.done : null;
-  const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
-  // Agent-side blockers live in Waiting, the operator's in Open; a blocked item that is already resolved (an answered decision) is in Resolved.
-  const turns = risk.blocked.map((i) => ctx.turn(i));
-  const blockedTab = !turns.length || turns.includes("waiting") ? "waiting" : turns.includes("you") ? null : "resolved";
-  const blockedDest = { href: ctx.href("inbox", null, blockedTab ? { tab: blockedTab } : {}), label: tn(`inbox.tab.${blockedTab || "open"}`) };
   const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
-    { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: ctx.href("inbox", null, {}) },
-    { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: ctx.href("roadmap", null, {}) },
-    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: ctx.href("analytics", null, { lane: null, tab: null }) },
-    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: blockedDest.href, dest: blockedDest.label },
+    { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: listHref(ctx, null) },
+    { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: listHref(ctx, "moving") },
+    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null, href: listHref(ctx, "all") },
+    { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: listHref(ctx, "blocked") },
   ];
   // Compact keeps the two numbers the heading does not give: how far along, and what is stuck.
   if (compact) tiles.splice(0, tiles.length, ...tiles.filter((tile) => tile.k === "done" || tile.k === "blocked"));
@@ -21073,7 +21547,7 @@ function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
         { href: tile.href, dataset: { kpi: tile.k } },
         h(`b${tile.tone ? `.t-${tile.tone}` : ""}`, null, tile.value),
         h("span", null, tile.label),
-        tile.sub || tile.dest ? h("small", null, tile.sub || "", tile.sub && tile.dest ? " " : "", tile.dest ? h("span.dest", { dataset: { dest: "" } }, `→ ${tile.dest}`) : null) : null,
+        tile.sub ? h("small", null, tile.sub) : null,
       ),
     ),
   );
@@ -21105,7 +21579,7 @@ function doingCard(ctx, items) {
           );
         })
       : h("p.empty-card", null, tn("ov.doing.empty")),
-    moving.length > 6 ? h("a.card-foot", { href: ctx.href("roadmap", null, {}) }, `+${moving.length - 6}`) : null,
+    moving.length > 6 ? h("a.card-foot", { href: listHref(ctx, "moving") }, tn("counts.allMoving", { n: inSet("moving", items, ctx).length })) : null,
   );
 }
 
@@ -21125,16 +21599,26 @@ function groupCard(ctx, items) {
     h(
       "div.lanes",
       null,
-      [...groups].map(([id, list]) => {
+      [...groups.keys()].map((id) => {
+        // The same membership the group filter uses, so the count is the length of the list it opens.
+        const list = items.filter((i) => underAgent(i, id));
         const c = (s) => list.filter((i) => i.status === s).length;
         const gp = sprintProgress(list);
         const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
+        const name = ctx.person(id)?.name || id;
+        const open = list.filter(isOpen).length;
+        const you = list.filter((i) => ctx.turn(i) === "you").length;
         return h(
-          "a.lrow",
-          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
-          h("span.nm", null, ctx.person(id)?.name || id),
-          h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
-          h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),
+          "div.lane-row",
+          { dataset: { group: id } },
+          h(
+            "a.lrow",
+            { href: listHref(ctx, "work", { agent: id }), "aria-label": `${name}: ${tn("counts.open", { n: open })}` },
+            h("span.nm", null, name),
+            h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
+            h("span.mono.sub.n", { style: "text-align:right" }, String(open)),
+          ),
+          you ? h("a.foryou.mono", { href: listHref(ctx, null, { agent: id }), title: tn("counts.forYou"), "aria-label": `${name}, ${tn("counts.forYou.n", { n: you })}` }, String(you)) : null,
         );
       }),
     ),
@@ -22426,7 +22910,7 @@ function youColumn(ctx, me, items) {
     h(
       "div.col-s",
       null,
-      h("div", null, h("b", null, String(mine.length)), h("span", null, "open")),
+      h("div", null, h("b", null, String(mine.length)), h("span", null, tn("counts.forYou.short"))),
       h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, "confirm")),
       h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, "late")),
     ),
@@ -23037,9 +23521,12 @@ function roadmapView(ctx) {
     if (next === "all") hidden.clear();
     ctx.redraw();
   };
+  // A chip isolates its group; tapping the isolated one shows everything again.
+  const isolated = (id) => hidden.size > 0 && groups.every((g) => hidden.has(g.id) === (g.id !== id));
   const toggleGroup = (id) => {
-    if (hidden.has(id)) hidden.delete(id);
-    else hidden.add(id);
+    const again = isolated(id);
+    hidden.clear();
+    if (!again) for (const g of groups) if (g.id !== id) hidden.add(g.id);
     ctx.redraw();
   };
 
@@ -23190,7 +23677,7 @@ function roadmapView(ctx) {
                     "button.rm-chip",
                     {
                       type: "button",
-                      "aria-pressed": hidden.has(group.id) ? "false" : "true",
+                      "aria-pressed": isolated(group.id) ? "true" : "false",
                       dataset: { fk: `rm-chip-${group.id || "none"}` },
                       onclick: () => toggleGroup(group.id),
                     },
@@ -23246,247 +23733,6 @@ function roadmapView(ctx) {
 }
 
 return { roadmapView };
-})();
-
-// src/audit.js
-__mods["src/audit.js"] = (() => {
-const { explicitUrl } = __mods["src/model.js"];
-const { isHumanDecision, zonedParts } = __mods["src/analytics.js"];
-const { normalizeActor } = __mods["src/register.js"];
-// The audit log: everything that happened on the board, on one timeline.
-// Pure. No DOM. Sources: activity (operator actions and agent updates),
-// register (published decisions) and repoActivity (pull request lifecycle).
-
-
-/** Display order of the kind filters. */
-const AUDIT_KINDS = ["confirm", "decision", "note", "update", "merge", "release", "opened", "review", "closed", "commit"];
-
-function clean(value, max) {
-  return String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
-}
-
-function activityKind(entry) {
-  if (entry.kind === "note") return "note";
-  // Only the operator's own actions are confirmations or decisions; an agent saying "confirmed …" is an update.
-  if (!isHumanDecision(entry)) return "update";
-  return (entry.text || "").startsWith("confirmed ") ? "confirm" : "decision";
-}
-
-function registerKind(kind) {
-  return /confirm/i.test(kind || "") ? "confirm" : "decision";
-}
-
-function repoKind(raw) {
-  if (raw.type === "pr_merged" || (raw.type === "pr" && raw.state === "merged")) return raw.stage === "released" ? "release" : "merge";
-  if (raw.type === "pr_opened" || (raw.type === "pr" && ["open", "draft", "review", "queued"].includes(raw.state))) return "opened";
-  if (raw.type === "pr_closed" || (raw.type === "pr" && raw.state === "closed")) return "closed";
-  if (raw.type === "review") return "review";
-  if (raw.type === "commit") return "commit";
-  return null;
-}
-
-/**
- * Every dated entry, newest first: { id, at, day, kind, who, text, items, pr }.
- * `who` is "operator", an actor id, or "repo" for repository events. An entry
- * without a valid time is skipped. Unsafe URLs are dropped.
- */
-function auditEntries(state, { tz } = {}) {
-  const zone = tz || state?.project?.timezone || "UTC";
-  const operator = state?.project?.operator || "";
-  const out = [];
-  const push = (row, at) => {
-    const parts = typeof at === "string" ? zonedParts(at, zone) : null;
-    if (!parts) return;
-    out.push({ ...row, at: new Date(at).toISOString(), day: parts.day });
-  };
-  (state?.activity || []).forEach((entry, i) => {
-    if (!entry || typeof entry !== "object") return;
-    push({ id: clean(entry.id, 60) || `act-${i}`, kind: activityKind(entry), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items: entry.item ? [clean(entry.item, 60)] : [], pr: null }, entry.at);
-  });
-  (Array.isArray(state?.register) ? state.register : []).forEach((entry, i) => {
-    if (!entry || typeof entry !== "object") return;
-    const items = (Array.isArray(entry.items) ? entry.items : []).filter((v) => typeof v === "string" && v.trim()).map((v) => clean(v, 60));
-    push({ id: clean(entry.id, 60) || `reg-${i}`, kind: registerKind(entry.kind), who: normalizeActor(entry.actor, operator), text: clean(entry.text, 600), items, pr: null }, entry.at);
-  });
-  (Array.isArray(state?.repoActivity) ? state.repoActivity : []).forEach((raw, i) => {
-    if (!raw || typeof raw !== "object") return;
-    const kind = repoKind(raw);
-    if (!kind) return;
-    const number = Number.isInteger(raw.number) ? raw.number : null;
-    const text = clean(raw.title, 300) || (number != null ? `#${number}` : clean(raw.sha, 12) || kind);
-    const at = (kind === "merge" || kind === "release") && typeof raw.mergedAt === "string" && !Number.isNaN(Date.parse(raw.mergedAt)) ? raw.mergedAt : raw.at;
-    push({ id: `repo-${i}`, kind, who: "repo", text, items: raw.item ? [clean(raw.item, 60)] : [], pr: number != null || raw.url ? { number, url: explicitUrl(raw.url), label: number != null ? `#${number}` : clean(raw.sha, 7) || (kind === "commit" ? "commit" : "PR") } : null }, at);
-  });
-  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  return out;
-}
-
-/** Counts by kind for entries in the seven days up to `now`. */
-function auditSummary(rows, now) {
-  const since = now.getTime() - 7 * 86400000;
-  const out = {};
-  for (const r of rows) {
-    const t = Date.parse(r.at);
-    if (t >= since && t <= now.getTime() + 60000) out[r.kind] = (out[r.kind] || 0) + 1;
-  }
-  return out;
-}
-
-/** `kinds`: a Set (empty or absent = all). `who`: an exact who. `q`: case-insensitive over text, kind, who, items and PR number. */
-function filterAudit(rows, { kinds = null, who = "", q = "" } = {}) {
-  const needle = q.trim().toLowerCase();
-  return rows.filter((r) => {
-    if (kinds && kinds.size && !kinds.has(r.kind)) return false;
-    if (who && r.who !== who) return false;
-    if (!needle) return true;
-    const hay = [r.text, r.kind, r.who, ...r.items, r.pr?.number != null ? `#${r.pr.number}` : ""].join(" ").toLowerCase();
-    return hay.includes(needle);
-  });
-}
-
-return { AUDIT_KINDS, auditEntries, auditSummary, filterAudit };
-})();
-
-// src/views/log.js
-__mods["src/views/log.js"] = (() => {
-const { h, icon } = __mods["src/h.js"];
-const { t: tn } = __mods["src/i18n.js"];
-const { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } = __mods["src/audit.js"];
-const { dayHeading, relTimeEl } = __mods["src/views/common.js"];
-const PAGE = 200;
-const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
-
-function uiState(ctx) {
-  return ctx.ui.log || (ctx.ui.log = { q: "", kinds: new Set(), limit: PAGE });
-}
-
-function whoName(ctx, who) {
-  if (who === "operator") return tn("log.who.you");
-  if (who === "repo") return tn("log.who.repo");
-  if (who === "agent") return tn("log.who.agent");
-  return ctx.person(who)?.name || who;
-}
-
-function clock(iso, tz) {
-  try {
-    return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
-  } catch {
-    return iso.slice(11, 16);
-  }
-}
-
-function row(ctx, r) {
-  const items = r.items.map((id) => {
-    const it = ctx.item(id);
-    return it ? h("a.iid", { href: ctx.itemHref(it), title: it.title, "aria-label": `${it.id}: ${it.title}` }, it.id) : h("span.iid", null, id);
-  });
-  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.label) : h("span.iid.pr", null, r.pr.label)) : null;
-  return h(
-    "li.au",
-    { dataset: { kind: r.kind, who: r.who } },
-    h("span.au-time.mono", null, clock(r.at, ctx.tz)),
-    h(`span.au-kind.k-${r.kind}`, null, icon(KIND_ICON[r.kind] || "log"), tn(`log.kind.${r.kind}`)),
-    h("span.au-who", null, whoName(ctx, r.who)),
-    h("p.au-what", null, r.text),
-    h("span.au-obj", null, pr, items),
-    relTimeEl(r.at, ctx),
-  );
-}
-
-function logView(ctx) {
-  const ui = uiState(ctx);
-  const mineOnly = ctx.route.tab === "yours";
-  const all = auditEntries(ctx.state, { tz: ctx.tz });
-  const week = auditSummary(all, ctx.now);
-  const totals = {};
-  for (const r of all) totals[r.kind] = (totals[r.kind] || 0) + 1;
-  const kinds = AUDIT_KINDS.filter((k) => totals[k]);
-
-  const list = h("div.au-list", { "aria-live": "polite" });
-  const count = h("span.crumb", { id: "log-count" });
-  const paint = () => {
-    const shown = filterAudit(all, { kinds: ui.kinds, who: mineOnly ? "operator" : "", q: ui.q });
-    count.textContent = `· ${shown.length === all.length ? tn("log.count", { n: all.length }) : tn("log.countOf", { n: shown.length, total: all.length })}`;
-    list.replaceChildren();
-    if (!all.length) {
-      list.append(h("div.empty", null, h("b", null, tn("log.empty.title")), tn("log.empty.body")));
-      return;
-    }
-    if (!shown.length) {
-      list.append(h("div.empty", null, h("b", null, tn("log.none")), h("button.btn", { type: "button", onclick: () => { ui.q = ""; ui.kinds.clear(); ctx.redraw(); } }, tn("log.clear"))));
-      return;
-    }
-    const page = shown.slice(0, ui.limit);
-    let day = null;
-    let ol = null;
-    for (const r of page) {
-      if (r.day !== day) {
-        day = r.day;
-        const n = shown.filter((x) => x.day === day).length;
-        ol = h("ol.au-ol");
-        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
-      }
-      ol.append(row(ctx, r));
-    }
-    if (shown.length > page.length) {
-      list.append(h("button.btn.au-more", { type: "button", onclick: () => { ui.limit += PAGE; paint(); } }, tn("log.more", { n: Math.min(PAGE, shown.length - page.length), left: shown.length - page.length })));
-    }
-  };
-
-  const toggle = (k) => {
-    if (ui.kinds.has(k)) ui.kinds.delete(k);
-    else ui.kinds.add(k);
-    ui.limit = PAGE;
-    ctx.setPendingFocus(`log-k-${k}`);
-    ctx.redraw();
-  };
-  const summary = h(
-    "section.au-sum",
-    { dataset: { auditSummary: "" }, "aria-label": tn("log.week") },
-    h("span.au-sum-h", null, tn("log.week")),
-    kinds.length ? kinds.map((k) => h("span.au-stat", { dataset: { kind: k } }, h("b", null, String(week[k] || 0)), tn(`log.kind.${k}`))) : null,
-  );
-  const chips = h(
-    "div.au-kinds",
-    { role: "group", "aria-label": tn("log.filter") },
-    h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.size ? "false" : "true", dataset: { fk: "log-k-all" }, onclick: () => { ui.kinds.clear(); ui.limit = PAGE; ctx.redraw(); } }, tn("log.all")),
-    kinds.map((k) =>
-      h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.has(k) ? "true" : "false", dataset: { fk: `log-k-${k}`, kind: k } }, h(`i.au-dot.k-${k}`, { "aria-hidden": "true" }), tn(`log.kind.${k}`), h("span.n.mono", null, String(totals[k]))),
-    ),
-  );
-  for (const b of chips.querySelectorAll("button[data-kind]")) b.addEventListener("click", () => toggle(b.dataset.kind));
-  const search = h("input.rg-q", {
-    type: "search",
-    placeholder: tn("log.search"),
-    "aria-label": tn("log.search"),
-    value: ui.q,
-    dataset: { fk: "log-q" },
-    oninput: (e) => {
-      ui.q = e.target.value;
-      ui.limit = PAGE;
-      paint();
-    },
-  });
-  const seg = h(
-    "nav.seg",
-    { "aria-label": tn("log.scope") },
-    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, tn("log.everything")),
-    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, tn("log.yours")),
-  );
-  paint();
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-log" },
-    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), count, h("span.sp"), seg),
-    h("div.scroll", null, h("div.set.wide.audit", null, summary, h("div.au-tools", null, search, chips), list)),
-  );
-}
-
-return { logView };
 })();
 
 // src/tour.js
@@ -24680,6 +24926,7 @@ const { forgetToken, githubConfig: rawGithubConfig, saveToken } = __mods["src/gi
 const { apiConfig } = __mods["src/sameorigin.js"];
 const { deliveryEntries, pendingEntries } = __mods["src/delivery.js"];
 const { docsForPending, planIssues } = __mods["src/ghlink.js"];
+const { inSet, underAgent } = __mods["src/counts.js"];
 const { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
@@ -24701,7 +24948,7 @@ const { sprintPicker, sprintSteps } = __mods["src/views/sprintswitch.js"];
 const { planProgress } = __mods["src/plan.js"];
 const { bindTour, isTourOpen, startTour, tourAfterRender } = __mods["src/tour.js"];
 const { discoverBoards } = __mods["src/boards.js"];
-const { sprintBanner } = __mods["src/views/common.js"];
+const { sprintBanner, setActionFilter } = __mods["src/views/common.js"];
 const { chooseMain, formatProjectHash, parseLocationHash } = __mods["src/catalog.js"];
 const { needsView } = __mods["src/views/needs.js"];
 const { agentTree, blockingItems, countLabel, flattenAgents } = __mods["src/writers.js"];
@@ -25166,17 +25413,33 @@ function agentNav(ctx, cur) {
       "nav",
       { "aria-labelledby": "agents-h", style: "display:flex;flex-direction:column;gap:2px" },
       nodes.map((node) =>
-        h(
-          "a.lane",
-          {
-            href: ctx.href("inbox", null, { agent: ctx.route.agent === node.id && cur === "inbox" ? null : node.id, lane: null, tab: null }),
-            aria: { label: countLabel(node) ? `${node.name}, ${countLabel(node)}` : node.name, current: cur === "inbox" && ctx.route.agent === node.id ? "true" : null },
-          },
+        countRow(
+          ctx,
+          { agent: node.id, lane: null },
+          ctx.sprintItems.filter((i) => underAgent(i, node.id)),
+          { current: cur === "inbox" && ctx.route.agent === node.id, name: node.name },
           node.name,
-          node.pending ? h("span.n.mono", null, String(node.pending)) : null,
         ),
       ),
     ),
+  );
+}
+
+/** A sidebar lane or agent: the open count opens that list, and a separate badge opens what waits on the operator. */
+function countRow(ctx, filter, list, { current, name }, ...label) {
+  const open = inSet("work", list, ctx).length;
+  const you = list.filter((i) => ctx.turn(i) === "you").length;
+  const to = (tab) => ctx.href("inbox", null, { ...filter, rigor: null, tab });
+  return h(
+    "div.lane-row",
+    null,
+    h(
+      "a.lane",
+      { href: to("work"), onclick: () => setActionFilter(null), aria: { label: `${name}, ${t("counts.open", { n: open })}`, current: current ? "true" : null } },
+      ...label,
+      open ? h("span.n.mono", null, String(open)) : null,
+    ),
+    you ? h("a.foryou.mono", { href: to(null), onclick: () => setActionFilter(null), title: t("counts.forYou"), "aria-label": t("counts.forYou.n", { n: you }) }, String(you)) : null,
   );
 }
 
@@ -25317,12 +25580,11 @@ function renderSide(ctx) {
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
-          { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), aria: { current: cur === v ? "page" : null } },
+          { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), onclick: v === "inbox" ? () => setActionFilter(null) : null, aria: { current: cur === v ? "page" : null } },
           icon(ic),
           t(`nav.${v}`),
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
           v === "needs" && across ? h("span.n.hot", { "aria-label": `${across} need you` }, String(across)) : null,
-          v === "log" ? h("span.n", { "aria-label": `${state.activity.length} entries` }, String(state.activity.length)) : null,
         ),
       ),
     ),
@@ -25331,15 +25593,18 @@ function renderSide(ctx) {
       ? h(
           "nav",
           { "aria-labelledby": "lanes-h", style: "display:flex;flex-direction:column;gap:2px" },
-          state.lanes.map((l) =>
-            h(
-              "a.lane",
-              { href: ctx.href("inbox", null, { lane: ctx.route.lane === l.id && cur === "inbox" ? null : l.id, tab: null }), aria: { current: cur === "inbox" && ctx.route.lane === l.id ? "true" : null } },
+          state.lanes.map((l) => {
+            const list = ctx.sprintItems.filter((i) => i.lane === l.id);
+            const current = cur === "inbox" && ctx.route.lane === l.id;
+            return countRow(
+              ctx,
+              { lane: l.id, agent: null },
+              list,
+              { current, name: l.name },
               h("span.dot", { style: { background: safeColor(l.color) }, "aria-hidden": "true" }),
               l.name,
-              h("span.n.mono", null, String(items.filter((i) => i.lane === l.id).length)),
-            ),
-          ),
+            );
+          }),
         )
       : h("p.empty-line", null, "No lanes on this board."),
     agentNav(ctx, cur),
@@ -25656,7 +25921,7 @@ function renderMbar(ctx) {
         : null,
       h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
       h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
-      h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+      h("a.ib", { href: ctx.href("inbox", null, {}), onclick: () => setActionFilter(null), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
   );
 }

@@ -73,7 +73,11 @@ export function contextFor(item, { question = null, pkg = null, main = true, pac
     const summary = text(item?.summary);
     const lede = text(item?.lede);
     context = readContext(null).context;
-    if (main && lede && summary && summary !== lede) context.why = summary;
+    if (main && lede && summary && summary !== lede) {
+      // A card summary is not a written reason, so it gets a neutral heading.
+      context.why = summary;
+      context.whyKey = "ctx.about";
+    }
     if (pkg && !packageShown) {
       derived = [
         { key: "ctx.changes", text: text(pkg.changes) },

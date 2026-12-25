@@ -80,7 +80,7 @@ export function contextBlock(ctx, item, opts = {}) {
     h(
       "div.ctx-body",
       null,
-      c.why ? [h("h4", null, t("ctx.why")), h("p", null, c.why)] : null,
+      c.why ? [h("h4", null, t(c.whyKey || "ctx.why")), h("p", null, c.why)] : null,
       c.graphic ? graphic(c.graphic) : null,
       rows.length ? [h("h4", null, t("ctx.options")), h("dl", null, rows.map((r) => [h("dt", null, r.label), h("dd", null, r.text)]))] : null,
       c.ifNoAnswer ? [h("h4", null, t("ctx.noAnswer")), h("p", null, c.ifNoAnswer)] : null,

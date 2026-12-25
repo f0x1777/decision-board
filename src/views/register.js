@@ -113,7 +113,10 @@ export function registerView(ctx) {
     const shown = ui.status && ui.status !== "pending" ? filtered.filter((e) => statusOf.get(e.id) === ui.status) : ui.status === "pending" ? [] : filtered;
     const needle = ui.q.trim().toLowerCase();
     const pend = (!ui.status || ui.status === "pending") && !ui.who && !ui.kind && !item && ui.range === "all" ? pending.filter((p) => !needle || `${p.id} ${p.title}`.toLowerCase().includes(needle)) : [];
-    const base = shown.length === all.length ? decCount(all.length) : tn("dec.countOf", { n: shown.length, total: all.length });
+    // Pending asks are listed too, so they count in both figures.
+    const n = shown.length + pend.length;
+    const total = all.length + pending.length;
+    const base = n === total ? decCount(total) : tn("dec.countOf", { n, total });
     count.textContent = `· ${pending.length ? `${tn("dec.pendingCount", { n: pending.length })} · ` : ""}${base}`;
     list.replaceChildren();
     if (!all.length && !pending.length) {

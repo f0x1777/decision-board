@@ -338,8 +338,11 @@ export function burnup(state, { start, end, live = null } = {}) {
     const counts = snap.counts && typeof snap.counts === "object" ? snap.counts : null;
     if (!counts) continue;
     let sum = 0;
-    for (const v of Object.values(counts)) if (Number.isFinite(v) && v >= 0) sum += v;
-    const total = Number.isFinite(snap.total) && snap.total >= 0 ? snap.total : sum;
+    // Cancelled items are out of scope, as in sprintProgress().
+    for (const [k, v] of Object.entries(counts)) if (k !== "cancelled" && Number.isFinite(v) && v >= 0) sum += v;
+    const cancelled = Number.isFinite(counts.cancelled) && counts.cancelled >= 0 ? counts.cancelled : 0;
+    // A stored total that adds up to every status, cancelled included, drops the cancelled ones too.
+    const total = Number.isFinite(snap.total) && snap.total >= 0 && snap.total !== sum + cancelled ? snap.total : sum;
     const done = Number.isFinite(counts.done) && counts.done >= 0 ? counts.done : 0;
     const at = typeof snap.at === "string" && !Number.isNaN(Date.parse(snap.at)) ? snap.at : null;
     byDate.set(date, at ? { date, total, done, at } : { date, total, done });

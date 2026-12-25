@@ -35,7 +35,9 @@ test("graphic shapes are checked", () => {
 test("without a context only what the card does not show is derived", () => {
   const pkg = { changes: "A flag turns on", undo: "Turn it off" };
   assert.equal(contextFor({ summary: "Short" }, {}), null, "the summary is already on screen");
-  assert.equal(contextFor({ summary: "Short", lede: "Long" }, {}).why, "Short");
+  const derived = contextFor({ summary: "Short", lede: "Long" }, {});
+  assert.equal(derived.why, "Short");
+  assert.equal(derived.whyKey, "ctx.about", "a summary is not shown as the reason for asking");
   assert.equal(contextFor({}, { pkg }), null, "the card already prints the package");
   assert.equal(contextFor({}, { pkg, packageShown: false }).derived.length, 2);
   assert.equal(contextFor({ context: {} }, {}), null);

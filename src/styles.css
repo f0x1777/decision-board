@@ -152,6 +152,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 @media(max-width:760px){.ctx-steps{display:block}.ctx-steps li{border-top:0;border-left:3px solid var(--edge2);padding:4px 0 4px 10px}.ctx-steps li.done{border-left-color:var(--green)}.ctx-steps li.now{border-left-color:var(--signal)}}
 .view{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
 .view>.scroll{flex:1;min-height:0;overflow:auto}
+/* Containing block for .sr-only (absolute): without it the page scrolls past the app. */
+.view>.scroll,.read,.list,.side{position:relative}
 .banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
 .banner b{color:var(--ink);font-weight:500}
 .banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
@@ -1815,3 +1817,12 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 /* A desktop page in half a narrow pane is unreadable, so those two frames stack first. */
 @container (max-width:760px){.cmp-desktop .cmp-frames{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:460px){.cmp-cols{grid-template-columns:minmax(0,1fr)}.cmp-pair{padding:12px 10px}.cmp-pair .slab-h .faces{display:none}}
+/* Counts that open their list */
+.lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
+a.foryou { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; text-decoration: none; }
+a.count, a.stale { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 24px; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.seg-n { opacity: .7; }
+.movement { margin-bottom: 12px; }
+.movement p { margin: 4px 0; }
+.empty-else { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }

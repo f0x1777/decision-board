@@ -18,7 +18,7 @@ test("the agent tree filters the inbox and a project without agents stays quiet"
   const tree = page.getByRole("navigation", { name: "Agents" });
   await expect(tree).toBeVisible();
   await expect(tree.getByRole("link", { name: /coordinator/ })).toBeVisible();
-  await expect(tree.getByRole("link", { name: /4 pending/ })).toBeVisible();
+  await expect(tree.getByRole("link", { name: /4 for you/ })).toBeVisible();
   await tree.getByRole("link", { name: /builder/ }).click();
   await expect(page).toHaveURL(/agent=builder/);
   await expect(page.locator(".item", { hasText: "GA-12" })).toBeVisible();
