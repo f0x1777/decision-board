@@ -15,7 +15,7 @@ async function openAnalytics(page, hash = "/#analytics") {
 
 test("analytics is in the nav and on the overview cards", async ({ page }) => {
   const errors = await openAnalytics(page, "/#overview");
-  await expect(page.locator("nav a.nav[href='#analytics'], nav a.nav[href$='/analytics']")).toBeVisible();
+  await expect(page.locator("nav[data-tour='views'] a[href$='analytics']")).toBeVisible();
   await expect(page.locator("#h-prog").locator("..").getByRole("link", { name: "Analytics" })).toBeVisible();
   await page.locator("#h-prs").locator("..").getByRole("link", { name: "Analytics" }).click();
   await page.waitForURL(/#(?:\/p\/[^/?#]+\/)?analytics(?:$|[/?])/);
@@ -36,6 +36,7 @@ test("a heatmap cell filters the event list, and a day bar selects that day", as
 
   const day = page.getByRole("button", { name: /Tue Dec 1 · / });
   await day.click();
+  await page.locator("button[data-when='day']").click();
   await expect(page.locator("#an-hours")).toContainText("Dec 1");
   await expect(page.locator("#an-hour-cap")).toContainText("Dec 1");
   expect(errors).toEqual([]);

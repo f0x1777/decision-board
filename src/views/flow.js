@@ -3,12 +3,12 @@
 
 import { h } from "../h.js";
 import { getLocale, t } from "../i18n.js";
-import { fmtHours, fmtMinutes } from "../flow.js";
+import { fmtHours, fmtMinutes, stageOf } from "../flow.js";
 import { isoDay, safeColor } from "../model.js";
+import { weekdayOf, zonedParts } from "../analytics.js";
 import { fmtTick, niceTicks } from "../chartaxis.js";
 import { backlogSteps, forecast, recentWindow, shiftDay } from "../anstats.js";
-import { dayAxis, dayText, legend, numbers, placeTip, rove, stale, tc, tipRow, weekdayName } from "./anparts.js";
-import { weekdayOf } from "../analytics.js";
+import { dayAxis, dayText, disclose, legend, moreList, numbers, placeTip, prItem, rove, stale, tc, tipRow, weekdayName } from "./anparts.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -22,9 +22,9 @@ function svg(tag, attrs, ...kids) {
 /** Text with `field` names set as code. */
 const code = (text) => text.split("`").map((part, i) => (i % 2 ? h("code", null, part) : part));
 
-/** Says which field is missing. Shown instead of a chart or number. */
+/** Says there is no data for a chart, in plain words, and which published field would fill it. */
 export function missing(text, id) {
-  return h("p.an-note.fl-missing", { dataset: { missing: id } }, code(t("an.flow.needs", { what: text })));
+  return h("div.fl-missing", { dataset: { missing: id } }, h("p.an-note", null, t("fx.noData")), h("p.an-note.fx-field", null, code(t("an.flow.needs", { what: text }))));
 }
 
 const rate = (v) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(v);
@@ -88,14 +88,14 @@ export function paceSection(flow, { start, end, todayIso, progress, laneId, open
 }
 
 /** "Is the backlog growing?": issues opened against closed per day, only when the board carries them. */
-export function intakeSection(state, flow, { todayIso, laneId, open: opened_ }) {
+export function intakeSection(state, flow, { todayIso, laneId, open: opened_, openIssues = null }) {
   const known = (Array.isArray(state.issueDays) ? state.issueDays : [])
     .filter((d) => d && d.date <= todayIso && Number.isFinite(d.opened) && Number.isFinite(d.closed))
     .sort((a, b) => a.date.localeCompare(b.date));
   const rows = known.filter((d) => d.date > shiftDay(todayIso, -7));
   const old = stale((known.length ? known : flow.stored.points.filter((p) => p.date <= todayIso)).at(-1)?.date, todayIso);
   const section = (title, verdict, ...body) =>
-    h("section.an-sec", { "aria-labelledby": "an-backlog", dataset: { flow: "backlog" } }, h("h2", { id: "an-backlog", dataset: { backlog: verdict } }, title), ...body);
+    h("section.an-sec", { "aria-labelledby": "an-backlog", dataset: { flow: "backlog" } }, h("h2", { id: "an-backlog", dataset: { backlog: verdict } }, title), ...body, openIssues);
   if (!rows.length) {
     // No tracker data: say what the sprint's own tasks did, and name the missing field. Nothing is invented.
     const w = recentWindow(flow.stored.points);
@@ -135,8 +135,17 @@ export function intakeSection(state, flow, { todayIso, laneId, open: opened_ }) 
   );
 }
 
+/** Pull requests merged inside the days the chart covers, newest first. */
+function mergedRecords(flow, todayIso, tz) {
+  const days = new Set(flow.merged.days.map((d) => d.day));
+  return flow.records
+    .map((r) => ({ ...r, day: r.mergedAt ? zonedParts(r.mergedAt, tz)?.day : null }))
+    .filter((r) => r.day && days.has(r.day))
+    .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
+}
+
 /** Merged per day, with the 7-day average as a dot over each column and a dated x axis. */
-export function mergedSection(flow, todayIso, tableMerged, open) {
+export function mergedSection(flow, todayIso, tableMerged, open, tz) {
   const { days, total, missing: miss } = flow.merged;
   const axis = niceTicks(Math.max(0, ...days.map((d) => Math.max(d.merged, d.avg7))));
   const tip = h("div.an-tip.fl-tip", { hidden: true, "aria-hidden": "true" });
@@ -169,6 +178,7 @@ export function mergedSection(flow, todayIso, tableMerged, open) {
           "div",
           null,
           h("p.an-cap", null, tc("an.merged.cap", total)),
+          total ? disclose("merged", t("fx.whichPrs"), open, moreList(mergedRecords(flow, todayIso, tz), (r) => prItem(r, dayText(r.day)))) : null,
           undated > 0 ? h("p.an-note", null, tc("an.merged.undated", undated)) : null,
           h(
             "div.an-chart",
@@ -182,7 +192,7 @@ export function mergedSection(flow, todayIso, tableMerged, open) {
   );
 }
 
-function statTile(id, label, stat, fmt, need, extra) {
+export function statTile(id, label, stat, fmt, need, extra) {
   return h(
     "div.kpi.fl-stat",
     { dataset: { stat: id } },
@@ -191,27 +201,33 @@ function statTile(id, label, stat, fmt, need, extra) {
   );
 }
 
-export function timesSection(flow) {
+/** "How long does a pull request take?": each median sits on its own chart over days. */
+export function timesSection(flow, { toMerge, inQueue }) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "fl-times", dataset: { flow: "times" } },
-    h("h2", { id: "fl-times" }, t("an.times.title")),
+    h("h2", { id: "fl-times" }, t("fx.times.title")),
+    h("p.an-note", null, t("fx.times.lead")),
     h(
-      "div.kpis.fl-stats",
+      "div.an-two",
       null,
-      statTile("cycle", t("an.times.cycle"), flow.cycle, fmtHours, "`openedAt` + `mergedAt`"),
-      statTile("queue", t("an.times.queue"), flow.queue, fmtHours, "`queueEnteredAt` + `mergedAt`"),
-      statTile("ci", t("an.times.ci"), flow.ci, fmtMinutes, "`ciMinutes`", t("an.times.total", { v: fmtMinutes(flow.ci.total) })),
+      h("div", null, statTile("cycle", t("an.times.cycle"), flow.cycle, fmtHours, "`openedAt` + `mergedAt`"), toMerge),
+      h("div", null, statTile("queue", t("an.times.queue"), flow.queue, fmtHours, "`queueEnteredAt` + `mergedAt`"), inQueue),
     ),
+    statTile("ci", t("an.times.ci"), flow.ci, fmtMinutes, "`ciMinutes`", t("an.times.total", { v: fmtMinutes(flow.ci.total) })),
   );
 }
 
-export function funnelSection(flow, defaultStages) {
+/** "Where is each pull request now?": each stage opens its own list. */
+export function funnelSection(flow, defaultStages, open) {
   const { rows, total, missing: miss } = flow.funnel;
+  const label = (r) => (defaultStages && r.id ? t(`an.stage.${r.id}`) : r.label);
+  const line = (r) => [h("i.stg-dot", { style: { background: safeColor(r.color) }, "aria-hidden": "true" }), h("span", null, label(r)), h("b", null, String(r.count))];
   return h(
     "section.an-sec",
     { "aria-labelledby": "fl-funnel", dataset: { flow: "funnel" } },
     h("h2", { id: "fl-funnel" }, t("an.funnel.title"), total ? h("span", null, tc("an.times.prs", total)) : null),
+    h("p.an-note", null, t("fx.funnel.lead")),
     miss
       ? missing(t("an.funnel.need"), "funnel")
       : h(
@@ -221,7 +237,13 @@ export function funnelSection(flow, defaultStages) {
           h(
             "ul.fn-list",
             null,
-            rows.map((r) => h("li", { dataset: { stage: r.id } }, h("i.stg-dot", { style: { background: safeColor(r.color) }, "aria-hidden": "true" }), h("span", null, defaultStages ? t(`an.stage.${r.id}`) : r.label), h("b", null, String(r.count)))),
+            rows.map((r) =>
+              h(
+                "li",
+                { dataset: { stage: r.id } },
+                r.count ? disclose(`stage-${r.id}`, line(r), open, moreList(flow.records.filter((rec) => stageOf(rec, flow.stages) === r.id), (rec) => prItem(rec))) : h("div.fn-none", null, line(r)),
+              ),
+            ),
           ),
         ),
   );
