@@ -120,6 +120,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .seg [aria-current="page"],.seg [aria-current="true"],.seg [aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
 .view{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
 .view>.scroll{flex:1;min-height:0;overflow:auto}
+/* Containing block for .sr-only (absolute): without it the page scrolls past the app. */
+.view>.scroll,.read,.list,.side{position:relative}
 .banner{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--edge);background:var(--wash);color:var(--mute);font-size:12px;flex:none;flex-wrap:wrap}
 .banner b{color:var(--ink);font-weight:500}
 .banner a,.banner .btn{color:var(--signal);font-weight:500;margin-left:auto}
