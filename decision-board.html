@@ -1709,6 +1709,55 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .sprintcard .plan-side span{white-space:normal}
 .pill.from{height:20px;font-size:11px}
 
+/* current vs proposed */
+.cmp{container-type:inline-size;display:flex;flex-direction:column;gap:12px;min-width:0;margin:0 0 16px}
+.cmp-head,.cmp-pair-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cmp-head h3{margin:0;font-size:13px;font-weight:600}
+.cmp-count{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+.cmp-pair{min-width:0;padding:14px 16px;border-radius:16px;background:var(--panel);box-shadow:var(--lift);display:flex;flex-direction:column;gap:10px}
+.cmp-pair h4{margin:0;font-size:13px;font-weight:600}
+.cmp-pair .slab{margin:2px 0 0}
+.cmp-invalid p,.cmp-note{margin:0;color:var(--mute)}
+.cmp-tools{display:flex;flex-wrap:wrap;gap:8px}
+.cmp-seg{display:inline-flex;align-self:flex-start;gap:2px;padding:2px;border-radius:var(--r-s);background:var(--wash2)}
+.cmp-seg button{min-height:28px;padding:0 10px;border-radius:6px;color:var(--mute)}
+.cmp-seg button[aria-pressed="true"]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink);font-weight:500}
+.cmp-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.cmp-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cmp-side-h,.cmp-overlay .cmp-side-h{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
+.cmp-side-h b{font-weight:600}
+.cmp-meta{color:var(--mute);font-size:12px}
+.cmp-meta a{text-decoration:underline}
+.cmp-text{margin:0;padding:10px 12px;border-radius:var(--r-s);background:var(--wash);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+.cmp-text del{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.cmp-text ins{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--green);background:color-mix(in srgb,var(--green) 16%,transparent)}
+.cmp-empty{margin:0;padding:18px 12px;border:1px dashed var(--edge2);border-radius:var(--r-s);color:var(--mute);text-align:center}
+.cmp-shot{display:block;width:100%;border-radius:var(--r-s);box-shadow:0 0 0 1px var(--edge2);overflow:hidden;cursor:zoom-in}
+.cmp-shot img,.cmp-layer img{display:block;width:100%;height:auto}
+.cmp-mobile .cmp-shot{max-width:390px}
+.cmp-overlay{display:flex;flex-direction:column;gap:6px}
+.cmp-mobile .cmp-overlay{max-width:390px}
+.cmp-range{width:100%;height:44px;margin:0;accent-color:var(--signal);touch-action:pan-y}
+.cmp-ends{display:flex;justify-content:space-between;gap:12px}
+.cmp-ends>:last-child{text-align:right}
+.cmp-stage{--split:50%;display:grid;position:relative;background:var(--wash2);border-radius:var(--r-s);box-shadow:0 0 0 1px var(--edge2);overflow:hidden}
+.cmp-layer{grid-area:1/1;align-self:start;min-width:0}
+.cmp-layer.cmp-current{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.cmp-layer.cmp-proposed{clip-path:inset(0 0 0 var(--split))}
+.cmp-divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;margin-left:-1px;background:var(--signal);pointer-events:none}
+.cmp-frame{--scale:1;position:relative;width:100%;max-width:var(--w);height:calc(var(--h) * var(--scale));overflow:hidden;border-radius:var(--r-s);box-shadow:0 0 0 1px var(--edge2);background:#fff}
+.cmp-frame iframe{position:absolute;top:0;left:0;width:var(--w);height:var(--h);border:0;transform:scale(var(--scale));transform-origin:0 0}
+.cmp-open{align-self:flex-start}
+.cmp-full{width:min(1400px,96vw);max-height:92vh;padding:0;border:0;border-radius:var(--r);background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+.cmp-full[open]{display:flex;flex-direction:column}
+.cmp-full::backdrop{background:rgba(0,0,0,.6)}
+.cmp-full-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--edge)}
+.cmp-full-scroll{overflow:auto;min-height:0;text-align:center}
+.cmp-full img{display:block;max-width:100%;height:auto;margin:0 auto}
+/* A desktop page in half a narrow pane is unreadable, so those two frames stack first. */
+@container (max-width:760px){.cmp-desktop .cmp-frames{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:460px){.cmp-cols{grid-template-columns:minmax(0,1fr)}.cmp-pair{padding:12px 10px}.cmp-pair .slab-h .faces{display:none}}
+
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -2576,6 +2625,19 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     },
     {
       "id": "WEB-12",
+      "comparisons": [
+        {
+          "id": "hero-copy",
+          "title": "Hero",
+          "kind": "text",
+          "current": {
+            "text": "Search your documents."
+          },
+          "proposed": {
+            "text": "Find any document in seconds."
+          }
+        }
+      ],
       "kind": "task",
       "title": "Review the v1.0 landing copy",
       "summary": "Draft is in the PR preview · 6 sections",
@@ -4550,9 +4612,188 @@ function ring(fraction, color) {
 return { h, append, icon, ring };
 })();
 
+// src/compare.js
+__mods["src/compare.js"] = (() => {
+// Current-vs-proposed comparisons on an item: validation, safe sources and the word diff.
+// Pure: no DOM here. The view is src/views/compare.js.
+
+const MAX_COMPARISONS = 12;
+const MAX_COMPARE_TEXT = 4000;
+const VIEWPORTS = ["desktop", "mobile"];
+const KINDS = ["text", "image", "html"];
+
+// Plain ASCII only: no ":", "%", "?", "#", "\" or whitespace, so a URL parser
+// cannot turn the string into a scheme or into an encoded "..".
+const RELATIVE = /^compare\/[A-Za-z0-9._~@+/-]+$/;
+
+const dotSegment = (path) => path.split(/[/\\]/).some((part) => /^(?:\.|%2e)(?:\.|%2e)$/i.test(part));
+
+/** A relative path under compare/, or null. */
+function compareRelative(src) {
+  return typeof src === "string" && RELATIVE.test(src) && !dotSegment(src) ? src : null;
+}
+
+/** An image source: a path under compare/ or an https URL. */
+function compareImageSrc(src) {
+  if (compareRelative(src)) return src;
+  if (typeof src !== "string" || !/^https:\/\//i.test(src) || /[\s\u0000-\u001f\\]/.test(src)) return null;
+  if (dotSegment(src.split(/[?#]/)[0])) return null;
+  try {
+    return new URL(src).protocol === "https:" ? src : null;
+  } catch {
+    return null;
+  }
+}
+
+const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+const short = (v, max) => (typeof v === "string" && v.trim() && v.length <= max ? v.trim() : "");
+const size = (v) => (Number.isInteger(v) && v > 0 && v <= 20000 ? v : null);
+
+/** Thrown inside validation only; `key` is an i18n key. */
+class Invalid extends Error {
+  constructor(key, vars) {
+    super(key);
+    this.key = key;
+    this.vars = vars;
+  }
+}
+
+function readSide(raw, kind, name) {
+  if (raw === null) return null;
+  if (!isObject(raw)) throw new Invalid("cmp.bad.side", { side: name });
+  const side = {
+    label: short(raw.label, 80),
+    source: short(raw.source, 500),
+    capturedAt: "",
+  };
+  if (raw.capturedAt != null) {
+    const at = raw.capturedAt;
+    if (typeof at !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(at) || Number.isNaN(Date.parse(at))) throw new Invalid("cmp.bad.date", { side: name });
+    side.capturedAt = at;
+  }
+  if (kind === "text") {
+    if (!short(raw.text, MAX_COMPARE_TEXT)) throw new Invalid("cmp.bad.text", { side: name, max: MAX_COMPARE_TEXT });
+    side.text = raw.text;
+  } else if (kind === "html") {
+    side.src = compareRelative(raw.src);
+    if (!side.src) throw new Invalid("cmp.bad.html", { side: name });
+  } else {
+    const list = Array.isArray(raw.images) ? raw.images : [];
+    if (!list.length || list.length > VIEWPORTS.length) throw new Invalid("cmp.bad.images", { side: name });
+    side.images = {};
+    for (const image of list) {
+      if (!VIEWPORTS.includes(image?.viewport) || side.images[image.viewport]) throw new Invalid("cmp.bad.images", { side: name });
+      const src = compareImageSrc(image.src);
+      if (!src) throw new Invalid("cmp.bad.src", { side: name });
+      side.images[image.viewport] = { src, width: size(image.width), height: size(image.height) };
+    }
+  }
+  return side;
+}
+
+/** { ok: true, pair } or { ok: false, title, key, vars }. Never throws. */
+function validateComparison(spec, seen = new Set()) {
+  const title = short(spec?.title, 140);
+  try {
+    if (!isObject(spec)) throw new Invalid("cmp.bad.object");
+    const id = short(spec.id, 80);
+    if (!id) throw new Invalid("cmp.bad.id");
+    if (seen.has(id)) throw new Invalid("cmp.bad.duplicate", { id });
+    seen.add(id);
+    if (!title) throw new Invalid("cmp.bad.title");
+    if (!KINDS.includes(spec.kind)) throw new Invalid("cmp.bad.kind");
+    const current = readSide(spec.current, spec.kind, "current");
+    const proposed = readSide(spec.proposed, spec.kind, "proposed");
+    if (!current && !proposed) throw new Invalid("cmp.bad.bothNull");
+    const question = typeof spec.question === "string" ? spec.question : "";
+    return { ok: true, pair: { id, title, kind: spec.kind, current, proposed, question } };
+  } catch (err) {
+    if (!(err instanceof Invalid)) return { ok: false, title, key: "cmp.bad.object" };
+    return { ok: false, title, key: err.key, vars: err.vars };
+  }
+}
+
+/**
+ * Every entry of `item.comparisons`, validated. Entries past the cap are reported, not dropped silently.
+ * With the board's `questions`, a pair linking another item's question is invalid: it must not answer it.
+ */
+function readComparisons(item, questions = []) {
+  const list = Array.isArray(item?.comparisons) ? item.comparisons : [];
+  const seen = new Set();
+  const out = list.slice(0, MAX_COMPARISONS).map((spec) => {
+    const entry = validateComparison(spec, seen);
+    const q = entry.ok && entry.pair.question ? questions.find((x) => x?.id === entry.pair.question) : null;
+    if (!q || q.item === item.id) return entry;
+    return { ok: false, title: entry.pair.title, key: "cmp.bad.foreign", vars: { id: q.id, item: q.item } };
+  });
+  if (list.length > MAX_COMPARISONS) out.push({ ok: false, title: "", key: "cmp.bad.tooMany", vars: { max: MAX_COMPARISONS, n: list.length } });
+  return out;
+}
+
+const TOKEN = /\s+|[\p{L}\p{M}\p{N}_'’]+|[^\s\p{L}\p{M}\p{N}_'’]/gu;
+
+/**
+ * Word-level diff as [{ type: "same" | "del" | "ins", text }]. Within one
+ * changed stretch every removal comes before every addition, so a rewritten
+ * phrase reads as one phrase rather than alternating words.
+ */
+function diffWords(before, after) {
+  const a = String(before).match(TOKEN) || [];
+  const b = String(after).match(TOKEN) || [];
+  const width = b.length + 1;
+  const lcs = new Uint16Array((a.length + 1) * width);
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      lcs[i * width + j] = a[i] === b[j] ? lcs[(i + 1) * width + j + 1] + 1 : Math.max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
+    }
+  }
+  const out = [];
+  let del = "";
+  let ins = "";
+  let same = "";
+  const flushChange = () => {
+    if (del) out.push({ type: "del", text: del });
+    if (ins) out.push({ type: "ins", text: ins });
+    del = "";
+    ins = "";
+  };
+  const flushSame = () => {
+    if (same) out.push({ type: "same", text: same });
+    same = "";
+  };
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      // A space between two changed words belongs to the change, on both sides.
+      if ((del || ins) && /^\s+$/.test(a[i]) && !(i + 1 < a.length && a[i + 1] === b[j + 1])) {
+        del += a[i];
+        ins += b[j];
+      } else {
+        flushChange();
+        same += a[i];
+      }
+      i += 1;
+      j += 1;
+    } else {
+      flushSame();
+      if (j >= b.length || (i < a.length && lcs[(i + 1) * width + j] >= lcs[i * width + j + 1])) del += a[i++];
+      else ins += b[j++];
+    }
+  }
+  flushChange();
+  flushSame();
+  return out;
+}
+
+return { MAX_COMPARISONS, MAX_COMPARE_TEXT, VIEWPORTS, compareRelative, compareImageSrc, validateComparison, readComparisons, diffWords };
+})();
+
 // src/model.js
 __mods["src/model.js"] = (() => {
+const { readComparisons } = __mods["src/compare.js"];
 // Pure derivations over the resolved board state. No DOM in here.
+
 
 const STATUSES = {
   todo: "To do",
@@ -4787,6 +5028,25 @@ const questionFor = (item, state) => resolveRef(item, state?.questions, "questio
 const packageFor = (item, state) => resolveRef(item, state?.packages, "package", state?.items);
 
 /**
+ * Every question the operator answers on an item: its own, then those of its
+ * valid comparison pairs. A pair that cannot be drawn cannot ask anything.
+ */
+function itemQuestions(item, state) {
+  const own = questionFor(item, state);
+  const out = own ? [own] : [];
+  for (const entry of readComparisons(item, state?.questions)) {
+    const q = entry.ok && entry.pair.question ? (state?.questions || []).find((x) => x.id === entry.pair.question) : null;
+    if (q && !out.includes(q)) out.push(q);
+  }
+  return out;
+}
+
+/** The first of them still waiting for an answer, else the item's own. */
+function openQuestionFor(item, state) {
+  return itemQuestions(item, state).find((q) => !q.answer) || questionFor(item, state) || null;
+}
+
+/**
  * Who or what an open item waits on. `waitingOn.kind` names it; the page groups the Waiting tab by it.
  * Order here is display order.
  */
@@ -4847,10 +5107,10 @@ function turn(item, state) {
     return "you";
   }
   if (item.kind === "decision") {
-    const q = questionFor(item, state);
+    const asked = itemQuestions(item, state);
     // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
-    if (!q) return "waiting";
-    if (q.answer) return "resolved";
+    if (!asked.length) return "waiting";
+    if (asked.every((x) => x.answer)) return "resolved";
     return item.needs === "agent" ? "waiting" : "you";
   }
   return item.needs === "you" ? "you" : "waiting";
@@ -5301,7 +5561,7 @@ function densityOf(project, pref = null) {
   return project?.density === "full" ? "full" : "compact";
 }
 
-return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, WAIT_KINDS, WAIT_UNSPECIFIED, WAIT_REF_MAX, WAIT_NOTE_MAX, WAIT_NEEDS_REF, waitingOnOf, waitingOnProblems, waitKind, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount, DENSITIES, densityOf };
+return { STATUSES, LINK_STATES, LINK_ORDER, canonical, jsonEqual, changedKeys, parseDay, isoDay, addDays, daysBetween, nowFor, todayFor, fmtDay, fmtDayLong, fmtStamp, ago, sprintRange, spanRange, PROGRESS_ORDER, progressOf, sprintPhase, lengthLabel, validateSprint, lastBy, confirmation, detailBrief, subline, taskBlockers, questionFor, packageFor, itemQuestions, openQuestionFor, WAIT_KINDS, WAIT_UNSPECIFIED, WAIT_REF_MAX, WAIT_NOTE_MAX, WAIT_NEEDS_REF, waitingOnOf, waitingOnProblems, waitKind, turn, stepsByWho, ACTION_TYPES, actionType, actionCounts, linkCounts, workCounts, linkCountLabel, prMergeStatus, detectWorkUrl, linkKind, ISSUE_ORDER, issueStatus, issueCoverage, linkStateSummary, itemsInSprint, sprintProgress, groupProgress, dueIn, TITLE_MAX, safeColor, PROJECT_PALETTE, sanitizeColor, hashProjectColor, resolveProjectColor, titleWarning, excerpt, previewDataset, isPreviewDataImage, isAllowedDataUrl, safeUrl, explicitUrl, linkAttachmentName, attachmentPreviewUrl, formatByteCount, DENSITIES, densityOf };
 })();
 
 // src/action.js
@@ -6064,6 +6324,48 @@ const EN = {
   "nest.options": "Options",
   "nest.answered": "Answered",
   "nest.needs": "Needs: {who}",
+  "cmp.title": "Current vs proposed",
+  "cmp.decided": "{done} of {total} decided",
+  "cmp.current": "Current",
+  "cmp.proposed": "Proposed",
+  "cmp.new": "New",
+  "cmp.removed": "Removed",
+  "cmp.answered": "Decided",
+  "cmp.none.current": "Nothing here today.",
+  "cmp.none.proposed": "This is removed.",
+  "cmp.source": "Source",
+  "cmp.captured": "Captured",
+  "cmp.textView": "Text view",
+  "cmp.changes": "Show changes",
+  "cmp.clean": "Clean text",
+  "cmp.viewport": "Screen width",
+  "cmp.desktop": "Desktop",
+  "cmp.mobile": "Mobile",
+  "cmp.imageView": "Image view",
+  "cmp.sideBySide": "Side by side",
+  "cmp.overlay": "Overlay",
+  "cmp.slider": "Divider between current (left) and proposed (right)",
+  "cmp.full": "Open full size",
+  "cmp.close": "Close",
+  "cmp.noCapture": "No {viewport} capture.",
+  "cmp.openTab": "Open in a new tab",
+  "cmp.sharedWith": "Decided together with “{title}”.",
+  "cmp.noQuestion": "Question {id} is not on the board.",
+  "cmp.invalid": "This comparison cannot be shown.",
+  "cmp.bad.object": "It is not an object.",
+  "cmp.bad.id": "It has no id.",
+  "cmp.bad.duplicate": "The id {id} is used twice.",
+  "cmp.bad.title": "It has no title, or the title is over 140 characters.",
+  "cmp.bad.kind": "The kind must be text, image or html.",
+  "cmp.bad.side": "The {side} side must be an object or null.",
+  "cmp.bad.bothNull": "Both sides are null.",
+  "cmp.bad.date": "The {side} capture date is not an ISO date-time.",
+  "cmp.bad.text": "The {side} text is missing or over {max} characters.",
+  "cmp.bad.html": "The {side} src must be a relative path under compare/.",
+  "cmp.bad.images": "The {side} side needs one desktop or mobile image, at most one of each.",
+  "cmp.bad.src": "A {side} image src must be a path under compare/ or an https URL.",
+  "cmp.bad.foreign": "Question {id} belongs to item {item}.",
+  "cmp.bad.tooMany": "Only the first {max} of {n} comparisons are shown.",
 };
 
 const ES = {
@@ -6725,6 +7027,48 @@ const ES = {
   "nest.options": "Opciones",
   "nest.answered": "Respondida",
   "nest.needs": "Necesita: {who}",
+  "cmp.title": "Actual vs propuesto",
+  "cmp.decided": "{done} de {total} decididos",
+  "cmp.current": "Actual",
+  "cmp.proposed": "Propuesto",
+  "cmp.new": "Nuevo",
+  "cmp.removed": "Se elimina",
+  "cmp.answered": "Decidido",
+  "cmp.none.current": "Hoy no existe.",
+  "cmp.none.proposed": "Se elimina.",
+  "cmp.source": "Fuente",
+  "cmp.captured": "Capturado",
+  "cmp.textView": "Vista del texto",
+  "cmp.changes": "Ver cambios",
+  "cmp.clean": "Texto limpio",
+  "cmp.viewport": "Ancho de pantalla",
+  "cmp.desktop": "Escritorio",
+  "cmp.mobile": "Celular",
+  "cmp.imageView": "Vista de la imagen",
+  "cmp.sideBySide": "Lado a lado",
+  "cmp.overlay": "Superpuestas",
+  "cmp.slider": "Divisor entre actual (izquierda) y propuesto (derecha)",
+  "cmp.full": "Abrir en tamaño completo",
+  "cmp.close": "Cerrar",
+  "cmp.noCapture": "Sin captura de {viewport}.",
+  "cmp.openTab": "Abrir en una pestaña nueva",
+  "cmp.sharedWith": "Se decide junto con “{title}”.",
+  "cmp.noQuestion": "La pregunta {id} no está en el tablero.",
+  "cmp.invalid": "No se puede mostrar esta comparación.",
+  "cmp.bad.object": "No es un objeto.",
+  "cmp.bad.id": "No tiene id.",
+  "cmp.bad.duplicate": "El id {id} está repetido.",
+  "cmp.bad.title": "No tiene título, o supera los 140 caracteres.",
+  "cmp.bad.kind": "El tipo debe ser text, image o html.",
+  "cmp.bad.side": "El lado {side} debe ser un objeto o null.",
+  "cmp.bad.bothNull": "Los dos lados son null.",
+  "cmp.bad.date": "La fecha de captura de {side} no es ISO con hora.",
+  "cmp.bad.text": "Falta el texto de {side}, o supera los {max} caracteres.",
+  "cmp.bad.html": "El src de {side} debe ser una ruta relativa dentro de compare/.",
+  "cmp.bad.images": "El lado {side} necesita una imagen desktop o mobile, como máximo una de cada una.",
+  "cmp.bad.src": "Cada imagen de {side} debe estar en compare/ o ser una URL https.",
+  "cmp.bad.foreign": "La pregunta {id} pertenece al ítem {item}.",
+  "cmp.bad.tooMany": "Solo se muestran las primeras {max} de {n} comparaciones.",
 };
 
 const DICT = { en: EN, es: ES };
@@ -8929,10 +9273,10 @@ function acceptTarget(item, state) {
   if (!rec || !item) return null;
   if (item.kind === "decision") {
     const q = questionFor(item, state);
-    if (!q) return null;
+    // One step never overwrites a recorded answer; changing one is an explicit choice on the card.
+    if (!q || q.answer) return null;
     const opt = (q.options || []).find((entry) => entry.id === rec.option);
     if (!opt) return null;
-    if (q.answer?.choice === opt.id) return null;
     return { kind: "answer", questionId: q.id, choice: opt.id };
   }
   if (item.kind === "confirm") {
@@ -9015,7 +9359,7 @@ return { detectWorkUrl, linkKind, DEFAULT_BLOCKED_HOURS, blockedAfterHours, bloc
 
 // src/writers.js
 __mods["src/writers.js"] = (() => {
-const { turn, nowFor, questionFor } = __mods["src/model.js"];
+const { itemQuestions, turn, nowFor, questionFor } = __mods["src/model.js"];
 const { isStuck } = __mods["src/decide.js"];
 // Several writers, one project. Each file is merged by id. The page only reads.
 
@@ -9195,6 +9539,7 @@ function annotateAnswers(payload, board) {
     if (item.id) byId.set(item.id, item.agent);
     const qid = item.question || questionFor(item, board)?.id;
     if (qid) byQuestion.set(qid, item.agent);
+    for (const q of itemQuestions(item, board)) byQuestion.set(q.id, item.agent);
   }
   const out = payload && typeof payload === "object" ? payload : {};
   for (const answer of out.answers || []) {
@@ -14254,6 +14599,308 @@ function fromPill(ctx, it) {
 return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actionBadge, actionSummary, actionChips, statusIcon, statusPill, linkPill, laneDot, topbar, shortDay, sprintBanner, relTimeEl, agoTime, confirmInPlace, dayHeading, dueLabel, issueDetail, issueBar, prCount, workLine, planText, planLaneText, fromPill };
 })();
 
+// src/views/compare.js
+__mods["src/views/compare.js"] = (() => {
+const { h } = __mods["src/h.js"];
+const { diffWords, readComparisons, VIEWPORTS } = __mods["src/compare.js"];
+const { explicitUrl, itemQuestions } = __mods["src/model.js"];
+const { t } = __mods["src/i18n.js"];
+const { relTimeEl } = __mods["src/views/common.js"];
+// The current-vs-proposed view. Board strings become text nodes; sources were
+// checked in ../compare.js. HTML previews only ever load in sandbox="" frames.
+
+
+const FRAME = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 720 } };
+
+/**
+ * `renderQuestion(question)` draws the board's own answer card under the first
+ * pair that links a question. Without it (focus mode) the pairs are read only.
+ */
+function renderComparisons(ctx, item, renderQuestion) {
+  const entries = readComparisons(item, ctx.state.questions);
+  if (!entries.length) return null;
+  const questions = new Map((ctx.state.questions || []).map((q) => [q.id, q]));
+  const pairs = entries.filter((e) => e.ok).map((e) => e.pair);
+  // Only pairs that ask a question on the board can be decided.
+  const linked = pairs.filter((p) => questions.has(p.question));
+  const decided = linked.filter((p) => questions.get(p.question).answer).length;
+  const firstFor = new Map();
+  return h(
+    "section.cmp",
+    { "aria-label": t("cmp.title") },
+    h(
+      "div.cmp-head",
+      null,
+      h("h3", null, t("cmp.title")),
+      linked.length ? h("span.cmp-count", { dataset: { cmpCount: "" } }, t("cmp.decided", { done: decided, total: linked.length })) : null,
+    ),
+    entries.map((entry) => {
+      if (!entry.ok) {
+        return h(
+          "article.cmp-pair.cmp-invalid",
+          { dataset: { cmpInvalid: "" } },
+          entry.title ? h("h4", null, entry.title) : null,
+          h("p", null, `${t("cmp.invalid")} ${t(entry.key, entry.vars)}`),
+        );
+      }
+      const pair = entry.pair;
+      const q = pair.question ? questions.get(pair.question) : null;
+      const first = q ? firstFor.get(q.id) : null;
+      if (q && !first) firstFor.set(q.id, pair);
+      let answer = null;
+      if (pair.question && !q) answer = h("p.cmp-note", null, t("cmp.noQuestion", { id: pair.question }));
+      else if (first) answer = h("p.cmp-note", null, t("cmp.sharedWith", { title: first.title }));
+      else if (q && renderQuestion) answer = renderQuestion(q);
+      return pairCard(ctx, item, pair, q, answer);
+    }),
+  );
+}
+
+/** True when a valid pair shows this item's question, so the page must not draw it twice. */
+function questionShownInPairs(item, state, questionId) {
+  return Boolean(questionId) && itemQuestions(item, state).some((q) => q.id === questionId) && readComparisons(item, state.questions).some((e) => e.ok && e.pair.question === questionId);
+}
+
+function pairCard(ctx, item, pair, q, answer) {
+  ctx.ui.compare ||= {};
+  const view = (ctx.ui.compare[`${item.id}/${pair.id}`] ||= {});
+  const badge = !pair.current ? t("cmp.new") : !pair.proposed ? t("cmp.removed") : null;
+  const body = { text: textBody, image: imageBody, html: htmlBody }[pair.kind](ctx, pair, view);
+  return h(
+    "article.cmp-pair",
+    { dataset: { cmpPair: pair.id, cmpKind: pair.kind } },
+    h(
+      "div.cmp-pair-head",
+      null,
+      h("h4", null, pair.title),
+      badge ? h("span.pill", { dataset: { cmpBadge: "" } }, badge) : null,
+      q?.answer ? h("span.pill.grn", null, t("cmp.answered")) : null,
+    ),
+    body,
+    answer,
+  );
+}
+
+/** A segmented control. Pressing a button stores the choice and calls `paint` without redrawing the page. */
+function choice(label, options, view, key, paint) {
+  const buttons = options.map(([value, text]) =>
+    h(
+      "button",
+      {
+        type: "button",
+        dataset: { value },
+        aria: { pressed: view[key] === value },
+        onclick: () => {
+          view[key] = value;
+          for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.value === value));
+          paint();
+        },
+      },
+      text,
+    ),
+  );
+  return h("div.cmp-seg", { role: "group", "aria-label": label }, buttons);
+}
+
+function sideHead(ctx, name, side) {
+  if (!side) return h("header.cmp-side-h", null, h("b", null, t(`cmp.${name}`)));
+  const url = explicitUrl(side.source);
+  return h(
+    "header.cmp-side-h",
+    null,
+    h("b", null, t(`cmp.${name}`), side.label ? ` · ${side.label}` : ""),
+    side.source
+      ? h("span.cmp-meta", null, `${t("cmp.source")}: `, url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, side.source) : side.source)
+      : null,
+    side.capturedAt ? h("span.cmp-meta", null, `${t("cmp.captured")}: `, relTimeEl(side.capturedAt, ctx, { abs: true })) : null,
+  );
+}
+
+function columns(ctx, pair, content, cls = "") {
+  return h(
+    `div.cmp-cols${cls}`,
+    null,
+    ["current", "proposed"].map((name) => {
+      const side = pair[name];
+      return h(
+        "div.cmp-side",
+        { dataset: { cmpSide: name } },
+        sideHead(ctx, name, side),
+        side ? content(side, name) : h("p.cmp-empty", null, t(name === "current" ? "cmp.none.current" : "cmp.none.proposed")),
+      );
+    }),
+  );
+}
+
+function textBody(ctx, pair, view) {
+  const both = pair.current && pair.proposed;
+  view.mode ||= "changes";
+  const parts = both ? diffWords(pair.current.text, pair.proposed.text) : null;
+  const host = h("div");
+  const paint = () => {
+    host.replaceChildren(
+      columns(ctx, pair, (side, name) => {
+        if (!parts || view.mode === "clean") return h("p.cmp-text", null, side.text);
+        const own = name === "current" ? "del" : "ins";
+        return h(
+          "p.cmp-text",
+          null,
+          parts.filter((p) => p.type === "same" || p.type === own).map((p) => (p.type === "same" ? p.text : h(own, null, p.text))),
+        );
+      }),
+    );
+  };
+  paint();
+  return [
+    both ? choice(t("cmp.textView"), [["changes", t("cmp.changes")], ["clean", t("cmp.clean")]], view, "mode", paint) : null,
+    host,
+  ];
+}
+
+function viewportChoice(view, available, paint) {
+  if (available.length < 2) return null;
+  return choice(t("cmp.viewport"), available.map((v) => [v, t(`cmp.${v}`)]), view, "viewport", paint);
+}
+
+function defaultViewport(view, available) {
+  if (available.includes(view.viewport)) return;
+  const narrow = globalThis.matchMedia?.("(max-width:600px)").matches;
+  view.viewport = narrow && available.includes("mobile") ? "mobile" : available[0];
+}
+
+function picture(image, alt) {
+  return h("img", { src: image.src, alt, width: image.width, height: image.height, referrerpolicy: "no-referrer" });
+}
+
+function openFull(image, caption) {
+  const dialog = h(
+    "dialog.cmp-full",
+    { "aria-label": caption },
+    h("div.cmp-full-bar", null, h("span", null, caption), h("button.btn", { type: "button", onclick: () => dialog.close() }, t("cmp.close"))),
+    h("div.cmp-full-scroll", { tabindex: "0" }, picture(image, caption)),
+  );
+  dialog.addEventListener("close", () => dialog.remove());
+  // Page shortcuts must not act on the item behind the dialog.
+  dialog.addEventListener("keydown", (e) => e.stopPropagation());
+  dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function imageBody(ctx, pair, view) {
+  const sides = [pair.current, pair.proposed].filter(Boolean);
+  const available = VIEWPORTS.filter((v) => sides.some((s) => s.images[v]));
+  defaultViewport(view, available);
+  view.mode ||= "side";
+  view.split ??= 50;
+  const host = h("div");
+  const modes = h("div");
+  const altFor = (name) => `${pair.title} · ${t(`cmp.${name}`)} · ${t(`cmp.${view.viewport}`)}`;
+
+  const sideBySide = () =>
+    columns(ctx, pair, (side, name) => {
+      const image = side.images[view.viewport];
+      if (!image) return h("p.cmp-empty", null, t("cmp.noCapture", { viewport: t(`cmp.${view.viewport}`) }));
+      return h(
+        "button.cmp-shot",
+        { type: "button", "aria-label": `${t("cmp.full")}: ${altFor(name)}`, onclick: () => openFull(image, altFor(name)) },
+        picture(image, altFor(name)),
+      );
+    });
+
+  const overlay = () => {
+    // Each layer is clipped to its own side of the divider, so a taller page never shows through a shorter one.
+    const stage = h(
+      "div.cmp-stage",
+      null,
+      ["current", "proposed"].map((name) => h(`div.cmp-layer.cmp-${name}`, null, picture(pair[name].images[view.viewport], altFor(name)))),
+      h("i.cmp-divider", { "aria-hidden": "true" }),
+    );
+    const set = (value) => {
+      view.split = Number(value);
+      stage.style.setProperty("--split", `${view.split}%`);
+    };
+    set(view.split);
+    return h(
+      "div.cmp-overlay",
+      null,
+      h("div.cmp-ends", { "aria-hidden": "true" }, h("span", null, `◀ ${t("cmp.current")}`), h("span", null, `${t("cmp.proposed")} ▶`)),
+      h("input.cmp-range", { type: "range", min: "0", max: "100", step: "1", value: String(view.split), "aria-label": t("cmp.slider"), oninput: (e) => set(e.target.value) }),
+      stage,
+      h("div.cmp-ends", null, sideHead(ctx, "current", pair.current), sideHead(ctx, "proposed", pair.proposed)),
+    );
+  };
+
+  const paint = () => {
+    const comparable = Boolean(pair.current?.images[view.viewport] && pair.proposed?.images[view.viewport]);
+    modes.replaceChildren(comparable ? choice(t("cmp.imageView"), [["side", t("cmp.sideBySide")], ["overlay", t("cmp.overlay")]], view, "mode", draw) : "");
+    draw();
+  };
+  const draw = () => {
+    const comparable = Boolean(pair.current?.images[view.viewport] && pair.proposed?.images[view.viewport]);
+    host.className = `cmp-${view.viewport}`;
+    host.replaceChildren(comparable && view.mode === "overlay" ? overlay() : sideBySide());
+  };
+  paint();
+  return [h("div.cmp-tools", null, viewportChoice(view, available, paint), modes), host];
+}
+
+/**
+ * A new tab holding one sandboxed frame. Linking to the file itself would run
+ * its scripts on the board's origin, next to the saved answers and tokens.
+ */
+function openPreview(src, title) {
+  const tab = window.open("", "_blank");
+  if (!tab) return;
+  tab.opener = null;
+  tab.document.title = title;
+  tab.document.body.style.margin = "0";
+  const frame = tab.document.createElement("iframe");
+  frame.setAttribute("sandbox", "");
+  frame.setAttribute("title", title);
+  frame.setAttribute("style", "display:block;width:100vw;height:100vh;border:0");
+  frame.setAttribute("src", new URL(src, location.href).href);
+  tab.document.body.append(frame);
+}
+
+function preview(src, viewport, title) {
+  const { width, height } = FRAME[viewport];
+  const frame = h("iframe", { sandbox: "", src, title, width, height, referrerpolicy: "no-referrer" });
+  const stage = h("div.cmp-frame", { style: { "--w": `${width}px`, "--h": `${height}px` } }, frame);
+  // The page is laid out at the real width, then scaled down to the column.
+  new ResizeObserver(() => {
+    if (stage.clientWidth) stage.style.setProperty("--scale", String(Math.min(1, stage.clientWidth / width)));
+  }).observe(stage);
+  return stage;
+}
+
+function htmlBody(ctx, pair, view) {
+  defaultViewport(view, VIEWPORTS);
+  const host = h("div");
+  const paint = () => {
+    host.className = `cmp-${view.viewport}`;
+    host.replaceChildren(
+      columns(
+        ctx,
+        pair,
+        (side, name) => {
+          const title = `${pair.title} · ${t(`cmp.${name}`)}`;
+          return [
+            preview(side.src, view.viewport, title),
+            h("button.btn.ghost.cmp-open", { type: "button", onclick: () => openPreview(side.src, title) }, t("cmp.openTab")),
+          ];
+        },
+        ".cmp-frames",
+      ),
+    );
+  };
+  paint();
+  return [viewportChoice(view, VIEWPORTS, paint), host];
+}
+
+return { renderComparisons, questionShownInPairs };
+})();
+
 // src/confirmbtn.js
 __mods["src/confirmbtn.js"] = (() => {
 // One-action exact confirmation. A card that carries `confirm: { pkg, object }` gets a "Confirmar" button:
@@ -14736,11 +15383,12 @@ return { blockingMark, adviceNote, diffBlock, linkSummary, workChips, missingRef
 // src/views/focus.js
 __mods["src/views/focus.js"] = (() => {
 const { h } = __mods["src/h.js"];
-const { confirmation, detailBrief, questionFor, taskBlockers } = __mods["src/model.js"];
+const { confirmation, detailBrief, openQuestionFor, questionFor, taskBlockers } = __mods["src/model.js"];
 const { actionOf, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
+const { renderComparisons } = __mods["src/views/compare.js"];
 const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { laneDot } = __mods["src/views/common.js"];
 // One pending item at a time. The board JSON is never written from here.
@@ -14826,12 +15474,14 @@ function quiet(label, onclick, extra) {
 function focusPanel(ctx, pos, session, actions) {
   if (pos.mode !== "item") return caughtUp(actions, pos.queue.length);
   const it = pos.item;
-  const rec = recommendationOf(it);
-  const q = it.kind === "decision" ? questionFor(it, ctx.state) : null;
+  const q = it.kind === "decision" ? openQuestionFor(it, ctx.state) : null;
+  // The recommendation is about the item's own question, not one linked from a comparison pair.
+  const own = it.kind !== "decision" || Boolean(q && q.id === questionFor(it, ctx.state)?.id);
+  const rec = own ? recommendationOf(it) : null;
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const pkg = cs?.pkg;
   const diff = it.kind === "confirm" ? confirmDiff(it, pkg) : null;
-  const canAccept = Boolean(acceptTarget(it, ctx.state));
+  const canAccept = own && Boolean(acceptTarget(it, ctx.state));
   const stuck = isStuck(it, ctx.state.project, ctx.now);
   const lane = ctx.lane(it.lane);
   const links = [...(it.links || [])];
@@ -14876,6 +15526,7 @@ function focusPanel(ctx, pos, session, actions) {
       it.kind === "task" ? actionBody(it, ctx) : null,
       it.kind === "task" ? noActionNotice(it, ctx) : null,
       renderVisuals(it.visuals, "item"),
+      renderComparisons(ctx, it),
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
       (it.kind === "decision" && !q) || (it.kind === "confirm" && !pkg) ? missingRefNotice(it) : null,
@@ -16421,7 +17072,7 @@ const { h, icon } = __mods["src/h.js"];
 const { entriesForItem, pendingEntries } = __mods["src/delivery.js"];
 const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
-const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
+const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, itemQuestions, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
 const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -16429,6 +17080,7 @@ const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly 
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
+const { questionShownInPairs, renderComparisons } = __mods["src/views/compare.js"];
 const { isStaleItem, itemStaleAfterHours } = __mods["src/evidence.js"];
 const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
@@ -16758,6 +17410,7 @@ function readPane(ctx, it) {
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
+    renderComparisons(ctx, it, (q) => questionCard(ctx, it, q)),
     renderMermaid(it.mermaid),
     nestedBlock(ctx, it),
     actionCard(ctx, it),
@@ -17006,11 +17659,19 @@ function confirmCard(ctx, it) {
 
 function decisionCard(ctx, it) {
   const q = questionFor(it, ctx.state);
-  if (!q) return missingRefNotice(it);
+  // Without item.question the linked questions are still answerable next to their pairs.
+  if (!q) return itemQuestions(it, ctx.state).length ? null : missingRefNotice(it);
+  // Already drawn next to its pair.
+  return questionShownInPairs(it, ctx.state, q.id) ? null : questionCard(ctx, it, q);
+}
+
+/** The answer card for one question of an item: its own, or one linked from a comparison pair. */
+function questionCard(ctx, it, q) {
+  const main = q.id === questionFor(it, ctx.state)?.id;
   const agent = ctx.person(q.askedBy || it.owner);
   const me = ctx.person(ctx.state.project.operator);
   const ro = ctx.readOnly || it.status === "done" || it.status === "cancelled";
-  const rec = recommendationOf(it);
+  const rec = main ? recommendationOf(it) : null;
   const recommendedId = rec?.option || q.recommended;
   const draft = (ctx.ui.answers[q.id] ||= { choice: q.answer?.choice || recommendedId || q.options?.[0]?.id, text: q.answer?.text || "" });
 
@@ -17044,13 +17705,17 @@ function decisionCard(ctx, it) {
   });
 
   const answered = q.answer;
+  const target = main ? acceptTarget(it, ctx.state) : null;
+  // Stay on the item while another of its questions is still open.
+  const nextAfter = () => (itemQuestions(it, ctx.state).every((x) => x.id === q.id || x.answer) ? nextOpenHref(ctx, it) : null);
   
   const handleAnswer = () => {
-    const nextHref = nextOpenHref(ctx, it);
+    const nextHref = nextAfter();
     const choice = draft.choice;
     return ctx.act(
       async () => {
         await ctx.store.answer(q.id, choice, draft.text);
+        if (!nextHref) return;
         ctx.setPendingFocus("detail");
         ctx.go(nextHref);
       },
@@ -17062,7 +17727,7 @@ function decisionCard(ctx, it) {
 
   return h(
     "section.slab",
-    { "aria-label": "Decision", dataset: { flash: "" } },
+    { "aria-label": "Decision", dataset: { flash: "", question: q.id } },
     h(
       "div.slab-h",
       null,
@@ -17070,14 +17735,14 @@ function decisionCard(ctx, it) {
       h("div.say", null, h("b", null, `${agent?.name || "An agent"} needs a decision`), h("span", null, recommendedId ? `Recommends ${recommendedId}` : "Pick one option")),
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
-    adviceNote(it, ctx.state),
+    main ? adviceNote(it, ctx.state) : null,
     opts,
     ta,
     h(
       "div.slab-f",
       null,
       h("span.hint", null, answered ? [`You answered ${answered.choice} `, relTimeEl(answered.at, ctx, { abs: true })] : "The agent picks this up on its next check"),
-      acceptTarget(it, ctx.state)
+      target
         ? h(
             "button.btn.sig",
             {
@@ -17085,13 +17750,12 @@ function decisionCard(ctx, it) {
               disabled: ro,
               "data-accept": "1",
               onclick: () => {
-                const target = acceptTarget(it, ctx.state);
-                if (!target) return;
                 draft.choice = target.choice;
-                const nextHref = nextOpenHref(ctx, it);
+                const nextHref = nextAfter();
                 return ctx.act(
                   async () => {
                     await ctx.store.answer(target.questionId, target.choice, draft.text);
+                    if (!nextHref) return;
                     ctx.setPendingFocus("detail");
                     ctx.go(nextHref);
                   },
@@ -17105,8 +17769,8 @@ function decisionCard(ctx, it) {
           )
         : null,
       h(
-        acceptTarget(it, ctx.state) ? "button.btn" : "button.btn.sig",
-        { type: "button", disabled: ro, dataset: { fk: "confirm" }, onclick: handleAnswer },
+        target ? "button.btn" : "button.btn.sig",
+        { type: "button", disabled: ro, dataset: { fk: main ? "confirm" : `answer-${q.id}` }, onclick: handleAnswer },
         answered ? "Update answer" : "Send answer",
       ),
     ),
@@ -23193,7 +23857,7 @@ const { forgetToken, githubConfig: rawGithubConfig, saveToken } = __mods["src/gi
 const { apiConfig } = __mods["src/sameorigin.js"];
 const { deliveryEntries, pendingEntries } = __mods["src/delivery.js"];
 const { docsForPending, planIssues } = __mods["src/ghlink.js"];
-const { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
+const { confirmation, daysBetween, densityOf, nowFor, parseDay, PROJECT_PALETTE, openQuestionFor, questionFor, resolveProjectColor, safeColor, safeUrl, sprintProgress, sprintRange, todayFor, turn } = __mods["src/model.js"];
 const { acceptTarget, linkLabel, pendingItems } = __mods["src/decide.js"];
 const { focusPanel } = __mods["src/views/focus.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
@@ -24688,7 +25352,7 @@ function focusChoose(n) {
   const pos = focusPosition();
   const it = pos.item;
   if (!it || it.kind !== "decision") return;
-  const q = questionFor(it, state);
+  const q = openQuestionFor(it, state);
   const opt = q?.options?.[n - 1];
   if (!opt) return;
   rememberNext();
