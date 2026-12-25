@@ -6,7 +6,7 @@ import { getLocale, t } from "../i18n.js";
 import { fmtTick, niceTicks } from "../chartaxis.js";
 import { dayRange, mergeDays, MIN_PRS, runsByMember, shiftDay } from "../anstats.js";
 import { weekdayOf, zonedParts } from "../analytics.js";
-import { dayAxis, dayText, legend, numbers, rove, tc, weekdayName } from "./anparts.js";
+import { dayAxis, dayText, legend, numbers, rove, stale, tc, weekdayName } from "./anparts.js";
 import { STATUS } from "./lanetable.js";
 import { missing } from "./flow.js";
 
@@ -42,12 +42,9 @@ function card({ id, title, notes = [], need, body }) {
     { "aria-labelledby": `ch-${id}`, dataset: { chart: id } },
     h("h2", { id: `ch-${id}` }, title),
     notes.filter(Boolean).map((note) => (typeof note === "string" ? h("p.an-note", null, note) : note)),
-    need ? missing(need, id) : body,
+    need ? [missing(need, id), body] : body,
   );
 }
-
-/** Says so when the newest record is older than yesterday. */
-const stale = (last, today) => (last && last < shiftDay(today, -1) ? h("p.an-note.an-wider", { dataset: { stale: "" } }, t("an.ch.stale", { day: dayText(last) })) : null);
 
 /**
  * Days across, one y axis. `kind` "line" draws a gap where a value is null;
@@ -124,44 +121,36 @@ function timeCard(open, { id, title, notes, need, days, values, series, today, k
   });
 }
 
-/** Total against done, and the open tasks by state, from the sprint's snapshots. */
-export function progressCharts(flow, { todayIso, laneId, open }) {
-  const points = flow.stored.points.filter((p) => p.date <= todayIso);
+/** "How did the sprint move?": one stacked column per day, all tasks split by state, from the sprint's snapshots. */
+export function progressChart(flow, { todayIso, laneId, open }) {
+  const points = flow.burnup.points.filter((p) => p.date <= todayIso);
   const days = points.length ? dayRange(points[0].date, todayIso).slice(-30) : [];
   const byDate = new Map(points.map((p) => [p.date, p]));
-  const notes = [laneId ? t("an.make.wholeSprint") : null, points.length && !flow.stored.scoped ? h("p.an-note.an-wider", null, t("an.pace.wider")) : null, stale(points.at(-1)?.date, todayIso)];
+  const notes = [t("fx.states.lead"), laneId ? t("an.make.wholeSprint") : null, points.length && !flow.burnup.scoped ? h("p.an-note.an-wider", null, t("an.pace.wider")) : null, stale(points.at(-1)?.date, todayIso)];
+  const series = ["done", "review", "progress", "blocked", "todo"].map((key) => {
+    const [, label, cls] = STATUS.find(([k]) => k === key);
+    return { key, cls: `st-${cls}`, label: t(label) };
+  });
+  const values = days.map((d) => byDate.get(d)?.byState || null);
   const need = points.length ? "" : t("an.backlog.need");
-  return [
-    timeCard(open, {
-      id: "total",
-      title: t("an.ch.total"),
-      notes,
-      need,
-      days,
-      today: todayIso,
-      kind: "line",
-      values: days.map((d) => byDate.get(d) || null),
-      series: [{ key: "total", cls: "st-todo", label: t("an.ch.totalSeries") }, { key: "done", cls: "st-done", label: t("an.progress.done") }],
-    }),
-    timeCard(open, {
-      id: "states",
-      title: t("an.ch.states"),
-      notes: notes.map((note) => (note && typeof note !== "string" ? note.cloneNode(true) : note)),
-      need,
-      days,
-      today: todayIso,
-      kind: "stack",
-      values: days.map((d) => byDate.get(d)?.byState || null),
-      series: ["blocked", "review", "progress", "todo"].map((key) => {
-        const [, label, cls] = STATUS.find(([k]) => k === key);
-        return { key, cls: `st-${cls}`, label: t(label) };
-      }),
-    }),
-  ];
+  return card({
+    id: "states",
+    title: t("fx.states.title"),
+    notes,
+    need,
+    body: need
+      ? null
+      : [
+          timeChart({ label: t("fx.states.title"), days, values, series, today: todayIso, kind: "stack" }),
+          legend(series.map((s) => [`.${s.cls}`, s.label])),
+          numbers("states", open, t("fx.states.title"), [t("an.chart.day"), ...series.map((s) => s.label), t("an.ch.totalSeries")], days.map((day, i) => [dayText(day), ...series.map((s) => show(values[i]?.[s.key])), show(byDate.get(day)?.total)])),
+        ],
+  });
 }
 
 /** When pull requests merge, and how long they took. */
 export function mergeCharts(records, { todayIso, tz, open }) {
+  // Times keep their own cards; merges by hour are one view of "when is there activity".
   const days = dayRange(shiftDay(todayIso, -13), todayIso);
   const rows = mergeDays(records, days, (iso) => zonedParts(iso, tz));
   const last = records.reduce((max, r) => {
@@ -185,6 +174,7 @@ export function mergeCharts(records, { todayIso, tz, open }) {
     });
   };
   return {
+    hasHeat: !need,
     heat: heatCard(rows.slice(-7), { need, last, todayIso, tz, open }),
     toMerge: hours("cycle", t("an.ch.cycle"), "open", "openedAt"),
     inQueue: hours("queue", t("an.ch.queue"), "queue", "queueEnteredAt"),
@@ -251,7 +241,7 @@ export function issuesChart(state, { todayIso, open }) {
 }
 
 /** Runs per roster member over the last 7 days. */
-export function runsChart(state, { todayIso, open }) {
+export function runsChart(state, { todayIso, open, extra = null }) {
   const usage = Array.isArray(state.usage) ? state.usage : [];
   const from = shiftDay(todayIso, -6);
   const all = runsByMember(usage, from, todayIso);
@@ -287,8 +277,9 @@ export function runsChart(state, { todayIso, open }) {
               ),
             ),
           ),
-          numbers("runs", open, t("an.ch.runs"), [t("an.ch.model"), t("an.ch.runsCol")], rows.map((r) => [r.name, r.runs])),
+          numbers("runs", open, t("an.ch.runs"), [t("an.ch.model"), t("an.ch.runsCol")], rows.map((r) => [r.name, r.runs]), { byName: true }),
+          extra,
         ]
-      : null,
+      : extra,
   });
 }

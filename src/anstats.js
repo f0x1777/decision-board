@@ -48,7 +48,7 @@ export function recentWindow(points, span = 7) {
 export function forecast({ total, done, today, end, points }) {
   const left = Math.max(0, total - done);
   const daysLeft = Math.max(0, daysBetween(parseDay(today), parseDay(end)));
-  const recent = recentWindow(points);
+  const recent = recentWindow(points.filter((p) => p.date <= today));
   const pace = recent && recent.days > 0 ? Math.max(0, recent.done / recent.days) : null;
   const needed = daysLeft > 0 ? left / daysLeft : null;
   const out = { left, daysLeft, pace, needed, recent, finish: null, short: null };

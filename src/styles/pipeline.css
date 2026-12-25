@@ -1,0 +1,24 @@
+/* Roadmap, pipeline view. The stage chips are the filter and each count opens the list under them. */
+.pl{padding:var(--sp-3) var(--gutter) 40px;max-width:1240px}
+.pl-sum{display:flex;flex-direction:column;gap:12px;margin:0 0 8px}
+.pl-chips .rm-chip{min-height:26px}
+.pl-c{color:var(--mute);font:500 var(--fs-xs) "Geist Mono",monospace}
+.pl-g{margin-top:6px}
+.pl-its,.pl-prs{list-style:none;margin:0;padding:0}
+.pl-it{padding:8px 0;border-top:1px solid var(--edge)}
+.pl-ih{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.pl-it-t{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.pl-cnt{color:var(--mute);font-size:var(--fs-xs)}
+.pl-prs{margin:6px 0 0 14px;padding-left:12px;border-left:1px solid var(--edge2)}
+.pl-direct{margin-left:0;padding-left:0;border-left:0}
+.pl-pr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 0;min-width:0}
+.pl-n{font:500 var(--fs-s) "Geist Mono",monospace;color:var(--signal);flex:none}
+span.pl-n{color:var(--mute)}
+.pl-t{flex:1 1 12em;min-width:0;overflow-wrap:anywhere}
+.pl-g .rm-g{margin-top:var(--sp-5);border-bottom:1px solid var(--line)}
+.pl-g .an-open{margin-top:var(--sp-2)}
+@media (max-width:900px){
+  .pl-chips .rm-chip,.pl-n,a.iid{min-height:var(--tap);display:inline-flex;align-items:center}
+  .pl-chips .rm-chip{height:auto;padding:0 var(--sp-3);border-radius:99px}
+}
+.pl-g h2.rm-g{display:flex;align-items:center;gap:var(--sp-2);margin:0;padding:0 0 var(--sp-2);font-size:var(--fs-l);font-weight:600}

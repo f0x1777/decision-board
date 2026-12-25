@@ -1,5 +1,5 @@
 import { append, h } from "../h.js";
-import { getLocale, t as tn } from "../i18n.js";
+import { getLocale, t as tn, tc as plural } from "../i18n.js";
 import {
   EMPTY_COPY,
   collectActivity,
@@ -12,14 +12,15 @@ import {
   weekdayOf,
 } from "../analytics.js";
 import { daysBetween, isoDay, parseDay, sprintProgress, sprintRange } from "../model.js";
-import { linkPill, planText, relTimeEl, sprintBanner, topbar } from "./common.js";
+import { linkPill, planText, relTimeEl, setActionFilter, sprintBanner } from "./common.js";
+import { pageHead } from "../ui.js";
 import { planProgress } from "../plan.js";
 import { STATUS, breakdown, laneTable, statusBar } from "./lanetable.js";
 import { sprintSeg } from "./overview.js";
 import { rosterBreakdown, rosterName } from "../stack.js";
 import { funnelSection, intakeSection, mergedSection, paceSection, timesSection, todayOf, missing } from "./flow.js";
-import { issuesChart, mergeCharts, progressCharts, runsChart } from "./charts.js";
-import { dayText, groupTable, legend, rangeText, tc, weekdayName } from "./anparts.js";
+import { issuesChart, mergeCharts, progressChart, runsChart } from "./charts.js";
+import { dayText, disclose, groupTable, legend, moreList, prItem, rangeText, tc, weekdayName } from "./anparts.js";
 import { burnup, collectPrRecords, computeFlow, fmtHours } from "../flow.js";
 import { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValue, labelStride, niceTicks, visibleTotal } from "../chartaxis.js";
 import { readChartPrefs, writeChartPrefs } from "../prefs.js";
@@ -67,10 +68,11 @@ export function analyticsView(ctx) {
   const prRows = prByGroup(ctx, prEvents, laneId);
   const merges = mergeCharts(flow.records, { todayIso, tz: ctx.tz, open: ui.open });
 
+  const issues = issuesChart(ctx.state, { todayIso, open: ui.open });
   return h(
     "section.view",
     { "aria-label": tn("nav.analytics") },
-    topbar(tn("nav.analytics"), ctx.sprint.name, sprintSeg(ctx, "analytics")),
+    pageHead({ id: "h-an", title: tn("nav.analytics"), sub: `${ctx.sprint.name} · ${tn("fx.page.lead")}`, actions: [sprintSeg(ctx, "analytics")] }),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -78,31 +80,69 @@ export function analyticsView(ctx) {
       h(
         "div.an",
         null,
-        groupPicker(ctx, laneId),
+        h("div.an-bar-top", null, jumpNav(), groupPicker(ctx, laneId)),
         headSection(ctx, laneId, todayIso),
-        h("div.an-two", null, paceSection(flow, { start, end, todayIso, progress, laneId, open: ui.open }), intakeSection(ctx.state, flow, { todayIso, laneId, open: ui.open })),
-        h("div.an-two", null, progressCharts(flow, { todayIso, laneId, open: ui.open })),
+        h("div.an-two", { id: "an-sprint" }, paceSection(flow, { start, end, todayIso, progress, laneId, open: ui.open }), intakeSection(ctx.state, flow, { todayIso, laneId, open: ui.open, openIssues: issues })),
+        progressChart(flow, { todayIso, laneId, open: ui.open }),
         stuckSection(ctx, laneId),
-        h("h2.an-part", null, tn("an.part.prs")),
+        h("h2.an-part", { id: "an-prs" }, tn("an.part.prs")),
         prSection(ctx, prRows, flow, ui),
-        h("div.an-two", null, mergedSection(flow, todayIso, prRows.reduce((n, r) => n + r.merged, 0), ui.open), merges.heat),
-        h("div.an-two", null, merges.toMerge, merges.inQueue),
-        timesSection(flow),
-        funnelSection(flow, !ctx.state.project.stages?.length),
-        h("div.an-two", null, issuesChart(ctx.state, { todayIso, open: ui.open }), runsChart(ctx.state, { todayIso, open: ui.open })),
+        mergedSection(flow, todayIso, prRows.reduce((n, r) => n + r.merged, 0), ui.open, ctx.tz),
+        timesSection(flow, merges),
+        funnelSection(flow, !ctx.state.project.stages?.length, ui.open),
         h("h2.an-part", { id: "an-activity" }, tn("an.part.activity")),
         typeFilter(ctx, type),
         h("p.an-lead", { id: "an-hot" }, hotCaption(summary.hottest, summary.undated)),
-        events.length || undated.length ? kpiRow(summary.kpis, ctx.readOnly ? rangeText(start, end) : null, summary.undated) : emptyState(all.length, type),
-        recent ? chartBlock(ctx, chart) : null,
-        events.length || undated.length
-          ? bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type })
-          : ui.slot?.day
-            ? listSection(ctx, listFor(chart.events, ui.slot), ui, type) // an hour picked on the chart lists its events even when the sprint is empty
-            : null,
-        rosterBlock(ctx),
+        events.length || undated.length ? kpiRow(ctx, summary.kpis, ui, ctx.readOnly ? rangeText(start, end) : null, summary.undated) : emptyState(all.length, type),
+        recent ? [chartControls(ctx, ui.chart), daySection(ctx, chart.byDay, chart.days, chart.day, chart.prefs, chart.todayIso)] : null,
+        recent || events.length || undated.length || merges.hasHeat ? whenSection(ctx, { summary, chart, maxHeat, ui, heat: merges.heat }) : null,
+        events.length || undated.length || ui.slot?.day ? listSection(ctx, listedEvents(ui, events, chart, undated), ui, type) : null,
+        runsChart(ctx.state, { todayIso, open: ui.open, extra: rosterBlock(ctx, ui) }),
       ),
     ),
+  );
+}
+
+/** Three jumps: the page is long, and each part answers one question. */
+function jumpNav() {
+  const go = (id) => document.getElementById(id)?.scrollIntoView({ block: "start" });
+  return h(
+    "nav.seg.an-jump",
+    { "aria-label": tn("fx.jump.label") },
+    [["an-sprint", "fx.jump.sprint"], ["an-prs", "an.part.prs"], ["an-activity", "an.part.activity"]].map(([id, label]) => h("button", { type: "button", onclick: () => go(id) }, tn(label))),
+  );
+}
+
+/** "When is there activity?": one card, three ways to look at the hours. */
+function whenSection(ctx, { summary, chart, maxHeat, ui, heat }) {
+  const view = ui.when || "week";
+  const panes = { week: () => hotSection(ctx, summary, maxHeat, ui), day: () => hourSection(ctx, chart), merges: () => heat };
+  return h(
+    "section.an-sec",
+    { "aria-labelledby": "an-when", dataset: { when: view } },
+    h("h2", { id: "an-when" }, tn("fx.when.title")),
+    h("p.an-note", null, tn(`fx.when.${view}.lead`)),
+    h(
+      "div.seg",
+      { role: "group", "aria-label": tn("fx.when.title") },
+      Object.keys(panes).map((key) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": view === key ? "true" : "false",
+            dataset: { fk: `when-${key}`, when: key },
+            onclick: () => {
+              ui.when = key;
+              ctx.setPendingFocus(`when-${key}`);
+              ctx.redraw();
+            },
+          },
+          tn(`fx.when.${key}`),
+        ),
+      ),
+    ),
+    panes[view](),
   );
 }
 
@@ -138,6 +178,12 @@ function typeFilter(ctx, type) {
 /** Items of the sprint in view, narrowed to the selected group. */
 const scopedItems = (ctx, laneId) => (laneId ? ctx.sprintItems.filter((it) => it.lane === laneId) : ctx.sprintItems);
 
+/** One status count of the headline; above zero it opens the inbox list it counted. */
+function statusCount(ctx, laneId, key, label, cls, n) {
+  const content = [h(`i.st-${cls}`, { "aria-hidden": "true" }), h("span", null, tn(label)), h("b", null, String(n))];
+  return h("li", { dataset: { status: key } }, n ? h("a.count", { href: ctx.href("inbox", null, { lane: laneId, agent: null, rigor: null, tab: key }), onclick: () => setActionFilter(null) }, content) : content);
+}
+
 /** The answer first: how much is done, how much is left, how long there is. */
 function headSection(ctx, laneId, todayIso) {
   const p = sprintProgress(scopedItems(ctx, laneId));
@@ -163,7 +209,7 @@ function headSection(ctx, laneId, todayIso) {
     p.total
       ? [
           h("div.an-total", { role: "img", "aria-label": breakdown(p) }, statusBar(p, p.total)),
-          h("ul.legend.an-counts", null, STATUS.map(([key, label, cls]) => h("li", { dataset: { status: key } }, h(`i.st-${cls}`, { "aria-hidden": "true" }), h("span", null, tn(label)), h("b", null, String(p[key]))))),
+          h("ul.legend.an-counts", null, STATUS.map(([key, label, cls]) => statusCount(ctx, laneId, key, label, cls, p[key]))),
         ]
       : null,
     plan ? h("p.an-note.plan-line", { dataset: { planLine: "" } }, planText(ctx, plan)) : null,
@@ -202,7 +248,7 @@ function prByGroup(ctx, events, laneId) {
   return rows;
 }
 
-/** Pull requests by group, on one shared scale. A row opens its pull requests. */
+/** Pull requests by group, on one shared scale. A row opens its pull requests and commits. */
 function prSection(ctx, all, flow, ui) {
   const active = all.filter((r) => r.prs || r.commits).sort((a, b) => b.merged - a.merged || b.prs - a.prs || a.name.localeCompare(b.name));
   const quiet = all.filter((r) => !r.prs && !r.commits);
@@ -211,16 +257,16 @@ function prSection(ctx, all, flow, ui) {
   const keys = ["merged", "review", "open", "commits"];
   const sum = (key) => active.reduce((n, r) => n + r[key], 0);
   const breakdownPr = (r) => PR_STATE.filter(([key]) => r[key]).map(([key, label]) => `${tn(label)} ${r[key]}`).join(" · ") || tn("an.prs.none");
-  const detail = (r) => () => {
-    const prs = r.events.filter((ev) => ev.type === "pr");
-    return [
-      h("p.an-note", null, [breakdownPr(r), tc("an.prs.commitCount", r.commits), cycle.get(r.id) != null ? tn("an.prs.cycle", { v: fmtHours(cycle.get(r.id)) }) : null].filter(Boolean).join(" · ")),
-      prs.length
-        ? h("ul.gt-list", null, prs.slice(0, 40).map((ev) => h("li", null, h("span.k", null, ev.state ? statePill(ev.state) : tn("an.prs.one")), ev.url ? h("a", { href: ev.url, target: "_blank", rel: "noopener noreferrer" }, ev.title) : h("span", null, ev.title))))
-        : null,
-      prs.length > 40 ? h("p.an-note", null, tn("an.list.more", { n: prs.length - 40 })) : null,
-    ];
+  const list = (events) => {
+    const rows = events.filter((ev) => ev.type === "pr" || ev.type === "commit");
+    return rows.length
+      ? moreList(rows, (ev) => h("li", null, h("span.k", null, ev.type === "commit" ? tn("an.chart.commit") : ev.state ? statePill(ev.state) : tn("an.prs.one")), ev.url ? h("a", { href: ev.url, target: "_blank", rel: "noopener noreferrer" }, ev.title) : h("span", null, ev.title)))
+      : null;
   };
+  const detail = (r) => () => [
+    h("p.an-note", null, [breakdownPr(r), tc("an.prs.commitCount", r.commits), cycle.get(r.id) != null ? tn("an.prs.cycle", { v: fmtHours(cycle.get(r.id)) }) : null].filter(Boolean).join(" · ")),
+    list(r.events),
+  ];
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-groups", dataset: { flow: "lanes" } },
@@ -231,6 +277,8 @@ function prSection(ctx, all, flow, ui) {
           groupTable({
             id: "prs",
             open: ui.open,
+            sort: ui.prSort || (ui.prSort = {}),
+            headers: [tn("an.col.group")],
             columns: keys.map((key) => ({ id: key, label: tn(`an.prs.${key}`) })),
             rows: active.map((r) => ({
               id: r.id,
@@ -240,7 +288,7 @@ function prSection(ctx, all, flow, ui) {
               cells: keys.map((key) => String(r[key])),
               detail: detail(r),
             })),
-            total: active.length > 1 ? { name: tn("an.group.all"), cells: keys.map((key) => String(sum(key))) } : null,
+            total: active.length > 1 ? { name: tn("an.group.all"), cells: keys.map((key) => String(sum(key))), detail: () => list(active.flatMap((r) => r.events)) } : null,
           }),
           legend(PR_SEGMENTS.map(([, label, cls]) => [`.st-${cls}`, tn(label)])),
         ]
@@ -249,18 +297,30 @@ function prSection(ctx, all, flow, ui) {
   );
 }
 
-function rosterBlock(ctx) {
+/** Tasks and pull requests per model, inside the runs card. A row opens the tasks it counted. */
+function rosterBlock(ctx, ui) {
   const rows = rosterBreakdown(ctx.state);
   if (!rows.length) return null;
-  return h(
-    "section.an-sec",
-    { "aria-labelledby": "an-roster" },
-    h("h2", { id: "an-roster" }, tn("an.roster.title")),
+  return disclose(
+    "roster",
+    tn("an.roster.title"),
+    ui.open,
     h(
-      "table.roster-counts.an-table",
+      "ul.an-roster",
       null,
-      h("thead", null, h("tr", null, [tn("an.roster.who"), tn("an.roster.items"), tn("an.chart.pr")].map((nm) => h("th", { scope: "col" }, nm)))),
-      h("tbody", null, rows.map((row) => h("tr", null, h("th", { scope: "row" }, rosterName(ctx.state, row.id)), h("td", null, String(row.items)), h("td", null, String(row.prs))))),
+      rows.map((row) => {
+        const items = ctx.state.items.filter((it) => (Array.isArray(it.by) ? it.by : [it.by]).includes(row.id));
+        return h(
+          "li",
+          null,
+          disclose(
+            `roster-${row.id}`,
+            [h("span", null, rosterName(ctx.state, row.id)), h("b", null, `${plural("count.item", row.items)} · ${plural("count.pr", row.prs)}`)],
+            ui.open,
+            moreList(items, (it) => h("li", null, h("a", { href: ctx.itemHref(it) }, it.title), h("span.k", null, it.id))),
+          ),
+        );
+      }),
     ),
   );
 }
@@ -276,31 +336,51 @@ function hotCaption(hot, undated) {
   return tn("an.hot.caption", { day: weekdayName(hot.weekday), hour: String(hot.hour).padStart(2, "0"), events: tc("an.events", hot.total) });
 }
 
-function chartBlock(ctx, chart) {
-  return h("div", null, chartControls(ctx, chart.prefs), daySection(ctx, chart.byDay, chart.days, chart.day, chart.prefs, chart.todayIso), hourSection(ctx, chart));
-}
+const KINDS = {
+  open: ["an.kpi.open", (ev) => ev.type === "pr" && ev.state === "open"],
+  merged: ["an.kpi.merged", (ev) => ev.type === "pr" && ev.state === "merged"],
+  review: ["an.kpi.review", (ev) => ev.type === "pr" && ev.state === "review"],
+  commits: ["an.kpi.commits", (ev) => ev.type === "commit"],
+};
 
-function bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) {
-  // A date-specific selection comes from the hour chart, whose window can reach before the sprint.
-  const listed = listFor(ui.slot?.day ? chart.events : events, ui.slot);
-  return h("div", null, hotSection(ctx, summary, maxHeat, ui), listSection(ctx, listed, ui, type));
-}
-
-function kpiRow(kpis, pastRange, undated = 0) {
-  const tiles = [
-    [kpis.open, tn("an.kpi.open")],
-    [kpis.merged, tn("an.kpi.merged")],
-    [kpis.review, tn("an.kpi.review")],
-    [kpis.commits, tn("an.kpi.commits")],
-  ];
+/** The sprint's counts. Each one above zero shows exactly its events in the list below. */
+function kpiRow(ctx, kpis, ui, pastRange, undated = 0) {
+  const tiles = Object.entries(KINDS).map(([key, [label]]) => {
+    const n = kpis[key];
+    const content = [h("b", null, String(n)), h("span", null, tn(label))];
+    if (!n) return h("div.kpi", null, content);
+    return h(
+      "button.kpi",
+      {
+        type: "button",
+        "aria-pressed": ui.kind === key ? "true" : "false",
+        dataset: { fk: `kpi-${key}` },
+        onclick: () => {
+          ui.kind = ui.kind === key ? null : key;
+          ui.slot = null;
+          ctx.setPendingFocus(`kpi-${key}`);
+          ctx.redraw();
+          if (ui.kind) document.getElementById("an-list")?.scrollIntoView({ block: "start" });
+        },
+      },
+      content,
+    );
+  });
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-kpi" },
     h("h2", { id: "an-kpi" }, tn("an.kpi.title"), pastRange ? h("span", null, pastRange) : null),
-    h("div.kpis.an-kpis", null, tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label)))),
+    h("div.kpis.an-kpis", null, tiles),
     kpis.yours ? h("p.an-note", null, tc("an.kpi.yours", kpis.yours)) : null,
     undated ? h("p.an-note", { id: "an-undated" }, tc("an.kpi.undated", undated)) : null,
   );
+}
+
+/** What the event list shows: an hour picked on a chart, a count picked above, else everything. */
+function listedEvents(ui, events, chart, undated) {
+  // A date-specific selection comes from the hour chart, whose window can reach before the sprint.
+  if (ui.slot) return listFor(ui.slot.day ? chart.events : events, ui.slot);
+  return ui.kind ? [...events, ...undated].filter(KINDS[ui.kind][1]) : events;
 }
 
 // ---------- delivery charts (by day, by hour) ----------
@@ -603,9 +683,9 @@ function hourSection(ctx, { events, days, day, prefs, todayIso }) {
   });
   const tz = ctx.tz || "UTC";
   return h(
-    "section.an-sec",
-    { "aria-labelledby": "an-hours" },
-    h("h2", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, avg ? tn("an.chart.avgOver", { n: elapsed.length }) : dayText(day))),
+    "div.an-pane",
+    { role: "group", "aria-labelledby": "an-hours" },
+    h("h3", { id: "an-hours" }, tn("an.deliveries.hour"), h("span", null, avg ? tn("an.chart.avgOver", { n: elapsed.length }) : dayText(day))),
     h(
       "div.an-ctl",
       { dataset: { hourControls: "" } },
@@ -685,9 +765,9 @@ function hourSection(ctx, { events, days, day, prefs, todayIso }) {
 function hotSection(ctx, summary, maxHeat, ui) {
   const hours = [0, 6, 12, 18];
   return h(
-    "section.an-sec",
-    { "aria-labelledby": "an-heat" },
-    h("h2", { id: "an-heat" }, tn("an.heat.title")),
+    "div.an-pane",
+    { role: "group", "aria-labelledby": "an-heat" },
+    h("h3", { id: "an-heat" }, tn("an.heat.title")),
     h(
       "div.an-hot",
       null,
@@ -760,11 +840,10 @@ function listFor(events, slot) {
 
 function listSection(ctx, listed, ui, type) {
   const slot = ui.slot;
-  const capped = listed.slice(0, 12);
-  const more = listed.length - capped.length;
+  const kind = !slot && ui.kind;
   const heading = slot
     ? `${slot.day ? dayText(slot.day) : weekdayName(slot.weekday)} ${String(slot.hour).padStart(2, "0")}:00`
-    : tn("an.list.title");
+    : kind ? tn(KINDS[kind][0]) : tn("an.list.title");
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-list" },
@@ -773,13 +852,14 @@ function listSection(ctx, listed, ui, type) {
       { id: "an-list" },
       heading,
       h("span", null, String(listed.length)),
-      slot
+      slot || kind
         ? h(
             "button.an-clear",
             {
               type: "button",
               onclick: () => {
-                ctx.ui.analytics.slot = null;
+                ui.slot = null;
+                ui.kind = null;
                 ctx.redraw();
               },
             },
@@ -787,14 +867,9 @@ function listSection(ctx, listed, ui, type) {
           )
         : null,
     ),
-    capped.length
-      ? h(
-          "div.an-list",
-          { role: "list" },
-          capped.map((ev) => eventRow(ctx, ev)),
-        )
+    listed.length
+      ? moreList(listed, (ev) => eventRow(ctx, ev), { step: 12, tag: "div.an-list", attrs: { role: "list" } })
       : h("p.an-note", null, tn(type === "you" ? "an.list.noDecisions" : "an.list.none")),
-    more > 0 ? h("p.an-note", null, tn("an.list.more", { n: more })) : null,
   );
 }
 
@@ -808,7 +883,7 @@ function eventRow(ctx, ev) {
     h("span.g", null, lane?.name || ev.group || "—"),
     h("span.tt", null, ev.title),
     ev.state ? statePill(ev.state) : null,
-    relTimeEl(ev.at, ctx),
+    ev.at ? relTimeEl(ev.at, ctx) : null,
     ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": tn("an.list.openAria", { title: ev.title }) }, tn("an.list.open")) : null,
   );
 }
