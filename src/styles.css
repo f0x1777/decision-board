@@ -1300,8 +1300,8 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 .pill.from{height:20px;font-size:11px}
 
 /* analytics: one column, one scale per table, numbers in aligned columns */
-.lt-wrap{--an-review:#a21caf}
-.an{--an-review:#a21caf;max-width:1200px;margin:0 auto;padding:20px 28px 48px}
+.lt-wrap{--an-review:var(--violet)}
+.an{--an-review:var(--violet);max-width:1200px;margin:0 auto;padding:20px 28px 48px}
 .an-group{margin:0}
 .an-group select{max-width:min(22em,70vw);height:32px}
 .an-sec h2{flex-wrap:wrap;font-size:15px;font-weight:600}
@@ -1326,8 +1326,6 @@ i.k-merged{background:var(--green)}
 .an-facts{margin:0 0 16px}
 .an-facts .kpi b,.an-kpis .kpi b{font-family:inherit;font-weight:600}
 .an-intro{margin:-4px 0 8px}
-:root[data-theme="dark"] :is(.an,.lt-wrap){--an-review:#9d7ff2;--green:#2ea043;--blue:#2563eb;--red:#e5534b}
-@media (prefers-color-scheme:dark){:root:not([data-theme]) :is(.an,.lt-wrap){--an-review:#9d7ff2;--green:#2ea043;--blue:#2563eb;--red:#e5534b}}
 .an-ytitle{margin-bottom:12px}
 .fl-need{display:block}
 .an code{font:inherit;font-family:"Geist Mono",ui-monospace,monospace;font-size:.95em}
@@ -1481,6 +1479,8 @@ i.k-merged{background:var(--green)}
 /* Counts that open their list */
 .lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
+/* The lane table: when every task left is yours, the count carries the mark instead of a second number. */
+a.count.foryou { margin-left: 0; }
 a.foryou { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; text-decoration: none; }
 a.count, a.stale { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 24px; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .seg-n { opacity: .7; }

@@ -106,8 +106,15 @@ export function laneTable(ctx, { id, items, laneId = null }) {
   const listHref = (r, tab) => ctx.href("inbox", null, { lane: r.id === "all" ? null : r.id, agent: null, rigor: null, tab });
   const countLink = (r, n, tab, text = String(n), name = `${r.name}: ${n} ${t(tab === "work" ? "counts.set.work" : `counts.status.${tab}`)}`) =>
     n && r.id ? h("a.count", { href: listHref(r, tab), "aria-label": name, onclick: () => setActionFilter(null), dataset: { fk: `${id}-${r.id}-${tab}` } }, text) : text;
+  const yours = (r) => (r.id ? r.list.filter((it) => ctx.turn(it) === "you").length : 0);
+  // When every task left is yours the count itself carries the "for you" mark, so the number shows once.
+  const left = (r) => {
+    const n = yours(r);
+    if (!n || n !== r.left) return [countLink(r, r.left, "work"), forYou(r)];
+    return [h("a.count.foryou.mono", { href: listHref(r, "work"), title: t("counts.forYou"), "aria-label": `${r.name}, ${t("counts.forYou.n", { n })}`, onclick: () => setActionFilter(null), dataset: { fk: `${id}-${r.id}-work` } }, String(n)), null];
+  };
   const forYou = (r) => {
-    const n = r.id ? r.list.filter((it) => ctx.turn(it) === "you").length : 0;
+    const n = yours(r);
     return n ? h("a.foryou.mono", { href: listHref(r, null), title: t("counts.forYou"), "aria-label": `${r.name}, ${t("counts.forYou.n", { n })}`, onclick: () => setActionFilter(null) }, String(n)) : null;
   };
   // The statuses without a column of their own, each with a count that opens its list.
@@ -116,7 +123,7 @@ export function laneTable(ctx, { id, items, laneId = null }) {
   const cells = (r) => [
     h("td.lt-bar", { role: "cell" }, r.total ? [h("span.mix", { role: "img", "aria-label": `${r.name}: ${breakdown(r)}` }, statusBar(r, r.total)), h("span.lt-rest", null, rest(r))] : h("span.lt-none", null, t("an.col.noTasks"))),
     number("done", r.total ? countLink(r, r.done, "done", t("an.col.of", { done: r.done, total: r.total })) : "–"),
-    number("left", countLink(r, r.left, "work"), ".lt-left", forYou(r)),
+    number("left", left(r)[0], ".lt-left", left(r)[1]),
     number("blocked", r.blocked ? countLink(r, r.blocked, "blocked") : "–", r.blocked ? ".bad" : ""),
     number("pct", r.total ? `${r.pct}%` : "–", ".lt-pct"),
   ];
