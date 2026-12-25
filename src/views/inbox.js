@@ -38,7 +38,8 @@ function nextOpenHref(ctx, currentItem) {
   const all = inboxGroups(ctx).flatMap((g) => g.items);
   const i = all.findIndex((x) => x.id === currentItem.id);
   const next = i >= 0 ? all[i + 1] : null;
-  return next ? ctx.itemHref(next) : ctx.href("inbox", null, {});
+  // Same list and filters as the row that was just handled.
+  return ctx.href("inbox", next ? next.id : null, {});
 }
 
 function undoOf(ctx, itemId, label) {
@@ -60,7 +61,7 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 export function inboxGroups(ctx) {
   const tab = currentTab(ctx);
-  if (tab in SETS) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
+  if (Object.hasOwn(SETS, tab)) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
   let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
     const only = getActionFilter();
@@ -96,7 +97,7 @@ function statusGroups(ctx, items) {
 }
 
 export function currentTab(ctx) {
-  if (ctx.route.tab && (ctx.route.tab in SETS || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
+  if (ctx.route.tab && (Object.hasOwn(SETS, ctx.route.tab) || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
   if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
@@ -147,7 +148,7 @@ export function inboxView(ctx) {
       h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
-      tab in SETS
+      Object.hasOwn(SETS, tab)
         ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
         : null,
       h("span.sp"),
@@ -296,7 +297,7 @@ function filteredEmpty(ctx, tab) {
     agent ? ctx.person(agent)?.name || agent : null,
     rigor ? `Rigor ${rigor}` : null,
     only ? tn(`act.${only}`) : null,
-    tab in SETS ? tn(`counts.set.${tab}`) : null,
+    Object.hasOwn(SETS, tab) ? tn(`counts.set.${tab}`) : null,
   ].filter(Boolean);
   if (!names.length) return null;
   const elsewhere = [
@@ -309,7 +310,7 @@ function filteredEmpty(ctx, tab) {
     h("b", null, only ? tn("act.empty.title") : tn("counts.empty.title")),
     h("p", null, tn("counts.empty.filters", { list: names.join(", ") })),
     h("button.btn", { type: "button", onclick: () => { setActionFilter(null); ctx.go(ctx.href("inbox", null, { lane: null, agent: null, rigor: null, tab: null })); ctx.redraw(); } }, tn("counts.empty.clear")),
-    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }) }, `${label} ${n}`))) : null,
+    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), onclick: () => setActionFilter(null) }, `${label} ${n}`))) : null,
   );
 }
 

@@ -15,7 +15,8 @@ import { GOAL_ORDER, goalsCompact, panelCard } from "./panels.js";
 import { hasModels, modelsSummary } from "../providers.js";
 import { usageWindow } from "./models.js";
 import { sprintSwitch } from "./sprintswitch.js";
-import { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } from "./common.js";
+import { actionBadge, setActionFilter, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } from "./common.js";
+import { whoName } from "./log.js";
 import { lanesWithMoves, planProgress } from "../plan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -63,7 +64,13 @@ export function overviewView(ctx) {
 
   return h(
     "section.view",
-    { "aria-labelledby": "h-ov" },
+    {
+      "aria-labelledby": "h-ov",
+      // As from the sidebar: a count opens its whole list, so an inbox link drops the Confirm/Answer/Do chip.
+      onclick: (e) => {
+        if (e.target.closest?.("a[href*='inbox']")) setActionFilter(null);
+      },
+    },
     topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
     sprintBanner(ctx),
     h(
@@ -536,7 +543,7 @@ function feedCard(ctx) {
             "div.fe",
             null,
             avatar(p),
-            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, p ? h("b", { style: "font-weight:500" }, p.name) : null, " ", a.text),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, whoName(ctx, a.who)), " ", a.text),
             agoTime(a.at, ctx),
           );
         })

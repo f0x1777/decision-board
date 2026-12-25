@@ -41,14 +41,16 @@ export function inSet(set, items, ctx) {
 
 /**
  * Closed, added and net change of open items between two daily snapshots: the latest one and the newest
- * one at least `days` before today. Null when there is no such pair inside `start`..`today`.
+ * one at least `days` before today. Null when there is no such pair, or a gap makes the base too old for the
+ * window (a day late is allowed per full week).
  * `points` are burnup() points (cancelled items already out of `total`).
  */
 export function movement(points, { today, days }) {
   const latest = points.filter((p) => p.date <= today).at(-1);
-  const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
+  const before = (n) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  const cutoff = before(days);
   const base = points.filter((p) => p.date <= cutoff).at(-1);
-  if (!latest || !base || latest.date <= base.date) return null;
+  if (!latest || !base || latest.date <= base.date || base.date < before(days + Math.floor(days / 7))) return null;
   const closed = latest.done - base.done;
   const added = latest.total - base.total;
   return { closed, added, net: added - closed, from: base.date, to: latest.date };

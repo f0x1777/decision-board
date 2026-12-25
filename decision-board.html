@@ -1813,8 +1813,8 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 /* Counts that open their list */
 .lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
-a.foryou { flex: none; min-width: 20px; min-height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; line-height: 20px; text-align: center; text-decoration: none; }
-a.count, a.stale { color: inherit; text-underline-offset: 2px; }
+a.foryou { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; text-decoration: none; }
+a.count, a.stale { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 24px; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .seg-n { opacity: .7; }
 .movement { margin-bottom: 12px; }
 .movement p { margin: 4px 0; }
@@ -13090,14 +13090,16 @@ function inSet(set, items, ctx) {
 
 /**
  * Closed, added and net change of open items between two daily snapshots: the latest one and the newest
- * one at least `days` before today. Null when there is no such pair inside `start`..`today`.
+ * one at least `days` before today. Null when there is no such pair, or a gap makes the base too old for the
+ * window (a day late is allowed per full week).
  * `points` are burnup() points (cancelled items already out of `total`).
  */
 function movement(points, { today, days }) {
   const latest = points.filter((p) => p.date <= today).at(-1);
-  const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
+  const before = (n) => new Date(Date.parse(`${today}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  const cutoff = before(days);
   const base = points.filter((p) => p.date <= cutoff).at(-1);
-  if (!latest || !base || latest.date <= base.date) return null;
+  if (!latest || !base || latest.date <= base.date || base.date < before(days + Math.floor(days / 7))) return null;
   const closed = latest.done - base.done;
   const added = latest.total - base.total;
   return { closed, added, net: added - closed, from: base.date, to: latest.date };
@@ -17625,7 +17627,8 @@ function nextOpenHref(ctx, currentItem) {
   const all = inboxGroups(ctx).flatMap((g) => g.items);
   const i = all.findIndex((x) => x.id === currentItem.id);
   const next = i >= 0 ? all[i + 1] : null;
-  return next ? ctx.itemHref(next) : ctx.href("inbox", null, {});
+  // Same list and filters as the row that was just handled.
+  return ctx.href("inbox", next ? next.id : null, {});
 }
 
 function undoOf(ctx, itemId, label) {
@@ -17647,7 +17650,7 @@ const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.i
 /** Groups for the current tab, in display order. Exported for j/k. */
 function inboxGroups(ctx) {
   const tab = currentTab(ctx);
-  if (tab in SETS) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
+  if (Object.hasOwn(SETS, tab)) return statusGroups(ctx, inSet(tab, ctx.visibleItems, ctx).sort(byDue));
   let items = ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === tab).sort(byDue);
   if (tab === "open") {
     const only = getActionFilter();
@@ -17683,7 +17686,7 @@ function statusGroups(ctx, items) {
 }
 
 function currentTab(ctx) {
-  if (ctx.route.tab && (ctx.route.tab in SETS || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
+  if (ctx.route.tab && (Object.hasOwn(SETS, ctx.route.tab) || TABS.some(([k]) => k === ctx.route.tab))) return ctx.route.tab;
   const sel = ctx.route.id && ctx.item(ctx.route.id);
   if (sel) return TAB_OF_TURN[ctx.turn(sel)] || "open";
   return "open";
@@ -17734,7 +17737,7 @@ function inboxView(ctx) {
       h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || `${counts.open} need${counts.open === 1 ? "s" : ""} you`}`),
       laneChip,
       agentChip,
-      tab in SETS
+      Object.hasOwn(SETS, tab)
         ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
         : null,
       h("span.sp"),
@@ -17883,7 +17886,7 @@ function filteredEmpty(ctx, tab) {
     agent ? ctx.person(agent)?.name || agent : null,
     rigor ? `Rigor ${rigor}` : null,
     only ? tn(`act.${only}`) : null,
-    tab in SETS ? tn(`counts.set.${tab}`) : null,
+    Object.hasOwn(SETS, tab) ? tn(`counts.set.${tab}`) : null,
   ].filter(Boolean);
   if (!names.length) return null;
   const elsewhere = [
@@ -17896,7 +17899,7 @@ function filteredEmpty(ctx, tab) {
     h("b", null, only ? tn("act.empty.title") : tn("counts.empty.title")),
     h("p", null, tn("counts.empty.filters", { list: names.join(", ") })),
     h("button.btn", { type: "button", onclick: () => { setActionFilter(null); ctx.go(ctx.href("inbox", null, { lane: null, agent: null, rigor: null, tab: null })); ctx.redraw(); } }, tn("counts.empty.clear")),
-    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }) }, `${label} ${n}`))) : null,
+    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }), onclick: () => setActionFilter(null) }, `${label} ${n}`))) : null,
   );
 }
 
@@ -20573,6 +20576,144 @@ function sprintSteps(ctx) {
 return { sprintPicker, sprintSwitch, sprintSteps };
 })();
 
+// src/views/log.js
+__mods["src/views/log.js"] = (() => {
+const { h, icon } = __mods["src/h.js"];
+const { t: tn } = __mods["src/i18n.js"];
+const { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } = __mods["src/audit.js"];
+const { dayHeading, relTimeEl } = __mods["src/views/common.js"];
+const PAGE = 200;
+const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
+
+function uiState(ctx) {
+  return ctx.ui.log || (ctx.ui.log = { q: "", kinds: new Set(), limit: PAGE });
+}
+
+function whoName(ctx, who) {
+  if (who === "operator") return tn("log.who.you");
+  if (who === "repo") return tn("log.who.repo");
+  if (who === "agent") return tn("log.who.agent");
+  return ctx.person(who)?.name || who;
+}
+
+function clock(iso, tz) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}
+
+function row(ctx, r) {
+  const items = r.items.map((id) => {
+    const it = ctx.item(id);
+    return it ? h("a.iid", { href: ctx.itemHref(it), title: it.title, "aria-label": `${it.id}: ${it.title}` }, it.id) : h("span.iid", null, id);
+  });
+  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.label) : h("span.iid.pr", null, r.pr.label)) : null;
+  return h(
+    "li.au",
+    { dataset: { kind: r.kind, who: r.who } },
+    h("span.au-time.mono", null, clock(r.at, ctx.tz)),
+    h(`span.au-kind.k-${r.kind}`, null, icon(KIND_ICON[r.kind] || "log"), tn(`log.kind.${r.kind}`)),
+    h("span.au-who", null, whoName(ctx, r.who)),
+    h("p.au-what", null, r.text),
+    h("span.au-obj", null, pr, items),
+    relTimeEl(r.at, ctx),
+  );
+}
+
+function logView(ctx) {
+  const ui = uiState(ctx);
+  const mineOnly = ctx.route.tab === "yours";
+  const all = auditEntries(ctx.state, { tz: ctx.tz });
+  const week = auditSummary(all, ctx.now);
+  const totals = {};
+  for (const r of all) totals[r.kind] = (totals[r.kind] || 0) + 1;
+  const kinds = AUDIT_KINDS.filter((k) => totals[k]);
+
+  const list = h("div.au-list", { "aria-live": "polite" });
+  const count = h("span.crumb", { id: "log-count" });
+  const paint = () => {
+    const shown = filterAudit(all, { kinds: ui.kinds, who: mineOnly ? "operator" : "", q: ui.q });
+    count.textContent = `· ${shown.length === all.length ? tn("log.count", { n: all.length }) : tn("log.countOf", { n: shown.length, total: all.length })}`;
+    list.replaceChildren();
+    if (!all.length) {
+      list.append(h("div.empty", null, h("b", null, tn("log.empty.title")), tn("log.empty.body")));
+      return;
+    }
+    if (!shown.length) {
+      list.append(h("div.empty", null, h("b", null, tn("log.none")), h("button.btn", { type: "button", onclick: () => { ui.q = ""; ui.kinds.clear(); ctx.redraw(); } }, tn("log.clear"))));
+      return;
+    }
+    const page = shown.slice(0, ui.limit);
+    let day = null;
+    let ol = null;
+    for (const r of page) {
+      if (r.day !== day) {
+        day = r.day;
+        const n = shown.filter((x) => x.day === day).length;
+        ol = h("ol.au-ol");
+        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
+      }
+      ol.append(row(ctx, r));
+    }
+    if (shown.length > page.length) {
+      list.append(h("button.btn.au-more", { type: "button", onclick: () => { ui.limit += PAGE; paint(); } }, tn("log.more", { n: Math.min(PAGE, shown.length - page.length), left: shown.length - page.length })));
+    }
+  };
+
+  const toggle = (k) => {
+    if (ui.kinds.has(k)) ui.kinds.delete(k);
+    else ui.kinds.add(k);
+    ui.limit = PAGE;
+    ctx.setPendingFocus(`log-k-${k}`);
+    ctx.redraw();
+  };
+  const summary = h(
+    "section.au-sum",
+    { dataset: { auditSummary: "" }, "aria-label": tn("log.week") },
+    h("span.au-sum-h", null, tn("log.week")),
+    kinds.length ? kinds.map((k) => h("span.au-stat", { dataset: { kind: k } }, h("b", null, String(week[k] || 0)), tn(`log.kind.${k}`))) : null,
+  );
+  const chips = h(
+    "div.au-kinds",
+    { role: "group", "aria-label": tn("log.filter") },
+    h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.size ? "false" : "true", dataset: { fk: "log-k-all" }, onclick: () => { ui.kinds.clear(); ui.limit = PAGE; ctx.redraw(); } }, tn("log.all")),
+    kinds.map((k) =>
+      h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.has(k) ? "true" : "false", dataset: { fk: `log-k-${k}`, kind: k } }, h(`i.au-dot.k-${k}`, { "aria-hidden": "true" }), tn(`log.kind.${k}`), h("span.n.mono", null, String(totals[k]))),
+    ),
+  );
+  for (const b of chips.querySelectorAll("button[data-kind]")) b.addEventListener("click", () => toggle(b.dataset.kind));
+  const search = h("input.rg-q", {
+    type: "search",
+    placeholder: tn("log.search"),
+    "aria-label": tn("log.search"),
+    value: ui.q,
+    dataset: { fk: "log-q" },
+    oninput: (e) => {
+      ui.q = e.target.value;
+      ui.limit = PAGE;
+      paint();
+    },
+  });
+  const seg = h(
+    "nav.seg",
+    { "aria-label": tn("log.scope") },
+    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, tn("log.everything")),
+    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, tn("log.yours")),
+  );
+  paint();
+  return h(
+    "section.view",
+    { "aria-labelledby": "h-log" },
+    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), count, h("span.sp"), seg),
+    h("div.scroll", null, h("div.set.wide.audit", null, summary, h("div.au-tools", null, search, chips), list)),
+  );
+}
+
+return { whoName, logView };
+})();
+
 // src/views/overview.js
 __mods["src/views/overview.js"] = (() => {
 const { h } = __mods["src/h.js"];
@@ -20592,7 +20733,8 @@ const { GOAL_ORDER, goalsCompact, panelCard } = __mods["src/views/panels.js"];
 const { hasModels, modelsSummary } = __mods["src/providers.js"];
 const { usageWindow } = __mods["src/views/models.js"];
 const { sprintSwitch } = __mods["src/views/sprintswitch.js"];
-const { actionBadge, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { actionBadge, setActionFilter, agoTime, relTimeEl, avatar, dueLabel, kindIcon, laneDot, planLaneText, planText, sprintBanner, statusIcon, topbar } = __mods["src/views/common.js"];
+const { whoName } = __mods["src/views/log.js"];
 const { lanesWithMoves, planProgress } = __mods["src/plan.js"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -20639,7 +20781,13 @@ function overviewView(ctx) {
 
   return h(
     "section.view",
-    { "aria-labelledby": "h-ov" },
+    {
+      "aria-labelledby": "h-ov",
+      // As from the sidebar: a count opens its whole list, so an inbox link drops the Confirm/Answer/Do chip.
+      onclick: (e) => {
+        if (e.target.closest?.("a[href*='inbox']")) setActionFilter(null);
+      },
+    },
     topbar(tn("nav.overview"), ctx.sprint.name, sprintSeg(ctx, "overview")),
     sprintBanner(ctx),
     h(
@@ -21112,7 +21260,7 @@ function feedCard(ctx) {
             "div.fe",
             null,
             avatar(p),
-            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, p ? h("b", { style: "font-weight:500" }, p.name) : null, " ", a.text),
+            h("p", null, it ? h("a.iid", { href: ctx.itemHref(it) }, it.id) : null, h("b", { style: "font-weight:500" }, whoName(ctx, a.who)), " ", a.text),
             agoTime(a.at, ctx),
           );
         })
@@ -23333,144 +23481,6 @@ function roadmapView(ctx) {
 return { roadmapView };
 })();
 
-// src/views/log.js
-__mods["src/views/log.js"] = (() => {
-const { h, icon } = __mods["src/h.js"];
-const { t: tn } = __mods["src/i18n.js"];
-const { AUDIT_KINDS, auditEntries, auditSummary, filterAudit } = __mods["src/audit.js"];
-const { dayHeading, relTimeEl } = __mods["src/views/common.js"];
-const PAGE = 200;
-const KIND_ICON = { confirm: "confirm", decision: "decision", note: "copy", update: "log", merge: "check", release: "out", opened: "pr", closed: "close", commit: "pr" };
-
-function uiState(ctx) {
-  return ctx.ui.log || (ctx.ui.log = { q: "", kinds: new Set(), limit: PAGE });
-}
-
-function whoName(ctx, who) {
-  if (who === "operator") return tn("log.who.you");
-  if (who === "repo") return tn("log.who.repo");
-  if (who === "agent") return tn("log.who.agent");
-  return ctx.person(who)?.name || who;
-}
-
-function clock(iso, tz) {
-  try {
-    return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
-  } catch {
-    return iso.slice(11, 16);
-  }
-}
-
-function row(ctx, r) {
-  const items = r.items.map((id) => {
-    const it = ctx.item(id);
-    return it ? h("a.iid", { href: ctx.itemHref(it), title: it.title, "aria-label": `${it.id}: ${it.title}` }, it.id) : h("span.iid", null, id);
-  });
-  const pr = r.pr ? (r.pr.url ? h("a.iid.pr", { href: r.pr.url, target: "_blank", rel: "noopener noreferrer" }, r.pr.label) : h("span.iid.pr", null, r.pr.label)) : null;
-  return h(
-    "li.au",
-    { dataset: { kind: r.kind, who: r.who } },
-    h("span.au-time.mono", null, clock(r.at, ctx.tz)),
-    h(`span.au-kind.k-${r.kind}`, null, icon(KIND_ICON[r.kind] || "log"), tn(`log.kind.${r.kind}`)),
-    h("span.au-who", null, whoName(ctx, r.who)),
-    h("p.au-what", null, r.text),
-    h("span.au-obj", null, pr, items),
-    relTimeEl(r.at, ctx),
-  );
-}
-
-function logView(ctx) {
-  const ui = uiState(ctx);
-  const mineOnly = ctx.route.tab === "yours";
-  const all = auditEntries(ctx.state, { tz: ctx.tz });
-  const week = auditSummary(all, ctx.now);
-  const totals = {};
-  for (const r of all) totals[r.kind] = (totals[r.kind] || 0) + 1;
-  const kinds = AUDIT_KINDS.filter((k) => totals[k]);
-
-  const list = h("div.au-list", { "aria-live": "polite" });
-  const count = h("span.crumb", { id: "log-count" });
-  const paint = () => {
-    const shown = filterAudit(all, { kinds: ui.kinds, who: mineOnly ? "operator" : "", q: ui.q });
-    count.textContent = `· ${shown.length === all.length ? tn("log.count", { n: all.length }) : tn("log.countOf", { n: shown.length, total: all.length })}`;
-    list.replaceChildren();
-    if (!all.length) {
-      list.append(h("div.empty", null, h("b", null, tn("log.empty.title")), tn("log.empty.body")));
-      return;
-    }
-    if (!shown.length) {
-      list.append(h("div.empty", null, h("b", null, tn("log.none")), h("button.btn", { type: "button", onclick: () => { ui.q = ""; ui.kinds.clear(); ctx.redraw(); } }, tn("log.clear"))));
-      return;
-    }
-    const page = shown.slice(0, ui.limit);
-    let day = null;
-    let ol = null;
-    for (const r of page) {
-      if (r.day !== day) {
-        day = r.day;
-        const n = shown.filter((x) => x.day === day).length;
-        ol = h("ol.au-ol");
-        list.append(h("section.au-day", { dataset: { day } }, h("h3", null, dayHeading(day), h("span", null, tn("log.count", { n }))), ol));
-      }
-      ol.append(row(ctx, r));
-    }
-    if (shown.length > page.length) {
-      list.append(h("button.btn.au-more", { type: "button", onclick: () => { ui.limit += PAGE; paint(); } }, tn("log.more", { n: Math.min(PAGE, shown.length - page.length), left: shown.length - page.length })));
-    }
-  };
-
-  const toggle = (k) => {
-    if (ui.kinds.has(k)) ui.kinds.delete(k);
-    else ui.kinds.add(k);
-    ui.limit = PAGE;
-    ctx.setPendingFocus(`log-k-${k}`);
-    ctx.redraw();
-  };
-  const summary = h(
-    "section.au-sum",
-    { dataset: { auditSummary: "" }, "aria-label": tn("log.week") },
-    h("span.au-sum-h", null, tn("log.week")),
-    kinds.length ? kinds.map((k) => h("span.au-stat", { dataset: { kind: k } }, h("b", null, String(week[k] || 0)), tn(`log.kind.${k}`))) : null,
-  );
-  const chips = h(
-    "div.au-kinds",
-    { role: "group", "aria-label": tn("log.filter") },
-    h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.size ? "false" : "true", dataset: { fk: "log-k-all" }, onclick: () => { ui.kinds.clear(); ui.limit = PAGE; ctx.redraw(); } }, tn("log.all")),
-    kinds.map((k) =>
-      h("button.rm-chip", { type: "button", "aria-pressed": ui.kinds.has(k) ? "true" : "false", dataset: { fk: `log-k-${k}`, kind: k } }, h(`i.au-dot.k-${k}`, { "aria-hidden": "true" }), tn(`log.kind.${k}`), h("span.n.mono", null, String(totals[k]))),
-    ),
-  );
-  for (const b of chips.querySelectorAll("button[data-kind]")) b.addEventListener("click", () => toggle(b.dataset.kind));
-  const search = h("input.rg-q", {
-    type: "search",
-    placeholder: tn("log.search"),
-    "aria-label": tn("log.search"),
-    value: ui.q,
-    dataset: { fk: "log-q" },
-    oninput: (e) => {
-      ui.q = e.target.value;
-      ui.limit = PAGE;
-      paint();
-    },
-  });
-  const seg = h(
-    "nav.seg",
-    { "aria-label": tn("log.scope") },
-    h("a", { href: ctx.href("log", null, { tab: null, sprint: null }), aria: { current: mineOnly ? null : "true" } }, tn("log.everything")),
-    h("a", { href: ctx.href("log", null, { tab: "yours", sprint: null }), aria: { current: mineOnly ? "true" : null } }, tn("log.yours")),
-  );
-  paint();
-  return h(
-    "section.view",
-    { "aria-labelledby": "h-log" },
-    h("div.top", null, h("h1", { id: "h-log" }, tn("nav.log")), count, h("span.sp"), seg),
-    h("div.scroll", null, h("div.set.wide.audit", null, summary, h("div.au-tools", null, search, chips), list)),
-  );
-}
-
-return { logView };
-})();
-
 // src/tour.js
 __mods["src/tour.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
@@ -25316,7 +25326,7 @@ function renderSide(ctx) {
       navEntries().map(([v, label, ic]) =>
         h(
           "a.nav",
-          { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), aria: { current: cur === v ? "page" : null } },
+          { href: ctx.href(v, null, { lane: null, tab: null, agent: null, rigor: null }), onclick: v === "inbox" ? () => setActionFilter(null) : null, aria: { current: cur === v ? "page" : null } },
           icon(ic),
           t(`nav.${v}`),
           v === "inbox" && c.you ? h("span.n.hot", { "aria-label": `${c.you} need you` }, String(c.you)) : null,
@@ -25657,7 +25667,7 @@ function renderMbar(ctx) {
         : null,
       h("button.ib", { type: "button", "aria-label": "Focus mode", "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
       h("button.ib", { type: "button", "aria-label": "Search", "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
-      h("a.ib", { href: ctx.href("inbox", null, {}), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
+      h("a.ib", { href: ctx.href("inbox", null, {}), onclick: () => setActionFilter(null), "aria-label": `Inbox, ${c.you} need you` }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
   );
 }

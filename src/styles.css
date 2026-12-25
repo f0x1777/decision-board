@@ -1786,8 +1786,8 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 /* Counts that open their list */
 .lane-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .lane-row > a.lane, .lane-row > a.lrow { flex: 1; min-width: 0; }
-a.foryou { flex: none; min-width: 20px; min-height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; line-height: 20px; text-align: center; text-decoration: none; }
-a.count, a.stale { color: inherit; text-underline-offset: 2px; }
+a.foryou { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; text-decoration: none; }
+a.count, a.stale { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 24px; min-height: 24px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .seg-n { opacity: .7; }
 .movement { margin-bottom: 12px; }
 .movement p { margin: 4px 0; }

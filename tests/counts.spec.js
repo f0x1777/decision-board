@@ -78,3 +78,23 @@ test("the overview says what moved, and says when snapshots are too few", async 
   await expect(page.locator("[data-move='1']")).toContainText("4 closed · 3 added · net -1 open");
   await expect(page.locator("[data-move='7']")).toContainText("Not enough daily snapshots yet");
 });
+
+test("overview count links drop the action chip, and a prototype tab name is ignored", async ({ page }) => {
+  const board = fixture();
+  board.items.push({ id: "Q-2", kind: "decision", title: "Pick one", sprint: board.currentSprint, lane: board.lanes[0].id, status: "todo", needs: "you", question: "q-2" });
+  board.questions = [...(board.questions || []), { id: "q-2", item: "Q-2", prompt: "Which?", options: [{ id: "A", label: "A" }, { id: "B", label: "B" }] }];
+  await open(page, board, "#inbox", 390);
+  await page.locator("button[data-act-filter='do']").click();
+  await page.evaluate(() => (location.hash = "#overview"));
+  const needs = page.locator("[data-kpi='needs']");
+  const n = Number(await needs.locator("b").textContent());
+  for (const link of await page.locator("table.prog a.count:visible, table.prog a.foryou:visible").all()) {
+    const box = await link.boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+  }
+  await needs.click();
+  await expect(rows(page)).toHaveCount(n);
+  await page.evaluate(() => (location.hash = "#inbox?tab=__proto__"));
+  await expect(page.locator("#h-inbox")).toBeVisible();
+  await expect(rows(page).first()).toBeVisible();
+});

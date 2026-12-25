@@ -24,5 +24,7 @@ test("movement compares the latest snapshot with the newest one old enough", () 
   assert.deepEqual(movement(points, { today: "2026-12-10", days: 1 }), { closed: 3, added: 1, net: -2, from: "2026-12-09", to: "2026-12-10" });
   assert.deepEqual(movement(points, { today: "2026-12-10", days: 7 }), { closed: 11, added: 7, net: -4, from: "2026-12-02", to: "2026-12-10" });
   assert.equal(movement(points.slice(1), { today: "2026-12-10", days: 7 }), null);
+  // A gap is not "since yesterday".
+  assert.equal(movement([points[0], points[2]], { today: "2026-12-10", days: 1 }), null);
   assert.equal(movement([], { today: "2026-12-10", days: 1 }), null);
 });
