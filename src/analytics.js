@@ -77,6 +77,7 @@ const VERB_TEXT = [
 
 /** "confirmed" | "answered" | "decided" | "not_yet" for an entry that records a decision, else null. */
 export function decisionVerb(entry) {
+  if (entry?.kind === "note") return null;
   if (VERB_TEXT.some(([verb]) => verb === entry?.verb)) return entry.verb;
   const text = entry?.text || "";
   return VERB_TEXT.find(([, pattern]) => pattern.test(text))?.[0] || null;
