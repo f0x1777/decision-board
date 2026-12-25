@@ -38,7 +38,7 @@
   --edge2:color-mix(in srgb,var(--ink) 18%,transparent);
   /* accent and status */
   --signal:#2f3fe0; --signal-ink:#fff;
-  --amber:#8f5300; --green:#1d7a41; --red:#bf2f2f; --violet:#6f4bd0; --blue:#2668d4; --todo:#c3c5cb;
+  --amber:#8f5300; --green:#1d7a41; --red:#bf2f2f; --violet:#a0359a; --blue:#2668d4; --todo:#c3c5cb;
   /* elevation */
   --shadow:0 0 0 1px var(--line);
   --lift:0 8px 24px -8px rgba(16,17,19,.16),0 0 0 1px var(--line);
@@ -59,7 +59,7 @@
   --faint:#989aa3;
   --edge2:color-mix(in srgb,var(--ink) 20%,transparent);
   --signal:#98a1ff; --signal-ink:#0c0c12;
-  --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#a98cf5; --blue:#5c9bf5; --todo:#4a4b53;
+  --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#e28ac8; --blue:#5c9bf5; --todo:#4a4b53;
   --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--line);
   color-scheme:dark;
 }
@@ -71,7 +71,7 @@
     --faint:#989aa3;
     --edge2:color-mix(in srgb,var(--ink) 20%,transparent);
     --signal:#98a1ff; --signal-ink:#0c0c12;
-    --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#a98cf5; --blue:#5c9bf5; --todo:#4a4b53;
+    --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#e28ac8; --blue:#5c9bf5; --todo:#4a4b53;
     --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--line);
     color-scheme:dark;
   }
@@ -1911,6 +1911,8 @@ body{font-size:var(--fs-m);line-height:1.5}
   .app:has(.inbox.has-detail) :is(.mbar,.tabs){display:none}
   .app:has(.inbox.has-detail) .main{padding-bottom:0}
 }
+.pal-in input:focus-visible{outline:0}
+.pal-in:focus-within{box-shadow:inset 0 -2px 0 var(--signal)}
 
 /* Shared components. Markup helpers: src/ui.js. Usage: docs/design-system.md */
 
@@ -2225,10 +2227,17 @@ h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);
   .list .actchips{flex-wrap:nowrap;overflow-x:auto}
   .list .actchips>*{flex:none}
 }
+/* Keyboard hints in focus mode mean nothing on a touch screen. */
+@media (pointer:coarse){.focus-foot,#focus kbd{display:none}}
+/* Needs rows are flat like the inbox list: the action badge carries the type, a dot marks what is stuck. */
+.needs .need,.needs .need.stuck,.needs .need[data-act]:not(.stuck){box-shadow:none;border-radius:var(--r-s)}
+.need.stuck .t::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--amber)}
+@media (max-width:900px){.need .t{white-space:normal}}
 
 /* Overview screen. Loaded after components.css, so rules here win over the legacy ones.
    Move this screen's rules out of src/styles.css into this file when you rebuild it.
    Use the tokens and components in docs/design-system.md. */
+.pv-excl{white-space:normal;height:auto;min-width:0}
 
 /* Analytics screen. Loaded after components.css, so rules here win over the legacy ones.
    Move this screen's rules out of src/styles.css into this file when you rebuild it.
@@ -6601,6 +6610,9 @@ const EN = {
   "inbox.when.tomorrow": "Tomorrow",
   "inbox.when.week": "Next 7 days",
   "inbox.when.later": "Later",
+  "inbox.missing": "No such card",
+  "inbox.missingId": "This board has no card {id}.",
+  "export.nothing": "There are no answers to send.",
   "inbox.when.none": "No date",
   "inbox.row.today": "Due today",
   "inbox.row.tomorrow": "Due tomorrow",
@@ -8373,6 +8385,9 @@ const ES = {
   "inbox.when.tomorrow": "Mañana",
   "inbox.when.week": "Próximos 7 días",
   "inbox.when.later": "Más adelante",
+  "inbox.missing": "No existe esa tarjeta",
+  "inbox.missingId": "Este tablero no tiene la tarjeta {id}.",
+  "export.nothing": "No hay respuestas para enviar.",
   "inbox.when.none": "Sin fecha",
   "inbox.row.today": "Vence hoy",
   "inbox.row.tomorrow": "Vence mañana",
@@ -20607,6 +20622,8 @@ function selectedItem(ctx) {
   // A cancelled item is never in the inbox lists, so a link to it stays selected whatever the filter.
   const hidden = explicit && only && explicit.status !== "cancelled" && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
   if (explicit && !hidden) return explicit;
+  // An address that names no card must say so, not show another one.
+  if (ctx.route.id && !explicit) return null;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
 }
@@ -20666,7 +20683,7 @@ function inboxView(ctx) {
       `div.inbox${ctx.route.id ? ".has-detail" : ""}${ctx.density === "compact" ? ".compact" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
-      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
+      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : ctx.route.id && !ctx.item(ctx.route.id) ? missingPane(ctx) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
       // Compact folds the properties into a Details disclosure under the card, so the decision gets the width.
       ctx.density === "compact" ? null : sel ? h("aside.props", { "aria-label": tn("s.inbox.properties") }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": tn("s.inbox.properties") }),
     ),
@@ -20906,6 +20923,15 @@ function listRow(ctx, it, sel) {
 }
 
 // ---------- reading pane ----------
+
+function missingPane(ctx) {
+  return h(
+    "div.read-in",
+    null,
+    h("a.btn.ghost.back", { href: ctx.href("inbox") }, icon("back"), tn("nav.inbox")),
+    emptyState({ title: tn("inbox.missing"), text: tn("inbox.missingId", { id: ctx.route.id }) }),
+  );
+}
 
 function readPane(ctx, it) {
   const lane = ctx.lane(it.lane);
@@ -28681,7 +28707,10 @@ function afterRender(ctx, focusKey, sameRoute) {
   if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
   const key = f || (sameRoute ? focusKey : null);
   if (key) document.querySelector(`[data-fk="${CSS.escape(key)}"]`)?.focus();
-  else if (!sameRoute && prevRoute && navSource !== "list" && r.view !== "inbox") els.main.focus({ preventScroll: true });
+  else if (!sameRoute && prevRoute && navSource !== "list") {
+    if (r.view !== "inbox") els.main.focus({ preventScroll: true });
+    else if (r.id && prevRoute.view !== "inbox") document.querySelector("#detail-title")?.focus({ preventScroll: true });
+  }
 }
 
 function focusConfirm() {
@@ -29314,6 +29343,12 @@ async function copyText(text) {
   }
 }
 
+/** True when the export would be an empty envelope. */
+function nothingToSend() {
+  const payload = typeof store.exportAnswers === "function" ? store.exportAnswers() : null;
+  return !!payload && !Object.values(payload).some((v) => Array.isArray(v) && v.length);
+}
+
 async function sendAnswers() {
   if (!state) return;
   const text = answersText();
@@ -29322,6 +29357,11 @@ async function sendAnswers() {
     return;
   }
   closeExportDialog(false);
+  if (nothingToSend()) {
+    announce(t("export.nothing"));
+    showToast({ text: t("export.nothing") });
+    return;
+  }
   if (await copyText(text)) {
     noteChecklist("sent");
     announce(t("s.app.answersCopied"));
@@ -29432,7 +29472,7 @@ function paletteEntries() {
       icon: "layers",
       id: node.name,
       title: t("s.app.filterByAgent"),
-      hint: countLabel(node) || "open",
+      hint: countLabel(node) || t("s.app.open2"),
       hay: `agent filter ${node.name} ${node.id} ${countLabel(node)}`.toLowerCase(),
     })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: t("s.app.sendAnswersToAgent"), hint: t("s.app.clipboard"), hay: "send answers to agent export copy clipboard" },
@@ -29553,7 +29593,7 @@ function filterPalette() {
     const actions = palState.all.filter((e) => e.type === "action");
     const projectRows = palState.all.filter((e) => e.type === "project");
     const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === projects.find((p) => p.id === e.projectId)?.state?.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn] || String(a.projectName || "").localeCompare(b.projectName || ""));
-    results = [...actions, ...projectRows, ...items];
+    results = [...actions.filter((e) => e.action !== "agent"), ...projectRows, ...items];
   } else {
     results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
   }
@@ -29894,8 +29934,7 @@ function handleFocusKey(e) {
   }
 }
 
-function trapFocus(e) {
-  const root = document.getElementById("focus");
+function trapFocus(e, root = document.getElementById("focus")) {
   if (!root) return;
   const items = [...root.querySelectorAll("button, a[href], select, textarea, input")].filter((el) => !el.disabled && el.getClientRects().length);
   if (!items.length) return;
@@ -29972,6 +30011,7 @@ function typing(el) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && exportState) return trapFocus(e, els.exp);
   if (isTourOpen()) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();

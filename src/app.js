@@ -474,7 +474,10 @@ function afterRender(ctx, focusKey, sameRoute) {
   if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
   const key = f || (sameRoute ? focusKey : null);
   if (key) document.querySelector(`[data-fk="${CSS.escape(key)}"]`)?.focus();
-  else if (!sameRoute && prevRoute && navSource !== "list" && r.view !== "inbox") els.main.focus({ preventScroll: true });
+  else if (!sameRoute && prevRoute && navSource !== "list") {
+    if (r.view !== "inbox") els.main.focus({ preventScroll: true });
+    else if (r.id && prevRoute.view !== "inbox") document.querySelector("#detail-title")?.focus({ preventScroll: true });
+  }
 }
 
 function focusConfirm() {
@@ -1107,6 +1110,12 @@ async function copyText(text) {
   }
 }
 
+/** True when the export would be an empty envelope. */
+function nothingToSend() {
+  const payload = typeof store.exportAnswers === "function" ? store.exportAnswers() : null;
+  return !!payload && !Object.values(payload).some((v) => Array.isArray(v) && v.length);
+}
+
 async function sendAnswers() {
   if (!state) return;
   const text = answersText();
@@ -1115,6 +1124,11 @@ async function sendAnswers() {
     return;
   }
   closeExportDialog(false);
+  if (nothingToSend()) {
+    announce(t("export.nothing"));
+    showToast({ text: t("export.nothing") });
+    return;
+  }
   if (await copyText(text)) {
     noteChecklist("sent");
     announce(t("s.app.answersCopied"));
@@ -1225,7 +1239,7 @@ function paletteEntries() {
       icon: "layers",
       id: node.name,
       title: t("s.app.filterByAgent"),
-      hint: countLabel(node) || "open",
+      hint: countLabel(node) || t("s.app.open2"),
       hay: `agent filter ${node.name} ${node.id} ${countLabel(node)}`.toLowerCase(),
     })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: t("s.app.sendAnswersToAgent"), hint: t("s.app.clipboard"), hay: "send answers to agent export copy clipboard" },
@@ -1346,7 +1360,7 @@ function filterPalette() {
     const actions = palState.all.filter((e) => e.type === "action");
     const projectRows = palState.all.filter((e) => e.type === "project");
     const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === projects.find((p) => p.id === e.projectId)?.state?.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn] || String(a.projectName || "").localeCompare(b.projectName || ""));
-    results = [...actions, ...projectRows, ...items];
+    results = [...actions.filter((e) => e.action !== "agent"), ...projectRows, ...items];
   } else {
     results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
   }
@@ -1687,8 +1701,7 @@ function handleFocusKey(e) {
   }
 }
 
-function trapFocus(e) {
-  const root = document.getElementById("focus");
+function trapFocus(e, root = document.getElementById("focus")) {
   if (!root) return;
   const items = [...root.querySelectorAll("button, a[href], select, textarea, input")].filter((el) => !el.disabled && el.getClientRects().length);
   if (!items.length) return;
@@ -1765,6 +1778,7 @@ function typing(el) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && exportState) return trapFocus(e, els.exp);
   if (isTourOpen()) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();

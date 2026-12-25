@@ -11,7 +11,7 @@
   --edge2:color-mix(in srgb,var(--ink) 18%,transparent);
   /* accent and status */
   --signal:#2f3fe0; --signal-ink:#fff;
-  --amber:#8f5300; --green:#1d7a41; --red:#bf2f2f; --violet:#6f4bd0; --blue:#2668d4; --todo:#c3c5cb;
+  --amber:#8f5300; --green:#1d7a41; --red:#bf2f2f; --violet:#a0359a; --blue:#2668d4; --todo:#c3c5cb;
   /* elevation */
   --shadow:0 0 0 1px var(--line);
   --lift:0 8px 24px -8px rgba(16,17,19,.16),0 0 0 1px var(--line);
@@ -32,7 +32,7 @@
   --faint:#989aa3;
   --edge2:color-mix(in srgb,var(--ink) 20%,transparent);
   --signal:#98a1ff; --signal-ink:#0c0c12;
-  --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#a98cf5; --blue:#5c9bf5; --todo:#4a4b53;
+  --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#e28ac8; --blue:#5c9bf5; --todo:#4a4b53;
   --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--line);
   color-scheme:dark;
 }
@@ -44,7 +44,7 @@
     --faint:#989aa3;
     --edge2:color-mix(in srgb,var(--ink) 20%,transparent);
     --signal:#98a1ff; --signal-ink:#0c0c12;
-    --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#a98cf5; --blue:#5c9bf5; --todo:#4a4b53;
+    --amber:#f0b429; --green:#4fae6d; --red:#f07068; --violet:#e28ac8; --blue:#5c9bf5; --todo:#4a4b53;
     --lift:0 12px 32px -8px rgba(0,0,0,.6),0 0 0 1px var(--line);
     color-scheme:dark;
   }

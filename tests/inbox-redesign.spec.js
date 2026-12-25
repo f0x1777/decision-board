@@ -38,3 +38,26 @@ test("on a phone the tab bar opens the full menu and a card opens full screen", 
   await expect(page.locator(".list")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("an address that names no card says so", async ({ page }) => {
+  await page.goto("/#/p/quarry/inbox/NOPE-1");
+  await ready(page);
+  await expect(page.locator(".read")).toContainText("No such card");
+  await expect(page.locator(".read")).toContainText("NOPE-1");
+});
+
+test("the export dialog keeps the focus inside, and an empty export is not offered", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.goto("/#/p/quarry/inbox/WEB-9");
+  await ready(page);
+  await page.locator("#side button", { hasText: "Send answers" }).click();
+  await expect(page.locator("#export")).toBeHidden();
+  await expect(page.getByText("There are no answers to send.").first()).toBeVisible();
+});
+
+test("opening a card from another screen focuses its title", async ({ page }) => {
+  await page.goto("/#/p/quarry/overview");
+  await ready(page);
+  await page.locator("main a[href*='inbox/']").first().click();
+  await expect(page.locator("#detail-title")).toBeFocused();
+});

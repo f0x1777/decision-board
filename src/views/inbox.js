@@ -128,6 +128,8 @@ export function selectedItem(ctx) {
   // A cancelled item is never in the inbox lists, so a link to it stays selected whatever the filter.
   const hidden = explicit && only && explicit.status !== "cancelled" && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
   if (explicit && !hidden) return explicit;
+  // An address that names no card must say so, not show another one.
+  if (ctx.route.id && !explicit) return null;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
 }
@@ -187,7 +189,7 @@ export function inboxView(ctx) {
       `div.inbox${ctx.route.id ? ".has-detail" : ""}${ctx.density === "compact" ? ".compact" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
-      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
+      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : ctx.route.id && !ctx.item(ctx.route.id) ? missingPane(ctx) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
       // Compact folds the properties into a Details disclosure under the card, so the decision gets the width.
       ctx.density === "compact" ? null : sel ? h("aside.props", { "aria-label": tn("s.inbox.properties") }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": tn("s.inbox.properties") }),
     ),
@@ -427,6 +429,15 @@ function listRow(ctx, it, sel) {
 }
 
 // ---------- reading pane ----------
+
+function missingPane(ctx) {
+  return h(
+    "div.read-in",
+    null,
+    h("a.btn.ghost.back", { href: ctx.href("inbox") }, icon("back"), tn("nav.inbox")),
+    emptyState({ title: tn("inbox.missing"), text: tn("inbox.missingId", { id: ctx.route.id }) }),
+  );
+}
 
 function readPane(ctx, it) {
   const lane = ctx.lane(it.lane);
