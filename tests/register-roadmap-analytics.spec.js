@@ -28,7 +28,7 @@ test("the register lists decisions by day, newest first, and the nav shows it", 
   const errors = await open(page, flowBoard(), "/#register");
   await expect(page.locator("nav a[href$='register']")).toBeVisible();
   await expect(page.locator("#h-rg")).toHaveText("Decisions");
-  await expect(page.locator("#rg-count")).toHaveText("· 5 decisions");
+  await expect(page.locator("#rg-count")).toHaveText("5 decisions");
   const days = await page.locator(".rg-day").evaluateAll((els) => els.map((el) => el.dataset.day));
   expect(days).toEqual(["2026-12-09", "2026-12-08", "2026-12-05", "2026-12-01"]);
   await expect(page.locator(".rg-day[data-day='2026-12-08'] .rg-e")).toHaveCount(2);
@@ -45,7 +45,7 @@ test("register filters: search, who, kind, range, and item combine", async ({ pa
   const ids = () => page.locator(".rg-e").evaluateAll((els) => els.map((el) => el.dataset.id));
 
   await page.getByRole("searchbox", { name: "Search decisions" }).fill("rollback");
-  await expect(page.locator("#rg-count")).toHaveText("· 1 of 5");
+  await expect(page.locator("#rg-count")).toHaveText("1 of 5");
   expect(await ids()).toEqual(["D2"]);
   await page.getByRole("searchbox", { name: "Search decisions" }).fill("");
   expect(await ids()).toEqual(["D5", "D4", "D3", "D2", "D1"]);
@@ -78,7 +78,7 @@ test("register filters: search, who, kind, range, and item combine", async ({ pa
   await page.getByLabel("Who").selectOption("agent");
   await expect(page.getByText("Nothing matches these filters")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
-  await expect(page.locator("#rg-count")).toHaveText("· 5 decisions");
+  await expect(page.locator("#rg-count")).toHaveText("5 decisions");
   expect(errors).toEqual([]);
 });
 
@@ -90,7 +90,7 @@ test("an item's detail shows its decisions and links to the register", async ({ 
   await expect(page.locator(".rg-item").getByText("Drop the dark variant")).toBeVisible();
   await block.getByRole("link", { name: /decisions|register/i }).click();
   await page.waitForURL(/register.*tab=B-1/);
-  await expect(page.locator("#rg-count")).toHaveText("· 3 of 5");
+  await expect(page.locator("#rg-count")).toHaveText("3 of 5");
   expect(errors).toEqual([]);
 });
 

@@ -1,3 +1,36 @@
-/* Goals screen. Loaded after components.css, so rules here win over the legacy ones.
-   Move this screen's rules out of src/styles.css into this file when you rebuild it.
-   Use the tokens and components in docs/design-system.md. */
+/* Goals screen. Loaded after components.css, so rules here win over the legacy ones. */
+.goals-v{padding:0 var(--gutter) var(--sp-8);max-width:1760px}
+.goal-sum{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-4)}
+.gchip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--line);border-radius:99px;color:var(--mute);font-size:var(--fs-s)}
+.gchip b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+a.gchip:hover{background:var(--sel)}
+.gchip[aria-current="true"]{background:var(--sel);border-color:var(--edge2);color:var(--ink)}
+.gchip-behind b{color:var(--red)}.gchip-at_risk b{color:var(--amber)}
+.goal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:var(--sp-4);align-items:start}
+.goal{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0;padding:var(--sp-4);border:1px solid var(--line);border-left:3px solid var(--edge2);border-radius:var(--r-l);box-shadow:none;background:var(--panel)}
+.goal-h{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.goal-lane{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--mute);min-width:0}
+.goal-t{flex:none;min-width:0;margin:0;font-size:var(--fs-l);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.goal-nums{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-2) var(--sp-6);margin:0}
+.goal-cur b{font:600 var(--fs-display)/1.2 inherit;font-size:var(--fs-display);font-variant-numeric:tabular-nums}
+.goal-cur,.goal-tgt{display:flex;flex-direction:column;min-width:0;max-width:100%}
+.goal-cur .sub,.goal-tgt .sub{font-size:var(--fs-xs);text-transform:none;letter-spacing:0}
+.goal-tgt span:last-child,.goal-tgt.prose span:last-child{font:500 var(--fs-xl)/1.5 inherit;font-size:var(--fs-xl);overflow-wrap:anywhere}
+.goal-cur.prose b,.goal-tgt.prose span:last-child{font-size:var(--fs-m);font-weight:500}
+.gtrend{font:500 var(--fs-s) inherit;font-size:var(--fs-s);color:var(--mute);padding-bottom:2px}
+.gtrend.up{color:var(--green)}.gtrend.down{color:var(--red)}
+.goal .gbar{height:20px;flex:none;min-width:0}
+.goal .gbar .gpct{font-size:var(--fs-xs);line-height:20px}
+.goalx-say,.goalx-when,.goalx-lane{margin:0;font-size:var(--fs-s);color:var(--mute)}
+.goalx-say{color:var(--ink)}
+.goalx-lane a{color:inherit;text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:3px}
+.goalx-when{font-size:var(--fs-xs)}
+.goalx-old{color:var(--amber)}
+.goal .goal-note{margin:0;font-size:var(--fs-s)}
+.goalx-numbers{margin-top:var(--sp-6)}
+.goalx-numbers>summary{cursor:pointer;min-height:34px;font-weight:500;color:var(--mute)}
+@media (max-width:900px){
+  .gchip,.goalx-numbers>summary,.goal .goal-note summary{min-height:var(--tap)}
+  .goal .goal-note summary,.goalx-numbers>summary{line-height:var(--tap)}
+  .goalx-lane a{display:inline-flex;align-items:center;min-height:var(--tap)}
+}
