@@ -511,6 +511,39 @@ the operator answers it next to the pair, through the same answers as any other
 question. The shape, the source rules and what a host has to publish are in
 [VISUALS.md](VISUALS.md#comparisons-current-vs-proposed).
 
+## Decision context
+
+Optional `context` on a `question` or an item, for when the first read is not
+enough. Every decision and confirmation card (reading pane, focus view, phone)
+shows it behind a **More context** block, closed by default; the open or closed
+choice stays while moving between cards.
+
+```json
+"context": {
+  "why": "Two teams need the same window and only one can have it.",
+  "options": { "A": "The release ships this week.", "B": "The release waits." },
+  "ifNoAnswer": "The window passes and the release waits.",
+  "graphic": {
+    "kind": "bars",
+    "title": "Open tasks",
+    "note": "Counted this morning.",
+    "rows": [{ "label": "Release", "value": 4 }, { "label": "Cleanup", "value": 9 }]
+  }
+}
+```
+
+- Every field is optional. A question's `context` wins over the item's.
+- `options` keys are the question's option ids. A confirmation has no question:
+  its keys are `confirm` and `not_yet`.
+- `graphic.kind` is `parts` or `bars` (`rows`: `{label, value}`, value 0 or
+  more) or `steps` (`steps`: `{label, state}`, state `done`, `now` or `todo`).
+  `title` is required, 1 to 8 entries.
+- `scripts/check-refs.mjs` fails on a bad kind, an unknown option id or a bad
+  shape; the page leaves the bad part out.
+- Without `context` the card only adds what it does not already show (the
+  `summary` behind a `lede`; in focus view, the package's `changes` and
+  `undo`). With nothing to add, there is no block.
+
 ## Whose turn is it
 
 The inbox tabs come from one pure function, `turn(item, state)` in

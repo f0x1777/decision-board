@@ -8,6 +8,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readComparisons } from "../src/compare.js";
+import { CONFIRM_OPTION_IDS, optionIdsOf, readContext } from "../src/context.js";
 import { translate } from "../src/i18n.js";
 import { nowFor, packageFor, questionFor, waitingOnProblems } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
@@ -72,6 +73,9 @@ export function checkRefs(board) {
         if (w.kind === "operator" && it.needs !== "you") problems.push(`task ${it.id}: waitingOn.kind is "operator" but needs is not "you" (set needs, askedAt and action so it shows under Open)`);
       }
     }
+    // A decision's item context answers its own question; a confirmation has its two buttons.
+    const ids = it.kind === "confirm" ? CONFIRM_OPTION_IDS : optionIdsOf(questionFor(it, state));
+    for (const m of readContext(it.context, ids).problems) problems.push(`item ${it.id}: context: ${m}`);
     if (it.question && qIds.has(it.question)) {
       const q = questions.find((x) => x.id === it.question);
       if (q.item && q.item !== it.id) problems.push(`item ${it.id}: question "${q.id}" belongs to item "${q.item}"`);
@@ -92,6 +96,7 @@ export function checkRefs(board) {
     }
   }
   for (const q of questions) if (q && !itemIds.has(q.item)) problems.push(`question ${q.id}: item "${q.item}" does not exist`);
+  for (const q of questions) for (const m of readContext(q?.context, optionIdsOf(q)).problems) problems.push(`question ${q.id}: context: ${m}`);
   for (const p of packages) if (p && !itemIds.has(p.item)) problems.push(`package ${p.id}: item "${p.item}" does not exist`);
   return problems;
 }

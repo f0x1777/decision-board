@@ -1636,7 +1636,7 @@ function handleFocusKey(e) {
     confirmInFocus();
     return;
   }
-  if (key === "Enter" && e.target?.closest?.("button, a, select, textarea, input")) return;
+  if (key === "Enter" && e.target?.closest?.("button, a, select, textarea, input, summary")) return;
   if (key === "Enter" || key === "a") {
     e.preventDefault();
     focusAccept();
