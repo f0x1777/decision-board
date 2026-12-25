@@ -29,6 +29,16 @@ export function goalsBoard({ long = false, locale = "es" } = {}) {
     currentSprint: "s1",
     lanes: LANES,
     items,
+    register: [
+      { id: "D1", at: "2026-12-14T09:00:00Z", actor: "operator", kind: "decisión", text: `Congelar el alcance de la publicación${tail}.`, items: ["A-1"] },
+      { id: "D2", at: "2026-12-11T10:00:00Z", actor: "bot", kind: "decision", text: "Cada cambio de datos lleva una nota para volver atrás.", items: ["B-1"], source: "https://example.org/politica" },
+    ],
+    activity: [{ id: "ans-A-3-1222-9346a1b3fd", at: "2026-12-13T09:00:00Z", actor: "you", item: "A-3", text: "respondió B · Publicar después", human: true }],
+    repoActivity: [
+      { type: "pr_opened", number: 2, at: "2026-12-12T10:00:00Z", lane: "a", title: `Reforzar el inicio de sesión${tail}` },
+      { type: "pr_merged", number: 1, at: "2026-12-08T16:00:00Z", lane: "a", title: "Mover la base de prueba" },
+      { type: "pr_merged", number: 3, at: "2026-12-01T16:00:00Z", lane: "a", title: "Portada" },
+    ],
     goals: [
       { id: "cov", label: `Fuentes cubiertas${tail}`, unit: "%", baseline: 10, milestone: 70, final: 90, milestoneLabel: "Primera etapa", current: 40, previous: { value: 30, at: "2026-12-01" }, updatedAt: "2026-12-14", status: "on_track", lane: "a", note: "Medido con la corrida diaria." },
       { id: "err", label: "Errores por cada 100 pedidos", unit: "%", baseline: 14, target: 5, current: 13, previous: { value: 12 }, updatedAt: "2026-12-01", status: "behind", due: "2026-12-14" },

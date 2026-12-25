@@ -20,7 +20,7 @@ button.rmx-stat:hover{text-decoration-color:currentColor}
 .rmx-k.done{background:color-mix(in srgb,var(--signal) 15%,var(--panel))}
 .rmx-k.today{width:2px;height:14px;border-radius:0;background:var(--signal)}
 .rmx-undated{margin:var(--sp-4) var(--gutter) 0}
-.rmx-undated>summary,.rmx-week>summary{cursor:pointer;min-height:34px;display:flex;align-items:center;font-weight:500;color:var(--mute)}
+.rmx-undated>summary,.rmx-week>summary{cursor:pointer;line-height:34px;font-weight:500;color:var(--mute)}
 .rmx-filters{display:none}
 .rmx-weeks{display:none;padding:0 var(--gutter) var(--sp-8)}
 .rmx-week{margin-top:var(--sp-5)}
@@ -39,5 +39,6 @@ button.rmx-stat:hover{text-decoration-color:currentColor}
   .rmx-filters{display:inline-flex;align-items:center;margin:var(--sp-3) var(--gutter) 0}
   .rmx .rm-tools:not(.open){display:none}
   .rmx-weeks{display:block}
-  .rmx-stat,.rmx-undated>summary,.rmx-week>summary{min-height:var(--tap)}
+  .rmx-stat{min-height:var(--tap)}
+  .rmx-undated>summary,.rmx-week>summary{line-height:var(--tap)}
 }

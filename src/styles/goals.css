@@ -31,6 +31,6 @@ a.gchip:hover{background:var(--sel)}
 .goalx-numbers>summary{cursor:pointer;min-height:34px;font-weight:500;color:var(--mute)}
 @media (max-width:900px){
   .gchip,.goalx-numbers>summary,.goal .goal-note summary{min-height:var(--tap)}
-  .goal .goal-note summary,.goalx-numbers>summary{display:flex;align-items:center}
+  .goal .goal-note summary,.goalx-numbers>summary{line-height:var(--tap)}
   .goalx-lane a{display:inline-flex;align-items:center;min-height:var(--tap)}
 }

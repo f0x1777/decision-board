@@ -57,3 +57,27 @@ test("timeline on a phone: weeks in order, finished and undated folded, no sidew
   await expect(page.locator("details[data-week='undated'] summary")).toContainText("(1)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test("log: a weekly figure opens exactly the entries it counts", async ({ page }) => {
+  await open(page, "/#log");
+  const stat = page.locator("[data-audit-summary] button[data-kind='merge']");
+  const n = Number(await stat.locator("b").textContent());
+  await stat.click();
+  await expect(page.locator("li.au")).toHaveCount(n);
+  await page.getByRole("button", { name: /Last 7 days/ }).click();
+  expect(await page.locator("li.au").count()).toBeGreaterThan(n);
+});
+
+test("decisions: a board answer shows its card, not a machine id; accented kinds are one kind", async ({ page }) => {
+  await open(page, "/#register");
+  const row = page.locator(".rg-e", { hasText: "Publicar la versión pública" });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText("ans-A-3");
+  expect(await page.locator(".rg-e[data-id='D1']").getAttribute("data-kind")).toBe("decision");
+});
+
+test("decisions on a phone: picking one opens its context over the list", async ({ page }) => {
+  await open(page, "/#register", { width: 390, height: 844 });
+  await page.locator(".rg-e[data-id='D1'] button.rg-pick").click();
+  await expect(page.locator("dialog [data-detail='D1']")).toBeVisible();
+});

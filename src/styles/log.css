@@ -1,3 +1,15 @@
-/* Log screen. Loaded after components.css, so rules here win over the legacy ones.
-   Move this screen's rules out of src/styles.css into this file when you rebuild it.
-   Use the tokens and components in docs/design-system.md. */
+/* Log screen. Loaded after components.css, so rules here win over the legacy ones. */
+.audit.set{padding:0 var(--gutter) var(--sp-8);max-width:1400px;margin:0}
+.au-sum{background:transparent;border-block:1px solid var(--line);border-radius:0;padding:var(--sp-3) 0;gap:var(--sp-2) var(--sp-5)}
+.au-sum-h{text-transform:none;letter-spacing:0;font-size:var(--fs-s)}
+.au-stat{min-height:28px;align-items:center;font-size:var(--fs-s)}
+.au-stat b{font:600 var(--fs-xl) inherit;font-size:var(--fs-xl);font-variant-numeric:tabular-nums}
+button.au-stat{color:var(--mute);text-decoration:underline;text-decoration-color:var(--edge2);text-underline-offset:4px}
+button.au-stat:hover{text-decoration-color:currentColor}
+.au-day h3{background:var(--ground);font-size:var(--fs-m)}
+.au-kind,.au-obj .iid,.au-time,li.au time{font-size:var(--fs-xs)}
+li.au .au-who{font-size:var(--fs-s)}
+@media (max-width:900px){
+  li.au{grid-template-areas:"t k r" "w w w" "x o o"}
+  button.au-stat,.au-obj a.iid{min-height:var(--tap);display:inline-flex;align-items:center}
+}
