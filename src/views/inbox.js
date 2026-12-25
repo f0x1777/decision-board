@@ -25,6 +25,7 @@ import { rigorValues } from "../panels.js";
 import { itemDecisions } from "./register.js";
 import { nestRows, nestedOrder } from "../nested.js";
 import { nestGroupLabel, nestedBlock, nestedCrumb } from "./nested.js";
+import { contextBlock } from "./context.js";
 
 const TABS = [
   ["open", "Open"],
@@ -631,6 +632,7 @@ function confirmCard(ctx, it) {
         : [h("dt", null, "Can't be undone"), h("dd", null, pkg.irreversible || "—")],
       h("dt", null, "How to revert"), h("dd", null, pkg.undo || "—"),
     ),
+    contextBlock(ctx, it, { pkg }),
     h("div.obj", { role: "group", "aria-label": "Exact object" }, copyBtn, objectLines(pkg.object, cs.changed)),
     confirmDiff(it, pkg) ? diffBlock(confirmDiff(it, pkg).before, confirmDiff(it, pkg).after) : null,
     adviceNote(it, ctx.state),
@@ -718,6 +720,7 @@ function questionCard(ctx, it, q) {
       answered ? h("span.pill.grn", null, `Answered ${answered.choice}`) : h("span.pill.amb", null, "Needs a decision"),
     ),
     main ? adviceNote(it, ctx.state) : null,
+    contextBlock(ctx, it, { question: q, main }),
     opts,
     ta,
     h(

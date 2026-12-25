@@ -9,6 +9,7 @@ import { renderVisuals } from "../visuals.js";
 import { renderComparisons } from "./compare.js";
 import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { laneDot } from "./common.js";
+import { contextBlock } from "./context.js";
 
 const KIND = { confirm: "Confirmation", decision: "Decision", task: "Task" };
 
@@ -146,6 +147,7 @@ export function focusPanel(ctx, pos, session, actions) {
       renderMermaid(it.mermaid),
       adviceNote(it, ctx.state),
       (it.kind === "decision" && !q) || (it.kind === "confirm" && !pkg) ? missingRefNotice(it) : null,
+      q ? contextBlock(ctx, it, { question: q, main: own }) : pkg ? contextBlock(ctx, it, { pkg, packageShown: false }) : null,
       q
         ? h(
             "div.focus-opts",
