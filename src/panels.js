@@ -390,7 +390,7 @@ export function cleanItemExtras(item, path, issues) {
 export function rigorValues(items) {
   const seen = [];
   for (const it of items || []) if (it.rigor && !seen.includes(it.rigor)) seen.push(it.rigor);
-  return seen;
+  return seen.sort((a, b) => a.localeCompare(b));
 }
 
 // ---------- home ----------

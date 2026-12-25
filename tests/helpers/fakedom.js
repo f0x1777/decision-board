@@ -5,6 +5,8 @@ class Node {
   }
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener() {}
+  replaceChildren(...kids) { this.childNodes = []; this.append(...kids); }
+  querySelector() { return null; }
   append(...kids) { this.childNodes.push(...kids.map((k) => (typeof k === "string" ? text(k) : k))); }
   cloneNode() { return this; }
   get textContent() { return this.data ?? this.childNodes.map((c) => c.textContent).join(""); }

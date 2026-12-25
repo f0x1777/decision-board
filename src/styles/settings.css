@@ -1,0 +1,7 @@
+/* Settings screen. Loaded after components.css, so rules here win over the legacy ones.
+   Move this screen's rules out of src/styles.css into this file when you rebuild it.
+   Use the tokens and components in docs/design-system.md. */
+.view .scroll>.set:has(>.set-col){max-width:1440px;margin:0;padding:0 var(--gutter) var(--sp-8);display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--sp-8);align-items:start}
+.set-col{min-width:0;max-width:720px}
+@media (min-width:1360px){.view .scroll>.set:has(>.set-col){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.set-col .srow .sel{width:100%;max-width:none;min-height:var(--tap);font-size:var(--fs-xl)}}

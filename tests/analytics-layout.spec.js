@@ -105,11 +105,12 @@ test("a Spanish board has no English labels on Analytics", async ({ page }) => {
   expect(text).not.toMatch(/\b(Both|Yours|All|Done|Burn-up|snapshot|This sprint|merged|open|Dec)\b/);
 });
 
-const CHARTS = ["total", "states", "heat", "cycle", "queue", "issues-open", "runs"];
+const CHARTS = ["states", "cycle", "queue", "issues-open", "runs", "heat"];
 
 test("every template chart has a tooltip on hover and focus, and its numbers in a table", async ({ page }) => {
   await open(page);
   for (const id of CHARTS) {
+    if (id === "heat") await page.locator("button[data-when='merges']").click();
     const card = page.locator(`[data-chart='${id}']`);
     const mark = card.locator("[data-tip][tabindex='0']").first();
     await mark.focus();
@@ -120,6 +121,29 @@ test("every template chart has a tooltip on hover and focus, and its numbers in 
     await card.locator(".db-numbers summary").click();
     await expect(card.locator(".db-numbers tbody tr").first()).toBeVisible();
   }
+});
+
+test("a number table sorts by any column", async ({ page }) => {
+  await open(page);
+  const card = page.locator("[data-chart='runs']");
+  await card.locator(".db-numbers summary").click();
+  await card.locator(".db-numbers th button").nth(1).click();
+  await card.locator(".db-numbers th button").nth(1).click();
+  const runs = (await card.locator(".db-numbers tbody td:nth-child(2)").allTextContents()).map(Number);
+  expect(runs).toEqual([...runs].sort((a, b) => a - b));
+});
+
+test("headline counts, stage counts and sprint counts open the list they count", async ({ page }) => {
+  await open(page);
+  await expect(page.locator(".an-counts [data-status='done'] a")).toHaveAttribute("href", /inbox\?.*tab=done/);
+  const tile = page.locator("button.kpi").first();
+  const n = await tile.locator("b").innerText();
+  await tile.click();
+  await expect(page.locator("#an-list > span")).toHaveText(n);
+  const stage = page.locator("[data-flow='funnel'] li[data-stage='review']");
+  const count = Number(await stage.locator("summary b").innerText());
+  await stage.locator("summary").click();
+  await expect(stage.locator(".gt-list li")).toHaveCount(Math.min(40, count));
 });
 
 test("a chart without its data names the field, and old data is called old", async ({ page }) => {

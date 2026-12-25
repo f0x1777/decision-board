@@ -60,7 +60,7 @@ const NAV = [
 ];
 
 const $ = (sel) => document.querySelector(sel);
-const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
+const els = { main: $("#main"), side: $("#side"), mbar: $("#mbar"), scrim: $("#scrim"), tabs: $("#tabs"), pal: $("#pal"), exp: $("#export"), live: $("#live"), toasts: $("#toasts") };
 
 // One store per project. The UI never writes board JSON.
 let projects = [];
@@ -362,6 +362,7 @@ function render() {
 
   renderSide(ctx);
   renderMbar(ctx);
+  renderTabs(ctx);
   const memory = typeof store.persistence === "function" && store.persistence() === "memory";
   const banners = [];
   if (memory) banners.push(memoryBanner());
@@ -473,7 +474,10 @@ function afterRender(ctx, focusKey, sameRoute) {
   if (f === "list") return document.querySelector(".item[aria-current='true']")?.focus();
   const key = f || (sameRoute ? focusKey : null);
   if (key) document.querySelector(`[data-fk="${CSS.escape(key)}"]`)?.focus();
-  else if (!sameRoute && prevRoute && navSource !== "list" && r.view !== "inbox") els.main.focus({ preventScroll: true });
+  else if (!sameRoute && prevRoute && navSource !== "list") {
+    if (r.view !== "inbox") els.main.focus({ preventScroll: true });
+    else if (r.id && prevRoute.view !== "inbox") document.querySelector("#detail-title")?.focus({ preventScroll: true });
+  }
 }
 
 function focusConfirm() {
@@ -707,7 +711,8 @@ function renderSide(ctx) {
       h(
         "div.row.sub",
         null,
-        h("span", null, h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · ", t("side.done", { n: done })),
+        // A sprint with an end date and no `length` has no day count: show nothing, not "NaN".
+        h("span", null, Number.isFinite(r.days) ? [h("span.mono", { title: t("side.day") }, `${dayN}/${r.days}`), " · "] : null, t("side.done", { n: done })),
         key?.date && keyIn != null && keyIn >= 0 ? h("span", { title: key.label }, t("side.keyIn", { label: shortLabel(key.label), n: keyIn })) : ctx.readOnly ? h("span", null, t(sprintRole(ctx.sprint, ctx.state) === "planned" ? "side.planned" : "side.closed")) : null,
       ),
       sidePlan(ctx),
@@ -994,7 +999,6 @@ function memoryBanner() {
 }
 
 function renderMbar(ctx) {
-  const c = counts(ctx);
   const open = els.side.classList.contains("open");
   els.mbar.replaceChildren(
     ...[
@@ -1006,13 +1010,34 @@ function renderMbar(ctx) {
         : null,
       h("button.ib", { type: "button", "aria-label": t("s.app.focusMode"), "data-focus-open": "bar", onclick: openFocus }, icon("focus")),
       h("button.ib", { type: "button", "aria-label": t("s.app.search"), "data-tour": "search-mobile", onclick: openPalette }, icon("search")),
-      h("a.ib", { href: ctx.href("inbox", null, {}), onclick: () => setActionFilter(null), "aria-label": t("s.app.inboxNeedYou", { 0: c.you }) }, icon("inbox"), c.you ? h("span.n", { "aria-hidden": "true" }, String(c.you)) : null),
     ].filter(Boolean),
+  );
+}
+
+/** Phone tab bar: the three daily screens, and the full menu. */
+function renderTabs(ctx) {
+  const you = counts(ctx).you;
+  const cur = ctx.route.view;
+  const tab = (view, name, label, badge = 0) =>
+    h(
+      "a.tab",
+      { href: ctx.href(view, null, { lane: null, tab: null, agent: null, rigor: null }), dataset: { tab: view }, onclick: () => { setActionFilter(null); toggleSheet(false); }, aria: { current: cur === view ? "page" : null } },
+      icon(name),
+      h("span", null, label),
+      badge ? h("span.n", { "aria-label": t("counts.forYou.n", { n: badge }) }, String(badge)) : null,
+    );
+  els.tabs.setAttribute("aria-label", t("tabs.label"));
+  els.tabs.replaceChildren(
+    tab("inbox", "inbox", t("tab.decide"), you),
+    tab("overview", "overview", t("nav.overview")),
+    tab("analytics", "analytics", t("nav.analytics")),
+    h("button.tab", { type: "button", dataset: { tab: "more" }, aria: { expanded: String(els.side.classList.contains("open")), controls: "side" }, onclick: () => toggleSheet() }, icon("menu"), h("span", null, t("tab.more"))),
   );
 }
 
 function toggleSheet(force) {
   const open = force ?? !els.side.classList.contains("open");
+  if (open && !els.side.classList.contains("open")) els.sheetOpener = document.activeElement?.closest?.("[aria-controls='side']") || null;
   els.side.classList.toggle("open", open);
   els.scrim.classList.toggle("open", open);
   if (open && !isTourOpen()) {
@@ -1023,7 +1048,7 @@ function toggleSheet(force) {
     els.side.removeAttribute("role");
     els.side.removeAttribute("aria-modal");
   }
-  els.mbar.querySelector("[aria-controls='side']")?.setAttribute("aria-expanded", String(open));
+  for (const el of document.querySelectorAll("[aria-controls='side']")) el.setAttribute("aria-expanded", String(open));
 }
 els.scrim.addEventListener("click", () => toggleSheet(false));
 
@@ -1086,6 +1111,12 @@ async function copyText(text) {
   }
 }
 
+/** True when the export would be an empty envelope. */
+function nothingToSend() {
+  const payload = typeof store.exportAnswers === "function" ? store.exportAnswers() : null;
+  return !!payload && !Object.values(payload).some((v) => Array.isArray(v) && v.length);
+}
+
 async function sendAnswers() {
   if (!state) return;
   const text = answersText();
@@ -1094,6 +1125,11 @@ async function sendAnswers() {
     return;
   }
   closeExportDialog(false);
+  if (nothingToSend()) {
+    announce(t("export.nothing"));
+    showToast({ text: t("export.nothing") });
+    return;
+  }
   if (await copyText(text)) {
     noteChecklist("sent");
     announce(t("s.app.answersCopied"));
@@ -1204,7 +1240,7 @@ function paletteEntries() {
       icon: "layers",
       id: node.name,
       title: t("s.app.filterByAgent"),
-      hint: countLabel(node) || "open",
+      hint: countLabel(node) || t("s.app.open2"),
       hay: `agent filter ${node.name} ${node.id} ${countLabel(node)}`.toLowerCase(),
     })),
     { type: "action", action: "send", icon: "copy", id: "Copy", title: t("s.app.sendAnswersToAgent"), hint: t("s.app.clipboard"), hay: "send answers to agent export copy clipboard" },
@@ -1325,7 +1361,7 @@ function filterPalette() {
     const actions = palState.all.filter((e) => e.type === "action");
     const projectRows = palState.all.filter((e) => e.type === "project");
     const items = palState.all.filter((e) => e.type === "item" && e.item.sprint === projects.find((p) => p.id === e.projectId)?.state?.currentSprint).sort((a, b) => rank[a.turn] - rank[b.turn] || String(a.projectName || "").localeCompare(b.projectName || ""));
-    results = [...actions, ...projectRows, ...items];
+    results = [...actions.filter((e) => e.action !== "agent"), ...projectRows, ...items];
   } else {
     results = palState.all.filter((e) => terms.every((t) => e.hay.includes(t.replace(/^#/, "#"))));
   }
@@ -1666,8 +1702,7 @@ function handleFocusKey(e) {
   }
 }
 
-function trapFocus(e) {
-  const root = document.getElementById("focus");
+function trapFocus(e, root = document.getElementById("focus")) {
   if (!root) return;
   const items = [...root.querySelectorAll("button, a[href], select, textarea, input")].filter((el) => !el.disabled && el.getClientRects().length);
   if (!items.length) return;
@@ -1744,6 +1779,7 @@ function typing(el) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && exportState) return trapFocus(e, els.exp);
   if (isTourOpen()) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
@@ -1778,7 +1814,7 @@ document.addEventListener("keydown", (e) => {
     }
     if (els.side.classList.contains("open")) {
       toggleSheet(false);
-      els.mbar.querySelector("[aria-controls='side']")?.focus();
+      (els.sheetOpener?.isConnected ? els.sheetOpener : els.mbar.querySelector("[aria-controls='side']"))?.focus();
     }
     return;
   }

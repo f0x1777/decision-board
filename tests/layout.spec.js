@@ -18,11 +18,10 @@ test("the summary leads with what needs the operator, then risks, then progress 
   await open(page);
   const order = await page.locator("[data-home] > section").evaluateAll((els) => els.map((el) => el.dataset.homeSection || el.querySelector("h3")?.id || ""));
   const at = (name) => order.indexOf(name);
-  expect(order[0]).toBe("h-needs");
-  expect(at("attention")).toBe(1);
+  expect(order.slice(0, 2)).toEqual(["trend", "h-needs"]);
+  expect(at("attention")).toBe(2);
   expect(at("progress")).toBeGreaterThan(at("attention"));
   expect(at("delivery")).toBeGreaterThan(at("progress"));
-  expect(at("trend")).toBeGreaterThan(at("progress"));
   // The agent tree is not repeated on the Overview: the sidebar carries it.
   await expect(page.locator("[data-home] .agents")).toHaveCount(0);
 });
@@ -30,10 +29,9 @@ test("the summary leads with what needs the operator, then risks, then progress 
 test("every KPI tile is a link with a label, and the done tile matches the lane table total", async ({ page }) => {
   await open(page);
   const tiles = page.locator("[data-home-kpis] a.hk");
-  await expect(tiles).toHaveCount(await page.locator("[data-home-kpis] [data-kpi]").count());
-  // The tiles keep their native link role: assistive technology announces them as links.
-  await expect(page.locator("[data-home-kpis]").getByRole("link")).toHaveCount(await tiles.count());
-  for (const href of await tiles.evaluateAll((els) => els.map((el) => el.getAttribute("href")))) expect(href).toMatch(/^#/);
+  await expect(tiles).toHaveCount(4);
+  // Every number in the answers is a real link, the ones inside the sentences too.
+  for (const href of await page.locator("[data-home-kpis] a").evaluateAll((els) => els.map((el) => el.getAttribute("href")))) expect(href).toMatch(/^#/);
   const done = (await page.locator("[data-kpi='done'] b").textContent()).split("/");
   const total = page.locator("table.lt tfoot tr");
   await expect(total.locator("[data-col='done'] .lt-v")).toHaveText(`${done[0]} of ${done[1]}`);
@@ -130,7 +128,7 @@ test("the Delivery headline counts the same dated merges as its bars", async ({ 
 
 test("Done vs scope draws the stored snapshots like Analytics; today is the live count", async ({ page }) => {
   await open(page, { mutate: (b) => { b.snapshots = [{ date: "2026-12-08", counts: { done: 0 }, total: 2 }, { date: "2026-12-09", counts: { done: 0 }, total: 2 }]; } });
-  await expect(page.locator("[data-home-section='trend'] .trend-cap b")).toHaveText("1 of 5 done on Dec 9");
+  await expect(page.locator("[data-home-section='trend'] .trend-cap b")).toHaveText("On plan: 1 done, what an even pace to Dec 14 asks for.");
 });
 
 test("a sprint with only unassigned items still gets the progress table with its total", async ({ page }) => {
@@ -171,7 +169,7 @@ test("the home attention card does not say nothing is blocked while items wait o
   await open(page, { mutate: (b) => { b.items.forEach((i) => { if (i.id === "H-1") i.status = "done"; }); } });
   const risk = page.locator("[data-home-section='attention']");
   await expect(risk.locator(".qrow.rk")).toHaveCount(0);
-  await expect(risk.locator(".card-foot")).toContainText("waiting on something other than you");
+  await expect(risk.locator(".card-foot")).toContainText("Not waiting on you.");
   await expect(risk).not.toContainText("Nothing is blocked");
 });
 
@@ -218,10 +216,10 @@ test("the Delivery headline counts only elapsed days", async ({ page }) => {
   await expect(card.locator(".minibars span[data-day='2026-12-12']")).toHaveAttribute("data-n", "0");
 });
 
-test("the Done-vs-scope heading has no live percentage and the Team closed label is translated", async ({ page }) => {
+test("the Done-vs-scope heading has no live percentage and the Team done count is translated", async ({ page }) => {
   await open(page, { mutate: (b) => { b.project.locale = "es"; } });
   await expect(page.locator("[data-home-section='trend'] h3")).not.toContainText("%");
   await page.goto("/?data=data/layout.json#team");
   await page.waitForSelector(".team");
-  await expect(page.locator(".tk-done summary").first()).toContainText("cerradas");
+  await expect(page.locator(".col-s button[data-set='done']").first()).toContainText("Hechas");
 });

@@ -3,19 +3,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { decisionVerb } from "../src/analytics.js";
 import { forecast } from "../src/anstats.js";
-import { progressCharts } from "../src/views/charts.js";
+import { progressChart } from "../src/views/charts.js";
 import { intakeSection, paceSection } from "../src/views/flow.js";
 
 const todayIso = "2026-12-20";
-const point = (date, done) => ({ date, done, total: 10, byState: { todo: 10 - done, review: 0, progress: 0, blocked: 0 } });
+const point = (date, done) => ({ date, done, total: 10, byState: { done, todo: 10 - done, review: 0, progress: 0, blocked: 0 } });
 const flowOf = (stored, live = []) => ({ stored: { points: stored, scoped: true }, burnup: { points: [...stored, ...live], scoped: true } });
 const pace = (flow) => paceSection(flow, { start: "2026-12-01", end: "2026-12-31", todayIso, progress: { total: 10, done: 5 }, open: new Set() });
 const days = (el) => el.find("day").map((c) => c.dataset.day);
 
-test("the progress charts include today's live count", () => {
-  const [total, states] = progressCharts(flowOf([point("2026-12-19", 2)], [point(todayIso, 5)]), { todayIso, open: new Set() });
-  assert.match(total.find("numbers")[0].textContent, /Dec 20105/);
-  assert.match(states.find("numbers")[0].textContent, /Dec 200005/);
+test("the sprint chart includes today's live count", () => {
+  const chart = progressChart(flowOf([point("2026-12-19", 2)], [point(todayIso, 5)]), { todayIso, open: new Set() });
+  // Day, done, in review, doing, blocked, to do, all tasks.
+  assert.match(chart.find("numbers")[0].textContent, /Dec 205000510/);
 });
 
 test("pace shows the last 7 calendar days and says when its data is old", () => {

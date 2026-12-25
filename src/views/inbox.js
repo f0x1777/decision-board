@@ -8,7 +8,7 @@ import {
   WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { actionBadge, actionChips, actionSummary, getActionFilter, setActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, setActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, shortDay, fromPill, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { SETS, inSet } from "../counts.js";
 import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
@@ -26,6 +26,8 @@ import { itemDecisions } from "./register.js";
 import { nestRows, nestedOrder } from "../nested.js";
 import { nestGroupLabel, nestedBlock, nestedCrumb } from "./nested.js";
 import { contextBlock } from "./context.js";
+import { daysBetween, sprintProgress, sprintRange } from "../model.js";
+import { emptyState, pageHead, stat, statusMix } from "../ui.js";
 
 const TABS = [
   lazyPair("open", "s.app.open2"),
@@ -57,6 +59,26 @@ function needsSecondConfirm(text) {
   return !/^(?:nothing|nada)\b/i.test(t);
 }
 
+const KIND_ORDER = { confirm: 0, decision: 1, task: 2 };
+const DUE_GROUPS = ["overdue", "today", "tomorrow", "week", "later", "none"];
+function dueGroup(it, today) {
+  const days = dueIn(it, today);
+  if (days == null || Number.isNaN(days)) return "none";
+  if (days < 0) return "overdue";
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return days <= 7 ? "week" : "later";
+}
+
+/** "Due today", "Due Dec 14", "Overdue since Dec 2". Empty without a date or once resolved. */
+function dueText(ctx, it) {
+  const days = dueIn(it, ctx.today);
+  if (days == null || Number.isNaN(days) || it.status === "done" || it.status === "cancelled") return "";
+  if (days === 0) return tn("inbox.row.today");
+  if (days === 1) return tn("inbox.row.tomorrow");
+  return tn(days < 0 ? "inbox.row.overdue" : "s.inbox.due", { 0: shortDay(parseDay(it.due)) });
+}
+
 const byDue = (a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || a.id.localeCompare(b.id);
 
 /** Groups for the current tab, in display order. Exported for j/k. */
@@ -67,13 +89,9 @@ export function inboxGroups(ctx) {
   if (tab === "open") {
     const only = getActionFilter();
     if (only) items = items.filter((it) => actionType(it, ctx.state) === only);
-    return [
-      { key: "confirm", title: tn("s.inbox.confirm"), sub: tn("inbox.sub.object"), items: items.filter((i) => i.kind === "confirm") },
-      { key: "decision", title: tn("s.inbox.decide"), sub: tn("inbox.sub.asks"), items: items.filter((i) => i.kind === "decision") },
-      { key: "task", title: tn("s.inbox.yoursToDo"), sub: "", items: items.filter((i) => i.kind === "task") },
-    ]
-      .filter((g) => g.items.length)
-      .map((g) => ({ ...g, items: nestedOrder(g.items) }));
+    // By urgency. Within a day: confirmations first, then decisions, then tasks.
+    const sorted = [...items].sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) || byDue(a, b));
+    return DUE_GROUPS.map((key) => ({ key: `due-${key}`, title: tn(`inbox.when.${key}`), sub: "", items: nestedOrder(sorted.filter((it) => dueGroup(it, ctx.today) === key)) })).filter((g) => g.items.length);
   }
   if (tab === "waiting") {
     const order = { blocked: 0, in_review: 1, in_progress: 2, todo: 3 };
@@ -110,6 +128,8 @@ export function selectedItem(ctx) {
   // A cancelled item is never in the inbox lists, so a link to it stays selected whatever the filter.
   const hidden = explicit && only && explicit.status !== "cancelled" && currentTab(ctx) === "open" && actionType(explicit, ctx.state) !== only;
   if (explicit && !hidden) return explicit;
+  // An address that names no card must say so, not show another one.
+  if (ctx.route.id && !explicit) return null;
   const first = inboxGroups(ctx)[0]?.items[0];
   return first || null;
 }
@@ -139,35 +159,76 @@ export function inboxView(ctx) {
     ? h("span.chipf", null, agentName, h("button", { type: "button", "aria-label": tn("s.inbox.clearAgentFilter", { 0: agentName }), onclick: () => ctx.go(ctx.href("inbox", null, { agent: null })) }, icon("close")))
     : null;
 
+  const waiting = counts.open;
+  const dueToday = ctx.visibleItems.filter((it) => ctx.turn(it) === "you" && dueIn(it, ctx.today) === 0).length;
+  const summary = actionSummary(actionCounts(ctx.visibleItems, ctx.state));
+  const sub = [dueToday ? tc("inbox.dueToday", dueToday) : null, summary].filter(Boolean).join(" · ");
+  const title = tab !== "open" ? tn("nav.inbox") : waiting ? tc("inbox.head", waiting) : tn("nav.inbox");
+
   const view = h(
     "section.view",
     { "aria-labelledby": "h-inbox" },
-    h(
-      "div.top",
-      null,
-      h("h1", { id: "h-inbox" }, tn("nav.inbox")),
-      h("span.crumb", null, `· ${actionSummary(actionCounts(ctx.visibleItems, ctx.state)) || tc("count.needYou", counts.open)}`),
-      laneChip,
-      agentChip,
-      Object.hasOwn(SETS, tab)
-        ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
-        : null,
-      h("span.sp"),
-      h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, tn("s.focus.focus"), h("kbd", null, "f")),
-      seg,
-    ),
+    pageHead({
+      id: "h-inbox",
+      title,
+      sub: sub || null,
+      actions: [
+        laneChip,
+        agentChip,
+        Object.hasOwn(SETS, tab)
+          ? h("span.chipf", { dataset: { set: tab } }, tn(`counts.set.${tab}`), ` · ${groups.reduce((n, g) => n + g.items.length, 0)}`, h("button", { type: "button", "aria-label": tn("counts.clearSet"), onclick: () => ctx.go(ctx.href("inbox", null, { tab: null })) }, icon("close")))
+          : null,
+        h("button.btn.ghost", { type: "button", "data-focus-open": "header", onclick: () => ctx.openFocus(), "aria-keyshortcuts": "f" }, tn("inbox.oneByOne"), h("kbd", null, "f")),
+        seg,
+      ],
+    }),
+    tab === "open" && !ctx.route.lane && !ctx.route.agent && !ctx.route.rigor ? progressStrip(ctx) : null,
     sprintBanner(ctx),
     rigorBar(ctx),
     h(
       `div.inbox${ctx.route.id ? ".has-detail" : ""}${ctx.density === "compact" ? ".compact" : ""}`,
       null,
       listPane(ctx, groups, sel, tab),
-      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
+      h("div.read", { role: "region", "aria-label": tn("s.inbox.selectedItem"), "data-tour": "detail" }, sel ? readPane(ctx, sel) : ctx.route.id && !ctx.item(ctx.route.id) ? missingPane(ctx) : h("div.read-in", null, h("div.empty", null, h("b", null, tn("s.inbox.nothingSelected")), tn("s.inbox.pickAnItemFromThe")))),
       // Compact folds the properties into a Details disclosure under the card, so the decision gets the width.
       ctx.density === "compact" ? null : sel ? h("aside.props", { "aria-label": tn("s.inbox.properties") }, propsPane(ctx, sel)) : h("aside.props", { "aria-label": tn("s.inbox.properties") }),
     ),
   );
   return view;
+}
+
+/** Where the sprint stands, above the asks. Every count opens its list. */
+function progressStrip(ctx) {
+  const p = sprintProgress(ctx.sprintItems);
+  if (!p.total) return null;
+  const open = (tab, text) => h("a", { href: ctx.href("inbox", null, { tab, lane: null, agent: null, rigor: null }), onclick: () => setActionFilter(null) }, text);
+  const counts = { done: p.done, in_review: p.review, in_progress: p.progress, blocked: p.blocked, todo: p.todo };
+  const labels = Object.fromEntries(Object.keys(counts).map((key) => [key, tn(`counts.status.${key}`)]));
+  const left = p.total - p.done;
+  const range = sprintRange(ctx.sprint);
+  // Days left counts today. Only the sprint under way has a pace.
+  const days = ctx.readOnly || ctx.today < range.start ? 0 : daysBetween(ctx.today, range.end) + 1;
+  const moving = [
+    p.review ? open("review", tn("inbox.strip.review", { n: p.review })) : null,
+    p.progress ? open("progress", tn("inbox.strip.progress", { n: p.progress })) : null,
+  ].filter(Boolean);
+  return h(
+    "section.stats",
+    { "aria-label": tn("inbox.strip.label"), dataset: { strip: "" } },
+    stat({
+      value: tn("inbox.strip.pct", { pct: p.pct, sprint: ctx.sprint.name }),
+      text: [open("done", tn("inbox.strip.done", { n: p.done })), " · ", open("all", tn("inbox.strip.total", { n: p.total }))],
+      graphic: statusMix(counts, labels),
+    }),
+    stat({
+      value: left ? open("work", tc("inbox.strip.left", left)) : tn("inbox.strip.allDone"),
+      text: left && days > 0 ? tn("inbox.strip.pace", { days: tc("inbox.strip.days", days), n: Math.ceil(left / days) }) : null,
+    }),
+    stat({
+      value: p.blocked ? open("blocked", tc("inbox.strip.blocked", p.blocked)) : tn("inbox.strip.noneBlocked"),
+      text: moving.length ? moving.flatMap((link, i) => (i ? [" · ", link] : [link])) : null,
+    }),
+  );
 }
 
 /** Filter by the free rigor label. Only when some item in the sprint has one. */
@@ -278,7 +339,7 @@ function listPane(ctx, groups, sel, tab) {
       msg[0] = tn("act.empty.title");
       msg[1] = tn("act.empty.body");
     }
-    return h("div.list", null, chips, h("div.empty", null, h("b", null, msg[0]), msg[1]));
+    return h("div.list", null, chips, emptyState({ title: msg[0], text: msg[1] }));
   }
   revealSelection(ctx, groups);
   return h(
@@ -319,6 +380,7 @@ function listRow(ctx, it, sel) {
   const t = ctx.turn(it);
   const act = actionType(it, ctx.state);
   const owner = ctx.person(it.owner);
+  const due = dueText(ctx, it);
   const cs = it.kind === "confirm" ? confirmation(it, ctx.state) : null;
   const lc = linkCountLabel(it);
   const files = attachmentCount(ctx, it);
@@ -343,7 +405,7 @@ function listRow(ctx, it, sel) {
     kindIcon(it, t),
     h("span.t", null, it.title),
     h("span.w.mono", null, it.id),
-    h("span.s", null, actionBadge(act), subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary)),
+    h("span.s", null, actionBadge(act), due ? h(`span.when${dueIn(it, ctx.today) < 0 ? ".late" : ""}`, null, due) : null, h("span.sl", null, subline(owner?.name || it.owner, (act && actionOf(it)?.text) || it.summary))),
     (!compact && (lc || it.model || it.updatedAt)) || moved || asked || unsent || files || blocking || stale || cs?.state === "expired"
       ? h(
           "span.lc",
@@ -368,45 +430,62 @@ function listRow(ctx, it, sel) {
 
 // ---------- reading pane ----------
 
-function readPane(ctx, it) {
-  const lane = ctx.lane(it.lane);
-  const backHref = ctx.href("inbox", null, {});
+function missingPane(ctx) {
   return h(
     "div.read-in",
     null,
-    h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), tn("nav.inbox")),
-    nestedCrumb(ctx, it),
+    h("a.btn.ghost.back", { href: ctx.href("inbox") }, icon("back"), tn("nav.inbox")),
+    emptyState({ title: tn("inbox.missing"), text: tn("inbox.missingId", { id: ctx.route.id }) }),
+  );
+}
+
+function readPane(ctx, it) {
+  const lane = ctx.lane(it.lane);
+  const backHref = ctx.href("inbox", null, {});
+  // Two halves: the ask, and its record. A wide screen puts them side by side.
+  return h(
+    "div.read-in",
+    null,
     h(
-      "div.kicker",
+      "div.read-main",
       null,
-      h("span.mono", null, it.id),
-      h("span", { "aria-hidden": "true" }, "·"),
-      lane ? h("span", { style: "display:inline-flex;align-items:center;gap:6px" }, laneDot(lane), lane.name) : null,
-      it.week ? [h("span", { "aria-hidden": "true" }, "·"), h("span", null, tn("s.inbox.week", { 0: it.week }))] : null,
-      h("span", { "aria-hidden": "true" }, "·"),
-      statusPill(it.status),
+      h("a.btn.ghost.back", { href: backHref, onclick: () => ctx.setNavSource("list") }, icon("back"), tn("nav.inbox")),
+      nestedCrumb(ctx, it),
+      h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
+      h(
+        "div.kicker",
+        null,
+        dueText(ctx, it) ? h("span.when", null, dueText(ctx, it)) : null,
+        statusPill(it.status),
+        lane ? h("span.kl", null, laneDot(lane), lane.name) : null,
+        it.week ? h("span", null, tn("s.inbox.week", { 0: it.week })) : null,
+        h("span.mono", null, it.id),
+      ),
+      blockingMark(it, ctx.state, ctx.now),
+      waitingOnOf(it) && ctx.turn(it) !== "resolved" ? h("p.waiton-line", { dataset: { waitingOn: "" } }, h("span", null, `${tx("wait.on")}: `), waitingOnLine(ctx, it)) : null,
+      it.lede ? h("p.lede", null, it.lede) : null,
+      !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+      it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
+      renderVisuals(it.visuals, "item"),
+      renderComparisons(ctx, it, (q) => questionCard(ctx, it, q)),
+      renderMermaid(it.mermaid),
+      nestedBlock(ctx, it),
+      actionCard(ctx, it),
+      ackLine(ctx, it),
+      deliveryBlock(ctx, it),
+      recordedDecisionVisuals(ctx, it),
     ),
-    h(`h2${it.status === "cancelled" ? ".is-cancelled" : ""}`, { id: "detail-title", tabindex: "-1" }, it.title),
-    blockingMark(it, ctx.state, ctx.now),
-    waitingOnOf(it) && ctx.turn(it) !== "resolved" ? h("p.waiton-line", { dataset: { waitingOn: "" } }, h("span", null, `${tx("wait.on")}: `), waitingOnLine(ctx, it)) : null,
-    it.lede ? h("p.lede", null, it.lede) : null,
-    !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
-    it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
-    renderVisuals(it.visuals, "item"),
-    renderComparisons(ctx, it, (q) => questionCard(ctx, it, q)),
-    renderMermaid(it.mermaid),
-    nestedBlock(ctx, it),
-    actionCard(ctx, it),
-    ackLine(ctx, it),
-    deliveryBlock(ctx, it),
-    recordedDecisionVisuals(ctx, it),
-    linkedWork(ctx, it),
-    itemDecisions(ctx, it),
-    attachmentsBlock(ctx, it),
-    ctx.density === "compact"
-      ? h("details.props-inline.props-fold", { dataset: { propsFold: "true" } }, h("summary", null, tn("inbox.details")), propsPane(ctx, it))
-      : h("div.props-inline", null, propsPane(ctx, it)),
-    thread(ctx, it),
+    h(
+      "div.read-side",
+      null,
+      linkedWork(ctx, it),
+      itemDecisions(ctx, it),
+      attachmentsBlock(ctx, it),
+      ctx.density === "compact"
+        ? h("details.props-inline.props-fold", { dataset: { propsFold: "true" } }, h("summary", null, tn("inbox.details")), propsPane(ctx, it))
+        : h("div.props-inline", null, propsPane(ctx, it)),
+      thread(ctx, it),
+    ),
   );
 }
 
@@ -892,7 +971,7 @@ export function waitingOnLine(ctx, it) {
   if (!w) return null;
   const url = w.ref ? explicitUrl(w.ref) : null;
   const ref = !w.ref ? null : w.kind === "card" && ctx.item(w.ref) ? depLink(ctx, w.ref) : url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, w.ref) : h("span.mono", null, w.ref);
-  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.group.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
+  return h("span.waiton", { dataset: { waitKind: w.kind } }, h("b", null, tx(`wait.short.${w.kind}`)), ref ? [" · ", ref] : null, w.note ? [" · ", w.note] : null);
 }
 
 export function propsPane(ctx, it) {

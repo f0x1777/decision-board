@@ -6,6 +6,7 @@ import { diffWords, readComparisons, VIEWPORTS } from "../compare.js";
 import { explicitUrl, itemQuestions } from "../model.js";
 import { t } from "../i18n.js";
 import { relTimeEl } from "./common.js";
+import { badge } from "../ui.js";
 
 const FRAME = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 720 } };
 
@@ -30,7 +31,11 @@ export function renderComparisons(ctx, item, renderQuestion) {
       null,
       h("h3", null, t("cmp.title")),
       linked.length ? h("span.cmp-count", { dataset: { cmpCount: "" } }, t("cmp.decided", { done: decided, total: linked.length })) : null,
+      decided < linked.length
+        ? h("button.btn.ghost.cmp-next", { type: "button", onclick: (e) => e.currentTarget.closest(".cmp").querySelector("[data-cmp-open]")?.scrollIntoView({ block: "start" }) }, t("fx.cmp.next"))
+        : null,
     ),
+    h("p.cmp-lead", null, t("fx.cmp.lead")),
     entries.map((entry) => {
       if (!entry.ok) {
         return h(
@@ -61,17 +66,17 @@ export function questionShownInPairs(item, state, questionId) {
 function pairCard(ctx, item, pair, q, answer) {
   ctx.ui.compare ||= {};
   const view = (ctx.ui.compare[`${item.id}/${pair.id}`] ||= {});
-  const badge = !pair.current ? t("cmp.new") : !pair.proposed ? t("cmp.removed") : null;
+  const flag = !pair.current ? t("cmp.new") : !pair.proposed ? t("cmp.removed") : null;
   const body = { text: textBody, image: imageBody, html: htmlBody }[pair.kind](ctx, pair, view);
   return h(
     "article.cmp-pair",
-    { dataset: { cmpPair: pair.id, cmpKind: pair.kind } },
+    { dataset: { cmpPair: pair.id, cmpKind: pair.kind, ...(q && !q.answer ? { cmpOpen: "" } : {}) } },
     h(
       "div.cmp-pair-head",
       null,
       h("h4", null, pair.title),
-      badge ? h("span.pill", { dataset: { cmpBadge: "" } }, badge) : null,
-      q?.answer ? h("span.pill.grn", null, t("cmp.answered")) : null,
+      flag ? h("span.pill.mut", { dataset: { cmpBadge: "" } }, flag) : null,
+      q?.answer ? badge(t("cmp.answered"), "grn") : null,
     ),
     body,
     answer,

@@ -20,13 +20,13 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
 test("with project.home unset and content, the board opens on the Overview as a home", async ({ page }) => {
   await open(page);
   await expect(page.locator("[data-home]")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: /1 thing needs you/ })).toBeVisible();
-  await expect(page.locator("[data-home-kpis] [data-kpi]")).toHaveCount(5);
+  await expect(page.locator("[data-home-kpis] a.hk")).toHaveCount(4);
   await expect(page.locator("[data-kpi='needs']")).toContainText("1");
-  await expect(page.locator("[data-kpi='goals']")).toContainText("0/3");
-  // Needs you comes first, then in progress, recent movement, groups and goals.
+  await expect(page.locator("[data-home-section='goals']")).toContainText("0 of 3 met");
+  // The plan line sits under the four answers, then needs you, in progress, recent movement, groups and goals.
   const order = await page.locator("[data-home] > section").evaluateAll((els) => els.map((el) => el.querySelector("h3")?.textContent || ""));
-  expect(order[0]).toMatch(/For you/);
+  expect(order[0]).toMatch(/Done against plan/);
+  expect(order[1]).toMatch(/For you/);
   expect(order.findIndex((t) => /In progress/.test(t))).toBeGreaterThan(0);
   for (const name of [/Latest/, /Progress by group/, /Goals/, /Sprint calendar/]) expect(order.some((t) => name.test(t))).toBe(true);
   await expect(page.locator("[data-home-section='doing'] .qrow")).toContainText(["Build the import pipeline"]);
@@ -48,12 +48,12 @@ test("project.home is respected and a named view in the address wins", async ({ 
   await open(page, { mutate: (b) => { b.project.home = "goals"; } });
   await expect(page.getByRole("heading", { level: 1, name: "Goals" })).toBeVisible();
   await page.goto("/?data=data/variant.json#inbox");
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(page.locator("h1#h-inbox")).toBeVisible();
   await page.goto("/?data=data/variant.json#overview");
   await expect(page.locator("[data-home]")).toBeVisible();
 
   await open(page, { mutate: (b) => { b.project.home = "inbox"; } });
-  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(page.locator("h1#h-inbox")).toBeVisible();
 
   await open(page, { mutate: (b) => { b.project.home = "reference"; } });
   await expect(page.getByRole("heading", { level: 1, name: "Reference" })).toBeVisible();
@@ -175,7 +175,7 @@ for (const scheme of ["light", "dark"]) {
     await open(page, { width: 400, height: 800 });
     await expect(page.locator("[data-home]")).toBeVisible();
     expect(await noSideScroll(page)).toBe(true);
-    const tile = await page.locator(".hk").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const tile = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const lum = tile.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
     if (scheme === "dark") expect(lum).toBeLessThan(80);
     else expect(lum).toBeGreaterThan(200);

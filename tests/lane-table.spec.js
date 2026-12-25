@@ -90,3 +90,17 @@ test("the review colour is painted on Overview too", async ({ page }) => {
     expect(colour, hash).not.toBe("rgba(0, 0, 0, 0)");
   }
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px every status count of a lane is a link to its list`, async ({ page }) => {
+    await open(page, { width });
+    const links = page.locator(".lt tbody .lt-row a.count");
+    const shown = await links.evaluateAll((els) => els.filter((el) => el.offsetParent).map((el) => ({ href: el.getAttribute("href"), n: Number(el.textContent.match(/\d+/)[0]) })));
+    const tabs = new Set(shown.map((l) => new URLSearchParams(l.href.split("?")[1]).get("tab")));
+    for (const tab of ["done", "work", "blocked", "review", "progress", "todo"]) expect([...tabs], tab).toContain(tab);
+    for (const link of shown) {
+      await page.evaluate((href) => (location.hash = href), link.href);
+      await expect(page.locator(".list a.item"), link.href).toHaveCount(link.n);
+    }
+  });
+}

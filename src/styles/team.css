@@ -1,0 +1,60 @@
+/* Team screen. Loaded after components.css. */
+.tm-totals{margin-bottom:var(--sp-2)}
+.tm-totals .stat a{display:inline-block;min-width:2ch}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:var(--sp-3);align-items:start;padding:var(--sp-3) var(--gutter) var(--sp-6)}
+.col.tm-col{border:1px solid var(--line);border-radius:var(--r-l);box-shadow:none;background:var(--panel);min-width:0;overflow:hidden}
+.col-h{display:flex;align-items:center;gap:10px;padding:var(--sp-3) var(--sp-3) var(--sp-2)}
+.col-h .who{min-width:0;overflow-wrap:anywhere}
+.col-h .who b{display:block;font-weight:600}
+.col-h .who span{display:block;color:var(--mute);font-size:var(--fs-s)}
+.tm-col>.statusmix{margin:0 var(--sp-3) var(--sp-2)}
+.col-s{display:flex;flex-wrap:wrap;border-block:1px solid var(--line)}
+.col-s button{display:flex;flex-direction:column;justify-content:flex-start;flex:1 1 0;min-width:4.5em;min-height:var(--tap);padding:6px var(--sp-2);text-align:left;border-bottom:2px solid transparent}
+.col-s button:hover{background:var(--sel)}
+.col-s button[aria-pressed="true"]{background:var(--sel);border-bottom-color:var(--signal)}
+.col-s b{display:block;font-size:var(--fs-xl);font-weight:600;font-variant-numeric:tabular-nums}
+.col-s button[data-hot] b{color:var(--red)}
+.col-s span{display:block;font-size:var(--fs-xs);color:var(--mute);line-height:1.25}
+.tm-showing{margin:0;padding:var(--sp-2) var(--sp-3) 2px;font-size:var(--fs-xs);font-weight:600;color:var(--mute)}
+.tm-list{max-height:min(480px,60vh);overflow:auto;position:relative}
+.tk{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding:9px var(--sp-3);border-top:1px solid var(--line)}
+.tk:first-child{border-top:0}
+.tk:hover{background:var(--sel)}
+.tk p{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.tk .chips{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.tk .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col .none{margin:0;padding:var(--sp-2) var(--sp-3) var(--sp-3);color:var(--mute)}
+
+/* coordinators and tokens by model */
+.team-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:var(--sp-3);padding:0 var(--gutter) 40px;align-items:start}
+.team-band .card{min-width:0}
+.tm-clist{list-style:none;margin:0;padding:0}
+.tm-clist li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr) auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.tm-clist li:first-child{border-top:0;padding-top:0}
+.tm-clist li>.pill{justify-self:end;white-space:normal}
+.tm-who,.tm-model{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
+.tm-who b{font-weight:550}
+.tm-who span,.tm-meta{color:var(--mute);font-size:var(--fs-s)}
+.tm-model .mg-name{font-weight:550}
+.tm-none{color:var(--mute);font-style:italic}
+.tm-donut-wrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--sp-4);align-items:center}
+.tm-donut svg{width:150px;height:150px;display:block}
+.tm-arc{transition:opacity 160ms ease;pointer-events:stroke}
+.tm-tokens.hovering .tm-arc:not(.on){opacity:.35}
+.tm-total{font-size:17px;font-weight:600;fill:var(--ink)}
+.tm-total-l{font-size:10px;fill:var(--mute)}
+.tm-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-s)}
+.tm-legend li{display:grid;grid-template-columns:auto minmax(0,1fr) auto 40px;align-items:center;gap:var(--sp-2);padding:4px 6px;border-radius:6px}
+.tm-legend li.on{background:var(--wash)}
+.tm-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-lv,.tm-lp{text-align:right}
+.tm-lp{color:var(--mute)}
+.tm-unknown{margin:10px 0 0}
+.tm-partial{margin-left:6px;font-size:var(--fs-xs);font-weight:500;color:var(--amber)}
+.mg-name{display:inline-flex;align-items:center;gap:7px;min-width:0}
+@media (max-width:480px){
+  .tm-donut-wrap{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .tm-legend{width:100%}
+  .tm-clist li{grid-template-columns:auto minmax(0,1fr) auto}
+  .tm-clist li .tm-model{grid-column:2 / -1;grid-row:2}
+}

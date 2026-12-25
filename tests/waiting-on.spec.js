@@ -48,9 +48,9 @@ test("the reading pane says what the item waits on, with a card link and a safe 
   await open(page, { hash: "#inbox/H-2?tab=waiting", mutate: waits });
   const line = page.locator("[data-waiting-on]");
   await expect(line).toContainText("Waiting on:");
-  await expect(line).toContainText("Waiting on another card");
+  await expect(line).toContainText("another card");
   await expect(line.locator("a[data-dep='H-5']")).toBeVisible();
-  await expect(page.locator("aside.props [data-prop='waiting-on']")).toContainText("Waiting on another card");
+  await expect(page.locator("aside.props [data-prop='waiting-on']")).toContainText("another card");
 
   await page.goto("/?data=data/variant.json#inbox/H-4?tab=waiting");
   await page.waitForSelector("[data-waiting-on]");

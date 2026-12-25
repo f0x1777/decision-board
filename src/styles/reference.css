@@ -1,0 +1,14 @@
+/* Reference screen. Loaded after components.css, so rules here win over the legacy ones.
+   Move this screen's rules out of src/styles.css into this file when you rebuild it.
+   Use the tokens and components in docs/design-system.md. */
+.pn-sort{font:inherit;color:inherit;text-align:left;min-height:28px}
+th[aria-sort="ascending"] .pn-sort::after{content:" ↑"}
+th[aria-sort="descending"] .pn-sort::after{content:" ↓"}
+@media (max-width:900px){.pn-sort{min-height:var(--tap)}}
+/* Narrow: each row is a block with its column names; the headers stay as sort buttons. */
+@container (max-width:560px){
+  .panel .tbl thead,.panel .tbl thead tr{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);border:0;padding:0}
+  .panel .tbl thead th{display:block;border:0;padding:0}
+  .panel .tbl tbody th{display:block;border:0;padding:0 0 var(--sp-1)}
+  .panel .tbl td::before{flex:none;max-width:45%}
+}

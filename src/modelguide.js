@@ -5,6 +5,7 @@
 import { t } from "./i18n.js";
 import { validStamp } from "./panels.js";
 import { providerFor } from "./providers.js";
+import { clip } from "./text.js";
 
 const ID_RE = /^[A-Za-z0-9._-]+$/;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -20,11 +21,13 @@ function issue(issues, path, message) {
 /** One line of untrusted text: control characters and runs of space collapse. "" when not text. */
 function line(value, max) {
   if (typeof value !== "string") return "";
-  return value
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
+  return clip(
+    value
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+    max,
+  );
 }
 
 function token(value) {

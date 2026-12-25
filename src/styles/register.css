@@ -1,0 +1,13 @@
+/* Register screen. Loaded after components.css, so rules here win over the legacy ones. */
+.dec.set{padding:0 var(--gutter) var(--sp-8);max-width:1400px;margin:0}
+.rg-detail{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-l);font-size:var(--fs-s)}
+.rg-e:has(> .rg-b:first-child){grid-template-columns:minmax(0,1fr)}
+.rg-t.rg-card{font-weight:600}
+.rg-t.rg-said{color:var(--mute);font-size:var(--fs-s)}
+.rg-status>h2 span,.rg-d-items h4,.rg-d-rel h4{font-size:var(--fs-xs)}
+.rg-d-items h4,.rg-d-rel h4{text-transform:none;letter-spacing:0}
+@media (max-width:900px){
+  .rg-split .rg-detail{display:none}
+  .rg-more summary{line-height:var(--tap)}
+}
+.rg-e:has(> .rg-id.long){grid-template-columns:minmax(0,1fr)}

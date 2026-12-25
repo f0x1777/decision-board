@@ -3,6 +3,7 @@ import { t as tn, tc } from "../i18n.js";
 import { actionType, nowFor, safeColor, turn } from "../model.js";
 import { ageMs, blockImpact, isStuck } from "../decide.js";
 import { blockingMark } from "./signals.js";
+import { emptyState, pageHead } from "../ui.js";
 import { actionBadge, actionChips, actionSummary, getActionFilter } from "./common.js";
 
 const KIND = { get confirm() { return tn("s.inbox.confirm"); }, get decision() { return tn("s.focus.decision"); }, get task() { return tn("s.focus.task"); } };
@@ -59,7 +60,7 @@ export function needsView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-needs" },
-    h("div.top", null, h("h1", { id: "h-needs" }, tn("nav.needs")), h("span.crumb", null, `· ${lead}`)),
+    pageHead({ id: "h-needs", title: tn("nav.needs"), sub: lead }),
     h(
       "div.scroll.needs",
       null,
@@ -67,8 +68,8 @@ export function needsView(ctx) {
       rows.length
         ? null
         : only
-          ? h("div.empty", null, h("b", null, tn("act.empty.title")), tn("act.empty.body"))
-          : h("div.empty", null, h("b", null, tn("s.inbox.nothingNeedsYou")), tn("s.needs.openItemsOnEachCurrent")),
+          ? emptyState({ title: tn("act.empty.title"), text: tn("act.empty.body") })
+          : emptyState({ title: tn("s.inbox.nothingNeedsYou"), text: tn("s.needs.openItemsOnEachCurrent") }),
       rows.map((row) =>
         h(
           isStuck(row.item, row.state.project, nowFor(row.state)) ? "a.need.stuck" : "a.need",

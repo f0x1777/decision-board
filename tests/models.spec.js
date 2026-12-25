@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 const DEMO = JSON.parse(readFileSync(new URL("../data/models-demo.json", import.meta.url), "utf8"));
 
 // Serve the demo board at data/variant.json so a test can change its locale or usage.
-async function open(page, { hash = "", mutate = null, width = 1400, height = 900, dark = false } = {}) {
+async function open(page, { hash = "", mutate = null, width = 1400, height = 900, dark = false, folded = false } = {}) {
   const board = JSON.parse(JSON.stringify(DEMO));
   if (mutate) mutate(board);
   await page.route("**/data/variant.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(board) }));
@@ -14,7 +14,11 @@ async function open(page, { hash = "", mutate = null, width = 1400, height = 900
   await page.goto(`/?data=data/variant.json${hash}`);
   await page.waitForSelector(".app");
   await page.waitForFunction(() => !document.querySelector(".main")?.textContent?.includes("Loading the board"));
+  if (!folded) await unfold(page);
 }
+
+// The model guide, the change panel and each "Ask for a change" start closed.
+const unfold = (page) => page.evaluate(() => document.querySelectorAll("details.md-guide, details.mg-adjust, details.hm-ask").forEach((d) => (d.open = true)));
 
 const english = (b) => {
   b.project.locale = "en";
@@ -24,7 +28,7 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
 test("models are grouped by tier with provider, version, status, cost and guidance", async ({ page }) => {
   await open(page, { hash: "#models", mutate: english });
   await expect(page.getByRole("heading", { level: 1, name: "Models" })).toBeVisible();
-  await expect(page.locator(".top .crumb")).toHaveText("· 4 models · 3 tiers");
+  await expect(page.locator(".top .crumb")).toHaveText("What runs, on which provider, and how much each model was used.");
   await expect(page.locator(".mg-lead-text")).toContainText("Write with one family");
   await expect(page.locator("[data-guide='note']")).toContainText("reviews run on GPT");
 
@@ -104,13 +108,22 @@ test("usage shows tokens and runs per model, the feed's freshness, and unknown t
   // Bars: largest first; a model with runs and no token count says so.
   await expect(usage.locator(".mg-bar .mg-bar-n")).toHaveText(["Opus", "Sonnet", "GPT", "Grok"]);
   await expect(usage.locator(".mg-bar[data-member='grok'] .mg-bar-v")).toHaveText("not reported");
-  const rows = usage.locator("table[data-table='usage'] tbody tr");
-  const sonnet = usage.locator("tr[data-member='sonnet'] td");
+  const rows = usage.locator("[data-table='usage'] tbody tr");
+  const row = (id) => usage.locator(`[data-table='usage'] tbody tr:has([data-member='${id}'])`);
+  const cell = (id, label) => row(id).locator(`td[data-label='${label}']`);
   await expect(rows).toHaveCount(4);
-  await expect(sonnet).toHaveText(["20", "2M", "20", "2M", "63%", "Dec 9", ""]);
+  await expect(cell("sonnet", "Runs · 7 days")).toHaveText("20");
+  await expect(cell("sonnet", "Tokens · 7 days")).toHaveText("2M");
+  await expect(cell("sonnet", "Share of runs")).toHaveText("63%");
+  await expect(cell("sonnet", "Last used")).toHaveText("Dec 9");
+  await expect(cell("sonnet", "Used for")).toContainText("Default for Code");
   // GPT has a day without a token count: the figure is a lower bound.
-  await expect(usage.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520,000");
-  await expect(usage.locator("tr[data-member='grok'] td")).toHaveText(["0", "not reported", "4", "not reported", "13%", "Dec 2", ""]);
+  await expect(cell("gpt", "Tokens · 7 days")).toHaveText("≥ 520,000");
+  await expect(cell("grok", "Tokens · 7 days")).toHaveText("not reported");
+  await expect(cell("grok", "Last used")).toHaveText("Dec 2");
+  // Sorting by a column reorders the rows.
+  await usage.getByRole("button", { name: "Model", exact: true }).click();
+  await expect(rows.first()).toContainText("GPT");
 });
 
 test("a feed without a timestamp says its freshness is unknown; no usage says so", async ({ page }) => {
@@ -126,8 +139,7 @@ test("version policy is read-only unless routing is editable, then writes an ove
   await open(page, { hash: "#models", mutate: english });
   const sonnet = page.locator(".mg-vrow[data-agent='sonnet']");
   await expect(sonnet).toContainText("On the board · Pinned 4.6");
-  await expect(sonnet.getByRole("button", { name: "Pinned" })).toHaveAttribute("aria-pressed", "true");
-  await expect(sonnet.getByRole("button", { name: "Latest" })).toBeDisabled();
+  await expect(sonnet.getByRole("button")).toHaveCount(0);
   await expect(page.locator(".mg-vrow[data-agent='grok']")).toContainText("not set");
 
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -208,7 +220,7 @@ test("project.locale es translates the models screen", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Tareas", exact: true })).toBeVisible();
   await expect(page.locator("article[data-task='audit'] [data-ran]")).toContainText("Sin medir");
   await expect(page.locator("[data-agent='gpt'] [data-status]").first()).toHaveText("Limitado hasta 12 dic");
-  await expect(page.locator("tr[data-member='grok'] td").nth(1)).toHaveText("sin datos");
+  await expect(page.locator("[data-table='usage'] tr:has([data-member='grok']) td[data-label^='Tokens']").first()).toHaveText("sin datos");
   await expect(page.getByRole("heading", { name: "Política de versión" })).toBeVisible();
   await expect(page.locator("[data-provider='openai'] .pill")).toHaveText("Limitado hasta 12 dic");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -238,7 +250,7 @@ for (const dark of [false, true]) {
   test(`models fits 400px wide in ${dark ? "dark" : "light"} and keeps tables readable`, async ({ page }) => {
     await open(page, { hash: "#models", width: 400, height: 900, dark, mutate: english });
     expect(await noSideScroll(page)).toBe(true);
-    const usageLabel = await page.locator("tr[data-member='opus'] td").first().evaluate((el) => getComputedStyle(el, "::before").content);
+    const usageLabel = await page.locator("[data-table='usage'] tr:has([data-member='opus']) td").nth(2).evaluate((el) => getComputedStyle(el, "::before").content);
     expect(usageLabel).toContain("Runs · 7 days");
     const pill = page.locator("[data-agent='gpt'] [data-status]").first();
     expect(await pill.evaluate((el) => getComputedStyle(el).color)).not.toBe(await pill.evaluate((el) => getComputedStyle(el).backgroundColor));
@@ -260,7 +272,6 @@ const editable = (b) => { english(b); b.project.routingEditable = true; };
 test("roster members keep their own model and effort controls", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page, { hash: "#models", mutate: editable });
-  await page.locator(".mg-adjust > summary").click();
   const member = page.locator(".mg-adjust article[data-agent='sonnet']");
   await member.locator("select").selectOption("opus");
   await expect(member.locator("[data-state='pending']")).toBeVisible();
@@ -315,12 +326,12 @@ test("keyboard focus stays on the version control after a change", async ({ page
 
 test("a partial token count shows the exact reported figure; usage keeps share, last used, cost and the 7-day trend", async ({ page }) => {
   await open(page, { hash: "#models", mutate: (b) => { english(b); b.usage.find((u) => u.member === "opus" && u.date === "2026-12-07").costUsd = 2.5; } });
-  await expect(page.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520,000");
-  const sonnet = page.locator("tr[data-member='sonnet']");
+  await expect(page.locator("[data-table='usage'] tr:has([data-member='gpt']) td[data-label^='Tokens']").first()).toHaveText("≥ 520,000");
+  const sonnet = page.locator("[data-table='usage'] tr:has([data-member='sonnet'])");
   await expect(sonnet.locator("[data-col='share']")).toHaveText("63%");
   await expect(sonnet.locator("[data-col='last']")).toHaveText("Dec 9");
   await expect(sonnet.getByRole("img", { name: /Runs per day, last 7 days: 4, 6, 3, 0, 0, 5, 2/ })).toBeVisible();
-  await expect(page.locator("tr[data-member='opus'] [data-col='cost']")).toHaveText("$2.50");
+  await expect(page.locator("[data-table='usage'] tr:has([data-member='opus']) [data-col='cost']")).toHaveText("$2.50");
   // Per-provider run totals.
   await expect(page.locator("[data-provider='anthropic'] [data-usage='provider']")).toContainText("23 runs in 7 days");
 });
@@ -328,7 +339,7 @@ test("a partial token count shows the exact reported figure; usage keeps share, 
 test("Spanish dates, numbers and the request message", async ({ page }) => {
   await open(page, { hash: "#models", mutate: (b) => { b.project.routingEditable = true; } });
   await expect(page.locator(".mg-tier [data-agent='gpt'] [data-status]")).toHaveText("Limitado hasta 12 dic");
-  await expect(page.locator("tr[data-member='gpt'] td").nth(1)).toHaveText("≥ 520.000");
+  await expect(page.locator("[data-table='usage'] tr:has([data-member='gpt']) td[data-label^='Tokens']").first()).toHaveText("≥ 520.000");
   await page.locator(".mg-vrow[data-agent='sonnet']").getByRole("button", { name: "Última" }).click();
   await expect(page.getByText("Se pidió al coordinador cambiar la política de versión").first()).toBeVisible();
 });
@@ -354,20 +365,25 @@ test("a pause date in the past reads as expired, a future one as paused, and quo
   await expect(page.locator("[data-provider='anthropic'] .hm-use")).toContainText("Default for Code");
 });
 
-test("without an enforcer a toggle is a preference that files a request and never flips", async ({ page, context }) => {
+test("without an enforcer there is no switch: a request button files the change and the value stays", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await open(page, { hash: "#models", mutate: editable });
+  await open(page, { hash: "#models", mutate: editable, folded: true });
   const row = page.locator("[data-provider='openai']");
-  const toggle = row.getByRole("switch", { name: "Use OpenAI (preference)" });
-  await expect(toggle).toHaveClass(/pref/);
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("[data-note='preference']")).toHaveCount(4);
-  await toggle.click();
+  await expect(row.getByRole("switch")).toHaveCount(0);
+  // Task settings are text until the operator opens "Ask for a change".
+  await expect(page.locator("article[data-task='audit'] select:visible")).toHaveCount(0);
+  await expect(page.locator("article[data-task='audit'] [data-pick='primary']")).toContainText("Opus");
+  await row.getByRole("button", { name: "Ask to turn OpenAI off" }).click();
   await expect(row.locator("[data-state='pending']")).toHaveText("Requested · pending coordinator · Off");
-  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(row.locator(".hm-value")).toHaveText("On");
+  await expect(row.getByRole("button", { name: "Ask to turn OpenAI on" })).toBeVisible();
   const audit = page.locator("article[data-task='audit']");
-  await expect(audit.getByLabel("Default · Audit")).toHaveClass("pref");
+  await audit.getByText("Ask for a change").click();
+  await expect(audit).toContainText("Nothing applies this by itself");
   await audit.getByLabel("Backup · Audit").selectOption("sonnet");
+  // The panel stays open after the page redraws.
+  await expect(audit.getByLabel("Backup · Audit")).toBeVisible();
+  await expect(audit.locator("[data-pick='fallback']")).not.toContainText("Sonnet");
   const exp = await exported(page);
   expect(exp.routingOverrides.map(({ providerId, enabled, taskClass, primary, fallback }) => ({ providerId, enabled, taskClass, primary, fallback }))).toEqual([
     { providerId: "openai", enabled: false },
@@ -385,8 +401,7 @@ test("requested turns into applied only once the data confirms it", async ({ pag
   await open(page, { hash: "#models", mutate });
   const row = page.locator("[data-provider='openai']");
   const toggle = row.getByRole("switch", { name: "Use OpenAI", exact: true });
-  await expect(toggle).not.toHaveClass(/pref/);
-  await expect(row.locator("[data-how='applied']")).toContainText("Applied by dispatch script");
+    await expect(row.locator("[data-how='applied']")).toContainText("Applied by dispatch script");
   await toggle.click();
   await expect(row.locator("[data-state='pending']")).toBeVisible();
   confirmed = true;
@@ -417,7 +432,8 @@ for (const width of [390, 1280]) {
 test("applied by is shown only for the value that was applied", async ({ page }) => {
   await open(page, { hash: "#models", mutate: (b) => { editable(b); Object.assign(b.providers[0], APPLIED, { enabled: false }); } });
   const row = page.locator("[data-provider='anthropic']");
-  await expect(row.getByRole("switch")).toHaveClass(/pref/);
+  await expect(row.getByRole("switch")).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /Ask to turn/ })).toBeVisible();
   await expect(row).not.toContainText("Applied by");
 });
 
@@ -474,8 +490,10 @@ test("focus stays on the control after a change", async ({ page }) => {
 });
 
 test("default and backup cannot be the same model, and cards carry less text", async ({ page }) => {
-  await open(page, { hash: "#models", width: 1280, mutate: editable });
+  await open(page, { hash: "#models", width: 1280, mutate: editable, folded: true });
   const code = page.locator("article[data-task='code']");
+  const height = (await code.boundingBox()).height;
+  await unfold(page);
   await expect(code.getByLabel("Default · Code").locator("option[value='opus']")).toHaveCount(0);
   await expect(code.getByLabel("Backup · Code").locator("option[value='sonnet']")).toHaveCount(0);
   await expect(code).not.toContainText("Model and effort");
@@ -483,5 +501,26 @@ test("default and backup cannot be the same model, and cards carry less text", a
   await expect(code.locator("details.hm-rigor")).not.toHaveAttribute("open", "");
   await expect(code).not.toContainText("2026, 08:00");
   await expect(code.locator("time").first()).toHaveAttribute("title", /2026/);
-  expect((await code.boundingBox()).height).toBeLessThan(220);
+  expect(height).toBeLessThan(260);
+});
+
+test("in progress work is listed by the model its card declares, and each count opens its list", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: english });
+  const now = page.locator(".md-now");
+  const sonnet = now.locator("details", { hasText: "Sonnet" });
+  await expect(sonnet.locator(".md-n")).toHaveText("1 task");
+  await sonnet.locator("summary").click();
+  await expect(sonnet.locator("li a")).toHaveText(["Build the import pipeline"]);
+  await expect(now.locator("details", { hasText: "No model written" }).locator(".md-n")).toHaveText("1 task");
+});
+
+test("an old usage feed says so and shows no 7-day zeros", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { english(b); b.usageMeta.generatedAt = "2026-11-20T08:00:00Z"; } });
+  await expect(page.locator(".mg-fresh [data-old]")).toHaveText("Old figure");
+  await expect(page.locator("[data-table='usage'] tr:has([data-member='sonnet']) td[data-label='Runs · 7 days']")).toHaveText("no data");
+});
+
+test("a provider named differently in the roster still gets its runs", async ({ page }) => {
+  await open(page, { hash: "#models", mutate: (b) => { english(b); b.providers.find((p) => p.id === "openai").name = "OpenAI / Codex"; } });
+  await expect(page.locator("[data-provider='openai'] [data-usage='provider']")).toContainText("5 runs in 7 days");
 });

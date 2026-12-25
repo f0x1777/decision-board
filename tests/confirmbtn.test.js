@@ -45,9 +45,10 @@ test("a 405 (a static host) is flagged as the wrong host, not as a retryable err
 test("times read in Buenos Aires", () => {
   assert.equal(artClock("2026-12-20T18:05:00Z"), "15:05");
   const now = new Date("2026-12-20T12:00:00Z");
-  assert.equal(deadlineText({ deadline: "20/12 18:00Z" }, now), "20/12 15:00 ART");
+  assert.equal(deadlineText({ deadline: "20/12 18:00Z" }, now), "Dec 20 15:00 ART");
   assert.equal(deadlineText({ deadline: "antes de #7605", due: "2026-12-21" }, now), "antes de #7605");
-  assert.equal(deadlineText({ due: "2026-12-21" }, now), "2026-12-21 ART");
+  assert.equal(deadlineText({ due: "2026-12-21" }, now), "Dec 21");
+  assert.equal(deadlineText({ deadline: "20/12 18:00Z" }, now, "UTC"), "Dec 20 18:00 UTC");
 });
 
 test("paraVos keeps needs=you only, soonest deadline first, no deadline last", () => {

@@ -23,7 +23,7 @@ test("Who's doing what lists each coordinator with its model", async ({ page }) 
   await expect(build).toContainText("Sonnet");
   await expect(build).toContainText("Anthropic · Tier B");
   await expect(build.locator("[data-status]")).toHaveText("Available");
-  await expect(card.locator("[data-person='data-agent'] [data-status]")).toHaveText("Limited");
+  await expect(card.locator("[data-person='data-agent'] [data-status]")).toHaveText("Limited until Dec 12");
   // The column header names the model by its roster name, not its id.
   await expect(page.locator("section.col[aria-label='build-agent'] .who span")).toHaveText("Core · Sonnet");
   // The columns themselves are unchanged.
@@ -99,4 +99,24 @@ test("a zero reported total still warns about members with no token count", asyn
   await open(page, { mutate: (b) => { b.usage = [{ date: "2026-12-08", member: "opus", runs: 2, tokens: 0 }, { date: "2026-12-08", member: "grok", runs: 1 }]; } });
   await expect(page.locator(".tm-tokens .none")).toHaveText("Zero tokens reported this sprint.");
   await expect(page.locator(".tm-tokens .tm-unknown")).toContainText("Grok (none)");
+});
+
+test("each count on a column shows exactly that list, and the done counts add up to the total", async ({ page }) => {
+  await open(page);
+  const col = page.locator("section.col[aria-label='build-agent']");
+  const done = col.locator(".col-s button[data-set='done']");
+  await expect(done.locator("b")).toHaveText("1");
+  await done.click();
+  await expect(done).toHaveAttribute("aria-pressed", "true");
+  await expect(col.locator(".tk p")).toHaveText(["Write the migration plan"]);
+  const sum = await page.locator(".col-s button[data-set='done'] b").evaluateAll((els) => els.reduce((n, el) => n + Number(el.textContent), 0));
+  await expect(page.locator(".tm-totals [data-total='done']")).toContainText(`${sum} `);
+  await page.locator(".tm-totals [data-total='done']").click();
+  await expect(page).toHaveURL(/tab=done/);
+});
+
+test("a pull request link without a number is named by its label", async ({ page }) => {
+  await open(page, { mutate: (b) => { b.items.find((i) => i.id === "H-2").links = [{ type: "pr", label: "draft branch", url: "https://example.com/x" }]; } });
+  await expect(page.locator("section.col[aria-label='data-agent'] .tk")).toContainText(["draft branch"]);
+  await expect(page.locator(".team")).not.toContainText("undefined");
 });

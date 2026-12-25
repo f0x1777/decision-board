@@ -1,4 +1,4 @@
-import { t } from "./i18n.js";
+import { getLocale, t } from "./i18n.js";
 // One-action exact confirmation. A card that carries `confirm: { pkg, object }` gets a "Confirmar" button:
 // the first press arms it ("Reconfirmar"), the second press sends. The entry is a `confirmations` document
 // posted to the same-origin API; the agent that reads the channel checks `confirmedPkg` and the hash of
@@ -89,16 +89,22 @@ export function deadlineMs(item, now = new Date()) {
   return null;
 }
 
-/** The deadline as the operator reads it: parsed ones in ART, free text as written. */
-export function deadlineText(item, now = new Date()) {
+/**
+ * The deadline as the operator reads it: a day as "10 dic", a timed one in the board's time zone (Buenos Aires
+ * when the board declares none), free text as written.
+ */
+export function deadlineText(item, now = new Date(), tz = ART) {
   const ms = deadlineMs(item, now);
   const raw = typeof item?.deadline === "string" ? item.deadline : "";
+  const day = (at, zone) => new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: zone, day: "numeric", month: "short" }).format(new Date(at)).replace(/\.$/, "");
   if (ms != null && /\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}Z?/.test(raw)) {
-    const d = new Date(ms);
-    const day = new Intl.DateTimeFormat("es-AR", { timeZone: ART, day: "2-digit", month: "2-digit" }).format(d);
-    return `${day} ${artClock(d.toISOString())} ART`;
+    const opts = { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+    const clock = new Intl.DateTimeFormat("es-AR", opts).format(new Date(ms));
+    // Intl would say GMT-3 for Buenos Aires.
+    const zone = tz === ART ? "ART" : new Intl.DateTimeFormat("en-US", { ...opts, timeZoneName: "short" }).formatToParts(new Date(ms)).find((p) => p.type === "timeZoneName").value;
+    return `${day(ms, tz)} ${clock} ${zone}`;
   }
-  return raw || (item?.due ? `${item.due} ART` : "");
+  return raw || (item?.due ? day(`${item.due}T12:00:00Z`, "UTC") : "");
 }
 
 /** Open operator cards (needs=you), soonest deadline first; no deadline last. */
