@@ -54,3 +54,15 @@ for (const width of [1400, 390]) {
     }
   });
 }
+
+test("an empty filtered list names the filter, links the lists that have items and clears", async ({ page }) => {
+  const board = fixture();
+  board.items.push({ id: "Q-1", kind: "task", title: "Only finished work", sprint: board.currentSprint, lane: "quiet", status: "done", needs: "agent" });
+  board.lanes.push({ id: "quiet", name: "Quiet", color: "#888888" });
+  await open(page, board, "#inbox?lane=quiet", 1400);
+  const empty = page.locator("[data-empty-filtered]");
+  await expect(empty).toContainText("Quiet");
+  await expect(empty.getByRole("link", { name: "Done 1" })).toBeVisible();
+  await empty.getByRole("button", { name: "Clear filters" }).click();
+  await expect(rows(page).first()).toBeVisible();
+});

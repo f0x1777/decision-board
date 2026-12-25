@@ -1816,6 +1816,7 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 a.foryou { flex: none; min-width: 20px; min-height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--signal); color: var(--panel); font-size: 11px; line-height: 20px; text-align: center; text-decoration: none; }
 a.count, a.stale { color: inherit; text-underline-offset: 2px; }
 .seg-n { opacity: .7; }
+.empty-else { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317181a'/%3E%3Cpath d='M16 7 9 10v5c0 4 3 7.3 7 8.5 4-1.2 7-4.5 7-8.5v-5Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -6495,6 +6496,9 @@ const EN = {
   "counts.set.risk": "At risk",
   "counts.set.riskwaiting": "At risk, waiting on others",
   "counts.clearSet": "Clear list filter",
+  "counts.empty.title": "Nothing in this list",
+  "counts.empty.filters": "Filtered by: {list}",
+  "counts.empty.clear": "Clear filters",
   "counts.allMoving": "All {n} moving",
 };
 
@@ -7269,6 +7273,9 @@ const ES = {
   "counts.set.risk": "En riesgo",
   "counts.set.riskwaiting": "En riesgo, esperan a otros",
   "counts.clearSet": "Quitar el filtro de lista",
+  "counts.empty.title": "Nada en esta lista",
+  "counts.empty.filters": "Filtrado por: {list}",
+  "counts.empty.clear": "Quitar filtros",
   "counts.allMoving": "Las {n} en movimiento",
 };
 
@@ -17563,7 +17570,7 @@ const { t: tn, t: tx } = __mods["src/i18n.js"];
 const { isSectionCollapsed, writeSectionCollapsed, writeSectionsCollapsed } = __mods["src/prefs.js"];
 const { STATUSES, actionCounts, actionType, attachmentPreviewUrl, confirmation, dueIn, fmtDay, fmtStamp, formatByteCount, lastBy, issueCoverage, linkAttachmentName, linkCountLabel, linkStateSummary, parseDay, previewDataset, itemQuestions, questionFor, safeUrl, explicitUrl, stepsByWho, turn, detailBrief, subline, taskBlockers, WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf } = __mods["src/model.js"];
 const { attachmentRefusal, classifyFile } = __mods["src/store.js"];
-const { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
+const { actionBadge, actionChips, actionSummary, getActionFilter, setActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } = __mods["src/views/common.js"];
 const { armSound, playSound } = __mods["src/sound.js"];
 const { SETS, inSet } = __mods["src/counts.js"];
 const { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } = __mods["src/action.js"];
@@ -17818,6 +17825,8 @@ function nestedLi(ctx, r, sel) {
 function listPane(ctx, groups, sel, tab) {
   const chips = tab === "open" ? actionChips(actionCounts(ctx.visibleItems, ctx.state), () => ctx.redraw()) : null;
   if (!groups.length) {
+    const filtered = filteredEmpty(ctx, tab);
+    if (filtered) return h("div.list", null, chips, filtered);
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
       waiting: ["Nothing is waiting", "Everything open is in your hands."],
@@ -17835,6 +17844,32 @@ function listPane(ctx, groups, sel, tab) {
     { "aria-label": "Inbox items", "data-tour": "list" },
     chips,
     groups.map((g) => groupBlock(ctx, groups, g, sel)),
+  );
+}
+
+/** An empty list under a filter says which filter, offers to clear it, and links the lists that do have items. */
+function filteredEmpty(ctx, tab) {
+  const { lane, agent, rigor } = ctx.route;
+  const only = tab === "open" ? getActionFilter() : null;
+  const names = [
+    lane ? ctx.lane(lane)?.name || lane : null,
+    agent ? ctx.person(agent)?.name || agent : null,
+    rigor ? `Rigor ${rigor}` : null,
+    only ? tn(`act.${only}`) : null,
+    tab in SETS ? tn(`counts.set.${tab}`) : null,
+  ].filter(Boolean);
+  if (!names.length) return null;
+  const elsewhere = [
+    ...TABS.map(([k]) => [k, tn(`inbox.tab.${k}`), ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === k).length]),
+    ["done", tn("counts.set.done"), inSet("done", ctx.visibleItems, ctx).length],
+  ].filter(([k, , n]) => k !== tab && n);
+  return h(
+    "div.empty",
+    { dataset: { emptyFiltered: "" } },
+    h("b", null, only ? tn("act.empty.title") : tn("counts.empty.title")),
+    h("p", null, tn("counts.empty.filters", { list: names.join(", ") })),
+    h("button.btn", { type: "button", onclick: () => { setActionFilter(null); ctx.go(ctx.href("inbox", null, { lane: null, agent: null, rigor: null, tab: null })); ctx.redraw(); } }, tn("counts.empty.clear")),
+    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }) }, `${label} ${n}`))) : null,
   );
 }
 

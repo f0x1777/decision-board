@@ -8,7 +8,7 @@ import {
   WAIT_KINDS, WAIT_UNSPECIFIED, waitKind, waitingOnOf,
 } from "../model.js";
 import { attachmentRefusal, classifyFile } from "../store.js";
-import { actionBadge, actionChips, actionSummary, getActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } from "./common.js";
+import { actionBadge, actionChips, actionSummary, getActionFilter, setActionFilter, agoTime, relTimeEl, avatar, confirmInPlace, dueLabel, face, issueBar, issueDetail, kindIcon, workLine, laneDot, fromPill, sprintBanner, statusPill, topbar } from "./common.js";
 import { armSound, playSound } from "../sound.js";
 import { SETS, inSet } from "../counts.js";
 import { actionOf, askedAtOf, askedInfo, needsOperator, noteAddressee, replyOnly } from "../action.js";
@@ -265,6 +265,8 @@ function nestedLi(ctx, r, sel) {
 function listPane(ctx, groups, sel, tab) {
   const chips = tab === "open" ? actionChips(actionCounts(ctx.visibleItems, ctx.state), () => ctx.redraw()) : null;
   if (!groups.length) {
+    const filtered = filteredEmpty(ctx, tab);
+    if (filtered) return h("div.list", null, chips, filtered);
     const msg = {
       open: ["Nothing needs you", "Agents are working. New asks show up here."],
       waiting: ["Nothing is waiting", "Everything open is in your hands."],
@@ -282,6 +284,32 @@ function listPane(ctx, groups, sel, tab) {
     { "aria-label": "Inbox items", "data-tour": "list" },
     chips,
     groups.map((g) => groupBlock(ctx, groups, g, sel)),
+  );
+}
+
+/** An empty list under a filter says which filter, offers to clear it, and links the lists that do have items. */
+function filteredEmpty(ctx, tab) {
+  const { lane, agent, rigor } = ctx.route;
+  const only = tab === "open" ? getActionFilter() : null;
+  const names = [
+    lane ? ctx.lane(lane)?.name || lane : null,
+    agent ? ctx.person(agent)?.name || agent : null,
+    rigor ? `Rigor ${rigor}` : null,
+    only ? tn(`act.${only}`) : null,
+    tab in SETS ? tn(`counts.set.${tab}`) : null,
+  ].filter(Boolean);
+  if (!names.length) return null;
+  const elsewhere = [
+    ...TABS.map(([k]) => [k, tn(`inbox.tab.${k}`), ctx.visibleItems.filter((it) => TAB_OF_TURN[ctx.turn(it)] === k).length]),
+    ["done", tn("counts.set.done"), inSet("done", ctx.visibleItems, ctx).length],
+  ].filter(([k, , n]) => k !== tab && n);
+  return h(
+    "div.empty",
+    { dataset: { emptyFiltered: "" } },
+    h("b", null, only ? tn("act.empty.title") : tn("counts.empty.title")),
+    h("p", null, tn("counts.empty.filters", { list: names.join(", ") })),
+    h("button.btn", { type: "button", onclick: () => { setActionFilter(null); ctx.go(ctx.href("inbox", null, { lane: null, agent: null, rigor: null, tab: null })); ctx.redraw(); } }, tn("counts.empty.clear")),
+    elsewhere.length ? h("p.empty-else", null, elsewhere.map(([k, label, n]) => h("a.btn.ghost", { href: ctx.href("inbox", null, { tab: k === "open" ? null : k }) }, `${label} ${n}`))) : null,
   );
 }
 

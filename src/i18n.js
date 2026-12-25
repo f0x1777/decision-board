@@ -774,6 +774,9 @@ const EN = {
   "counts.set.risk": "At risk",
   "counts.set.riskwaiting": "At risk, waiting on others",
   "counts.clearSet": "Clear list filter",
+  "counts.empty.title": "Nothing in this list",
+  "counts.empty.filters": "Filtered by: {list}",
+  "counts.empty.clear": "Clear filters",
   "counts.allMoving": "All {n} moving",
 };
 
@@ -1548,6 +1551,9 @@ const ES = {
   "counts.set.risk": "En riesgo",
   "counts.set.riskwaiting": "En riesgo, esperan a otros",
   "counts.clearSet": "Quitar el filtro de lista",
+  "counts.empty.title": "Nada en esta lista",
+  "counts.empty.filters": "Filtrado por: {list}",
+  "counts.empty.clear": "Quitar filtros",
   "counts.allMoving": "Las {n} en movimiento",
 };
 
