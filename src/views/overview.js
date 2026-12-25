@@ -1,7 +1,7 @@
 import { h } from "../h.js";
 import { getLocale, t as tn } from "../i18n.js";
 import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } from "../model.js";
-import { inSet, isOpen, underAgent } from "../counts.js";
+import { inSet, isOpen, movement, underAgent } from "../counts.js";
 import { auditEntries } from "../audit.js";
 import { blockImpact, comparePending } from "../decide.js";
 import { itemStaleAfterHours, staleItems } from "../evidence.js";
@@ -75,6 +75,7 @@ export function overviewView(ctx) {
         null,
         header(ctx, items, mine, r, compact),
         kpiStrip(ctx, items, mine, sp, stale, r, compact),
+        movementCard(ctx),
         h(
           "div.bento",
           { dataset: { home: "true", density: compact ? "compact" : "full" } },
@@ -169,6 +170,28 @@ function progressChecklist(ctx) {
 /** The inbox list behind a number: the given set, without the filters of the current view. */
 const listHref = (ctx, tab, filter = {}) => ctx.href("inbox", null, { lane: null, agent: null, rigor: null, ...filter, tab });
 const countLink = (ctx, n, tab, filter, label) => (n ? h("a.count", { href: listHref(ctx, tab, filter), "aria-label": label || null }, String(n)) : "0");
+
+/** Closed, added and net change from the daily snapshots. */
+function movementCard(ctx) {
+  if (ctx.readOnly) return null;
+  const range = sprintRange(ctx.sprint);
+  const today = isoDay(ctx.today);
+  const { points } = burnup(ctx.state, { start: isoDay(range.start), end: today });
+  const signed = (n) => `${n > 0 ? "+" : ""}${n}`;
+  const rows = [[1, "counts.move.day"], [7, "counts.move.week"]].map(([days, key]) => {
+    const m = movement(points, { today, days });
+    return h(
+      "p",
+      { dataset: { move: String(days) } },
+      h("b", null, tn(key)),
+      " ",
+      m
+        ? h("span", null, tn("counts.move.line", { closed: m.closed, added: m.added, net: signed(m.net) }), h("small.sub", null, ` ${dayLabel(parseDay(m.from))} → ${dayLabel(parseDay(m.to))}`))
+        : h("span.sub", null, tn("counts.move.none")),
+    );
+  });
+  return h("section.card.movement", { "aria-labelledby": "h-move", dataset: { homeSection: "movement" } }, h("h3", { id: "h-move" }, tn("counts.move.title")), rows);
+}
 
 const kindRank = (it) => ({ confirm: 0, decision: 1, task: 2 })[it.kind] ?? 3;
 
@@ -525,18 +548,13 @@ function feedCard(ctx) {
 
 function kpiStrip(ctx, items, mine, sp, stale, r, compact = false) {
   const goals = ctx.state.goals || [];
-  // Done delta against the newest snapshot before today, when there is one.
-  const todayIso = isoDay(ctx.today);
-  const prev = burnup(ctx.state, { start: isoDay(r.start), end: todayIso }).points.filter((p) => p.date < todayIso).pop();
-  const delta = prev ? sp.done - prev.done : null;
-  const sinceText = delta != null && delta !== 0 ? tn("ov.kpi.since", { delta: `${delta > 0 ? "+" : ""}${delta}`, day: dayLabel(parseDay(prev.date)) }) : null;
   const oldest = mine.map((i) => i.askedAt).filter(Boolean).sort()[0];
   const risk = riskSets(ctx, items);
   const atRisk = goals.filter((g) => g.status === "at_risk" || g.status === "behind").length;
   const tiles = [
     { k: "needs", value: String(mine.length), label: tn("ov.kpi.needs"), tone: mine.length ? "sig" : null, sub: oldest ? [`${tn("ov.kpi.oldest")} `, relTimeEl(oldest, ctx)] : null, href: listHref(ctx, null) },
     { k: "moving", value: String(sp.moving), label: tn("ov.kpi.moving"), sub: sp.review ? tn("ov.kpi.review", { n: sp.review }) : null, href: listHref(ctx, "moving") },
-    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sinceText || (sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null), href: listHref(ctx, "all") },
+    { k: "done", value: `${sp.done}/${sp.total}`, label: `${tn("ov.kpi.done")} · ${sp.pct}%`, sub: sp.total - sp.done ? tn("ov.kpi.left", { n: sp.total - sp.done }) : null, href: listHref(ctx, "all") },
     { k: "blocked", value: String(sp.blocked), label: tn("ov.kpi.blocked"), tone: sp.blocked ? "red" : null, sub: risk.lateBlocked ? tn("ov.kpi.overdue", { n: risk.lateBlocked }) : null, href: listHref(ctx, "blocked") },
   ];
   // Compact keeps the two numbers the heading does not give: how far along, and what is stuck.

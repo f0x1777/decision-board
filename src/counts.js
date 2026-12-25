@@ -38,3 +38,18 @@ export const SETS = {
 export function inSet(set, items, ctx) {
   return items.filter((it) => SETS[set](it, ctx));
 }
+
+/**
+ * Closed, added and net change of open items between two daily snapshots: the latest one and the newest
+ * one at least `days` before today. Null when there is no such pair inside `start`..`today`.
+ * `points` are burnup() points (cancelled items already out of `total`).
+ */
+export function movement(points, { today, days }) {
+  const latest = points.filter((p) => p.date <= today).at(-1);
+  const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
+  const base = points.filter((p) => p.date <= cutoff).at(-1);
+  if (!latest || !base || latest.date <= base.date) return null;
+  const closed = latest.done - base.done;
+  const added = latest.total - base.total;
+  return { closed, added, net: added - closed, from: base.date, to: latest.date };
+}

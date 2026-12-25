@@ -778,6 +778,11 @@ const EN = {
   "counts.empty.filters": "Filtered by: {list}",
   "counts.empty.clear": "Clear filters",
   "counts.allMoving": "All {n} moving",
+  "counts.move.title": "Progress",
+  "counts.move.day": "Since yesterday",
+  "counts.move.week": "Last 7 days",
+  "counts.move.line": "{closed} closed · {added} added · net {net} open",
+  "counts.move.none": "Not enough daily snapshots yet",
 };
 
 const ES = {
@@ -1555,6 +1560,11 @@ const ES = {
   "counts.empty.filters": "Filtrado por: {list}",
   "counts.empty.clear": "Quitar filtros",
   "counts.allMoving": "Las {n} en movimiento",
+  "counts.move.title": "Avance",
+  "counts.move.day": "Desde ayer",
+  "counts.move.week": "Últimos 7 días",
+  "counts.move.line": "{closed} cerradas · {added} nuevas · neto {net} abiertas",
+  "counts.move.none": "Todavía no hay suficientes fotos diarias",
 };
 
 const DICT = { en: EN, es: ES };

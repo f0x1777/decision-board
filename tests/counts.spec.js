@@ -66,3 +66,15 @@ test("an empty filtered list names the filter, links the lists that have items a
   await empty.getByRole("button", { name: "Clear filters" }).click();
   await expect(rows(page).first()).toBeVisible();
 });
+
+test("the overview says what moved, and says when snapshots are too few", async ({ page }) => {
+  const board = fixture();
+  board.project.asOf = "2026-12-10T12:00:00Z";
+  board.snapshots = [
+    { date: "2026-12-09", counts: { done: 10, todo: 5, cancelled: 2 } },
+    { date: "2026-12-10", counts: { done: 14, todo: 4, cancelled: 3 }, total: 21 },
+  ];
+  await open(page, board, "#overview", 390);
+  await expect(page.locator("[data-move='1']")).toContainText("4 closed · 3 added · net -1 open");
+  await expect(page.locator("[data-move='7']")).toContainText("Not enough daily snapshots yet");
+});
