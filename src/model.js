@@ -1,21 +1,22 @@
+import { getLocale, t, tc } from "./i18n.js";
 // Pure derivations over the resolved board state. No DOM in here.
 
 export const STATUSES = {
-  todo: "To do",
-  in_progress: "In progress",
-  in_review: "In review",
-  blocked: "Blocked",
-  done: "Done",
-  cancelled: "Cancelled",
+  get todo() { return t("s.model.toDo"); },
+  get in_progress() { return t("s.model.inProgress"); },
+  get in_review() { return t("s.model.inReview"); },
+  get blocked() { return t("s.model.blocked"); },
+  get done() { return t("s.model.done"); },
+  get cancelled() { return t("s.model.cancelled"); },
 };
 
 export const LINK_STATES = {
-  open: "Open",
-  draft: "Draft",
-  review: "In review",
-  queued: "Queued",
-  merged: "Merged",
-  closed: "Closed",
+  get open() { return t("s.app.open2"); },
+  get draft() { return t("s.flow.draft"); },
+  get review() { return t("s.model.inReview"); },
+  get queued() { return t("s.model.queued"); },
+  get merged() { return t("s.model.merged"); },
+  get closed() { return t("s.flow.closed"); },
 };
 
 // Order used for summaries ("2 merged / 1 in review").
@@ -63,8 +64,9 @@ export const todayFor = (state) => parseDay(isoDay(nowFor(state)));
 
 const fmtCache = new Map();
 function fmt(tz, opts) {
-  const k = tz + JSON.stringify(opts);
-  if (!fmtCache.has(k)) fmtCache.set(k, new Intl.DateTimeFormat("en-US", { timeZone: tz || "UTC", ...opts }));
+  const lang = getLocale() === "es" ? "es" : "en-US";
+  const k = lang + tz + JSON.stringify(opts);
+  if (!fmtCache.has(k)) fmtCache.set(k, new Intl.DateTimeFormat(lang, { timeZone: tz || "UTC", ...opts }));
   return fmtCache.get(k);
 }
 export const fmtDay = (d) => fmt("UTC", { month: "short", day: "numeric" }).format(d);
@@ -150,18 +152,18 @@ export function sprintPhase(sprint, today) {
 }
 
 export function lengthLabel(len) {
-  if (len === "month") return "Whole month";
-  return `${len} week${Number(len) === 1 ? "" : "s"}`;
+  if (len === "month") return t("s.model.wholeMonth");
+  return tc("count.week", Number(len));
 }
 
 export function validateSprint(s) {
   const errors = [];
-  if (!s || typeof s !== "object") return ["Sprint is missing."];
-  if (!String(s.name || "").trim()) errors.push("Name is required.");
-  if (String(s.name || "").length > 60) errors.push("Name is 60 characters at most.");
-  if (!(s.length === "month" || (Number.isInteger(s.length) && s.length >= 1 && s.length <= 8))) errors.push("Length is 1–8 weeks or a whole month.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.start || "")) errors.push("Start date must be YYYY-MM-DD.");
-  if (s.keyDate?.date && !/^\d{4}-\d{2}-\d{2}$/.test(s.keyDate.date)) errors.push("Key date must be YYYY-MM-DD.");
+  if (!s || typeof s !== "object") return [t("s.model.sprintIsMissing")];
+  if (!String(s.name || "").trim()) errors.push(t("s.model.nameIsRequired"));
+  if (String(s.name || "").length > 60) errors.push(t("s.model.nameIs60CharactersAt"));
+  if (!(s.length === "month" || (Number.isInteger(s.length) && s.length >= 1 && s.length <= 8))) errors.push(t("s.model.lengthIs18Weeks"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.start || "")) errors.push(t("s.model.startDateMustBeYyyy"));
+  if (s.keyDate?.date && !/^\d{4}-\d{2}-\d{2}$/.test(s.keyDate.date)) errors.push(t("s.model.keyDateMustBeYyyy"));
   return errors;
 }
 
@@ -255,13 +257,13 @@ export function waitingOnOf(item) {
 /** Why a `waitingOn` value is not usable, as short messages. Empty means valid (or absent). */
 export function waitingOnProblems(w) {
   if (w == null) return [];
-  if (typeof w !== "object" || Array.isArray(w)) return ["waitingOn must be an object with a kind."];
+  if (typeof w !== "object" || Array.isArray(w)) return [t("s.model.waitingonMustBeAnObject")];
   const out = [];
-  if (!WAIT_KINDS.includes(w.kind)) out.push(`waitingOn.kind must be one of ${WAIT_KINDS.join(", ")}.`);
-  for (const key of Object.keys(w)) if (!["kind", "ref", "note"].includes(key)) out.push(`waitingOn.${key} is not a known field.`);
-  if (w.ref != null && (typeof w.ref !== "string" || w.ref.length > WAIT_REF_MAX)) out.push(`waitingOn.ref must be text up to ${WAIT_REF_MAX} characters.`);
-  if (w.note != null && (typeof w.note !== "string" || w.note.length > WAIT_NOTE_MAX)) out.push(`waitingOn.note must be text up to ${WAIT_NOTE_MAX} characters.`);
-  if (WAIT_NEEDS_REF.includes(w.kind) && !(typeof w.ref === "string" && w.ref.trim())) out.push(`waitingOn.ref is required when kind is ${w.kind}.`);
+  if (!WAIT_KINDS.includes(w.kind)) out.push(t("s.model.waitingonKindMustBeOne", { 0: WAIT_KINDS.join(", ") }));
+  for (const key of Object.keys(w)) if (!["kind", "ref", "note"].includes(key)) out.push(t("s.model.waitingonIsNotAKnown", { 0: key }));
+  if (w.ref != null && (typeof w.ref !== "string" || w.ref.length > WAIT_REF_MAX)) out.push(t("s.model.waitingonRefMustBeText", { 0: WAIT_REF_MAX }));
+  if (w.note != null && (typeof w.note !== "string" || w.note.length > WAIT_NOTE_MAX)) out.push(t("s.model.waitingonNoteMustBeText", { 0: WAIT_NOTE_MAX }));
+  if (WAIT_NEEDS_REF.includes(w.kind) && !(typeof w.ref === "string" && w.ref.trim())) out.push(t("s.model.waitingonRefIsRequiredWhen", { 0: w.kind }));
   return out;
 }
 
@@ -383,8 +385,8 @@ export function workCounts(items) {
 export function linkCountLabel(item) {
   const { prs, issues } = linkCounts(item);
   const parts = [];
-  if (prs) parts.push(`${prs} PR${prs === 1 ? "" : "s"}`);
-  if (issues) parts.push(`${issues} issue${issues === 1 ? "" : "s"}`);
+  if (prs) parts.push(tc("count.prShort", prs));
+  if (issues) parts.push(tc("count.issue", issues));
   return parts.join(" · ");
 }
 
@@ -398,7 +400,7 @@ export function prMergeStatus(item) {
   const prs = (item?.links || []).filter((link) => link && linkKind(link) === "pr");
   if (!prs.length) return null;
   const { merged, total } = workCounts(item).prs;
-  const label = `PRs ${merged}/${total} merged`;
+  const label = t("rm.prsLabel", { merged, total });
   if (merged === total) return { kind: "merged", label, merged, total };
   if (merged > 0) return { kind: "partial", label, merged, total };
   const moving = prs.some((link) => link.state === "open" || link.state === "draft" || link.state === "review" || link.state === "queued");
@@ -544,7 +546,7 @@ export function groupProgress(items, lanes) {
   }
   const rows = [...byLane.entries()].map(([id, group]) => {
     const links = group.flatMap((it) => (Array.isArray(it.links) ? it.links : []));
-    const lane = names.get(id) || { id, name: id || "Other", color: "" };
+    const lane = names.get(id) || { id, name: id || t("s.model.other"), color: "" };
     return {
       lane,
       ...sprintProgress(group),
@@ -628,7 +630,7 @@ export function resolveProjectColor({ id, board, index, override } = {}) {
 export function titleWarning(title) {
   const text = title == null ? "" : String(title);
   if (text.length <= TITLE_MAX) return "";
-  return `Title is ${text.length} characters. The cap is ${TITLE_MAX}. It still renders.`;
+  return t("s.model.titleIsCharactersTheCap", { 0: text.length, 1: TITLE_MAX });
 }
 
 /** One line, trimmed, cut with an ellipsis past `max` characters. */

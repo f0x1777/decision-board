@@ -1,23 +1,24 @@
 // Pure PR-flow derivations: stages, the stage funnel, cycle/queue/CI times,
 // merged per day, throughput per lane, and the burn-up. No DOM. The UI reads.
 
+import { t } from "./i18n.js";
 import { zonedParts } from "./analytics.js";
 import { addDays, explicitUrl, isoDay, parseDay, sanitizeColor } from "./model.js";
 
 /** Used when `project.stages` is absent. Ids are what a link's `stage` names. */
 export const DEFAULT_STAGES = [
-  { id: "draft", label: "Draft", color: "mute" },
-  { id: "review", label: "Review", color: "violet" },
-  { id: "queue", label: "Queue", color: "amber" },
-  { id: "integrated", label: "Integrated", color: "blue" },
-  { id: "released", label: "Released", color: "green" },
-  { id: "closed", label: "Closed", color: "red" },
+  { id: "draft", get label() { return t("s.flow.draft"); }, color: "mute" },
+  { id: "review", get label() { return t("s.flow.review"); }, color: "violet" },
+  { id: "queue", get label() { return t("s.flow.queue"); }, color: "amber" },
+  { id: "integrated", get label() { return t("s.flow.integrated"); }, color: "blue" },
+  { id: "released", get label() { return t("s.flow.released"); }, color: "green" },
+  { id: "closed", get label() { return t("s.flow.closed"); }, color: "red" },
 ];
 
 /** Link `state` to the default stage id, when a link has no `stage`. */
 export const STATE_TO_STAGE = { draft: "draft", open: "review", review: "review", queued: "queue", merged: "integrated", closed: "closed" };
 
-export const UNSTAGED = { id: "", label: "No stage", color: "faint" };
+export const UNSTAGED = { id: "", get label() { return t("s.flow.noStage"); }, color: "faint" };
 
 const ID_RE = /^[A-Za-z0-9._-]{1,40}$/;
 
@@ -240,14 +241,14 @@ function stats(values) {
 
 /** "45m", "6.5h", "3.2d". */
 export function fmtHours(hours) {
-  if (hours == null || !Number.isFinite(hours)) return "n/a";
+  if (hours == null || !Number.isFinite(hours)) return t("flow.na");
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m`;
   if (hours < 48) return `${Math.round(hours * 10) / 10}h`;
   return `${Math.round((hours / 24) * 10) / 10}d`;
 }
 
 export function fmtMinutes(min) {
-  if (min == null || !Number.isFinite(min)) return "n/a";
+  if (min == null || !Number.isFinite(min)) return t("flow.na");
   if (min < 90) return `${Math.round(min * 10) / 10}m`;
   return `${Math.round((min / 60) * 10) / 10}h`;
 }
@@ -284,7 +285,7 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
   const merged = {
     days: perDay,
     total: mergedInWindow.length,
-    missing: mergedAll.size ? "" : "a merge time: `mergedAt` on a pull request, a `pr_merged` event, or `updated` on a merged link",
+    missing: mergedAll.size ? "" : t("s.flow.aMergeTimeMergedatOn"),
   };
 
   // cycle, queue, CI. Only merged PRs in the window with both ends present.
@@ -299,9 +300,9 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
     if (q != null && end_ >= q) queueHours.push((end_ - q) / HOUR);
     if (r.ciMinutes != null) ci.push(r.ciMinutes);
   }
-  const cycle = { ...stats(cycleHours), missing: cycleHours.length ? "" : "`openedAt` and `mergedAt` on the same pull request (or `pr_opened` and `pr_merged` events)" };
-  const queue = { ...stats(queueHours), missing: queueHours.length ? "" : "`queueEnteredAt` and `mergedAt` on the same pull request" };
-  const ciStats = { ...stats(ci), total: ci.reduce((a, b) => a + b, 0), missing: ci.length ? "" : "`ciMinutes` on merged pull requests" };
+  const cycle = { ...stats(cycleHours), missing: cycleHours.length ? "" : t("s.flow.openedatAndMergedatOnThe") };
+  const queue = { ...stats(queueHours), missing: queueHours.length ? "" : t("s.flow.queueenteredatAndMergedatOnThe") };
+  const ciStats = { ...stats(ci), total: ci.reduce((a, b) => a + b, 0), missing: ci.length ? "" : t("s.flow.ciminutesOnMergedPullRequests") };
 
   // throughput per lane: merged in the window, plus the lane's median cycle time.
   const byLane = new Map();
@@ -315,9 +316,9 @@ export function computeFlow(state, { start, end, tz, lane = null, live = null } 
   const lanes = [...byLane.values()]
     .map((row) => ({ lane: row.lane, merged: row.merged, cycleMedian: median(row.cycle) }))
     .sort((a, b) => b.merged - a.merged || a.lane.localeCompare(b.lane));
-  const throughput = { lanes, missing: lanes.length ? "" : "a merge time and a lane (`lane` or `group`) on pull requests" };
+  const throughput = { lanes, missing: lanes.length ? "" : t("s.flow.aMergeTimeAndA") };
 
-  const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : "pull request `links` (with `stage` or `state`) or `repoActivity` events with a number" };
+  const funnel = { ...funnelOf(records, stages), missing: records.length ? "" : t("s.flow.pullRequestLinksWithStage") };
 
   return { stages, records, merged, cycle, queue, ci: ciStats, throughput, funnel, burnup: burnup(state, { start, end, live }) };
 }
@@ -355,7 +356,7 @@ export function burnup(state, { start, end, live = null } = {}) {
   const span = points.length > 1 ? parseDay(points[points.length - 1].date) - parseDay(points[0].date) : 0;
   for (const p of points) p.t = span > 0 ? (parseDay(p.date) - parseDay(points[0].date)) / span : 0.5;
   let missing = "";
-  if (!raw.length) missing = "`snapshots`: one entry per day with `date` and `counts` by status";
-  else if (!points.length) missing = "`snapshots` dated inside this sprint (each needs `date` and `counts`)";
+  if (!raw.length) missing = t("s.flow.snapshotsOneEntryPerDay");
+  else if (!points.length) missing = t("s.flow.snapshotsDatedInsideThisSprint");
   return { points, max: Math.max(1, ...points.map((p) => p.total)), missing };
 }

@@ -6,7 +6,7 @@ import { movedFrom } from "../plan.js";
 import { sprintParamFor, sprintRole, sprintShortName } from "../sprints.js";
 
 export function face(person, cls = "face") {
-  const p = person || { initials: "?", color: "#6b7280", name: "Unknown" };
+  const p = person || { initials: "?", color: "#6b7280", name: t("s.common.unknown") };
   return h(`span.${cls.split(" ").join(".")}`, { style: swatch(p.color), "aria-hidden": "true" }, p.initials || (p.name || "?").slice(0, 2).toUpperCase());
 }
 
@@ -202,8 +202,8 @@ export function dayHeading(iso, { year = true } = {}) {
 
 export function dueLabel(days) {
   if (days == null) return null;
-  if (days < 0) return `${-days}d late`;
-  if (days === 0) return "today";
+  if (days < 0) return t("due.late", { n: -days });
+  if (days === 0) return t("time.today");
   return `${days}d`;
 }
 

@@ -2,6 +2,7 @@
 // and which model each coordinator runs on. Read-only except for the version
 // policy, which is an overlay routing override like model and effort.
 
+import { t } from "./i18n.js";
 import { validStamp } from "./panels.js";
 import { providerFor } from "./providers.js";
 
@@ -41,14 +42,14 @@ export function cleanVersion(value) {
 function textList(value, path, issues, max) {
   if (value == null) return undefined;
   if (!Array.isArray(value)) {
-    issue(issues, path, "Must be a list of text.");
+    issue(issues, path, t("s.modelguide.mustBeAListOf"));
     return undefined;
   }
   const out = [];
   value.slice(0, max).forEach((entry, i) => {
     const text = line(entry, 400);
     if (text) out.push(text);
-    else issue(issues, `${path}/${i}`, "Each entry must be text.");
+    else issue(issues, `${path}/${i}`, t("s.modelguide.eachEntryMustBeText"));
   });
   return out.length ? out : undefined;
 }
@@ -70,7 +71,7 @@ function cleanMemberGuide(member, path, issues) {
   if (member.tier != null && member.tier !== "") {
     const tier = token(member.tier);
     if (!tier) {
-      issue(issues, `${path}/tier`, "tier must be a short id such as A, B or C.");
+      issue(issues, `${path}/tier`, t("s.modelguide.tierMustBeAShort"));
       delete member.tier;
     } else member.tier = tier;
   }
@@ -82,7 +83,7 @@ function cleanMemberGuide(member, path, issues) {
     } else member.version = version;
   }
   if (member.versionPolicy != null && member.versionPolicy !== "" && !VERSION_POLICIES.includes(member.versionPolicy)) {
-    issue(issues, `${path}/versionPolicy`, "versionPolicy must be latest or pinned.");
+    issue(issues, `${path}/versionPolicy`, t("s.modelguide.versionpolicyMustBeLatestOr"));
     delete member.versionPolicy;
   }
   for (const [key, max] of Object.entries(TEXT_FIELDS)) {
@@ -96,7 +97,7 @@ function cleanMemberGuide(member, path, issues) {
 function cleanGuide(board, issues) {
   const guide = board.modelGuide;
   if (!guide || typeof guide !== "object" || Array.isArray(guide)) {
-    issue(issues, "/modelGuide", "modelGuide must be an object.");
+    issue(issues, "/modelGuide", t("s.modelguide.modelguideMustBeAnObject"));
     delete board.modelGuide;
     return;
   }
@@ -112,16 +113,16 @@ function cleanGuide(board, issues) {
       guide.tiers.slice(0, LIMITS.tiers).forEach((tier, i) => {
         const path = `/modelGuide/tiers/${i}`;
         if (!tier || typeof tier !== "object" || Array.isArray(tier)) {
-          issue(issues, path, "A tier must be an object.");
+          issue(issues, path, t("s.modelguide.aTierMustBeAn"));
           return;
         }
         const key = token(tier.key);
         if (!key) {
-          issue(issues, `${path}/key`, "A tier key is required (A, B, C or another short id).");
+          issue(issues, `${path}/key`, t("s.modelguide.aTierKeyIsRequired"));
           return;
         }
         if (seen.has(key)) {
-          issue(issues, path, `Duplicate tier key "${key}".`);
+          issue(issues, path, t("s.modelguide.duplicateTierKey", { 0: key }));
           return;
         }
         seen.add(key);
@@ -143,13 +144,13 @@ function cleanGuide(board, issues) {
 function cleanUsageMeta(board, issues) {
   const meta = board.usageMeta;
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
-    issue(issues, "/usageMeta", "usageMeta must be an object.");
+    issue(issues, "/usageMeta", t("s.modelguide.usagemetaMustBeAnObject"));
     delete board.usageMeta;
     return;
   }
   if (meta.generatedAt != null && meta.generatedAt !== "") {
     if (typeof meta.generatedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(meta.generatedAt) || !validStamp(meta.generatedAt)) {
-      issue(issues, "/usageMeta/generatedAt", "generatedAt must be an ISO timestamp.");
+      issue(issues, "/usageMeta/generatedAt", t("s.modelguide.generatedatMustBeAnIso"));
       delete meta.generatedAt;
     }
   }
@@ -278,7 +279,7 @@ export function tokenSlices(rows, key = "tokensSprint", max = 6) {
   const head = known.slice(0, max - 1).map(slice);
   const tail = known.slice(max - 1);
   const value = tail.reduce((n, r) => n + r[key], 0);
-  head.push({ id: "__other", label: "Other", other: true, value, share: value / total, members: tail.map((r) => r.name || r.id) });
+  head.push({ id: "__other", label: t("s.model.other"), other: true, value, share: value / total, members: tail.map((r) => r.name || r.id) });
   return { slices: head, total };
 }
 

@@ -199,6 +199,16 @@ Optional, and hidden when absent:
 
 ## 7. Writing style on the board
 
+**One language per board.** `project.locale` (`en` default, `es`) decides the
+language of everything a person reads on it. Write card text (titles, summaries,
+ledes, actions, steps, `waitingOn` notes, recommendations, questions, options and
+packages) in that language. Code, commits and pull requests stay in English.
+Backticked identifiers, quoted text, product names and link titles keep their
+original wording. Gate the publish with
+`node scripts/check-locale.mjs <your board file>`; an existing board adopts it
+with `--baseline <file> --init-baseline`, and the baseline only shrinks.
+Shapes and limits: [docs/data-model.md](docs/data-model.md).
+
 - Short, specific, verifiable. Numbers with units and dates with the year.
 - Say what is true now, not what you intend: "CI green on `a1b2c3d`", not
   "CI should pass".

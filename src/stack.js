@@ -14,8 +14,8 @@ const MEMBER_STATUS = new Set(["active", "trial", "retired"]);
 export const EFFORTS = ["auto", "low", "medium", "high", "max"];
 const EFFORT_SET = new Set(EFFORTS);
 
-const CLASS_LABEL = { audit: "Audit", code: "Code", review: "Review", research: "Research", design: "Design", ops: "Ops" };
-const EFFORT_LABEL = { auto: "Auto", low: "Low", medium: "Medium", high: "High", max: "Max" };
+const CLASS_LABEL = { get audit() { return t("s.stack.audit"); }, get code() { return t("s.stack.code"); }, get review() { return t("s.flow.review"); }, get research() { return t("s.stack.research"); }, get design() { return t("s.stack.design"); }, get ops() { return t("s.stack.ops"); } };
+const EFFORT_LABEL = { get auto() { return t("s.stack.auto"); }, get low() { return t("s.stack.low"); }, get medium() { return t("s.stack.medium"); }, get high() { return t("s.stack.high"); }, get max() { return t("s.stack.max"); } };
 
 function issue(issues, path, message) {
   issues.push({ path, message });
@@ -108,12 +108,12 @@ function cleanRigor(row, path, issues) {
 
 function cleanMember(member, path, issues) {
   if (!member || typeof member !== "object" || Array.isArray(member)) {
-    issue(issues, path, "A roster entry must be an object.");
+    issue(issues, path, t("s.stack.aRosterEntryMustBe"));
     return false;
   }
   const id = cleanToken(member.id);
   if (!id || id === "auto") {
-    issue(issues, `${path}/id`, "A roster id is required, and it cannot be auto.");
+    issue(issues, `${path}/id`, t("s.stack.aRosterIdIsRequired"));
     return false;
   }
   member.id = id;
@@ -135,7 +135,7 @@ function cleanMember(member, path, issues) {
   }
   if (member.usedFor != null) {
     if (!Array.isArray(member.usedFor)) {
-      issue(issues, `${path}/usedFor`, "usedFor must be a list of task classes.");
+      issue(issues, `${path}/usedFor`, t("s.stack.usedforMustBeAList"));
       delete member.usedFor;
     } else {
       const used = [];
@@ -145,7 +145,7 @@ function cleanMember(member, path, issues) {
         if (!token || token === "auto") dropped = true;
         else used.push(token);
       }
-      if (dropped) issue(issues, `${path}/usedFor`, "A task class must be an id.");
+      if (dropped) issue(issues, `${path}/usedFor`, t("s.stack.aTaskClassMustBe"));
       if (used.length) member.usedFor = used;
       else delete member.usedFor;
     }
@@ -159,7 +159,7 @@ function cleanMember(member, path, issues) {
     } else member.fallback = fallback;
   }
   if (member.costTier != null && member.costTier !== "" && !COSTS.has(member.costTier)) {
-    issue(issues, `${path}/costTier`, "costTier must be low, mid, or high.");
+    issue(issues, `${path}/costTier`, t("s.stack.costtierMustBeLowMid"));
     delete member.costTier;
   }
   if (member.status != null && member.status !== "" && !MEMBER_STATUS.has(member.status)) {
@@ -173,12 +173,12 @@ function cleanMember(member, path, issues) {
 
 function cleanRoute(row, path, issues) {
   if (!row || typeof row !== "object" || Array.isArray(row)) {
-    issue(issues, path, "A routing row must be an object.");
+    issue(issues, path, t("s.stack.aRoutingRowMustBe"));
     return false;
   }
   const taskClass = cleanToken(row.taskClass);
   if (!taskClass || taskClass === "auto") {
-    issue(issues, `${path}/taskClass`, "taskClass is required.");
+    issue(issues, `${path}/taskClass`, t("s.stack.taskclassIsRequired"));
     return false;
   }
   row.taskClass = taskClass;
@@ -237,7 +237,7 @@ export function cleanStack(board, issues) {
   if (!board || typeof board !== "object") return;
   const project = board.project;
   if (project && typeof project === "object" && project.routingEditable != null && typeof project.routingEditable !== "boolean") {
-    issue(issues, "/project/routingEditable", "routingEditable must be true or false.");
+    issue(issues, "/project/routingEditable", t("s.stack.routingeditableMustBeTrueOr"));
     delete project.routingEditable;
   }
   if (board.roster != null) {
@@ -251,7 +251,7 @@ export function cleanStack(board, issues) {
         const path = `/roster/${index}`;
         if (!cleanMember(member, path, issues)) return;
         if (seen.has(member.id)) {
-          issue(issues, path, `Duplicate roster id "${member.id}".`);
+          issue(issues, path, t("s.stack.duplicateRosterId", { 0: member.id }));
           return;
         }
         seen.add(member.id);
@@ -271,7 +271,7 @@ export function cleanStack(board, issues) {
         const path = `/routing/${index}`;
         if (!cleanRoute(row, path, issues)) return;
         if (seen.has(row.taskClass)) {
-          issue(issues, path, `Duplicate task class "${row.taskClass}".`);
+          issue(issues, path, t("s.stack.duplicateTaskClass", { 0: row.taskClass }));
           return;
         }
         seen.add(row.taskClass);
@@ -394,18 +394,18 @@ export function rosterBreakdown(state) {
  * policy: latest, or pinned to a version (default: the version the board shows).
  */
 export function routingChange(board, input) {
-  if (board?.project?.routingEditable !== true) throw new Error("Routing on this board is read-only.");
+  if (board?.project?.routingEditable !== true) throw new Error(t("s.stack.routingOnThisBoardIs"));
   if (input?.versionPolicy != null) return versionChange(board, input);
   const taskClass = cleanToken(input?.taskClass);
   const agentId = cleanToken(input?.agentId);
-  if (Boolean(taskClass) === Boolean(agentId)) throw new Error("Name a task class or a roster member.");
+  if (Boolean(taskClass) === Boolean(agentId)) throw new Error(t("s.stack.nameATaskClassOr"));
   const roster = new Set((board.roster || []).map((member) => member && member.id).filter(Boolean));
   const routes = new Set((board.routing || []).map((row) => row && row.taskClass).filter(Boolean));
-  if (taskClass && !routes.has(taskClass)) throw new Error(`Unknown task class ${taskClass}.`);
-  if (agentId && !roster.has(agentId)) throw new Error(`Unknown roster member ${agentId}.`);
+  if (taskClass && !routes.has(taskClass)) throw new Error(t("s.stack.unknownTaskClass", { 0: taskClass }));
+  if (agentId && !roster.has(agentId)) throw new Error(t("s.stack.unknownRosterMember", { 0: agentId }));
   const model = input?.model === "auto" ? "auto" : cleanToken(input?.model);
-  if (!model || (model !== "auto" && !roster.has(model))) throw new Error("Pick auto or a roster id.");
-  if (!EFFORT_SET.has(input?.effort)) throw new Error("Pick an effort.");
+  if (!model || (model !== "auto" && !roster.has(model))) throw new Error(t("s.stack.pickAutoOrARoster"));
+  if (!EFFORT_SET.has(input?.effort)) throw new Error(t("s.stack.pickAnEffort"));
   const out = { model, effort: input.effort };
   if (taskClass) out.taskClass = taskClass;
   else out.agentId = agentId;
@@ -415,13 +415,13 @@ export function routingChange(board, input) {
 function versionChange(board, input) {
   const agentId = cleanToken(input?.agentId);
   const member = agentId ? (board.roster || []).find((m) => m && m.id === agentId) : null;
-  if (!member || input?.taskClass) throw new Error("A version policy names one roster member.");
-  if (!VERSION_POLICIES.includes(input.versionPolicy)) throw new Error("Pick latest or pinned.");
+  if (!member || input?.taskClass) throw new Error(t("s.stack.aVersionPolicyNamesOne"));
+  if (!VERSION_POLICIES.includes(input.versionPolicy)) throw new Error(t("s.stack.pickLatestOrPinned"));
   if (input.versionPolicy === "latest") return { agentId, versionPolicy: "latest" };
   // The published version stands in only when the request names none; a bad explicit value is refused.
   const named = input.version != null;
   const version = named ? cleanVersion(input.version) : cleanVersion(member.version);
-  if (named && !version) throw new Error(`"${String(input.version).trim().slice(0, 60)}" is not a valid version. Use letters, digits, dots and dashes, for example 5.5 or gpt-6.2-sol.`);
-  if (!version) throw new Error("Name the version to pin.");
+  if (named && !version) throw new Error(t("s.stack.isNotAValidVersion", { 0: String(input.version).trim().slice(0, 60) }));
+  if (!version) throw new Error(t("s.stack.nameTheVersionToPin"));
   return { agentId, versionPolicy: "pinned", version };
 }

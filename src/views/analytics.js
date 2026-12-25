@@ -1,11 +1,10 @@
 import { append, h } from "../h.js";
-import { t as tn } from "../i18n.js";
+import { t as tn, tc, lazyPair } from "../i18n.js";
 import {
   EMPTY_COPY,
   WEEKDAYS,
   collectActivity,
   collectUndated,
-  countPhrase,
   filterEvents,
   heatLevel,
   hoursFor,
@@ -26,10 +25,10 @@ import { CHART_RANGES, CHART_SERIES, averageHours, chartWindow, fmtTick, fmtValu
 import { readChartPrefs, writeChartPrefs } from "../prefs.js";
 
 const TYPES = [
-  ["both", "Both"],
+  lazyPair("both", "s.analytics.both"),
   ["pr", "PRs"],
-  ["commit", "Commits"],
-  ["you", "Yours"],
+  lazyPair("commit", "s.analytics.commits"),
+  lazyPair("you", "s.analytics.yours"),
 ];
 
 export function analyticsView(ctx) {
@@ -66,7 +65,7 @@ export function analyticsView(ctx) {
 
   return h(
     "section.view",
-    { "aria-label": "Analytics" },
+    { "aria-label": tn("nav.analytics") },
     topbar(tn("nav.analytics"), ctx.sprint.name, sprintSeg(ctx, "analytics")),
     sprintBanner(ctx),
     h(
@@ -100,12 +99,12 @@ function rosterBlock(ctx) {
   if (!rows.length) return null;
   return h(
     "section.an-sec",
-    { "aria-label": "Roster" },
-    h("h2", null, "Roster"),
+    { "aria-label": tn("s.analytics.roster") },
+    h("h2", null, tn("s.analytics.roster")),
     h(
       "ul.roster-counts",
       null,
-      rows.map((row) => h("li", null, `${rosterName(ctx.state, row.id)} · ${row.items === 1 ? "1 item" : `${row.items} items`} · ${row.prs === 1 ? "1 PR" : `${row.prs} PRs`}`)),
+      rows.map((row) => h("li", null, `${rosterName(ctx.state, row.id)} · ${tc("count.item", row.items)} · ${tc("count.prShort", row.prs)}`)),
     ),
   );
 }
@@ -116,7 +115,7 @@ function filters(ctx, type, laneId) {
     null,
     h(
       "nav.seg",
-      { "aria-label": "Activity type" },
+      { "aria-label": tn("s.analytics.activityType") },
       TYPES.map(([id, label]) =>
         h(
           "a",
@@ -130,8 +129,8 @@ function filters(ctx, type, laneId) {
     ),
     h(
       "nav.seg",
-      { "aria-label": "Lane" },
-      h("a", { href: ctx.href("analytics", null, { lane: null }), aria: { current: laneId ? null : "true" } }, "All"),
+      { "aria-label": tn("s.analytics.lane") },
+      h("a", { href: ctx.href("analytics", null, { lane: null }), aria: { current: laneId ? null : "true" } }, tn("s.register.all")),
       ctx.state.lanes.map((lane) =>
         h(
           "a",
@@ -151,11 +150,11 @@ function emptyState(total, type) {
     return h(
       "div.empty",
       null,
-      h("b", null, "No decisions from you in this sprint"),
-      "Confirmations, answers, and choices stay in this browser and are counted here. They are not written into the board JSON.",
+      h("b", null, tn("s.analytics.noDecisionsFromYouIn")),
+      tn("s.analytics.confirmationsAnswersAndChoicesStay"),
     );
   }
-  if (total) return h("div.empty", null, h("b", null, "Nothing matches this filter"), "Choose Both or All to see the sprint again.");
+  if (total) return h("div.empty", null, h("b", null, tn("s.analytics.nothingMatchesThisFilter")), tn("s.analytics.chooseBothOrAllTo"));
   return h(
     "div.empty",
     null,
@@ -281,26 +280,26 @@ function bodyBottom(ctx, { summary, events, chart, maxHeat, ui, type }) {
 
 function kpiRow(kpis, windowLabel, undated = 0) {
   const tiles = [
-    [kpis.open, "open"],
-    [kpis.merged, "merged"],
-    [kpis.review, "in review"],
-    [kpis.commits, "commits"],
+    [kpis.open, tn("kpi.open")],
+    [kpis.merged, tn("kpi.merged")],
+    [kpis.review, tn("kpi.review")],
+    [kpis.commits, tn("kpi.commits")],
   ];
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-kpi" },
-    h("h2", { id: "an-kpi" }, "This sprint", windowLabel === "this sprint" ? null : h("span", null, windowLabel)),
+    h("h2", { id: "an-kpi" }, tn("s.analytics.thisSprint"), windowLabel === "this sprint" ? null : h("span", null, windowLabel)),
     h(
       "div.kpis.an-kpis",
       null,
       tiles.map(([n, label]) => h("div.kpi", null, h("b", null, String(n)), h("span", null, label))),
     ),
-    kpis.yours ? h("p.an-note", null, `${countPhrase(kpis.yours, "decision")} from you, kept in this browser.`) : null,
+    kpis.yours ? h("p.an-note", null, tn("an.yoursKept", { list: tc("count.decision", kpis.yours) })) : null,
     undated
       ? h(
           "p.an-note",
           { id: "an-undated" },
-          `${countPhrase(undated, "linked pull request")} ${undated === 1 ? "has" : "have"} no \`updated\` time. ${undated === 1 ? "It counts" : "They count"} in these totals and by group, not in the charts by day and hour.`,
+          tc("count.undated", undated),
         )
       : null,
   );
@@ -375,7 +374,7 @@ function groupSection(ctx, summary) {
   const byId = new Map(summary.groups.map((g) => [g.id, g]));
   const rows = ctx.state.lanes.map((lane) => ({ lane, stats: byId.get(lane.id) || blankGroup(lane.id) }));
   for (const stats of summary.groups) {
-    if (!ctx.lane(stats.id)) rows.push({ lane: { id: stats.id, name: stats.id || "Other", color: "" }, stats });
+    if (!ctx.lane(stats.id)) rows.push({ lane: { id: stats.id, name: stats.id || tn("s.model.other"), color: "" }, stats });
   }
   return h(
     "section.an-sec",
@@ -391,10 +390,10 @@ function groupSection(ctx, summary) {
       "div.legend",
       { "aria-hidden": "true" },
       [
-        ["Merged", "--green"],
-        ["In review", "--violet"],
-        ["Open", "--blue"],
-        ["Other", "--ink"],
+        [tn("s.model.merged"), "--green"],
+        [tn("s.model.inReview"), "--violet"],
+        [tn("s.app.open2"), "--blue"],
+        [tn("s.model.other"), "--ink"],
       ].map(([label, token]) => h("span", null, h("i", { style: { background: token === "--ink" ? "color-mix(in srgb, var(--ink) 35%, var(--panel))" : `var(${token})` } }), label)),
     ),
   );
@@ -405,7 +404,7 @@ function blankGroup(id) {
 }
 
 function groupRow(lane, stats) {
-  const meta = `${stats.open} open / ${stats.merged} merged · ${countPhrase(stats.commits, "commit")}${stats.yours ? ` · ${countPhrase(stats.yours, "decision")}` : ""}`;
+  const meta = `${tn("an.openMerged", { open: stats.open, merged: stats.merged })} · ${tc("count.commit", stats.commits)}${stats.yours ? ` · ${tc("count.decision", stats.yours)}` : ""}`;
   const segs = [
     [stats.merged, "var(--green)"],
     [stats.review, "var(--violet)"],
@@ -648,7 +647,7 @@ function daySection(ctx, byDay, days, day, prefs, todayIso) {
       slots,
       series: prefs.series,
       yTitle: tn("an.chart.yDay"),
-      groupLabel: "Events by day",
+      groupLabel: tn("s.analytics.eventsByDay"),
       labelPx: 46,
       steps: [1, 2, 3, 7, 14],
       onShow: (text) => (cap.textContent = text),
@@ -664,10 +663,10 @@ const ALL_SERIES = { pr: true, commit: true, you: true };
 /** The counts of the visible series only, so an accessible name matches the plotted bar. */
 function seriesPhrase(cell, series = ALL_SERIES) {
   const parts = [];
-  if (series.pr) parts.push(countPhrase(cell.prs, "pull request"));
-  if (series.commit) parts.push(countPhrase(cell.commits, "commit"));
+  if (series.pr) parts.push(tc("count.pr", cell.prs));
+  if (series.commit) parts.push(tc("count.commit", cell.commits));
   // With only decisions visible a zero still gets its count, so the name never ends in a bare separator.
-  if (series.you && (cell.yours || (!series.pr && !series.commit))) parts.push(countPhrase(cell.yours, "decision"));
+  if (series.you && (cell.yours || (!series.pr && !series.commit))) parts.push(tc("count.decision", cell.yours));
   return parts.join(" · ");
 }
 
@@ -681,8 +680,8 @@ function dayTable(infos, visible) {
   return h(
     visible ? "table.an-table" : "table.sr-only",
     null,
-    h("caption", null, "Events by day"),
-    h("thead", null, h("tr", null, ["Day", "Pull requests", "Commits", "Decisions"].map((name) => h("th", { scope: "col" }, name)))),
+    h("caption", null, tn("s.analytics.eventsByDay")),
+    h("thead", null, h("tr", null, [tn("s.analytics.day"), tn("s.analytics.pullRequests"), tn("s.analytics.commits"), tn("an.decisions")].map((name) => h("th", { scope: "col" }, name)))),
     h(
       "tbody",
       null,
@@ -782,7 +781,7 @@ function hourSection(ctx, { events, days, day, prefs, todayIso }) {
       integer: !avg,
       yTitle: tn(avg ? "an.chart.yAvg" : "an.chart.yHour"),
       xTitle: tn("an.chart.xHour", { tz }),
-      groupLabel: avg ? "Average events by hour" : `Events by hour on ${day}`,
+      groupLabel: avg ? tn("s.analytics.averageEventsByHour") : tn("s.analytics.eventsByHourOn", { 0: day }),
       labelPx: 24,
       steps: [1, 2, 3, 4, 6, 12],
       onShow: (text) => (cap.textContent = text),
@@ -791,8 +790,8 @@ function hourSection(ctx, { events, days, day, prefs, todayIso }) {
     h(
       prefs.table ? "table.an-table" : "table.sr-only",
       null,
-      h("caption", null, avg ? "Average events by hour" : `Events by hour on ${day}`),
-      h("thead", null, h("tr", null, ["Hour", "Pull requests", "Commits", "Decisions"].map((name) => h("th", { scope: "col" }, name)))),
+      h("caption", null, avg ? tn("s.analytics.averageEventsByHour") : tn("s.analytics.eventsByHourOn", { 0: day })),
+      h("thead", null, h("tr", null, [tn("s.analytics.hour"), tn("s.analytics.pullRequests"), tn("s.analytics.commits"), tn("an.decisions")].map((name) => h("th", { scope: "col" }, name)))),
       h(
         "tbody",
         null,
@@ -809,14 +808,14 @@ function hotSection(ctx, summary, maxHeat, ui) {
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-heat" },
-    h("h2", { id: "an-heat" }, "Hot days and hours"),
+    h("h2", { id: "an-heat" }, tn("s.analytics.hotDaysAndHours")),
     h(
       "div.an-hot",
       null,
         h(
           "table.heat",
           null,
-          h("caption", { class: "sr-only" }, "Events by weekday and hour"),
+          h("caption", { class: "sr-only" }, tn("s.analytics.eventsByWeekdayAndHour")),
           h("colgroup", null, h("col.day"), h("col.hr", { span: "24" })),
         h(
           "thead",
@@ -862,8 +861,8 @@ function hotSection(ctx, summary, maxHeat, ui) {
         "ol.an-top",
         null,
         summary.top.length
-          ? summary.top.map((row) => h("li", null, `${WEEKDAYS[row.weekday]} ${String(row.hour).padStart(2, "0")}:00 · ${countPhrase(row.total, "event")}`))
-          : h("li", null, "No events in this sprint yet"),
+          ? summary.top.map((row) => h("li", null, `${WEEKDAYS[row.weekday]} ${String(row.hour).padStart(2, "0")}:00 · ${tc("count.event", row.total)}`))
+          : h("li", null, tn("s.analytics.noEventsInThisSprint")),
       ),
     ),
   );
@@ -880,7 +879,7 @@ function listSection(ctx, listed, events, ui, type) {
   const more = listed.length - capped.length;
   const heading = slot
     ? `${slot.day ? fmtDay(parseDay(slot.day)) : WEEKDAYS[slot.weekday]} ${String(slot.hour).padStart(2, "0")}:00`
-    : "Events";
+    : tn("s.analytics.events");
   return h(
     "section.an-sec",
     { "aria-labelledby": "an-list" },
@@ -899,7 +898,7 @@ function listSection(ctx, listed, events, ui, type) {
                 ctx.redraw();
               },
             },
-            "Show all",
+            tn("s.analytics.showAll"),
           )
         : null,
     ),
@@ -909,14 +908,14 @@ function listSection(ctx, listed, events, ui, type) {
           { role: "list" },
           capped.map((ev) => eventRow(ctx, ev)),
         )
-      : h("p.an-note", null, type === "you" ? "No decisions in this hour." : "No events in this hour."),
-    more > 0 ? h("p.an-note", null, `and ${more} more`) : null,
+      : h("p.an-note", null, type === "you" ? tn("s.analytics.noDecisionsInThisHour") : tn("s.analytics.noEventsInThisHour")),
+    more > 0 ? h("p.an-note", null, tn("s.analytics.andMore", { 0: more })) : null,
   );
 }
 
 function eventRow(ctx, ev) {
   const lane = ctx.lane(ev.group);
-  const kind = ev.type === "pr" ? "PR" : ev.type === "commit" ? "Commit" : "You";
+  const kind = ev.type === "pr" ? "PR" : ev.type === "commit" ? tn("s.analytics.commit") : tn("s.lite.you");
   return h(
     "div.an-ev",
     { role: "listitem" },
@@ -925,7 +924,7 @@ function eventRow(ctx, ev) {
     h("span.tt", null, ev.title),
     ev.state ? linkPill(ev.state) : null,
     relTimeEl(ev.at, ctx),
-    ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open ${ev.title}` }, "Open") : null,
+    ev.url ? h("a.ext", { href: ev.url, target: "_blank", rel: "noopener noreferrer", "aria-label": tn("s.analytics.open", { 0: ev.title }) }, tn("s.app.open2")) : null,
   );
 }
 

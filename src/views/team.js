@@ -12,12 +12,12 @@ export function teamView(ctx) {
   const items = ctx.sprintItems;
   const moving = items.filter((i) => i.status === "in_progress" || i.status === "in_review").length;
   const agents = ctx.state.people.filter((p) => p.kind === "agent");
-  const me = ctx.person(ctx.state.project.operator) || { id: ctx.state.project.operator || "you", name: "You", kind: "human", initials: "Y" };
+  const me = ctx.person(ctx.state.project.operator) || { id: ctx.state.project.operator || "you", name: tn("s.lite.you"), kind: "human", initials: "Y" };
 
   return h(
     "section.view",
     { "aria-labelledby": "h-team" },
-    h("div.top", null, h("h1", { id: "h-team" }, tn("nav.team")), h("span.crumb", null, `· ${agents.length} agents · ${moving} moving`), h("span.sp"), sprintSeg(ctx, "team")),
+    h("div.top", null, h("h1", { id: "h-team" }, tn("nav.team")), h("span.crumb", null, tn("team.crumb", { agents: agents.length, moving })), h("span.sp"), sprintSeg(ctx, "team")),
     sprintBanner(ctx),
     h(
       "div.scroll",
@@ -27,7 +27,7 @@ export function teamView(ctx) {
         "div.team",
         null,
         youColumn(ctx, me, items),
-        agents.length ? agents.map((a) => agentColumn(ctx, a, items)) : h("div.empty", null, h("b", null, "No agents on this board"), "People marked as agents appear in their own column."),
+        agents.length ? agents.map((a) => agentColumn(ctx, a, items)) : h("div.empty", null, h("b", null, tn("s.team.noAgentsOnThisBoard")), tn("s.team.peopleMarkedAsAgentsAppear")),
       ),
     ),
   );
@@ -41,15 +41,15 @@ function youColumn(ctx, me, items) {
   return h(
     "section.col",
     { "aria-label": me.name },
-    h("div.col-h", null, face(me), h("div.who", null, h("b", null, me.name), h("span", null, me.role || "Operator")), ring(frac, "var(--amber)")),
+    h("div.col-h", null, face(me), h("div.who", null, h("b", null, me.name), h("span", null, me.role || tn("s.team.operator"))), ring(frac, "var(--amber)")),
     h(
       "div.col-s",
       null,
-      h("div", null, h("b", null, String(mine.length)), h("span", null, "open")),
-      h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, "confirm")),
-      h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, "late")),
+      h("div", null, h("b", null, String(mine.length)), h("span", null, tn("s.team.open"))),
+      h("div", null, h("b", null, String(mine.filter((i) => i.kind === "confirm").length)), h("span", null, tn("team.confirm"))),
+      h("div", null, h("b", { style: late ? "color:var(--red)" : null }, String(late)), h("span", null, tn("s.team.late"))),
     ),
-    mine.length ? mine.map((it) => task(ctx, it, kindIcon(it, "you"), [it.id, it.kind === "task" && it.due ? fmtDay(parseDay(it.due)) : it.kind])) : h("p.none", null, "Nothing waiting on you."),
+    mine.length ? mine.map((it) => task(ctx, it, kindIcon(it, "you"), [it.id, it.kind === "task" && it.due ? fmtDay(parseDay(it.due)) : tn(`kind.${it.kind}`)])) : h("p.none", null, tn("s.team.nothingWaitingOnYou")),
   );
 }
 
@@ -78,9 +78,9 @@ function agentColumn(ctx, agent, items) {
     h(
       "div.col-s",
       null,
-      h("div", null, h("b", null, String(c("in_progress") + c("in_review"))), h("span", null, "moving")),
-      h("div", null, h("b", { style: c("blocked") ? "color:var(--red)" : null }, String(c("blocked"))), h("span", null, "blocked")),
-      h("div", null, h("b", null, String(c("done"))), h("span", null, "done")),
+      h("div", null, h("b", null, String(c("in_progress") + c("in_review"))), h("span", null, tn("s.team.moving"))),
+      h("div", null, h("b", { style: c("blocked") ? "color:var(--red)" : null }, String(c("blocked"))), h("span", null, tn("team.blocked"))),
+      h("div", null, h("b", null, String(c("done"))), h("span", null, tn("team.done"))),
     ),
     sorted.length
       ? [
@@ -88,7 +88,7 @@ function agentColumn(ctx, agent, items) {
           // Finished work stays one click away instead of burying the open work.
           closed.length ? h("details.tk-done", null, h("summary", null, tn("team.closed", { n: closed.length })), closed.map(card)) : null,
         ]
-      : h("p.none", null, "No items this sprint."),
+      : h("p.none", null, tn("s.team.noItemsThisSprint")),
   );
 }
 

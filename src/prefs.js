@@ -1,6 +1,7 @@
 // Browser-only flags. The board JSON is never written.
 // A thrown storage (private mode, some canvases) falls back to this session.
 
+import { t } from "./i18n.js";
 import { sanitizeColor } from "./model.js";
 import { normalizeChartPrefs } from "./chartaxis.js";
 
@@ -407,10 +408,10 @@ export function checklistItems(state, flags) {
   });
   const noted = human.some((entry) => entry.kind === "note");
   return [
-    { id: "inbox", label: "Open Inbox", done: Boolean(flags.inbox), href: "#inbox" },
-    { id: "decide", label: "Confirm or decide once", done: decided, href: "#inbox" },
-    { id: "note", label: "Leave a note", done: noted, href: "#inbox" },
-    { id: "send", label: "Send answers to the agent", done: Boolean(flags.sent) },
+    { id: "inbox", label: t("s.prefs.openInbox"), done: Boolean(flags.inbox), href: "#inbox" },
+    { id: "decide", label: t("s.prefs.confirmOrDecideOnce"), done: decided, href: "#inbox" },
+    { id: "note", label: t("s.prefs.leaveANote"), done: noted, href: "#inbox" },
+    { id: "send", label: t("s.prefs.sendAnswersToTheAgent"), done: Boolean(flags.sent) },
   ];
 }
 

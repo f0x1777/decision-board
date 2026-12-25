@@ -1,5 +1,5 @@
 import { h } from "../h.js";
-import { t as tn } from "../i18n.js";
+import { t as tn, tc } from "../i18n.js";
 import { relTimeEl } from "./common.js";
 import { goalProgress, goalTargetText, goalValueText, inlineParts, panelsFor, textBlocks } from "../panels.js";
 
@@ -13,7 +13,7 @@ export function inline(text) {
 function tableBody(panel) {
   return h(
     "div.tbl-wrap",
-    { tabindex: "0", role: "region", "aria-label": `${panel.title} table` },
+    { tabindex: "0", role: "region", "aria-label": tn("s.panels.table", { 0: panel.title }) },
     h(
       "table.tbl",
       null,
@@ -61,7 +61,7 @@ export function panelCard(panel, { wide = false, ctx = null } = {}) {
     { "aria-labelledby": headId, dataset: { panel: panel.id, kind: panel.kind } },
     h("h3", { id: headId }, panel.title),
     panel.description ? h("p.sub.pdesc", null, panel.description) : null,
-    ctx && panel.updatedAt ? h("p.sub.pupd", null, "Updated ", relTimeEl(panel.updatedAt, ctx)) : null,
+    ctx && panel.updatedAt ? h("p.sub.pupd", null, `${tn("s.inbox.updated")} `, relTimeEl(panel.updatedAt, ctx)) : null,
     BODY[panel.kind](panel),
   );
 }
@@ -71,13 +71,13 @@ export function referenceView(ctx) {
   return h(
     "section.view",
     { "aria-labelledby": "h-ref" },
-    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${panels.length} section${panels.length === 1 ? "" : "s"}`)),
+    h("div.top", null, h("h1", { id: "h-ref" }, tn("nav.reference")), h("span.crumb", null, `· ${tc("count.section", panels.length)}`)),
     h(
       "div.scroll",
       null,
       panels.length
         ? h("div.ov", null, h("div.bento", { dataset: { reference: "true" } }, panels.map((p) => panelCard(p, { ctx }))))
-        : h("div.empty", null, h("b", null, "No reference sections"), "Agents publish titled sections in panels: tables, lists, text and cards."),
+        : h("div.empty", null, h("b", null, tn("s.panels.noReferenceSections")), tn("s.panels.agentsPublishTitledSectionsIn")),
     ),
   );
 }
@@ -91,7 +91,7 @@ export function progressBar(goal) {
     "div.gbar",
     { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(p.pct), "aria-label": tn("goal.barAria", { label: goal.label, pct: p.pct }) },
     h("i", { style: { width: `${p.pct}%` } }),
-    p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || "Milestone" }) : null,
+    p.mark != null ? h("b.gmark", { style: { left: `${p.mark}%` }, title: goal.milestoneLabel || tn("s.inbox.milestone") }) : null,
     h("span.gpct", null, `${p.pct}%`),
   );
 }

@@ -16,6 +16,7 @@
 // should see". Every entry is the same document as the artifact db
 // (dbsync.js entryDocument), and acks use the same {ackAt, ackBy} shape.
 
+import { t } from "./i18n.js";
 import { SYNC_KINDS, ackOf, entryDocument } from "./dbsync.js";
 
 export const DEFAULT_SUBMIT_TOOL = "decision_board_submit";
@@ -75,7 +76,7 @@ export const chatgptAdapter = {
     const openai = env.win.openai;
     const win = env.win;
     return {
-      note: "this ChatGPT conversation",
+      note: t("s.chatgpt.thisChatgptConversation"),
       forProject: (project) => createChatgptSync({ openai, win, project }),
     };
   },

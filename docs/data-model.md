@@ -138,7 +138,11 @@ An item may set `by` to a roster id or a list of them. That is who did or propos
 
 **Per item.** An item may set `model` (a roster id, shown by its roster name, or free text), `reviewer` (same) and `modelWhy` (up to 400 characters). The Inbox list shows `model` as a chip (hover shows `modelWhy`), and the properties show the model, the reviewer and why.
 
-**Language.** `project.locale` is `en` (default) or `es`; `es-AR` and similar read as `es`. It translates the navigation, view titles, the Models view, the Overview Models card and the item model labels. Board content (item titles, notes, panel text) is never translated. An unsupported language falls back to English and is reported in the validation banner.
+**Language.** One language per board. `project.locale` is `en` (default) or `es`; `es-AR` and similar read as `es`. It decides every word the page shows: navigation, views, labels, accessible names, empty states, validation messages, dates and numbers, and `<html lang>`. An unsupported language falls back to English and is reported in the validation banner.
+
+The page never translates card text. Agents write it in the board locale: item `title`, `summary`, `lede`, `doneWhen`, `rigorNote`, `modelWhy`, `exclusive`, `action`, `steps[].label`, `waitingOn.note`, `recommendation`, question prompts and options, and package text. Code, commits and pull requests stay in English, and link titles keep the pull request's or issue's own title. `panels`, `goals`, `register` and `activity` follow the same rule but the checker does not read them.
+
+`node scripts/check-locale.mjs <board.json>` reports open cards, questions and packages written in the other language (id, field, excerpt) and exits 1; 2 means wrong use or unreadable input. To adopt it on an existing board, run `--baseline <file> --init-baseline` once, then keep `--baseline <file>` in the gate; `--update-baseline` removes fixed entries and never adds one. An entry holds a hash of the text, so an edited field is checked again. The check counts common words of each language, ignores backticked and quoted text, URLs, identifiers and capitalized names, and says nothing when it cannot tell, so short titles without such words can pass in either language.
 
 Example names for a roster are Opus, Sonnet, Grok, Codex, Auditor agent, and Builder agent. Do not copy private names into the sample.
 

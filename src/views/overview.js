@@ -1,5 +1,5 @@
 import { h } from "../h.js";
-import { getLocale, t as tn } from "../i18n.js";
+import { getLocale, t as tn, tc } from "../i18n.js";
 import { actionType, addDays, sprintProgress, confirmation, daysBetween, dueIn, fmtDay, isoDay, parseDay, previewDataset, questionFor, sprintRange, subline, waitingOnOf } from "../model.js";
 import { blockImpact, comparePending } from "../decide.js";
 import { itemStaleAfterHours, staleItems } from "../evidence.js";
@@ -97,7 +97,7 @@ function header(ctx, items, mine, r, compact = false) {
   if (ctx.readOnly) {
     const sp = sprintProgress(items);
     heading = tn("ov.heading.closed", { name: ctx.sprint.name, done: sp.done, total: sp.total });
-    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.days} days`;
+    lead = `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${tc("count.day", r.days)}`;
   } else {
     const n = mine.length;
     const key = ctx.sprint.keyDate;
@@ -271,7 +271,7 @@ function progressCard(ctx, items, sp, stale, compact = false) {
     return h(
       `tr${total ? ".tot" : ""}`,
       { dataset: { lane: key } },
-      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": `${name}: ${lp.done} of ${lp.total} done` }, label) : label, lanePlan(key, total)),
+      h("th", { scope: "row" }, href ? h("a.lrow-name", { href, "aria-label": tn("s.overview.ofDone", { 0: name, 1: lp.done, 2: lp.total }) }, label) : label, lanePlan(key, total)),
       h("td.mixcell", null, h("span.mix", { "aria-hidden": "true" }, STATUS_COLS.filter(([, , v]) => v).map(([s, , v]) => seg(s, v)))),
       ...cols.map(([s]) => h(`td.num${c[s] ? "" : ".zero"}${s === "blocked" && c[s] ? ".bad" : ""}`, { dataset: { col: s } }, String(c[s]))),
       h("td.num.pct", null, `${lp.pct}%`),
@@ -356,7 +356,7 @@ function prCard(ctx) {
   return h(
     "section.card.c-h.c-deliv",
     { "aria-labelledby": "h-prs", dataset: { homeSection: "delivery" } },
-    h("h3", { id: "h-prs" }, tn("ov.delivery"), h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, tn("nav.analytics")), h("span.more", null, `${total} PRs`)),
+    h("h3", { id: "h-prs" }, tn("ov.delivery"), h("a.an-jump", { href: ctx.href("analytics", null, { lane: null, tab: null }) }, tn("nav.analytics")), h("span.more", null, tn("s.overview.prs", { 0: total }))),
     total
       ? [
           h("div.deliv-head", null, h("span.big", null, String(mergedDated)), h("span.sub", null, tn("ov.delivery.merged"))),
@@ -409,7 +409,7 @@ function trendCard(ctx, items, range) {
     const grew = last.total > first.total;
     body = [
       h("p.trend-cap", null, h("b", null, tn("ov.trend.caption", { done: last.done, total: last.total, day: dayLabel(parseDay(last.date)) })), grew ? h("span.sub", null, " ", tn("ov.trend.grew", { from: first.total, to: last.total, day: dayLabel(parseDay(first.date)) })) : null),
-      h("div.trend", { role: "img", "aria-label": pts.map((p) => `${dayLabel(parseDay(p.date))}: ${p.done} of ${p.total}`).join("; ") }, chart),
+      h("div.trend", { role: "img", "aria-label": pts.map((p) => `${dayLabel(parseDay(p.date))}: ${tn("s.tour.of", { 0: p.done, 1: p.total })}`).join("; ") }, chart),
       h("div.legend", { "aria-hidden": "true" }, h("span", null, h("i.ln.done"), tn("ov.trend.done")), h("span", null, h("i.ln.scope"), tn("ov.trend.scope"))),
     ];
   }
@@ -434,7 +434,7 @@ function calendarCard(ctx, r) {
       off.has(iso) ? "off" : "",
       iso === keyIso ? "big-ms" : msDays.has(iso) ? "ms" : "",
     ].filter(Boolean);
-    const label = [fmtDay(d), iso === todayIso ? "today" : "", off.has(iso) ? "day off" : "", ms.filter((m) => m.date === iso).map((m) => m.title).join(", ")].filter(Boolean).join(" · ");
+    const label = [fmtDay(d), iso === todayIso ? tn("time.today") : "", off.has(iso) ? tn("cal.dayOff") : "", ms.filter((m) => m.date === iso).map((m) => m.title).join(", ")].filter(Boolean).join(" · ");
     cells.push(h(`div${cls.length ? "." + cls.join(".") : ""}`, { title: label, role: "listitem", "aria-label": label }, String(d.getUTCDate())));
   }
 
@@ -446,7 +446,7 @@ function calendarCard(ctx, r) {
   return h(
     "section.card.c-h",
     { "aria-labelledby": "h-cal", dataset: { homeSection: "calendar" } },
-    h("h3", { id: "h-cal" }, tn("ov.cal"), h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${r.weeks.length} week${r.weeks.length === 1 ? "" : "s"}`)),
+    h("h3", { id: "h-cal" }, tn("ov.cal"), h("span.more", null, `${fmtDay(r.start)} – ${fmtDay(r.end)} · ${tc("count.week", r.weeks.length)}`)),
     h("div.strip", { role: "list", "aria-label": tn("ov.cal.days"), style: { gridTemplateColumns: `repeat(${r.days},minmax(0,1fr))` } }, cells),
     h(
       "div.weeks",
@@ -592,7 +592,7 @@ function groupCard(ctx, items) {
         const seg = (s, color) => (c(s) ? h("i", { style: { width: pct(c(s), gp.total), background: color } }) : null);
         return h(
           "a.lrow",
-          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": `${ctx.person(id)?.name || id}: ${c("done")} of ${gp.total} done` },
+          { href: ctx.href("inbox", null, { agent: id, lane: null, tab: null }), "aria-label": tn("s.overview.ofDone", { 0: ctx.person(id)?.name || id, 1: c("done"), 2: gp.total }) },
           h("span.nm", null, ctx.person(id)?.name || id),
           h("span.mix", { "aria-hidden": "true" }, seg("done", "var(--green)"), seg("in_review", "var(--violet)"), seg("in_progress", "var(--blue)"), seg("blocked", "var(--red)")),
           h("span.mono.sub", { style: "text-align:right" }, `${c("done")}/${gp.total}`),

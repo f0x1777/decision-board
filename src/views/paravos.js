@@ -1,5 +1,5 @@
 import { h } from "../h.js";
-import { t } from "../i18n.js";
+import { t, getLocale } from "../i18n.js";
 import { absTime } from "../reltime.js";
 import { deadlineText, confirmOf, paraVos, respondidos } from "../confirmbtn.js";
 import { goalProgress, goalTargetText, goalValueText } from "../panels.js";
@@ -95,7 +95,7 @@ export function goalsStrip(ctx) {
   );
 }
 
-const fmtRate = (n) => (typeof n === "number" ? (Math.round(n * 10) / 10).toLocaleString("es-AR") : "—");
+const fmtRate = (n) => (typeof n === "number" ? (Math.round(n * 10) / 10).toLocaleString(getLocale() === "es" ? "es-AR" : "en-US") : "—");
 
 /** Merge queue: size now, merges per hour over 1 h, 6 h, 24 h and 7 d, last blocking cause. Always shown. */
 export function queuePanel(ctx) {

@@ -1,6 +1,7 @@
 // Pure helpers for the delivery charts: round axis ticks, the date window a
 // range control picks, how many x labels fit, and the per-hour average. No DOM.
 
+import { getLocale } from "./i18n.js";
 import { addDays, isoDay, parseDay } from "./model.js";
 
 export const CHART_RANGES = ["sprint", "14", "7"];
@@ -130,7 +131,7 @@ export function fmtAxisDay(iso, locale = "en") {
   if (String(locale).toLowerCase().split(/[-_]/)[0] === "es") {
     return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   }
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(d);
 }
 
 /**

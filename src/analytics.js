@@ -1,15 +1,16 @@
 // Pure counts for the Analytics view. No DOM. The UI only reads.
 
+import { t, tc, lazyList } from "./i18n.js";
 import { explicitUrl, parseDay } from "./model.js";
 
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const WEEKDAYS = lazyList(["s.analytics.mon", "s.analytics.tue", "s.analytics.wed", "s.analytics.thu", "s.analytics.fri", "s.analytics.sat", "s.analytics.sun"]);
+export const WEEKDAYS_LONG = lazyList(["s.analytics.monday", "s.analytics.tuesday", "s.analytics.wednesday", "s.analytics.thursday", "s.analytics.friday", "s.analytics.saturday", "s.analytics.sunday"]);
 
 const PR_STATES = new Set(["open", "draft", "review", "queued", "merged", "closed"]);
 
 export const EMPTY_COPY = {
-  title: "No PR or commit activity yet",
-  body: "Agents publish `repoActivity` in the board JSON (type, group, at, url). Artifact hosts cannot reach GitHub themselves. Linked pull requests on items still count when they have an `updated` time.",
+  get title() { return t("s.analytics.noPrOrCommitActivity"); },
+  get body() { return t("s.analytics.agentsPublishRepoactivityInThe"); },
   example: `{
   "type": "commit",
   "group": "data",
@@ -139,7 +140,7 @@ function fromRepo(raw, tz) {
   const sha = cleanText(raw.sha, 64);
   const title =
     cleanText(raw.title) ||
-    (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? "Pull request" : "Commit"));
+    (raw.type === "pr" && number != null ? `#${number}` : sha || (raw.type === "pr" ? t("s.analytics.pullRequest") : t("s.analytics.commit")));
   return {
     type: raw.type,
     group: cleanText(raw.lane || raw.group, 40),
@@ -190,7 +191,7 @@ export function collectActivity(state, { start, end, tz } = {}) {
         state: PR_STATES.has(link.state) ? link.state : "",
         number,
         sha: "",
-        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
+        title: cleanText(link.title) || (number != null ? `#${number}` : t("s.analytics.pullRequest")),
         item: item.id || "",
         source: "link",
       });
@@ -266,7 +267,7 @@ export function collectUndated(state, sprintId, dated = []) {
         group: cleanText(link.lane || item.lane || "", 40),
         state: PR_STATES.has(link.state) ? link.state : "",
         number,
-        title: cleanText(link.title) || (number != null ? `#${number}` : "Pull request"),
+        title: cleanText(link.title) || (number != null ? `#${number}` : t("s.analytics.pullRequest")),
         url: explicitUrl(link.url),
         item: cleanText(item.id, 40),
         undated: true,
@@ -364,12 +365,12 @@ export function summarize(events, undated = []) {
 
 export function hottestCaption(hot, undated = 0) {
   if (!hot?.total) {
-    if (undated > 0) return `${countPhrase(undated, "linked pull request")} without an \`updated\` time`;
-    return "No events in this sprint yet";
+    if (undated > 0) return t("an.undatedWithout", { list: tc("count.linkedPr", undated) });
+    return t("s.analytics.noEventsInThisSprint");
   }
   const hour = String(hot.hour).padStart(2, "0");
   const noun = hot.total === 1 ? "event" : "events";
-  return `Hottest hour: ${WEEKDAYS[hot.weekday]} ${hour}:00 · ${hot.total} ${noun}`;
+  return t("s.analytics.hottestHour00", { 0: WEEKDAYS[hot.weekday], 1: hour, 2: hot.total, 3: noun });
 }
 
 export function hoursFor(events, day) {
@@ -393,7 +394,7 @@ export function heatLevel(count, max) {
 }
 
 export function slotLabel(weekday, hour, cell) {
-  const name = WEEKDAYS_LONG[weekday] || "Day";
+  const name = WEEKDAYS_LONG[weekday] || t("s.analytics.day");
   const hh = String(hour).padStart(2, "0");
   const commits = cell?.commits || 0;
   const prs = cell?.prs || 0;
@@ -408,9 +409,7 @@ export function weekdayOf(day) {
   return (parseDay(day).getUTCDay() + 6) % 7;
 }
 
-export function countPhrase(n, singular, plural = `${singular}s`) {
-  return `${n} ${n === 1 ? singular : plural}`;
-}
+
 
 /**
  * Part-to-whole slices from a Map of key → count: zeros dropped, largest first

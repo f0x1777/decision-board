@@ -2,6 +2,7 @@
 // Strings become text nodes. Marks are SVG elements created with
 // createElementNS. Nothing from the board is parsed as HTML or as raw SVG.
 
+import { t } from "./i18n.js";
 import { h } from "./h.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -93,17 +94,17 @@ export function validateVisual(spec) {
   try {
     return validateInner(spec);
   } catch {
-    return fail("The spec could not be read.");
+    return fail(t("s.visuals.theSpecCouldNotBe"));
   }
 }
 
 function validateInner(spec) {
-  if (!spec || typeof spec !== "object" || Array.isArray(spec)) return fail("Expected an object.");
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) return fail(t("s.visuals.expectedAnObject"));
   const type = spec.type;
-  if (typeof type !== "string" || !type) return fail("Missing type.");
-  if (!["bar", "line", "diagram", "compare"].includes(type)) return fail(`Unknown type "${fit(type, 24)}".`);
+  if (typeof type !== "string" || !type) return fail(t("s.visuals.missingType"));
+  if (!["bar", "line", "diagram", "compare"].includes(type)) return fail(t("s.visuals.unknownType", { 0: fit(type, 24) }));
   const title = shortText(spec.title, 140);
-  if (!title) return fail("Title is required.");
+  if (!title) return fail(t("s.visuals.titleIsRequired"));
   if (type === "bar") return validateBar(spec, title);
   if (type === "line") return validateLine(spec, title);
   if (type === "diagram") return validateDiagram(spec, title);
@@ -119,15 +120,15 @@ function optionalUnit(spec) {
 
 function validateBar(spec, title) {
   const unit = optionalUnit(spec);
-  if (unit == null) return fail("Unit must be short text.");
-  if (!Array.isArray(spec.series) || !spec.series.length) return fail("Bar series must be a non-empty list.");
-  if (spec.series.length > MAX_BAR) return fail(`Bar series is limited to ${MAX_BAR}.`);
+  if (unit == null) return fail(t("s.visuals.unitMustBeShortText"));
+  if (!Array.isArray(spec.series) || !spec.series.length) return fail(t("s.visuals.barSeriesMustBeA"));
+  if (spec.series.length > MAX_BAR) return fail(t("s.visuals.barSeriesIsLimitedTo", { 0: MAX_BAR }));
   const series = [];
   for (const row of spec.series) {
-    if (!row || typeof row !== "object") return fail("Each bar needs a label and a value.");
+    if (!row || typeof row !== "object") return fail(t("s.visuals.eachBarNeedsALabel2"));
     const label = shortText(row.label, 80);
-    if (!label) return fail("Each bar needs a label.");
-    if (!isFiniteNumber(row.value)) return fail(`Bar value for "${fit(label, 40)}" must be a finite number.`);
+    if (!label) return fail(t("s.visuals.eachBarNeedsALabel"));
+    if (!isFiniteNumber(row.value)) return fail(t("s.visuals.barValueForMustBe", { 0: fit(label, 40) }));
     series.push({ label, value: row.value });
   }
   return { ok: true, value: { type: "bar", title, unit, series } };
@@ -135,34 +136,34 @@ function validateBar(spec, title) {
 
 function validateLine(spec, title) {
   const unit = optionalUnit(spec);
-  if (unit == null) return fail("Unit must be short text.");
-  if (!Array.isArray(spec.x) || !spec.x.length) return fail("Line needs an x axis.");
-  if (spec.x.length > MAX_LINE_X) return fail(`Line x axis is limited to ${MAX_LINE_X} points.`);
+  if (unit == null) return fail(t("s.visuals.unitMustBeShortText"));
+  if (!Array.isArray(spec.x) || !spec.x.length) return fail(t("s.visuals.lineNeedsAnXAxis"));
+  if (spec.x.length > MAX_LINE_X) return fail(t("s.visuals.lineXAxisIsLimited", { 0: MAX_LINE_X }));
   const x = [];
   for (const point of spec.x) {
     if (typeof point === "number") {
-      if (!isFiniteNumber(point)) return fail("Line x values must be finite numbers or text.");
+      if (!isFiniteNumber(point)) return fail(t("s.visuals.lineXValuesMustBe"));
       x.push(formatNumber(point));
     } else {
       const label = shortText(point, 24);
-      if (!label) return fail("Each x label must be short text or a finite number.");
+      if (!label) return fail(t("s.visuals.eachXLabelMustBe"));
       x.push(label);
     }
   }
-  if (!Array.isArray(spec.series) || !spec.series.length) return fail("Line needs at least one series.");
-  if (spec.series.length > MAX_LINE_SERIES) return fail(`Line series is limited to ${MAX_LINE_SERIES}.`);
+  if (!Array.isArray(spec.series) || !spec.series.length) return fail(t("s.visuals.lineNeedsAtLeastOne"));
+  if (spec.series.length > MAX_LINE_SERIES) return fail(t("s.visuals.lineSeriesIsLimitedTo", { 0: MAX_LINE_SERIES }));
   const series = [];
   for (const row of spec.series) {
-    if (!row || typeof row !== "object") return fail("Each line series needs a name and values.");
+    if (!row || typeof row !== "object") return fail(t("s.visuals.eachLineSeriesNeedsA2"));
     const name = shortText(row.name, 40);
-    if (!name) return fail("Each line series needs a name.");
-    if (!Array.isArray(row.values)) return fail(`Series "${fit(name, 40)}" needs values.`);
+    if (!name) return fail(t("s.visuals.eachLineSeriesNeedsA"));
+    if (!Array.isArray(row.values)) return fail(t("s.visuals.seriesNeedsValues", { 0: fit(name, 40) }));
     if (row.values.length !== x.length) {
-      return fail(`Series "${fit(name, 40)}" has ${row.values.length} values but x has ${x.length}.`);
+      return fail(t("s.visuals.seriesHasValuesButX", { 0: fit(name, 40), 1: row.values.length, 2: x.length }));
     }
     const values = [];
     for (const v of row.values) {
-      if (!isFiniteNumber(v)) return fail(`Series "${fit(name, 40)}" has a value that is not a finite number.`);
+      if (!isFiniteNumber(v)) return fail(t("s.visuals.seriesHasAValueThat", { 0: fit(name, 40) }));
       values.push(v);
     }
     series.push({ name, values });
@@ -171,59 +172,59 @@ function validateLine(spec, title) {
 }
 
 function validateDiagram(spec, title) {
-  if (spec.direction !== "LR" && spec.direction !== "TB") return fail("Diagram direction must be LR or TB.");
-  if (!Array.isArray(spec.nodes) || !spec.nodes.length) return fail("Diagram needs at least one node.");
-  if (spec.nodes.length > MAX_NODES) return fail(`Diagram is limited to ${MAX_NODES} nodes.`);
+  if (spec.direction !== "LR" && spec.direction !== "TB") return fail(t("s.visuals.diagramDirectionMustBeLr"));
+  if (!Array.isArray(spec.nodes) || !spec.nodes.length) return fail(t("s.visuals.diagramNeedsAtLeastOne"));
+  if (spec.nodes.length > MAX_NODES) return fail(t("s.visuals.diagramIsLimitedToNodes", { 0: MAX_NODES }));
   const nodes = [];
   const ids = new Set();
   for (const node of spec.nodes) {
-    if (!node || typeof node !== "object") return fail("Each node needs an id and a label.");
+    if (!node || typeof node !== "object") return fail(t("s.visuals.eachNodeNeedsAnId"));
     const id = typeof node.id === "string" ? node.id.trim() : "";
-    if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) return fail("Each node id must be short and use letters, numbers, dots, or dashes.");
-    if (ids.has(id)) return fail(`Duplicate node id "${id}".`);
+    if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) return fail(t("s.visuals.eachNodeIdMustBe"));
+    if (ids.has(id)) return fail(t("s.visuals.duplicateNodeId", { 0: id }));
     ids.add(id);
     const label = shortText(node.label, 80);
-    if (!label) return fail(`Node "${id}" needs a label.`);
+    if (!label) return fail(t("s.visuals.nodeNeedsALabel", { 0: id }));
     let kind = "";
     if (node.kind != null && node.kind !== "") {
       if (typeof node.kind !== "string" || !KINDS.has(node.kind)) {
-        return fail(`Node kind must be service, db, queue, external, or user.`);
+        return fail(t("s.visuals.nodeKindMustBeService"));
       }
       kind = node.kind;
     }
     nodes.push({ id, label, kind });
   }
-  if (!Array.isArray(spec.edges)) return fail("Diagram edges must be a list.");
-  if (spec.edges.length > MAX_EDGES) return fail(`Diagram is limited to ${MAX_EDGES} edges.`);
+  if (!Array.isArray(spec.edges)) return fail(t("s.visuals.diagramEdgesMustBeA"));
+  if (spec.edges.length > MAX_EDGES) return fail(t("s.visuals.diagramIsLimitedToEdges", { 0: MAX_EDGES }));
   const edges = [];
   for (const edge of spec.edges) {
-    if (!edge || typeof edge !== "object") return fail("Each edge needs from and to.");
+    if (!edge || typeof edge !== "object") return fail(t("s.visuals.eachEdgeNeedsFromAnd"));
     const from = typeof edge.from === "string" ? edge.from.trim() : "";
     const to = typeof edge.to === "string" ? edge.to.trim() : "";
-    if (!ids.has(from) || !ids.has(to)) return fail(`Edge from "${fit(from || "?", 20)}" to "${fit(to || "?", 20)}" names an unknown node.`);
-    if (from === to) return fail("An edge must join two different nodes.");
+    if (!ids.has(from) || !ids.has(to)) return fail(t("s.visuals.edgeFromToNamesAn", { 0: fit(from || "?", 20), 1: fit(to || "?", 20) }));
+    if (from === to) return fail(t("s.visuals.anEdgeMustJoinTwo"));
     let label = "";
     if (edge.label != null && edge.label !== "") {
       label = shortText(edge.label, 40);
-      if (!label) return fail("Edge labels must be short text.");
+      if (!label) return fail(t("s.visuals.edgeLabelsMustBeShort"));
     }
     edges.push({ from, to, label });
   }
   const groups = [];
   if (spec.groups != null) {
-    if (!Array.isArray(spec.groups)) return fail("Diagram groups must be a list.");
-    if (spec.groups.length > MAX_GROUPS) return fail(`Diagram is limited to ${MAX_GROUPS} groups.`);
+    if (!Array.isArray(spec.groups)) return fail(t("s.visuals.diagramGroupsMustBeA"));
+    if (spec.groups.length > MAX_GROUPS) return fail(t("s.visuals.diagramIsLimitedToGroups", { 0: MAX_GROUPS }));
     for (const group of spec.groups) {
-      if (!group || typeof group !== "object") return fail("Each group needs an id, a label, and nodes.");
+      if (!group || typeof group !== "object") return fail(t("s.visuals.eachGroupNeedsAnId"));
       const id = typeof group.id === "string" ? group.id.trim() : "";
-      if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) return fail("Each group id must be short and use letters, numbers, dots, or dashes.");
+      if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) return fail(t("s.visuals.eachGroupIdMustBe"));
       const label = shortText(group.label, 40);
-      if (!label) return fail(`Group "${id || "?"}" needs a label.`);
-      if (!Array.isArray(group.nodes) || !group.nodes.length) return fail(`Group "${id}" needs nodes.`);
+      if (!label) return fail(t("s.visuals.groupNeedsALabel", { 0: id || "?" }));
+      if (!Array.isArray(group.nodes) || !group.nodes.length) return fail(t("s.visuals.groupNeedsNodes", { 0: id }));
       const members = [];
       for (const member of group.nodes) {
         const mid = typeof member === "string" ? member.trim() : "";
-        if (!ids.has(mid)) return fail(`Group "${id}" lists unknown node "${fit(mid || "?", 20)}".`);
+        if (!ids.has(mid)) return fail(t("s.visuals.groupListsUnknownNode", { 0: id, 1: fit(mid || "?", 20) }));
         members.push(mid);
       }
       groups.push({ id, label, nodes: members });
@@ -233,29 +234,29 @@ function validateDiagram(spec, title) {
 }
 
 function validateCompare(spec, title) {
-  if (!Array.isArray(spec.columns) || !spec.columns.length) return fail("Compare needs columns.");
-  if (spec.columns.length > MAX_COLUMNS) return fail(`Compare is limited to ${MAX_COLUMNS} columns.`);
+  if (!Array.isArray(spec.columns) || !spec.columns.length) return fail(t("s.visuals.compareNeedsColumns"));
+  if (spec.columns.length > MAX_COLUMNS) return fail(t("s.visuals.compareIsLimitedToColumns", { 0: MAX_COLUMNS }));
   const columns = [];
   for (const column of spec.columns) {
     const label = shortText(column, 40);
-    if (!label) return fail("Each column needs a short label.");
+    if (!label) return fail(t("s.visuals.eachColumnNeedsAShort"));
     columns.push(label);
   }
-  if (!Array.isArray(spec.rows) || !spec.rows.length) return fail("Compare needs rows.");
-  if (spec.rows.length > MAX_ROWS) return fail(`Compare is limited to ${MAX_ROWS} rows.`);
+  if (!Array.isArray(spec.rows) || !spec.rows.length) return fail(t("s.visuals.compareNeedsRows"));
+  if (spec.rows.length > MAX_ROWS) return fail(t("s.visuals.compareIsLimitedToRows", { 0: MAX_ROWS }));
   const rows = [];
   for (const row of spec.rows) {
-    if (!row || typeof row !== "object") return fail("Each row needs a label and values.");
+    if (!row || typeof row !== "object") return fail(t("s.visuals.eachRowNeedsALabel2"));
     const label = shortText(row.label, 40);
-    if (!label) return fail("Each row needs a label.");
+    if (!label) return fail(t("s.visuals.eachRowNeedsALabel"));
     if (!Array.isArray(row.values) || row.values.length !== columns.length) {
-      return fail(`Row "${fit(label, 40)}" has ${Array.isArray(row.values) ? row.values.length : 0} values but there are ${columns.length} columns.`);
+      return fail(t("s.visuals.rowHasValuesButThere", { 0: fit(label, 40), 1: Array.isArray(row.values) ? row.values.length : 0, 2: columns.length }));
     }
     const values = [];
     for (const cell of row.values) {
-      if (typeof cell !== "string") return fail(`Row "${fit(label, 40)}" has a cell that is not text.`);
+      if (typeof cell !== "string") return fail(t("s.visuals.rowHasACellThat", { 0: fit(label, 40) }));
       const text = clean(cell);
-      if (text.length > 80) return fail(`A cell in "${fit(label, 40)}" is too long.`);
+      if (text.length > 80) return fail(t("s.visuals.aCellInIsToo", { 0: fit(label, 40) }));
       values.push(text);
     }
     rows.push({ label, values });
@@ -394,7 +395,7 @@ function visualError(reason) {
   return h(
     "p.visual-error",
     { role: "note", dataset: { visual: "error" } },
-    h("b", null, "Couldn't draw this visual"),
+    h("b", null, t("s.visuals.couldnTDrawThisVisual")),
     `. ${reason}`,
   );
 }
@@ -405,7 +406,7 @@ function caption(spec) {
 }
 
 function textDetails(text) {
-  return h("details.visual-as-text", null, h("summary", null, "Show as text"), h("p", null, text));
+  return h("details.visual-as-text", null, h("summary", null, t("s.visuals.showAsText")), h("p", null, text));
 }
 
 export function renderVisual(spec) {
@@ -429,16 +430,16 @@ export function renderVisual(spec) {
       textDetails(text),
     );
   } catch {
-    return visualError("Something went wrong while drawing.");
+    return visualError(t("s.visuals.somethingWentWrongWhileDrawing"));
   }
 }
 
 export function renderVisuals(list, slot = "item") {
   if (list == null) return null;
-  if (!Array.isArray(list)) return visualError("Visuals must be a list.");
+  if (!Array.isArray(list)) return visualError(t("s.visuals.visualsMustBeAList"));
   if (!list.length) return null;
   const shown = list.slice(0, MAX_VISUALS);
-  const extra = list.length > MAX_VISUALS ? visualError(`Only the first ${MAX_VISUALS} visuals are drawn.`) : null;
+  const extra = list.length > MAX_VISUALS ? visualError(t("s.visuals.onlyTheFirstVisualsAre", { 0: MAX_VISUALS })) : null;
   return h("div.visuals", { dataset: { visualSlot: slot } }, shown.map((spec) => renderVisual(spec)), extra);
 }
 

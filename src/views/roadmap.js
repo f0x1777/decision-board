@@ -1,5 +1,5 @@
 import { h, icon } from "../h.js";
-import { t as tn } from "../i18n.js";
+import { t as tn, lazyPair } from "../i18n.js";
 import { PROGRESS_ORDER, addDays, daysBetween, fmtDay, issueCoverage, parseDay, previewDataset, workCounts, progressOf, safeColor, spanRange, sprintRange } from "../model.js";
 import { issueBar, issueDetail, laneDot, prCount, sprintBanner, workLine } from "./common.js";
 import { sprintSeg } from "./overview.js";
@@ -7,9 +7,9 @@ import { readRoadmapGroup, readRoadmapScope, writeRoadmapGroup, writeRoadmapScop
 import { pipelineView, roadmapModeSeg } from "./pipeline.js";
 
 const MODES = [
-  ["lane", "Lane"],
-  ["agent", "Agent"],
-  ["none", "None"],
+  lazyPair("lane", "s.analytics.lane"),
+  lazyPair("agent", "s.inbox.agent"),
+  lazyPair("none", "s.inbox.none"),
 ];
 
 /** Hidden group ids for this visit. Keyed by project. Not written to the board. */
@@ -27,7 +27,7 @@ function groupId(mode, item) {
 }
 
 function groupName(ctx, mode, id) {
-  if (!id) return mode === "agent" ? "No agent" : "No lane";
+  if (!id) return mode === "agent" ? tn("s.pipeline.noAgent") : tn("s.flow.noLane");
   if (mode === "agent") return ctx.person(id)?.name || id;
   return ctx.lane(id)?.name || id;
 }
@@ -139,7 +139,7 @@ export function roadmapView(ctx) {
   const head = [];
   for (let i = 0; i < r.days; i++) {
     const d = addDays(r.start, i);
-    head.push(h(`div${i % 7 === 0 ? ".wk" : ""}${showToday && i === todayIdx ? ".now" : ""}`, { title: showToday && i === todayIdx ? "Today" : null }, String(d.getUTCDate())));
+    head.push(h(`div${i % 7 === 0 ? ".wk" : ""}${showToday && i === todayIdx ? ".now" : ""}`, { title: showToday && i === todayIdx ? tn("s.register.today") : null }, String(d.getUTCDate())));
   }
 
   const setMode = (next) => {
@@ -192,7 +192,7 @@ export function roadmapView(ctx) {
                   // Merged share drawn solid, the rest outlined: merged vs pending reads at a glance.
                   style: { left: pctOf(s), width: pctOf(e - s + 1), "--c": safeColor(lane?.color), ...(merge?.total ? { "--m": `${Math.round((merge.merged / merge.total) * 100)}%` } : {}) },
                   dataset: data,
-                  "aria-label": `${it.id} ${it.title}, ${fmtDay(parseDay(it.start))} to ${fmtDay(parseDay(it.due))}${merge ? `, ${merge.label}` : ""}`,
+                  "aria-label": tn("s.roadmap.to", { 0: it.id, 1: it.title, 2: fmtDay(parseDay(it.start)), 3: fmtDay(parseDay(it.due)), 4: merge ? `, ${merge.label}` : "" }),
                 },
                 h("span.bar-t", null, it.summary || it.title),
                 merge
@@ -265,7 +265,7 @@ export function roadmapView(ctx) {
           h(
             "div.rm-line",
             null,
-            h("span.lbl", { id: "rm-group-lbl" }, "Group"),
+            h("span.lbl", { id: "rm-group-lbl" }, tn("s.inbox.group")),
             h(
               "div.seg",
               { role: "group", "aria-labelledby": "rm-group-lbl" },
@@ -287,7 +287,7 @@ export function roadmapView(ctx) {
             ? null
             : h(
                 "div.rm-chips",
-                { role: "group", "aria-label": "Show groups" },
+                { role: "group", "aria-label": tn("s.roadmap.showGroups") },
                 h(
                   "button.rm-chip",
                   {
@@ -299,7 +299,7 @@ export function roadmapView(ctx) {
                       ctx.redraw();
                     },
                   },
-                  "All",
+                  tn("s.register.all"),
                 ),
                 groups.map((group) =>
                   h(
@@ -315,7 +315,7 @@ export function roadmapView(ctx) {
                   ),
                 ),
               ),
-          visible.length ? [summary, ctx.density === "compact" ? null : issuesLine] : h("p.rm-note", null, "Nothing in this filter."),
+          visible.length ? [summary, ctx.density === "compact" ? null : issuesLine] : h("p.rm-note", null, tn("s.pipeline.nothingInThisFilter")),
         )
       : h("div.rm-tools", null, roadmapModeSeg(ctx, "timeline"), scopeLine),
     h(
@@ -338,8 +338,8 @@ export function roadmapView(ctx) {
             )),
           )
         : everything
-        ? h("div.set", null, h("div.empty", null, h("b", null, "No items on this board"), "Items appear here once the board has some."))
-        : h("div.set", null, h("div.empty", null, h("b", null, "No dated items in this sprint"), "Items with both start and due dates appear here as bars. Everything shows the rest.")),
+        ? h("div.set", null, h("div.empty", null, h("b", null, tn("s.roadmap.noItemsOnThisBoard")), tn("s.roadmap.itemsAppearHereOnceThe")))
+        : h("div.set", null, h("div.empty", null, h("b", null, tn("s.roadmap.noDatedItemsInThis")), tn("s.roadmap.itemsWithBothStartAnd"))),
     ),
   );
   if (everything && wrap) {

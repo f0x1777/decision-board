@@ -386,7 +386,7 @@ test("a single open issue reads singular, the burn-up caption names the live poi
   await expect(page.locator("[data-sprint-progress]")).toContainText("Avance del sprint");
   await expect(page.locator("[data-group-progress] .an-row").first()).toContainText("1 issue abierto");
   await expect(page.locator("[data-group-progress] .an-row").first()).not.toContainText("1 issues abiertos");
-  await expect(page.locator("[data-flow='burnup'] .an-cap")).toContainText("live count");
+  await expect(page.locator("[data-flow='burnup'] .an-cap")).toContainText("conteo en vivo");
   await expect(page.locator("[data-flow='burnup'] .an-cap")).not.toContainText("snapshot");
   expect(errors).toEqual([]);
 });

@@ -34,6 +34,7 @@
 // See docs/HOSTS.md for where the overlay lives, and docs/AGENTS-lite.md for
 // how an agent reads the export.
 
+import { t } from "./i18n.js";
 import { canonical, formatByteCount, isAllowedDataUrl, jsonEqual, packageFor, safeUrl, STATUSES, validateSprint } from "./model.js";
 import { normalizeBoard } from "./lite.js";
 import { annotateAnswers, mergeBoards } from "./writers.js";
@@ -93,16 +94,16 @@ export function classifyFile({ name, type, size } = {}) {
   const ext = extensionOf(name);
   const given = String(type || "").split(";")[0].trim().toLowerCase();
   if (ext === "svg" || given === "image/svg+xml" || given.includes("svg")) {
-    return { message: "SVG files are not attached. Use a PNG, JPEG, GIF, or WebP, or paste a link." };
+    return { message: t("s.store.svgFilesAreNotAttached") };
   }
   let mime = given === "image/jpg" ? "image/jpeg" : given;
   if (FILE_TYPES[ext]) mime = FILE_TYPES[ext];
   if (!ALLOWED_FILE_TYPES.has(mime)) {
-    return { message: "That file type is not attached. Use PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON, or paste a link." };
+    return { message: t("s.store.thatFileTypeIsNot") };
   }
   const bytes = Number(size);
   if (Number.isFinite(bytes) && bytes > ATTACH_FILE_CAP) {
-    return { message: `That file is ${formatByteCount(bytes)}. The cap is 400 KB per file. Paste a link instead.` };
+    return { message: t("s.store.thatFileIsTheCap", { 0: formatByteCount(bytes) }) };
   }
   const clean = cleanAttachmentName(name) || "file";
   return { name: clean, type: mime, size: Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes) : 0 };
@@ -141,27 +142,27 @@ export function attachmentRefusal(attachments, itemId, candidate = {}) {
   const data = url.startsWith("data:");
   if (data) {
     if (/svg/i.test(url.slice(0, url.indexOf(",") >>> 0)) || /^data:image\/svg/i.test(url)) {
-      return "SVG files are not attached. Use a PNG, JPEG, GIF, or WebP, or paste a link.";
+      return t("s.store.svgFilesAreNotAttached");
     }
     if (!isAllowedDataUrl(url)) {
-      return "That file type is not attached. Use PNG, JPEG, GIF, WebP, PDF, text, CSV, or JSON, or paste a link.";
+      return t("s.store.thatFileTypeIsNot");
     }
     const declared = Number(candidate.size);
     const decoded = decodedDataBytes(url);
     const bytes = Math.max(decoded, Number.isFinite(declared) ? declared : 0);
     if (bytes > ATTACH_FILE_CAP) {
-      return `That file is ${formatByteCount(bytes)}. The cap is 400 KB per file. Paste a link instead.`;
+      return t("s.store.thatFileIsTheCap", { 0: formatByteCount(bytes) });
     }
   } else if (!absoluteHttpUrl(url)) {
-    return "That link needs to be an http or https URL.";
+    return t("s.store.thatLinkNeedsToBe");
   }
-  if (!cleanAttachmentName(candidate.name)) return "A file name is required.";
+  if (!cleanAttachmentName(candidate.name)) return t("s.store.aFileNameIsRequired");
   const mine = list.filter((entry) => entry && entry.item === itemId);
   if (mine.length >= ATTACH_ITEM_CAP) {
-    return "This item already has 5 files. The cap is 5 per item. Remove one, or paste a link.";
+    return t("s.store.thisItemAlreadyHas5");
   }
   if (data && dataUrlBytes(list) + url.length > ATTACH_TOTAL_CAP) {
-    return "That would pass the 2 MB limit for files kept in this browser. Paste a link instead.";
+    return t("s.store.thatWouldPassThe2");
   }
   return "";
 }
@@ -427,7 +428,7 @@ export function resolveState(board, overlay) {
   for (const s of ov.sprints) {
     const i = state.sprints.findIndex((x) => x.id === s.sprint.id);
     if (i >= 0) state.sprints[i] = { ...state.sprints[i], ...clone(s.sprint) };
-    derived.push({ id: s.id, at: s.at, actor: operator, item: null, text: `updated settings for ${s.sprint.name}`, human: true });
+    derived.push({ id: s.id, at: s.at, actor: operator, item: null, text: t("s.store.updatedSettingsFor", { 0: s.sprint.name }), human: true });
   }
 
   // Latest mark per item wins (by `at`; ties keep overlay order). A mark the agent
@@ -452,13 +453,13 @@ export function resolveState(board, overlay) {
     const ackTime = Date.parse(st.ackAt || "");
     if (!Number.isNaN(ackTime) && !Number.isNaN(publishedAt) && publishedAt >= ackTime) continue;
     if (latest.get(st.item) === st) it.status = st.status;
-    derived.push({ id: st.id, at: st.at, actor: operator, item: st.item, text: `moved to ${STATUSES[st.status] || st.status}`, human: true });
+    derived.push({ id: st.id, at: st.at, actor: operator, item: st.item, text: t("s.store.movedTo", { 0: STATUSES[st.status] || st.status }), human: true });
   }
 
   for (const c of ov.confirmations) {
     if (revokedIds.has(c.id)) continue;
     state.confirmations.push({ item: c.item, by: operator, at: c.at, object: clone(c.object) });
-    derived.push({ id: c.id, at: c.at, actor: operator, item: c.item, text: "confirmed the exact object as is", human: true });
+    derived.push({ id: c.id, at: c.at, actor: operator, item: c.item, text: t("s.store.confirmedTheExactObjectAs"), human: true });
   }
 
   for (const d of ov.decisions) {
@@ -475,7 +476,7 @@ export function resolveState(board, overlay) {
     q.answer = { choice: a.choice, text: a.text || "", at: a.at, by: operator };
     const opt = (q.options || []).find((o) => o.id === a.choice);
     const label = opt ? `${a.choice} · ${opt.label}` : a.choice;
-    derived.push({ id: a.id, at: a.at, actor: operator, item: q.item, text: `answered ${label}`, human: true });
+    derived.push({ id: a.id, at: a.at, actor: operator, item: q.item, text: t("s.store.answered", { 0: label }), human: true });
   }
 
   for (const n of ov.notes) {
@@ -490,12 +491,12 @@ export function resolveState(board, overlay) {
     const copy = clone(file);
     state.overlayAttachments.push(copy);
     if (copy.name) {
-      derived.push({ id: copy.id, at: copy.at, actor: operator, item: copy.item, text: `attached ${copy.name}`, human: true });
+      derived.push({ id: copy.id, at: copy.at, actor: operator, item: copy.item, text: t("s.store.attached", { 0: copy.name }), human: true });
     }
   }
 
   for (const r of ov.revocations || []) {
-    derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: `undid: ${r.label || r.target}`, human: true });
+    derived.push({ id: r.id, at: r.at, actor: operator, item: r.item, text: t("s.store.undid", { 0: r.label || r.target }), human: true });
   }
 
   state.routingOverrides = [];
@@ -506,10 +507,10 @@ export function resolveState(board, overlay) {
     const who = copy.taskClass || copy.agentId || "routing";
     const text =
       copy.versionPolicy === "pinned"
-        ? `requested ${who} pinned to version ${copy.version}`
+        ? t("store.pinned", { who, version: copy.version })
         : copy.versionPolicy === "latest"
-          ? `requested ${who} on the latest version`
-          : `set ${who} to model ${copy.model || "auto"}, effort ${copy.effort || "auto"}`;
+          ? t("store.latest", { who })
+          : t("store.setModel", { who, model: copy.model || "auto", effort: copy.effort || "auto" });
     derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text, human: true });
   }
 
@@ -519,8 +520,8 @@ export function resolveState(board, overlay) {
     if (!r || typeof r !== "object" || revokedIds.has(r.id)) continue;
     const copy = clone(r);
     state.requests.push(copy);
-    const what = copy.type === "sprint" ? `the sprint ${copy.sprint?.name || copy.sprint?.id}` : `the project ${copy.project?.name || copy.project?.id}`;
-    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: `requested ${what}`, human: true });
+    const what = copy.type === "sprint" ? t("store.theSprint", { name: copy.sprint?.name || copy.sprint?.id }) : t("store.theProject", { name: copy.project?.name || copy.project?.id });
+    derived.push({ id: copy.id, at: copy.at, actor: operator, item: null, text: t("s.store.requested", { 0: what }), human: true });
   }
 
   state.activity = [...state.activity, ...derived].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
@@ -628,13 +629,13 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       try {
         return JSON.parse(source.text);
       } catch (err) {
-        const failure = new Error(`The board JSON in this page is not valid (${err.message}).`);
+        const failure = new Error(t("s.store.theBoardJsonInThis", { 0: err.message }));
         failure.inline = true;
         throw failure;
       }
     }
     const res = await fetchImpl(source.url, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Could not load ${source.url} (${res.status})`);
+    if (!res.ok) throw new Error(t("s.boards.couldNotLoad", { 0: source.url, 1: res.status }));
     return res.json();
   }
 
@@ -691,13 +692,13 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
   function requireItem(itemId) {
     const it = state.items.find((x) => x.id === itemId);
-    if (!it) throw new Error(`Unknown item ${itemId}`);
+    if (!it) throw new Error(t("s.store.unknownItem", { 0: itemId }));
     return it;
   }
 
   function requireCurrentItem(itemId) {
     const it = requireItem(itemId);
-    if (it.sprint !== state.currentSprint) throw new Error("This sprint is read-only.");
+    if (it.sprint !== state.currentSprint) throw new Error(t("s.store.thisSprintIsReadOnly"));
     return it;
   }
 
@@ -744,7 +745,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
       const pkg = packageFor(it, state);
       if (!pkg) throw new Error(`${itemId} has no package to confirm`);
       if (!jsonEqual(object, pkg.object)) {
-        throw new Error("The object changed since it was shown. Review it again.");
+        throw new Error(t("s.store.theObjectChangedSinceIt"));
       }
       const id = eventId("c");
       const entry = { id, item: itemId, at: nowIso(), object: JSON.parse(canonical(object)) };
@@ -764,11 +765,11 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
     async answer(questionId, choice, text = "") {
       const q = state.questions.find((x) => x.id === questionId);
-      if (!q) throw new Error(`Unknown question ${questionId}`);
+      if (!q) throw new Error(t("s.store.unknownQuestion", { 0: questionId }));
       const owner = state.items.find((x) => x.id === q.item || x.question === q.id);
       if (owner) requireCurrentItem(owner.id);
       refuseCancelled(owner);
-      if (!(q.options || []).some((o) => o.id === choice)) throw new Error(`Unknown option ${choice}`);
+      if (!(q.options || []).some((o) => o.id === choice)) throw new Error(t("s.store.unknownOption", { 0: choice }));
       const id = eventId("a");
       const entry = { id, question: questionId, at: nowIso(), choice, text: String(text).slice(0, 2000) };
       overlay.answers.push(entry);
@@ -825,7 +826,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
 
     async setStatus(itemId, status) {
       requireCurrentItem(itemId);
-      if (!(status in STATUSES)) throw new Error(`Unknown status ${status}`);
+      if (!(status in STATUSES)) throw new Error(t("s.store.unknownStatus", { 0: status }));
       const id = eventId("s");
       overlay.statuses.push({ id, item: itemId, at: nowIso(), status });
       lastCommittedId = id;
@@ -835,7 +836,7 @@ export function createLocalStore({ url = "data/sample.json", board: providedBoar
     async saveSprint(sprint) {
       const errors = validateSprint(sprint);
       if (errors.length) throw new Error(errors.join(" "));
-      if (sprint.id !== state.currentSprint) throw new Error("Past sprints are read-only.");
+      if (sprint.id !== state.currentSprint) throw new Error(t("s.store.pastSprintsAreReadOnly"));
       overlay.sprints.push({ id: eventId("p"), at: nowIso(), sprint: clone(sprint) });
       return commit();
     },

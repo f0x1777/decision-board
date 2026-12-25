@@ -2,15 +2,16 @@
 // plus what the operator decided on the board (confirmations, answers, choices).
 // Pure. No DOM.
 
+import { t, lazyPair } from "./i18n.js";
 import { addDays, explicitUrl, isoDay, parseDay, questionFor } from "./model.js";
 import { isHumanDecision, zonedParts } from "./analytics.js";
 
 export const RANGES = [
-  ["all", "All"],
-  ["today", "Today"],
-  ["7d", "7 days"],
-  ["30d", "30 days"],
-  ["custom", "Custom"],
+  lazyPair("all", "s.register.all"),
+  lazyPair("today", "s.register.today"),
+  lazyPair("7d", "range.7d"),
+  lazyPair("30d", "range.30d"),
+  lazyPair("custom", "s.register.custom"),
 ];
 
 function cleanText(value, max) {

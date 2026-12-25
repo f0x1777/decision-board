@@ -3,6 +3,7 @@
 // can make a network request, and the figure is on screen. Any failure
 // leaves the copyable code block in place.
 
+import { t } from "./i18n.js";
 import { h } from "./h.js";
 import { mermaidChoice } from "./prefs.js";
 
@@ -46,15 +47,15 @@ function copyButton(text) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      btn.textContent = "Copied";
+      btn.textContent = t("s.mermaid.copied");
     } catch {
-      btn.textContent = "Copy failed";
+      btn.textContent = t("s.mermaid.copyFailed");
     }
     setTimeout(() => {
-      btn.textContent = "Copy";
+      btn.textContent = t("s.mermaid.copy");
     }, 1600);
   };
-  btn = h("button.copy", { type: "button", onclick: copy, "aria-label": "Copy diagram source" }, "Copy");
+  btn = h("button.copy", { type: "button", onclick: copy, "aria-label": t("s.mermaid.copyDiagramSource") }, t("s.mermaid.copy"));
   return btn;
 }
 
@@ -187,7 +188,7 @@ export function refreshMermaid() {
     figure.querySelector(".mermaid-view")?.replaceChildren();
     if (!figure.querySelector(".visual-unit")) {
       const caption = figure.querySelector(".visual-title");
-      if (caption) caption.append(h("span.visual-unit", null, "Not drawn"));
+      if (caption) caption.append(h("span.visual-unit", null, t("s.mermaid.notDrawn")));
     }
     if (text) watch(figure, text);
   }
@@ -199,11 +200,11 @@ export function renderMermaid(source) {
   const figure = h(
     "figure.mermaid-fallback",
     null,
-    h("figcaption.visual-title", null, "Diagram source", h("span.visual-unit", null, "Not drawn")),
-    h("div.mermaid-view", { "aria-label": "Mermaid diagram" }),
+    h("figcaption.visual-title", null, t("s.mermaid.diagramSource"), h("span.visual-unit", null, t("s.mermaid.notDrawn"))),
+    h("div.mermaid-view", { "aria-label": t("s.mermaid.mermaidDiagram") }),
     sourceBlock(text),
-    h("details.mermaid-source", null, h("summary", null, "Show source"), sourceBlock(text)),
-    h("p.visual-note", null, "Mermaid is shown as text. A visuals spec is what the board draws itself."),
+    h("details.mermaid-source", null, h("summary", null, t("s.mermaid.showSource")), sourceBlock(text)),
+    h("p.visual-note", null, t("s.mermaid.mermaidIsShownAsText")),
   );
   queueMicrotask(() => watch(figure, text));
   return figure;

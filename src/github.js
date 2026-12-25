@@ -15,6 +15,7 @@
 // `decision-board-ack <entryId>`. The token stays in this browser's
 // localStorage and is only ever sent to https://api.github.com.
 
+import { t } from "./i18n.js";
 import { SYNC_KINDS, entryDocument, pathSegment } from "./dbsync.js";
 
 export const API = "https://api.github.com";
@@ -174,7 +175,7 @@ export const githubAdapter = {
     }
     if (![...checked.values()].some(Boolean)) return null;
     return {
-      note: "a GitHub issue",
+      note: t("s.github.aGithubIssue"),
       forProject(project) {
         const cfg = githubConfig(project);
         const token = readToken(storage, cfg);

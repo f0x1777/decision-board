@@ -1,6 +1,7 @@
 // Small presentational pieces for blockers, recommendations, diffs, and work chips.
 // Every string from the board becomes a text node.
 
+import { t } from "../i18n.js";
 import { h, icon } from "../h.js";
 import { LINK_STATES, safeUrl } from "../model.js";
 import { linkPill, relTimeEl } from "./common.js";
@@ -23,9 +24,9 @@ function recommendedLine(item, state) {
   const rec = recommendationOf(item);
   if (!rec) return "";
   const name = recommendationName(item, state);
-  if (name && rec.reason) return `Recommended: ${name} — ${rec.reason}`;
-  if (name) return `Recommended: ${name}`;
-  if (rec.reason) return `Recommended: ${rec.reason}`;
+  if (name && rec.reason) return t("s.signals.recommended2", { 0: name, 1: rec.reason });
+  if (name) return t("s.signals.recommended", { 0: name });
+  if (rec.reason) return t("s.signals.recommended", { 0: rec.reason });
   return "";
 }
 
@@ -56,8 +57,8 @@ function diffRow(row) {
     `div.diff-row.${row.kind}`,
     null,
     h("span.k", null, row.key),
-    h("span.v", null, h("span.dlbl", null, "Before "), row.before),
-    h("span.v", null, h("span.dlbl", null, "After "), row.after),
+    h("span.v", null, h("span.dlbl", null, t("s.signals.before2")), row.before),
+    h("span.v", null, h("span.dlbl", null, t("s.signals.after2")), row.after),
   );
 }
 
@@ -72,20 +73,20 @@ export function diffBlock(before, after, opts = {}) {
     ? h(
         "button.diff-more",
         { type: "button", "aria-expanded": opts.showSame ? "true" : "false", onclick: opts.onToggle },
-        opts.showSame ? `Hide ${same.length} unchanged` : `${same.length} unchanged — show`,
+        opts.showSame ? t("s.signals.hideUnchanged", { 0: same.length }) : t("s.signals.unchangedShow", { 0: same.length }),
       )
     : null;
   return h(
     "section.diff",
-    { "aria-label": "Before and after" },
-    h("h3", null, "Before and after"),
+    { "aria-label": t("s.signals.beforeAndAfter") },
+    h("h3", null, t("s.signals.beforeAndAfter")),
     visible.length
       ? h(
           "div.diff-row.diff-head",
           { "aria-hidden": "true" },
-          h("span", null, "Key"),
-          h("span", null, "Before"),
-          h("span", null, "After"),
+          h("span", null, t("s.signals.key")),
+          h("span", null, t("s.signals.before")),
+          h("span", null, t("s.signals.after")),
         )
       : null,
     visible.map(diffRow),
@@ -107,7 +108,7 @@ function issuePrs(link) {
   return h(
     "span.iss-prs",
     { dataset: { issuePrs: "" } },
-    "PR",
+    t("s.signals.pr"),
     prs.map((pr) => {
       const known = typeof pr.state === "string" && Object.hasOwn(LINK_STATES, pr.state);
       return h("span", { title: known ? LINK_STATES[pr.state] : "", dataset: { state: known ? pr.state : "" } }, `#${pr.number}`);
@@ -157,15 +158,15 @@ export function workChips(links, ctx = null) {
  * the agent has to attach it.
  */
 export function missingRefNotice(it) {
-  const what = it.kind === "confirm" ? "package" : "question and options";
+  const what = t(it.kind === "confirm" ? "missing.package" : "missing.question");
   return h(
     "section.slab",
-    { "aria-label": it.kind === "confirm" ? "Confirmation" : "Decision", dataset: { missingRef: it.kind } },
+    { "aria-label": it.kind === "confirm" ? t("s.focus.confirmation") : t("s.focus.decision"), dataset: { missingRef: it.kind } },
     h(
       "div.slab-note.quiet",
       { role: "status" },
-      h("b", null, `No ${what} attached. `),
-      `The agent has to attach the ${what} before this can be ${it.kind === "confirm" ? "confirmed" : "answered"}. Nothing to do yet.`,
+      h("b", null, t("s.signals.noAttached", { 0: what })),
+      t("s.signals.theAgentHasToAttach", { 0: what, 1: t(it.kind === "confirm" ? "missing.confirmed" : "missing.answered") }),
     ),
   );
 }
@@ -177,7 +178,7 @@ import { confirmButton } from "./confirm.js";
 import { actionOf, askedAtOf, askedText, needsOperator, replyOnly } from "../action.js";
 
 /** A Copy button for text the operator pastes elsewhere. The text is only copied, never run. */
-export function copyButton(text, { primary = false, label = "Copy" } = {}) {
+export function copyButton(text, { primary = false, label = t("s.mermaid.copy") } = {}) {
   let btn;
   btn = h(primary ? "button.btn.sig" : "button.btn", {
     type: "button",
@@ -185,9 +186,9 @@ export function copyButton(text, { primary = false, label = "Copy" } = {}) {
     onclick: async () => {
       try {
         await navigator.clipboard.writeText(text);
-        btn.textContent = "Copied";
+        btn.textContent = t("s.mermaid.copied");
       } catch {
-        btn.textContent = "Copy failed";
+        btn.textContent = t("s.mermaid.copyFailed");
       }
       setTimeout(() => (btn.textContent = label), 1600);
     },
@@ -210,7 +211,7 @@ export function actionBody(it, ctx) {
   return h(
     "div.act-body",
     { dataset: { actionHow: a.how } },
-    a.where || a.minutes ? h("p.act-where", null, [a.where, a.minutes ? `about ${a.minutes} min` : null].filter(Boolean).join(" · ")) : null,
+    a.where || a.minutes ? h("p.act-where", null, [a.where, a.minutes ? t("act.about", { n: a.minutes }) : null].filter(Boolean).join(" · ")) : null,
     confirm,
     a.copy && !confirm ? h("div.copyblock", null, h("pre.mono", { dataset: { copyText: "" } }, a.copy)) : null,
     (a.copy && !confirm) || url
@@ -218,16 +219,18 @@ export function actionBody(it, ctx) {
           "div.act-btns",
           null,
           a.copy && !confirm ? copyButton(a.copy, { primary: replyOnly(a) }) : null,
-          url ? h("a.btn", { href: url, target: "_blank", rel: "noopener noreferrer" }, "Open") : null,
+          url ? h("a.btn", { href: url, target: "_blank", rel: "noopener noreferrer" }, t("s.app.open2")) : null,
         )
       : null,
   );
 }
 
-export const NO_ACTION_TEXT = "The agent did not say what to do";
+
 
 /** Visible notice for an open operator task that has no usable action. */
+const noActionText = () => t("s.signals.theAgentDidNotSay");
+
 export function noActionNotice(it, ctx) {
   if (it.kind !== "task" || it.status === "done" || !needsOperator(it, ctx.state) || actionOf(it)) return null;
-  return h("div.slab-note.quiet", { role: "status", dataset: { noAction: "" } }, h("b", null, `${NO_ACTION_TEXT}. `), "Ask it in a note, or wait for the agent to say.");
+  return h("div.slab-note.quiet", { role: "status", dataset: { noAction: "" } }, h("b", null, `${noActionText()}. `), t("s.signals.askItInANote"));
 }
