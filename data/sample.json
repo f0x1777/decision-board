@@ -1,6 +1,7 @@
 {
   "version": 1,
   "project": {
+    "cardContext": "required",
     "id": "quarry",
     "name": "Quarry",
     "tagline": "Decision board",
@@ -88,6 +89,15 @@
   "items": [
     {
       "id": "PLT-12",
+      "context": {
+        "what": "GitHub can refuse any change to main that skipped review or tests. The rule exists but only reports; this turns it on.",
+        "today": "Since Dec 1 the last 40 runs on main passed, and nobody pushed directly to it.",
+        "effect": "Every change to main needs a pull request with test, lint and e2e green, agents included.",
+        "others": "The rule keeps reporting. A direct push could still reach main during release week.",
+        "risk": "An urgent fix waits about 14 minutes for its checks. Setting the rule back to evaluate takes one minute.",
+        "yourPart": "Nothing after confirming. The coordinator applies it.",
+        "why": "It costs nothing while main is green, and the release candidate is cut on Dec 14."
+      },
       "updatedAt": "2026-12-09T08:20:00Z",
       "kind": "confirm",
       "title": "Enable branch protection on main",
@@ -115,6 +125,15 @@
     },
     {
       "id": "DAT-7",
+      "context": {
+        "what": "Stored documents have no language recorded, so search cannot filter by it. This job fills that column for the ones already saved.",
+        "today": "182,000 rows are empty as of Dec 9. New documents already get their language.",
+        "effect": "The indexer pauses for up to an hour and then every document can be filtered by language.",
+        "others": "The language filter ships hidden for old documents, and DAT-11 stays blocked.",
+        "risk": "Searches show slightly old results during the pause. The down migration empties the column again.",
+        "yourPart": "Nothing after confirming. The data agent runs it in the window and reports here.",
+        "why": "A replay on a production snapshot took 41 minutes with zero errors."
+      },
       "kind": "confirm",
       "title": "Run the backfill migration 0042 on production",
       "summary": "182k rows in 5k batches · indexer paused 1 h",
@@ -155,6 +174,15 @@
     },
     {
       "id": "PLT-15",
+      "context": {
+        "what": "The staging database password is old. This creates a new one and restarts the services that use it. Production is not touched.",
+        "today": "The password is 400 days old as of Dec 9. An earlier package was confirmed without the worker.",
+        "effect": "Staging services restart one by one with the new password, about two minutes each.",
+        "others": "The old password stays in use past the 180-day limit.",
+        "risk": "A service left out of the list loses its connection. The old version stays valid for 24 hours, so going back is one change.",
+        "yourPart": "Nothing after confirming. You never see or type the password.",
+        "why": "The worker was missing from the first package; the list now covers every reader."
+      },
       "kind": "confirm",
       "title": "Rotate the staging database password",
       "summary": "New secret version, two consumers restart",
@@ -175,6 +203,15 @@
     },
     {
       "id": "WEB-9",
+      "context": {
+        "what": "The search page needs one final layout for version 1.0. All three options were built as prototypes you can open from the links.",
+        "today": "Users see a plain list. In the Dec 8 test, people with over 10,000 documents took longest to find theirs.",
+        "effect": "Results are grouped by source. It takes two days and ships with the release candidate.",
+        "others": "A costs nothing but stays hard to scan. C adds a preview pane, takes about a week and misses Dec 14.",
+        "risk": "People used to the plain list see a new order. The list stays behind a setting, so going back is quick.",
+        "yourPart": "Pick one option. The web agent builds it.",
+        "why": "Grouping tested best on large workspaces and fits before the release."
+      },
       "kind": "decision",
       "title": "Pick the search results layout for v1.0",
       "summary": "Two prototypes ready · web-agent recommends B",
@@ -221,6 +258,15 @@
     },
     {
       "id": "DAT-11",
+      "context": {
+        "what": "Version 0.8 imported documents through a CSV tool. A newer importer replaced it, and both still run side by side.",
+        "today": "11% of imports in the last 30 days, to Dec 9, still used the CSV tool, mostly self-hosted installs.",
+        "effect": "The tool stays for one more release with a notice that it will go away.",
+        "others": "Dropping it now frees the schema cleanup but breaks those installs on upgrade.",
+        "risk": "One more release writing data twice. It can be dropped in any later release.",
+        "yourPart": "Pick one option. The data agent does the rest.",
+        "why": "A notice first costs little, and removing it now breaks one import in nine."
+      },
       "kind": "decision",
       "title": "Keep or drop the legacy CSV importer",
       "summary": "11% of imports last month · blocks the schema cleanup",
@@ -265,6 +311,15 @@
     },
     {
       "id": "DOC-4",
+      "context": {
+        "what": "Developers need a page listing every API call. It is generated already; what is missing is where to publish it.",
+        "today": "As of Dec 9 the reference is a file in the repository and is not published anywhere.",
+        "effect": "It appears at the address you choose as soon as the docs agent publishes it, the same day.",
+        "others": "Each option changes the address and whether old versions keep their own pages.",
+        "risk": "Changing the address later breaks links other people saved, unless redirects are added.",
+        "yourPart": "Pick one option. No account or domain is needed from you.",
+        "why": "It keeps one site to maintain while there is a single API version."
+      },
       "kind": "decision",
       "title": "Choose where the API reference lives",
       "summary": "Generated pages in /docs or a separate site",

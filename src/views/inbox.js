@@ -15,7 +15,7 @@ import { acceptTarget, confirmDiff, isStuck, recommendationOf } from "../decide.
 import { renderMermaid } from "../mermaid.js";
 import { renderVisuals } from "../visuals.js";
 import { isStaleItem, itemStaleAfterHours } from "../evidence.js";
-import { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
+import { actionBody, askedLine, contextBlock, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } from "./signals.js";
 import { byList, rosterName } from "../stack.js";
 import { modelLabel } from "../providers.js";
 import { t as tx } from "../i18n.js";
@@ -317,6 +317,7 @@ function readPane(ctx, it) {
     waitingOnOf(it) && ctx.turn(it) !== "resolved" ? h("p.waiton-line", { dataset: { waitingOn: "" } }, h("span", null, `${tx("wait.on")}: `), waitingOnLine(ctx, it)) : null,
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+    contextBlock(it),
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),

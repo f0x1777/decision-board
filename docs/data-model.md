@@ -424,6 +424,21 @@ board cannot take the answer, so Copy is the main action and Mark done is
 secondary. An open operator task with no `action` shows "The agent did not say
 what to do". The note box on an item addresses its `agent`, never the operator.
 
+### What the operator reads before answering
+
+`context` on a decision or a confirmation is
+`{ what, today, effect, others, risk, yourPart, why }`, all plain text. The
+reading pane and the focus view print each part under its own heading, in the
+board's `locale`. What each part must say is in
+[AGENTS.md § 4](../AGENTS.md#the-minimum-every-card-says-context).
+
+The field is optional in the schema, so older boards load unchanged. For open
+decisions and confirmations, `check-refs` lists missing or very short parts, a
+missing `due`, options without `detail`, a question with no `recommended`
+option and incomplete packages. `project.cardContext` decides the result:
+`"warn"` (default) only lists them, `"required"` fails the check. Answered and
+closed cards are not checked. `others` may be left out of a confirmation.
+
 ### Blockers, recommendation, and diff
 
 These fields are optional. Nothing is shown when they are absent.

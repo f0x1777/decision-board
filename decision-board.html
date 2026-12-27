@@ -217,6 +217,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.cancelled{color:var(--mute);text-decoration:line-through}
 h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);text-decoration:line-through}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
+.card-context{display:grid;gap:2px;margin:0 0 24px;max-width:62ch;font-size:14px}
+.card-context dt{font-weight:600;color:var(--ink)}
+.card-context dd{margin:0 0 10px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));white-space:pre-line}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
 /* charts and diagrams. Paint comes from the theme tokens. */
@@ -1647,6 +1650,7 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 {
   "version": 1,
   "project": {
+    "cardContext": "required",
     "id": "quarry",
     "name": "Quarry",
     "tagline": "Decision board",
@@ -2019,6 +2023,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
   "items": [
     {
       "id": "PLT-12",
+      "context": {
+        "what": "GitHub can refuse any change to main that skipped review or tests. The rule exists but only reports; this turns it on.",
+        "today": "Since Dec 1 the last 40 runs on main passed, and nobody pushed directly to it.",
+        "effect": "Every change to main needs a pull request with test, lint and e2e green, agents included.",
+        "others": "The rule keeps reporting. A direct push could still reach main during release week.",
+        "risk": "An urgent fix waits about 14 minutes for its checks. Setting the rule back to evaluate takes one minute.",
+        "yourPart": "Nothing after confirming. The coordinator applies it.",
+        "why": "It costs nothing while main is green, and the release candidate is cut on Dec 14."
+      },
       "updatedAt": "2026-12-09T08:20:00Z",
       "kind": "confirm",
       "title": "Enable branch protection on main",
@@ -2096,6 +2109,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     },
     {
       "id": "DAT-7",
+      "context": {
+        "what": "Stored documents have no language recorded, so search cannot filter by it. This job fills that column for the ones already saved.",
+        "today": "182,000 rows are empty as of Dec 9. New documents already get their language.",
+        "effect": "The indexer pauses for up to an hour and then every document can be filtered by language.",
+        "others": "The language filter ships hidden for old documents, and DAT-11 stays blocked.",
+        "risk": "Searches show slightly old results during the pause. The down migration empties the column again.",
+        "yourPart": "Nothing after confirming. The data agent runs it in the window and reports here.",
+        "why": "A replay on a production snapshot took 41 minutes with zero errors."
+      },
       "kind": "confirm",
       "title": "Run the backfill migration 0042 on production",
       "summary": "182k rows in 5k batches · indexer paused 1 h",
@@ -2186,6 +2208,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     },
     {
       "id": "PLT-15",
+      "context": {
+        "what": "The staging database password is old. This creates a new one and restarts the services that use it. Production is not touched.",
+        "today": "The password is 400 days old as of Dec 9. An earlier package was confirmed without the worker.",
+        "effect": "Staging services restart one by one with the new password, about two minutes each.",
+        "others": "The old password stays in use past the 180-day limit.",
+        "risk": "A service left out of the list loses its connection. The old version stays valid for 24 hours, so going back is one change.",
+        "yourPart": "Nothing after confirming. You never see or type the password.",
+        "why": "The worker was missing from the first package; the list now covers every reader."
+      },
       "kind": "confirm",
       "title": "Rotate the staging database password",
       "summary": "New secret version, two consumers restart",
@@ -2214,6 +2245,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     },
     {
       "id": "WEB-9",
+      "context": {
+        "what": "The search page needs one final layout for version 1.0. All three options were built as prototypes you can open from the links.",
+        "today": "Users see a plain list. In the Dec 8 test, people with over 10,000 documents took longest to find theirs.",
+        "effect": "Results are grouped by source. It takes two days and ships with the release candidate.",
+        "others": "A costs nothing but stays hard to scan. C adds a preview pane, takes about a week and misses Dec 14.",
+        "risk": "People used to the plain list see a new order. The list stays behind a setting, so going back is quick.",
+        "yourPart": "Pick one option. The web agent builds it.",
+        "why": "Grouping tested best on large workspaces and fits before the release."
+      },
       "kind": "decision",
       "title": "Pick the search results layout for v1.0",
       "summary": "Two prototypes ready · web-agent recommends B",
@@ -2298,6 +2338,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     },
     {
       "id": "DAT-11",
+      "context": {
+        "what": "Version 0.8 imported documents through a CSV tool. A newer importer replaced it, and both still run side by side.",
+        "today": "11% of imports in the last 30 days, to Dec 9, still used the CSV tool, mostly self-hosted installs.",
+        "effect": "The tool stays for one more release with a notice that it will go away.",
+        "others": "Dropping it now frees the schema cleanup but breaks those installs on upgrade.",
+        "risk": "One more release writing data twice. It can be dropped in any later release.",
+        "yourPart": "Pick one option. The data agent does the rest.",
+        "why": "A notice first costs little, and removing it now breaks one import in nine."
+      },
       "kind": "decision",
       "title": "Keep or drop the legacy CSV importer",
       "summary": "11% of imports last month · blocks the schema cleanup",
@@ -2386,6 +2435,15 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
     },
     {
       "id": "DOC-4",
+      "context": {
+        "what": "Developers need a page listing every API call. It is generated already; what is missing is where to publish it.",
+        "today": "As of Dec 9 the reference is a file in the repository and is not published anywhere.",
+        "effect": "It appears at the address you choose as soon as the docs agent publishes it, the same day.",
+        "others": "Each option changes the address and whether old versions keep their own pages.",
+        "risk": "Changing the address later breaks links other people saved, unless redirects are added.",
+        "yourPart": "Pick one option. No account or domain is needed from you.",
+        "why": "It keeps one site to maintain while there is a single API version."
+      },
       "kind": "decision",
       "title": "Choose where the API reference lives",
       "summary": "Generated pages in /docs or a separate site",
@@ -5602,6 +5660,15 @@ const EN = {
   "inbox.tab.open": "Open",
   "inbox.tab.waiting": "Waiting",
   "wait.on": "Waiting on",
+  "ctx.what": "What this is",
+  "ctx.today": "Today",
+  "ctx.effect.decision": "If you accept the recommendation",
+  "ctx.effect.confirm": "If you confirm",
+  "ctx.others.decision": "The other options",
+  "ctx.others.confirm": "If you do not confirm",
+  "ctx.risk": "Risk and way back",
+  "ctx.yourPart": "Your part",
+  "ctx.why": "Why I recommend it",
   "wait.group.operator": "Waiting on you",
   "wait.group.third": "Waiting on a third party",
   "wait.group.card": "Waiting on another card",
@@ -6245,6 +6312,15 @@ const ES = {
   "inbox.tab.open": "Abiertas",
   "inbox.tab.waiting": "En espera",
   "wait.on": "Espera a",
+  "ctx.what": "Qué es",
+  "ctx.today": "Hoy",
+  "ctx.effect.decision": "Si aceptás la recomendación",
+  "ctx.effect.confirm": "Si confirmás",
+  "ctx.others.decision": "Las otras opciones",
+  "ctx.others.confirm": "Si no confirmás",
+  "ctx.risk": "Riesgo y marcha atrás",
+  "ctx.yourPart": "Qué te toca a vos",
+  "ctx.why": "Por qué lo recomiendo",
   "wait.group.operator": "Espera a vos",
   "wait.group.third": "Espera a un tercero",
   "wait.group.card": "Espera a otra tarjeta",
@@ -13275,6 +13351,67 @@ function comparePlot(spec) {
 return { formatNumber, validateVisual, visualText, layoutDiagram, renderVisual, renderVisuals };
 })();
 
+// src/context.js
+__mods["src/context.js"] = (() => {
+const { needsOperator } = __mods["src/action.js"];
+const { packageFor, questionFor } = __mods["src/model.js"];
+// The minimum an operator card says before it asks for anything.
+// Pure helpers shared by the views and scripts/check-refs.mjs.
+
+
+/** Parts of `item.context`, in reading order, with the fewest characters each may have (null: optional). */
+const CONTEXT_PARTS = [
+  ["what", 60],
+  ["today", 40],
+  ["effect", 40],
+  ["others", null],
+  ["risk", 40],
+  ["yourPart", 10],
+  ["why", 30],
+];
+
+const text = (v) => (typeof v === "string" ? v.trim() : "");
+
+/** [{ key, text }] for the parts that have text, in reading order. */
+function contextParts(item) {
+  const c = item?.context;
+  if (!c || typeof c !== "object" || Array.isArray(c)) return [];
+  return CONTEXT_PARTS.map(([key]) => ({ key, text: text(c[key]) })).filter((p) => p.text);
+}
+
+/** What an open decision or confirmation still lacks for the operator to answer from the card alone. */
+function contextProblems(item, state) {
+  if (!item || (item.kind !== "decision" && item.kind !== "confirm") || !needsOperator(item, state)) return [];
+  const out = [];
+  const have = new Map(contextParts(item).map((p) => [p.key, p.text]));
+  for (const [key, min] of CONTEXT_PARTS) {
+    if (min === null) continue;
+    const length = have.get(key)?.length ?? 0;
+    if (!length) out.push(`context.${key} is missing`);
+    else if (length < min) out.push(`context.${key} is too short (${length} characters, at least ${min})`);
+  }
+  if (!text(item.due)) out.push("due is missing (when the answer is needed)");
+  if (item.kind === "decision") {
+    const q = questionFor(item, state);
+    if (q) {
+      const options = Array.isArray(q.options) ? q.options : [];
+      if (!have.has("others") && options.length > 1) out.push("context.others is missing (what the other options lead to)");
+      for (const o of options) if (!text(o?.detail)) out.push(`option ${o?.id}: detail is missing (its consequence in one line)`);
+      if (!options.some((o) => o?.id === q.recommended)) out.push("the question recommends no option");
+    }
+  } else {
+    const p = packageFor(item, state);
+    if (p) {
+      for (const key of ["what", "changes", "irreversible", "undo"]) if (!text(p[key])) out.push(`package.${key} is missing`);
+      if (!p.object || typeof p.object !== "object" || !Object.keys(p.object).length) out.push("package.object is empty (nothing exact to confirm)");
+    }
+  }
+  return out;
+}
+
+return { CONTEXT_PARTS, contextParts, contextProblems };
+})();
+
 // src/reltime.js
 __mods["src/reltime.js"] = (() => {
 // Relative times: "5 min ago", "hace 3 h", "in 1 day". Pure functions, no DOM.
@@ -13671,6 +13808,8 @@ return { face, swatch, avatar, kindIcon, getActionFilter, setActionFilter, actio
 __mods["src/views/signals.js"] = (() => {
 const { h, icon } = __mods["src/h.js"];
 const { LINK_STATES, safeUrl } = __mods["src/model.js"];
+const { contextParts } = __mods["src/context.js"];
+const { t: tn } = __mods["src/i18n.js"];
 const { linkPill, relTimeEl } = __mods["src/views/common.js"];
 const { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } = __mods["src/decide.js"];
 const { actionOf, askedAtOf, askedText, needsOperator, replyOnly } = __mods["src/action.js"];
@@ -13854,6 +13993,15 @@ function copyButton(text, { primary = false, label = "Copy" } = {}) {
   return btn;
 }
 
+/** The labelled context of a decision or confirmation, or null when the card has none. Text only. */
+function contextBlock(item) {
+  const parts = contextParts(item);
+  if (!parts.length) return null;
+  const split = item.kind === "confirm" ? "confirm" : "decision";
+  const label = (key) => tn(key === "effect" || key === "others" ? `ctx.${key}.${split}` : `ctx.${key}`);
+  return h("dl.card-context", { dataset: { context: "" } }, parts.map((p) => [h("dt", null, label(p.key)), h("dd", null, p.text)]));
+}
+
 /** "Asked today 16:32, 2 h ago" for an open operator item, or null. */
 function askedLine(it, ctx) {
   return needsOperator(it, ctx.state) ? askedText(askedAtOf(it, ctx.state), ctx.now, ctx.tz) : null;
@@ -13888,7 +14036,7 @@ function noActionNotice(it, ctx) {
   return h("div.slab-note.quiet", { role: "status", dataset: { noAction: "" } }, h("b", null, `${NO_ACTION_TEXT}. `), "Ask it in a note, or wait for the agent to say.");
 }
 
-return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice, copyButton, askedLine, actionBody, NO_ACTION_TEXT, noActionNotice };
+return { blockingMark, adviceNote, diffBlock, workChips, missingRefNotice, copyButton, contextBlock, askedLine, actionBody, NO_ACTION_TEXT, noActionNotice };
 })();
 
 // src/views/focus.js
@@ -13899,7 +14047,7 @@ const { actionOf, replyOnly } = __mods["src/action.js"];
 const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/decide.js"];
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
-const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
+const { actionBody, askedLine, contextBlock, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { laneDot } = __mods["src/views/common.js"];
 // One pending item at a time. The board JSON is never written from here.
 
@@ -14028,6 +14176,7 @@ function focusPanel(ctx, pos, session, actions) {
       blockingMark(it, ctx.state, ctx.now),
       it.lede ? h("p.lede", null, it.lede) : null,
       !it.lede && detailBrief(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+      contextBlock(it),
       taskBlockers(it, ctx.state).blocked ? h("p.lede", { dataset: { blocked: "" } }, blockedText(taskBlockers(it, ctx.state))) : null,
       actionOf(it) ? h("p.lede.act-head", { dataset: { actionText: "" } }, actionOf(it).text) : null,
       askedLine(it, ctx) ? h("p.asked-line", null, [askedLine(it, ctx), it.due ? null : "No deadline"].filter(Boolean).join(" · ")) : null,
@@ -15406,7 +15555,7 @@ const { acceptTarget, confirmDiff, isStuck, recommendationOf } = __mods["src/dec
 const { renderMermaid } = __mods["src/mermaid.js"];
 const { renderVisuals } = __mods["src/visuals.js"];
 const { isStaleItem, itemStaleAfterHours } = __mods["src/evidence.js"];
-const { actionBody, askedLine, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
+const { actionBody, askedLine, contextBlock, copyButton, noActionNotice, adviceNote, blockingMark, diffBlock, missingRefNotice, workChips } = __mods["src/views/signals.js"];
 const { byList, rosterName } = __mods["src/stack.js"];
 const { modelLabel } = __mods["src/providers.js"];
 const { rigorValues } = __mods["src/panels.js"];
@@ -15706,6 +15855,7 @@ function readPane(ctx, it) {
     waitingOnOf(it) && ctx.turn(it) !== "resolved" ? h("p.waiton-line", { dataset: { waitingOn: "" } }, h("span", null, `${tx("wait.on")}: `), waitingOnLine(ctx, it)) : null,
     it.lede ? h("p.lede", null, it.lede) : null,
     !it.lede && detailBrief(it) && !taskCardShowsSummary(it) ? h("p.lede", { dataset: { brief: "" } }, detailBrief(it)) : null,
+    contextBlock(it),
     it.kind !== "task" && askedLine(it, ctx) ? h("p.asked-line", null, askedLine(it, ctx)) : null,
     renderVisuals(it.visuals, "item"),
     renderMermaid(it.mermaid),

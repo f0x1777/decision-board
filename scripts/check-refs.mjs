@@ -9,6 +9,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { nowFor, packageFor, questionFor, waitingOnProblems } from "../src/model.js";
 import { ACTION_HOW, ACTION_TEXT_MAX, askedAtOf, needsOperator } from "../src/action.js";
+import { contextProblems } from "../src/context.js";
 import { duplicateIds, evidenceStatus, itemStaleAfterHours, staleItems } from "../src/evidence.js";
 
 export function checkRefs(board) {
@@ -75,9 +76,17 @@ export function checkRefs(board) {
       if (p.item && p.item !== it.id) problems.push(`item ${it.id}: package "${p.id}" belongs to item "${p.item}"`);
     }
   }
+  if (board?.project?.cardContext === "required") problems.push(...cardContextProblems(board));
   for (const q of questions) if (q && !itemIds.has(q.item)) problems.push(`question ${q.id}: item "${q.item}" does not exist`);
   for (const p of packages) if (p && !itemIds.has(p.item)) problems.push(`package ${p.id}: item "${p.item}" does not exist`);
   return problems;
+}
+
+/** Open decisions and confirmations the operator cannot answer from the card alone. Fails the check with project.cardContext "required", warns otherwise. */
+export function cardContextProblems(board) {
+  const list = (v) => (Array.isArray(v) ? v : []);
+  const state = { items: list(board?.items), questions: list(board?.questions), packages: list(board?.packages), confirmations: list(board?.confirmations), decisions: list(board?.decisions), project: board?.project || {} };
+  return state.items.flatMap((it) => contextProblems(it, state).map((m) => `${it.kind} ${it.id}: ${m}`));
 }
 
 /** Open items with no update for project.itemStaleAfterHours (default 24). A warning: it never fails the check. */
@@ -121,9 +130,14 @@ function main(files) {
       console.log(`${file}: ${waits.length} blocked item${waits.length === 1 ? "" : "s"} without waitingOn (warning)`);
       for (const w of waits) console.log(`  - ${w}`);
     }
+    const thin = board?.project?.cardContext === "required" ? [] : cardContextProblems(board);
+    if (thin.length) {
+      console.log(`${file}: ${thin.length} missing context part${thin.length === 1 ? "" : "s"} on operator cards (warning)`);
+      for (const w of thin) console.log(`  - ${w}`);
+    }
     if (problems.length) {
       failed = true;
-      console.log(`${file}: ${problems.length} broken reference${problems.length === 1 ? "" : "s"}`);
+      console.log(`${file}: ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
       for (const p of problems) console.log(`  - ${p}`);
     } else {
       console.log(`${file}: references ok`);
