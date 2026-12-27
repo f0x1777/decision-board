@@ -13,7 +13,7 @@ Follow these on every loop. The rest of this page is detail.
 3. Recommend an option.
 4. Get an exact confirmation before a protected operation.
 5. Link the issues and pull requests. Add Linear links when Linear is connected.
-6. Fill `askedAt` (when you asked) on every item the operator must act on, and `action` (`text`, `how`, optional `where`, `copy`, `url`) on every task for them. Run `node scripts/check-refs.mjs <board file>` and fix what it lists, then bump `updatedAt` when you publish.
+6. Fill `askedAt` (when you asked) on every item the operator must act on, and `action` (`text`, `how`, optional `where`, `copy`, `url`) on every task for them. Fill `context` on every decision and confirmation ([the minimum every card says](AGENTS.md#the-minimum-every-card-says-context)). Run `node scripts/check-refs.mjs <board file>` and fix what it lists, then bump `updatedAt` when you publish.
 7. Decide yourself when it is inside your mandate. Do not file that question.
 8. Keep status true: derive it from linked PRs (`until: "prod"` when done means in production, `"manual"` when no PR finishes it), review the Stale list (no update for 24 h) every loop, keep ids unique, and fix board defects in the build with a failing check, never by hand. Day-to-day guide: [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md).
 

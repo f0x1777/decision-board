@@ -89,8 +89,8 @@ operator attention. Only file what is truly theirs.
 
 - **Title** states the decision, not the topic: "Pick the search results
   layout for v1.0", not "Search layout".
-- **Context in plain words**, three sentences at most: what is at stake, what
-  you already know, what happens if nobody decides.
+- **Context in plain words**, one or two sentences per part, in the parts
+  listed below.
 - **Two to four options**, each with a one-line consequence. Mutually
   exclusive.
 - **Recommend one** (`recommended`) and say why in one line. The operator
@@ -98,6 +98,50 @@ operator attention. Only file what is truly theirs.
 - **Link the evidence**: the issues, pull requests, prototypes or numbers the
   options rest on.
 - One question per item. Never bundle.
+
+### The minimum every card says (`context`)
+
+The operator answers from the card alone, often from a phone and days after
+the work started. Every open `decision` and `confirm` carries `context`, in
+plain words and in the operator's language. The page prints each part under
+its own heading:
+
+| Part | It answers | Weak | Good |
+|---|---|---|---|
+| `what` | What is this, for someone who did not follow the work? | "Merge #212 / DAT-7" | "Search cannot filter by language because old documents have none recorded." |
+| `today` | How are things now, with a number and its date? | "Many rows are empty" | "182,000 rows are empty as of Dec 9." |
+| `effect` | What changes if they accept the recommendation or confirm? | "It gets fixed" | "The indexer pauses for up to an hour, then the filter works for every document." |
+| `others` | What do the other options lead to, or not confirming? | "Status quo" | "The filter ships hidden for old documents." |
+| `risk` | What can go wrong, and how do we go back? | "Low" | "Search is slightly stale during the pause. The down migration empties the column." |
+| `yourPart` | What do they do besides answering? | (missing) | "Nothing. The data agent runs it and reports here." |
+| `why` | Why do you recommend this? | "Best option" | "A replay on a production snapshot had zero errors." |
+
+A card also needs `due`, a consequence (`detail`) on every option and one
+`recommended` option; a confirmation needs its full package (section 5).
+`npm run check-refs` lists what is missing. Set `project.cardContext` to
+`"required"` to make that stop the publish; without it, it only warns.
+The check sees missing or very short text. Whether the text is clear is
+still your job: read the card as if you had never heard of the project.
+
+### Before you file a card
+
+- **Look for an earlier answer** in `questions`, `decisions` and `register`.
+  Never ask the same thing twice. If you ask again because something
+  changed, say what changed in `today`.
+- **Show it only when it can be answered.** If you still have to measure
+  or prepare something, keep it as an agent task.
+- **Take it off the operator's list once answered**, in the same loop:
+  record the answer, act on it and republish.
+
+### What goes on the board
+
+| Goes on the board | Stays off the board |
+|---|---|
+| Choices only the operator can make | Choices within your own mandate: decide and log them |
+| Exact confirmations of protected operations | Requests for a general "go ahead" |
+| Steps only the operator can do (sign, pay, call) | Steps an agent can do |
+| Work in progress, its result and what it waits on | Every commit, CI run or retry |
+| Goals and measured results | Secrets, credentials and personal or customer data |
 
 An answer to a question is **not** a confirmation. If the chosen option leads
 to a protected operation, prepare a `confirm` item for it (section 5).

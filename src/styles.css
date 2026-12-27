@@ -190,6 +190,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pill.cancelled{color:var(--mute);text-decoration:line-through}
 h2.is-cancelled,.rm-l a.is-cancelled b,.row.is-cancelled .ttl{color:var(--mute);text-decoration:line-through}
 .read h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:12px 0 8px}
+.card-context{display:grid;gap:2px;margin:0 0 24px;max-width:62ch;font-size:14px}
+.card-context dt{font-weight:600;color:var(--ink)}
+.card-context dd{margin:0 0 10px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));white-space:pre-line}
 .lede{font-size:14px;color:color-mix(in srgb,var(--ink) 78%,var(--panel));margin:0 0 24px;max-width:62ch}
 
 /* charts and diagrams. Paint comes from the theme tokens. */

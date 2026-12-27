@@ -3,6 +3,8 @@
 
 import { h, icon } from "../h.js";
 import { LINK_STATES, safeUrl } from "../model.js";
+import { contextParts } from "../context.js";
+import { t as tn } from "../i18n.js";
 import { linkPill, relTimeEl } from "./common.js";
 import { blockLabel, diffRows, linkKind, linkLabel, recommendationName, recommendationOf, reversibleLabel, riskLabel } from "../decide.js";
 
@@ -181,6 +183,15 @@ export function copyButton(text, { primary = false, label = "Copy" } = {}) {
     },
   }, label);
   return btn;
+}
+
+/** The labelled context of a decision or confirmation, or null when the card has none. Text only. */
+export function contextBlock(item) {
+  const parts = contextParts(item);
+  if (!parts.length) return null;
+  const split = item.kind === "confirm" ? "confirm" : "decision";
+  const label = (key) => tn(key === "effect" || key === "others" ? `ctx.${key}.${split}` : `ctx.${key}`);
+  return h("dl.card-context", { dataset: { context: "" } }, parts.map((p) => [h("dt", null, label(p.key)), h("dd", null, p.text)]));
 }
 
 /** "Asked today 16:32, 2 h ago" for an open operator item, or null. */
