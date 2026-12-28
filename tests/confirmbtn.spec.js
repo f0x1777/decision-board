@@ -117,3 +117,42 @@ test("a 405 tells the viewer to open the canonical URL instead of retrying", asy
   await expect(status).not.toContainText("try again");
   await expect(status.locator("a")).toHaveAttribute("href", /#\/p\/quarry\/inbox\/PLT-18/);
 });
+
+for (const choice of ["not_yet", "request_changes"]) {
+  test("protected task can send " + choice + " without approving or completing the task", async ({ page }) => {
+    const posts = await board(page);
+    await page.goto("/#/p/quarry/inbox/PLT-18");
+    const task = page.locator(".slab").filter({ has: page.locator('[data-confirm-btn="PLT-18"]') });
+    await expect(task.locator('[data-fk="confirm"]')).toHaveCount(0);
+    await task.locator('[data-confirm-btn="PLT-18"]').click();
+    await expect(task.locator(".confirm-scope p")).toBeVisible();
+    await expect(task.locator(".confirm-scope p")).toHaveText(OBJECT);
+    await task.locator('[data-hold-choice="' + choice + '"]').click();
+    await expect(task.locator('[data-confirm-btn="PLT-18"]')).toBeDisabled();
+    expect(posts).toHaveLength(0);
+    const reason = task.locator("textarea");
+    if (choice === "request_changes") {
+      await task.locator("[data-hold-send]").click();
+      expect(posts).toHaveLength(0);
+    }
+    await reason.fill("Review the list first");
+    await task.locator("[data-hold-send]").click();
+    await expect.poll(() => posts.length).toBe(1);
+    expect(posts[0]).toMatchObject({ kind: "decisions", item: "PLT-18", decision: choice, note: "Review the list first" });
+    expect(posts[0]).not.toHaveProperty("confirmedPkg");
+  });
+}
+
+test("cancelling a hold disarms exact confirmation on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const posts = await board(page);
+  await page.goto("/#/p/quarry/inbox/PLT-18");
+  const btn = page.locator('[data-confirm-btn="PLT-18"]').first();
+  await btn.click();
+  await page.locator('[data-hold-choice="not_yet"]').first().click();
+  await page.locator("form.confirm-response").getByText("Cancel").click();
+  await expect(btn).toHaveText("Confirm");
+  await btn.click();
+  await expect(btn).toHaveText("Confirm again · pkg-demo-1");
+  expect(posts).toHaveLength(0);
+});

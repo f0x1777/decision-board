@@ -113,7 +113,7 @@ export function focusPanel(ctx, pos, session, actions) {
       { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
       armed ? t("s.focus.confirmCanTBeUndone") : t("s.decide.confirmAsIs"),
     );
-  } else if (it.kind === "task") {
+  } else if (it.kind === "task" && !it.confirm) {
     const secondary = replyOnly(actionOf(it)) || taskBlockers(it, ctx.state).blocked;
     confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, t("s.focus.markDone"));
   }

@@ -896,7 +896,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? tn("s.model.done") : action ? action.text : block.blocked ? tn("s.model.blocked") : tn("s.inbox.yoursToDo")), h("span", null, block.blocked && !done ? blockedLine(block) : metaLine)),
+      h("div.say", null, h("b", null, done ? tn("s.model.done") : action ? action.text : block.blocked ? tn("s.model.blocked") : tn("s.inbox.yoursToDo")), h("span", null, block.blocked && !done && (!it.confirm || block.by.length) ? blockedLine(block) : metaLine)),
       done ? h("span.pill.grn", null, tn("s.model.done")) : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, tn("s.lite.you")),
     ),
     mine.length
@@ -906,7 +906,7 @@ function taskCard(ctx, it) {
         : null,
     done || it.status === "cancelled" ? null : actionBody(it, ctx),
     done || it.status === "cancelled" ? null : noActionNotice(it, ctx),
-    h(
+    it.confirm && !done ? null : h(
       "div.slab-f",
       null,
       h("span.hint", null, done ? tn("s.inbox.markedDone") : block.blocked ? tn("s.inbox.blockedSoThereMayBe") : !action ? "" : reply ? tn("s.inbox.replyTheBoardCannotTake", { 0: action.where }) : tn("s.inbox.markItDoneWhenIt")),

@@ -206,7 +206,7 @@ export function actionBody(it, ctx) {
   const a = actionOf(it);
   if (!a) return null;
   // A card with `confirm` is answered by its button, never by pasting a phrase.
-  const confirm = ctx && confirmOf(it) ? confirmButton(it, ctx) : null;
+  const confirm = ctx && confirmOf(it) ? confirmButton(it, ctx, { alternatives: true }) : null;
   const url = a.url;
   return h(
     "div.act-body",

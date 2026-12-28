@@ -1,6 +1,7 @@
 import { getLocale, t, tc } from "./i18n.js";
 // Pure derivations over the resolved board state. No DOM in here.
 
+import { confirmOf } from "./confirmbtn.js";
 import { readComparisons } from "./compare.js";
 
 export const STATUSES = {
@@ -315,6 +316,11 @@ export function turn(item, state) {
     if (cs.state === "pending" && d && d.decision === "not_yet" && d.at >= (cs.pkg.preparedAt || "")) return "waiting";
     return "you";
   }
+  if (item.kind === "task" && confirmOf(item)) {
+    const response = lastBy(state.decisions || [], item.id);
+    if (response && ["not_yet", "request_changes"].includes(response.decision) &&
+        response.at >= (item.askedAt || item.updatedAt || "")) return "waiting";
+  }
   if (item.kind === "decision") {
     const asked = itemQuestions(item, state);
     // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
@@ -347,7 +353,7 @@ export const ACTION_TYPES = ["answer", "confirm", "do"];
 export function actionType(item, state) {
   if (!item || turn(item, state) !== "you") return null;
   if (item.kind === "decision") return "answer";
-  if (item.kind === "confirm") return "confirm";
+  if (item.kind === "confirm" || (item.kind === "task" && confirmOf(item))) return "confirm";
   return "do";
 }
 
