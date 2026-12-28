@@ -85,7 +85,8 @@ test("probe: true only for our /health; failures and timeouts are silent", async
   const started = Date.now();
   assert.equal(await probeLocalInbox({ fetch: () => new Promise(() => {}), timeoutMs: 30 }), false);
   assert.ok(Date.now() - started < 1000);
-  assert.equal(await probeLocalInbox({ fetch: undefined }), false);
+  // undefined selects globalThis.fetch and may hit a developer's running inbox.
+  assert.equal(await probeLocalInbox({ fetch: null }), false);
 });
 
 test("token lives in localStorage per port; storage errors are swallowed", () => {
