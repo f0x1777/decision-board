@@ -647,3 +647,14 @@ it("densityOf: compact unless the project or the viewer asks for full", async ()
   assert.equal(densityOf({ density: "compact" }, "full"), "full");
   assert.equal(densityOf({ density: "full" }, "nope"), "full");
 });
+
+it("a hold applies only to this exact task and ask, and never completes it", () => {
+  const task = { id: "one", kind: "task", needs: "you", status: "blocked", confirm: { pkg: "pkg", object: "Text" }, askedAt: "2026-12-27T14:00:00Z" };
+  for (const decision of ["not_yet", "request_changes"]) {
+    const state = { decisions: [{ item: "one", decision, at: "2026-12-27T15:00:00Z" }] };
+    assert.equal(turn(task, state), "waiting");
+    assert.equal(actionType(task, state), null);
+    assert.equal(actionType({ ...task, id: "two" }, state), "confirm");
+    assert.equal(actionType({ ...task, askedAt: "2026-12-27T16:00:00Z" }, state), "confirm");
+  }
+});

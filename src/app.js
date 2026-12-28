@@ -1577,6 +1577,7 @@ function confirmInFocus() {
   const it = pos.item;
   if (!it) return;
   if (it.kind === "task") {
+    if (it.confirm) return;
     rememberNext();
     const ctx = buildCtx();
     ctx.act(async () => {

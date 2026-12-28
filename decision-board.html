@@ -1276,6 +1276,14 @@ li.au time{color:var(--faint);font-size:12px;white-space:nowrap}
 
 /* Expandable text, confirm button. Tokens only. */
 .confirm-ctl{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.act-body .confirm-ctl{align-items:stretch;gap:8px;padding-bottom:14px}
+.confirm-scope{overflow-wrap:anywhere;min-width:0;font-size:14px}
+.confirm-scope summary{cursor:pointer;font-weight:600}
+.confirm-scope p{white-space:pre-line;line-height:1.5}
+.confirm-actions,.confirm-alternatives{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.confirm-alternatives[hidden]{display:none}
+.confirm-response{display:grid;gap:10px;width:min(100%,30rem);text-align:left}
+.confirm-response textarea{display:block;width:100%;margin-top:6px;resize:vertical}
 .confirm-ctl .btn:disabled{opacity:.6;cursor:default}
 .confirm-status.err{color:var(--red)}
 .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -5790,6 +5798,14 @@ const EN = {
   "delivery.kind.confirmations": "Confirmation",
   "confirm.btn": "Confirm",
   "confirm.rearm": "Confirm again",
+  "confirm.scope": "Exact scope of this authorization",
+  "confirm.defer": "Defer",
+  "confirm.changes": "Request changes",
+  "confirm.reason": "What should change?",
+  "confirm.optional": "Reason (optional)",
+  "confirm.reply": "Send without authorizing",
+  "confirm.cancel": "Cancel",
+  "confirm.saved": "Response recorded. The operation remains unauthorized.",
   "confirm.aria": "Confirm {pkg}. Press twice to send the exact confirmation.",
   "confirm.ariaArmed": "Press again to send the confirmation of {pkg}. It cancels in 4 seconds.",
   "confirm.sending": "Sending…",
@@ -7770,6 +7786,14 @@ const ES = {
   "delivery.kind.confirmations": "Confirmación",
   "confirm.btn": "Confirmar",
   "confirm.rearm": "Reconfirmar",
+  "confirm.scope": "Alcance exacto de la autorización",
+  "confirm.defer": "Posponer",
+  "confirm.changes": "Pedir cambios",
+  "confirm.reason": "¿Qué habría que cambiar?",
+  "confirm.optional": "Motivo (opcional)",
+  "confirm.reply": "Enviar sin autorizar",
+  "confirm.cancel": "Cancelar",
+  "confirm.saved": "Respuesta registrada. La operación sigue sin autorización.",
   "confirm.aria": "Confirmar {pkg}. Presioná dos veces para enviar la confirmación exacta.",
   "confirm.ariaArmed": "Presioná de nuevo para enviar la confirmación de {pkg}. Se cancela en 4 segundos.",
   "confirm.sending": "Enviando…",
@@ -9411,6 +9435,134 @@ function tc(key, n, vars) {
 return { LOCALES, TABLES, normalizeLocale, translate, setLocale, withLocale, getLocale, t, lazyList, lazyPair, tc };
 })();
 
+// src/confirmbtn.js
+__mods["src/confirmbtn.js"] = (() => {
+const { getLocale, t } = __mods["src/i18n.js"];
+// One-action exact confirmation. A card that carries `confirm: { pkg, object }` gets a "Confirmar" button:
+// the first press arms it ("Reconfirmar"), the second press sends. The entry is a `confirmations` document
+// posted to the same-origin API; the agent that reads the channel checks `confirmedPkg` and the hash of
+// `confirmedObject` against the package before it acts. No token, no copy and paste.
+
+const CONFIRM_PKG = /^[A-Za-z0-9._-]{1,120}$/;
+const CONFIRM_OBJECT_MAX = 6000;
+const ARM_MS = 4000;
+const ART = "America/Argentina/Buenos_Aires";
+
+/** item.confirm -> { pkg, object } or null. Anything malformed is ignored: no button, no half confirmation. */
+function confirmOf(item) {
+  const c = item?.confirm;
+  if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+  if (typeof c.pkg !== "string" || !CONFIRM_PKG.test(c.pkg)) return null;
+  if (typeof c.object !== "string" || !c.object.trim() || c.object.length > CONFIRM_OBJECT_MAX) return null;
+  return { pkg: c.pkg, object: c.object };
+}
+
+/** The exact phrase the agent side matches. */
+const confirmText = (pkg) => `Confirmo tal cual ${pkg}`;
+
+/** sha256 hex of the UTF-8 object text. */
+async function sha256Hex(text, subtle = globalThis.crypto?.subtle) {
+  if (!subtle) throw new Error(t("s.confirmbtn.thisBrowserCannotHashThe"));
+  const buf = await subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The `confirmations` document. `item` routes it to the card's thread; extra fields travel inside the entry JSON. */
+async function confirmDocument(item, { id, at, projectId, writtenAt = at, subtle } = {}) {
+  const c = confirmOf(item);
+  if (!c) throw new Error(`${item?.id} has no confirmation to send`);
+  return {
+    id,
+    item: item.id,
+    at,
+    text: confirmText(c.pkg),
+    confirmedPkg: c.pkg,
+    confirmedObject: c.object,
+    confirmedObjectSha256: await sha256Hex(c.object, subtle),
+    kind: "confirmations",
+    projectId: String(projectId || "default"),
+    by: null,
+    writtenAt,
+  };
+}
+
+/** POST the document to <base>/entries. Resolves { ok: true } or { ok: false, error } and never throws. */
+async function sendConfirmation(base, doc, fetchImpl = (...a) => globalThis.fetch(...a)) {
+  try {
+    const res = await fetchImpl(`${base}/entries`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(doc),
+    });
+    if (res && res.ok) return { ok: true };
+    if (res?.status === 405) return { ok: false, wrongHost: true, error: "HTTP 405" };
+    let detail = "";
+    try {
+      detail = (await res.json())?.error || "";
+    } catch {
+      /* no body */
+    }
+    return { ok: false, error: `HTTP ${res?.status ?? "?"}${detail ? `: ${String(detail).slice(0, 120)}` : ""}` };
+  } catch (e) {
+    return { ok: false, error: e && e.message ? String(e.message).slice(0, 120) : "network error" };
+  }
+}
+
+/** "15:42" in Buenos Aires. */
+function artClock(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("es-AR", { timeZone: ART, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+}
+
+/** Deadline text -> epoch ms for sorting. Understands `due` (YYYY-MM-DD) and "dd/mm HH:MMZ"; null otherwise. */
+function deadlineMs(item, now = new Date()) {
+  const raw = typeof item?.deadline === "string" ? item.deadline : "";
+  const m = /(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2}):(\d{2})Z?)?/.exec(raw);
+  if (m) {
+    const t = Date.UTC(now.getUTCFullYear(), Number(m[2]) - 1, Number(m[1]), Number(m[3] || 23), Number(m[4] || 59));
+    if (!Number.isNaN(t)) return t;
+  }
+  if (typeof item?.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.due)) return Date.parse(`${item.due}T23:59:00Z`);
+  return null;
+}
+
+/**
+ * The deadline as the operator reads it: a day as "10 dic", a timed one in the board's time zone (Buenos Aires
+ * when the board declares none), free text as written.
+ */
+function deadlineText(item, now = new Date(), tz = ART) {
+  const ms = deadlineMs(item, now);
+  const raw = typeof item?.deadline === "string" ? item.deadline : "";
+  const day = (at, zone) => new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: zone, day: "numeric", month: "short" }).format(new Date(at)).replace(/\.$/, "");
+  if (ms != null && /\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}Z?/.test(raw)) {
+    const opts = { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+    const clock = new Intl.DateTimeFormat("es-AR", opts).format(new Date(ms));
+    // Intl would say GMT-3 for Buenos Aires.
+    const zone = tz === ART ? "ART" : new Intl.DateTimeFormat("en-US", { ...opts, timeZoneName: "short" }).formatToParts(new Date(ms)).find((p) => p.type === "timeZoneName").value;
+    return `${day(ms, tz)} ${clock} ${zone}`;
+  }
+  return raw || (item?.due ? day(`${item.due}T12:00:00Z`, "UTC") : "");
+}
+
+/** Open operator cards (needs=you), soonest deadline first; no deadline last. */
+function paraVos(items, now = new Date()) {
+  return (items || [])
+    .filter((it) => it && it.needs === "you" && it.status !== "done" && it.status !== "cancelled")
+    .sort((a, b) => (deadlineMs(a, now) ?? Infinity) - (deadlineMs(b, now) ?? Infinity) || String(a.askedAt || "").localeCompare(String(b.askedAt || "")) || a.id.localeCompare(b.id));
+}
+
+/** Answered cards: the answer is newer than the ask and the operator no longer owes anything. Newest answer first. */
+function respondidos(items) {
+  return (items || [])
+    .filter((it) => it && it.needs !== "you" && it.lastAnswer?.at && (!it.askedAt || it.lastAnswer.at > it.askedAt))
+    .sort((a, b) => b.lastAnswer.at.localeCompare(a.lastAnswer.at));
+}
+
+return { CONFIRM_PKG, CONFIRM_OBJECT_MAX, ARM_MS, ART, confirmOf, confirmText, sha256Hex, confirmDocument, sendConfirmation, artClock, deadlineMs, deadlineText, paraVos, respondidos };
+})();
+
 // src/compare.js
 __mods["src/compare.js"] = (() => {
 // Current-vs-proposed comparisons on an item: validation, safe sources and the word diff.
@@ -9591,6 +9743,7 @@ return { MAX_COMPARISONS, MAX_COMPARE_TEXT, VIEWPORTS, compareRelative, compareI
 // src/model.js
 __mods["src/model.js"] = (() => {
 const { getLocale, t, tc } = __mods["src/i18n.js"];
+const { confirmOf } = __mods["src/confirmbtn.js"];
 const { readComparisons } = __mods["src/compare.js"];
 // Pure derivations over the resolved board state. No DOM in here.
 
@@ -9907,6 +10060,11 @@ function turn(item, state) {
     if (cs.state === "pending" && d && d.decision === "not_yet" && d.at >= (cs.pkg.preparedAt || "")) return "waiting";
     return "you";
   }
+  if (item.kind === "task" && confirmOf(item)) {
+    const response = lastBy(state.decisions || [], item.id);
+    if (response && ["not_yet", "request_changes"].includes(response.decision) &&
+        response.at >= (item.askedAt || item.updatedAt || "")) return "waiting";
+  }
   if (item.kind === "decision") {
     const asked = itemQuestions(item, state);
     // No question resolves: there is nothing to answer yet, so it waits on the agent (like a confirm without a package).
@@ -9939,7 +10097,7 @@ const ACTION_TYPES = ["answer", "confirm", "do"];
 function actionType(item, state) {
   if (!item || turn(item, state) !== "you") return null;
   if (item.kind === "decision") return "answer";
-  if (item.kind === "confirm") return "confirm";
+  if (item.kind === "confirm" || (item.kind === "task" && confirmOf(item))) return "confirm";
   return "do";
 }
 
@@ -13882,6 +14040,14 @@ function resolveState(board, overlay) {
 
   const items = new Map(state.items.map((it) => [it.id, it]));
   const questions = new Map(state.questions.map((q) => [q.id, q]));
+  // Some producers attach the main question to a task. Render an unambiguous
+  // open choice consistently in the inbox, focus mode and keyboard handlers.
+  for (const it of items.values()) {
+    if (it.kind !== "task" || it.needs !== "you" || it.confirm || it.package ||
+        it.status === "done" || it.status === "cancelled" || !it.question) continue;
+    const q = questions.get(it.question);
+    if (q?.item === it.id && Array.isArray(q.options) && q.options.length) it.kind = "decision";
+  }
   const derived = [];
 
   const revokedIds = new Set((ov.revocations || []).map((r) => r.target));
@@ -19338,134 +19504,6 @@ function htmlBody(ctx, pair, view) {
 return { renderComparisons, questionShownInPairs };
 })();
 
-// src/confirmbtn.js
-__mods["src/confirmbtn.js"] = (() => {
-const { getLocale, t } = __mods["src/i18n.js"];
-// One-action exact confirmation. A card that carries `confirm: { pkg, object }` gets a "Confirmar" button:
-// the first press arms it ("Reconfirmar"), the second press sends. The entry is a `confirmations` document
-// posted to the same-origin API; the agent that reads the channel checks `confirmedPkg` and the hash of
-// `confirmedObject` against the package before it acts. No token, no copy and paste.
-
-const CONFIRM_PKG = /^[A-Za-z0-9._-]{1,120}$/;
-const CONFIRM_OBJECT_MAX = 6000;
-const ARM_MS = 4000;
-const ART = "America/Argentina/Buenos_Aires";
-
-/** item.confirm -> { pkg, object } or null. Anything malformed is ignored: no button, no half confirmation. */
-function confirmOf(item) {
-  const c = item?.confirm;
-  if (!c || typeof c !== "object" || Array.isArray(c)) return null;
-  if (typeof c.pkg !== "string" || !CONFIRM_PKG.test(c.pkg)) return null;
-  if (typeof c.object !== "string" || !c.object.trim() || c.object.length > CONFIRM_OBJECT_MAX) return null;
-  return { pkg: c.pkg, object: c.object };
-}
-
-/** The exact phrase the agent side matches. */
-const confirmText = (pkg) => `Confirmo tal cual ${pkg}`;
-
-/** sha256 hex of the UTF-8 object text. */
-async function sha256Hex(text, subtle = globalThis.crypto?.subtle) {
-  if (!subtle) throw new Error(t("s.confirmbtn.thisBrowserCannotHashThe"));
-  const buf = await subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** The `confirmations` document. `item` routes it to the card's thread; extra fields travel inside the entry JSON. */
-async function confirmDocument(item, { id, at, projectId, writtenAt = at, subtle } = {}) {
-  const c = confirmOf(item);
-  if (!c) throw new Error(`${item?.id} has no confirmation to send`);
-  return {
-    id,
-    item: item.id,
-    at,
-    text: confirmText(c.pkg),
-    confirmedPkg: c.pkg,
-    confirmedObject: c.object,
-    confirmedObjectSha256: await sha256Hex(c.object, subtle),
-    kind: "confirmations",
-    projectId: String(projectId || "default"),
-    by: null,
-    writtenAt,
-  };
-}
-
-/** POST the document to <base>/entries. Resolves { ok: true } or { ok: false, error } and never throws. */
-async function sendConfirmation(base, doc, fetchImpl = (...a) => globalThis.fetch(...a)) {
-  try {
-    const res = await fetchImpl(`${base}/entries`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(doc),
-    });
-    if (res && res.ok) return { ok: true };
-    if (res?.status === 405) return { ok: false, wrongHost: true, error: "HTTP 405" };
-    let detail = "";
-    try {
-      detail = (await res.json())?.error || "";
-    } catch {
-      /* no body */
-    }
-    return { ok: false, error: `HTTP ${res?.status ?? "?"}${detail ? `: ${String(detail).slice(0, 120)}` : ""}` };
-  } catch (e) {
-    return { ok: false, error: e && e.message ? String(e.message).slice(0, 120) : "network error" };
-  }
-}
-
-/** "15:42" in Buenos Aires. */
-function artClock(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("es-AR", { timeZone: ART, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
-}
-
-/** Deadline text -> epoch ms for sorting. Understands `due` (YYYY-MM-DD) and "dd/mm HH:MMZ"; null otherwise. */
-function deadlineMs(item, now = new Date()) {
-  const raw = typeof item?.deadline === "string" ? item.deadline : "";
-  const m = /(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2}):(\d{2})Z?)?/.exec(raw);
-  if (m) {
-    const t = Date.UTC(now.getUTCFullYear(), Number(m[2]) - 1, Number(m[1]), Number(m[3] || 23), Number(m[4] || 59));
-    if (!Number.isNaN(t)) return t;
-  }
-  if (typeof item?.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.due)) return Date.parse(`${item.due}T23:59:00Z`);
-  return null;
-}
-
-/**
- * The deadline as the operator reads it: a day as "10 dic", a timed one in the board's time zone (Buenos Aires
- * when the board declares none), free text as written.
- */
-function deadlineText(item, now = new Date(), tz = ART) {
-  const ms = deadlineMs(item, now);
-  const raw = typeof item?.deadline === "string" ? item.deadline : "";
-  const day = (at, zone) => new Intl.DateTimeFormat(getLocale() === "es" ? "es" : "en-US", { timeZone: zone, day: "numeric", month: "short" }).format(new Date(at)).replace(/\.$/, "");
-  if (ms != null && /\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}Z?/.test(raw)) {
-    const opts = { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
-    const clock = new Intl.DateTimeFormat("es-AR", opts).format(new Date(ms));
-    // Intl would say GMT-3 for Buenos Aires.
-    const zone = tz === ART ? "ART" : new Intl.DateTimeFormat("en-US", { ...opts, timeZoneName: "short" }).formatToParts(new Date(ms)).find((p) => p.type === "timeZoneName").value;
-    return `${day(ms, tz)} ${clock} ${zone}`;
-  }
-  return raw || (item?.due ? day(`${item.due}T12:00:00Z`, "UTC") : "");
-}
-
-/** Open operator cards (needs=you), soonest deadline first; no deadline last. */
-function paraVos(items, now = new Date()) {
-  return (items || [])
-    .filter((it) => it && it.needs === "you" && it.status !== "done" && it.status !== "cancelled")
-    .sort((a, b) => (deadlineMs(a, now) ?? Infinity) - (deadlineMs(b, now) ?? Infinity) || String(a.askedAt || "").localeCompare(String(b.askedAt || "")) || a.id.localeCompare(b.id));
-}
-
-/** Answered cards: the answer is newer than the ask and the operator no longer owes anything. Newest answer first. */
-function respondidos(items) {
-  return (items || [])
-    .filter((it) => it && it.needs !== "you" && it.lastAnswer?.at && (!it.askedAt || it.lastAnswer.at > it.askedAt))
-    .sort((a, b) => b.lastAnswer.at.localeCompare(a.lastAnswer.at));
-}
-
-return { CONFIRM_PKG, CONFIRM_OBJECT_MAX, ARM_MS, ART, confirmOf, confirmText, sha256Hex, confirmDocument, sendConfirmation, artClock, deadlineMs, deadlineText, paraVos, respondidos };
-})();
-
 // src/views/confirm.js
 __mods["src/views/confirm.js"] = (() => {
 const { h } = __mods["src/h.js"];
@@ -19499,7 +19537,7 @@ function canonicalAnchor(link, it) {
  * Keyboard: Enter or Space twice. States: idle | armed | sending | sent | error. Returns null without a valid
  * `confirm` or without a same-origin API to send to.
  */
-function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
+function confirmButton(it, ctx, { alternatives = false, fetchImpl, now = () => new Date() } = {}) {
   const c = confirmOf(it);
   if (!c) return null;
   const project = ctx?.state?.project;
@@ -19520,11 +19558,50 @@ function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
   }
   const status = h("span.sub.confirm-status", { role: "status", "aria-live": "polite", dataset: { confirmStatus: "" } });
   const btn = h("button.btn.sig", { type: "button", dataset: { confirmBtn: it.id, confirmPkg: c.pkg } });
-  const root = h("div.confirm-ctl", { dataset: { confirmState: state } }, btn, status);
+  const canReply = alternatives && it.kind === "task" && !ctx.readOnly && ctx.store?.decide;
+  const alternativesBox = canReply ? h("div.confirm-alternatives") : null;
+  const controls = h("div.confirm-actions", null, btn, alternativesBox);
+  const scope = alternatives ? h("details.confirm-scope", null,
+    h("summary", null, t("confirm.scope")), h("p", null, c.object)) : null;
+  const root = h("div.confirm-ctl", { dataset: { confirmState: state } }, controls, status, scope);
+  // These are ordinary decisions. Never create a confirmation, mark the task
+  // complete or keep the two-press button armed while editing a response.
+  function compose(choice) {
+    if (state === "sending" || state === "sent") return;
+    clearTimeout(timer);
+    state = "idle";
+    paint();
+    btn.disabled = true;
+    const changes = choice === "request_changes";
+    const label = changes ? t("confirm.reason") : t("confirm.optional");
+    const reason = h("textarea", { required: changes, maxLength: 2000, rows: 3, "aria-label": label });
+    const submit = h("button.btn", { type: "submit", dataset: { holdSend: "" } }, t("confirm.reply"));
+    const cancel = h("button.btn", { type: "button", onclick: () => {
+      form.remove();
+      paint();
+      alternativesBox.querySelector("[data-hold-choice=" + choice + "]").focus();
+    } }, t("confirm.cancel"));
+    const form = h("form.confirm-response", { onsubmit: async (event) => {
+      event.preventDefault();
+      if (submit.disabled || (changes && !reason.value.trim())) return reason.focus();
+      submit.disabled = cancel.disabled = true;
+      await ctx.act(() => ctx.store.decide(it.id, choice, reason.value.trim()), t("confirm.saved"));
+      submit.disabled = cancel.disabled = false;
+    } }, h("label", null, label, reason), h("div.confirm-actions", null, submit, cancel));
+    alternativesBox.hidden = true;
+    root.append(form);
+    reason.focus();
+  }
+  if (canReply) {
+    for (const [choice, label] of [["not_yet", t("confirm.defer")], ["request_changes", t("confirm.changes")]]) {
+      alternativesBox.append(h("button.btn", { type: "button", dataset: { holdChoice: choice }, onclick: () => compose(choice) }, label));
+    }
+  }
 
   function paint() {
     root.dataset.confirmState = state;
-    btn.disabled = state === "sending" || state === "sent";
+    btn.disabled = ctx.readOnly || state === "sending" || state === "sent";
+    if (alternativesBox) alternativesBox.hidden = btn.disabled;
     btn.classList.toggle("confirming", state === "armed");
     btn.textContent = state === "armed" ? `${t("confirm.rearm")} · ${c.pkg}` : state === "sending" ? t("confirm.sending") : t("confirm.btn");
     btn.setAttribute("aria-label", state === "armed" ? t("confirm.ariaArmed", { pkg: c.pkg }) : t("confirm.aria", { pkg: c.pkg }));
@@ -19565,6 +19642,7 @@ function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
   btn.addEventListener("click", () => {
     if (state === "idle" || state === "error") {
       state = "armed";
+      if (scope) scope.open = true;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (state === "armed") {
@@ -19795,7 +19873,7 @@ function actionBody(it, ctx) {
   const a = actionOf(it);
   if (!a) return null;
   // A card with `confirm` is answered by its button, never by pasting a phrase.
-  const confirm = ctx && confirmOf(it) ? confirmButton(it, ctx) : null;
+  const confirm = ctx && confirmOf(it) ? confirmButton(it, ctx, { alternatives: true }) : null;
   const url = a.url;
   return h(
     "div.act-body",
@@ -20135,7 +20213,7 @@ function focusPanel(ctx, pos, session, actions) {
       { type: "button", "data-focus-confirm": "1", onclick: actions.confirm },
       armed ? t("s.focus.confirmCanTBeUndone") : t("s.decide.confirmAsIs"),
     );
-  } else if (it.kind === "task") {
+  } else if (it.kind === "task" && !it.confirm) {
     const secondary = replyOnly(actionOf(it)) || taskBlockers(it, ctx.state).blocked;
     confirmBtn = h(secondary ? "button.btn" : "button.btn.sig", { type: "button", onclick: actions.confirm }, t("s.focus.markDone"));
   }
@@ -22104,7 +22182,7 @@ function taskCard(ctx, it) {
       "div.slab-h",
       null,
       h("div.faces", null, face(me)),
-      h("div.say", null, h("b", null, done ? tn("s.model.done") : action ? action.text : block.blocked ? tn("s.model.blocked") : tn("s.inbox.yoursToDo")), h("span", null, block.blocked && !done ? blockedLine(block) : metaLine)),
+      h("div.say", null, h("b", null, done ? tn("s.model.done") : action ? action.text : block.blocked ? tn("s.model.blocked") : tn("s.inbox.yoursToDo")), h("span", null, block.blocked && !done && (!it.confirm || block.by.length) ? blockedLine(block) : metaLine)),
       done ? h("span.pill.grn", null, tn("s.model.done")) : d != null && d <= 2 ? h(`span.pill.${d < 0 ? "red" : "amb"}`, null, dueLabel(d)) : h("span.pill", null, tn("s.lite.you")),
     ),
     mine.length
@@ -22114,7 +22192,7 @@ function taskCard(ctx, it) {
         : null,
     done || it.status === "cancelled" ? null : actionBody(it, ctx),
     done || it.status === "cancelled" ? null : noActionNotice(it, ctx),
-    h(
+    it.confirm && !done ? null : h(
       "div.slab-f",
       null,
       h("span.hint", null, done ? tn("s.inbox.markedDone") : block.blocked ? tn("s.inbox.blockedSoThereMayBe") : !action ? "" : reply ? tn("s.inbox.replyTheBoardCannotTake", { 0: action.where }) : tn("s.inbox.markItDoneWhenIt")),
@@ -31321,6 +31399,7 @@ function confirmInFocus() {
   const it = pos.item;
   if (!it) return;
   if (it.kind === "task") {
+    if (it.confirm) return;
     rememberNext();
     const ctx = buildCtx();
     ctx.act(async () => {

@@ -30,7 +30,7 @@ function canonicalAnchor(link, it) {
  * Keyboard: Enter or Space twice. States: idle | armed | sending | sent | error. Returns null without a valid
  * `confirm` or without a same-origin API to send to.
  */
-export function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {}) {
+export function confirmButton(it, ctx, { alternatives = false, fetchImpl, now = () => new Date() } = {}) {
   const c = confirmOf(it);
   if (!c) return null;
   const project = ctx?.state?.project;
@@ -51,11 +51,50 @@ export function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {
   }
   const status = h("span.sub.confirm-status", { role: "status", "aria-live": "polite", dataset: { confirmStatus: "" } });
   const btn = h("button.btn.sig", { type: "button", dataset: { confirmBtn: it.id, confirmPkg: c.pkg } });
-  const root = h("div.confirm-ctl", { dataset: { confirmState: state } }, btn, status);
+  const canReply = alternatives && it.kind === "task" && !ctx.readOnly && ctx.store?.decide;
+  const alternativesBox = canReply ? h("div.confirm-alternatives") : null;
+  const controls = h("div.confirm-actions", null, btn, alternativesBox);
+  const scope = alternatives ? h("details.confirm-scope", null,
+    h("summary", null, t("confirm.scope")), h("p", null, c.object)) : null;
+  const root = h("div.confirm-ctl", { dataset: { confirmState: state } }, controls, status, scope);
+  // These are ordinary decisions. Never create a confirmation, mark the task
+  // complete or keep the two-press button armed while editing a response.
+  function compose(choice) {
+    if (state === "sending" || state === "sent") return;
+    clearTimeout(timer);
+    state = "idle";
+    paint();
+    btn.disabled = true;
+    const changes = choice === "request_changes";
+    const label = changes ? t("confirm.reason") : t("confirm.optional");
+    const reason = h("textarea", { required: changes, maxLength: 2000, rows: 3, "aria-label": label });
+    const submit = h("button.btn", { type: "submit", dataset: { holdSend: "" } }, t("confirm.reply"));
+    const cancel = h("button.btn", { type: "button", onclick: () => {
+      form.remove();
+      paint();
+      alternativesBox.querySelector("[data-hold-choice=" + choice + "]").focus();
+    } }, t("confirm.cancel"));
+    const form = h("form.confirm-response", { onsubmit: async (event) => {
+      event.preventDefault();
+      if (submit.disabled || (changes && !reason.value.trim())) return reason.focus();
+      submit.disabled = cancel.disabled = true;
+      await ctx.act(() => ctx.store.decide(it.id, choice, reason.value.trim()), t("confirm.saved"));
+      submit.disabled = cancel.disabled = false;
+    } }, h("label", null, label, reason), h("div.confirm-actions", null, submit, cancel));
+    alternativesBox.hidden = true;
+    root.append(form);
+    reason.focus();
+  }
+  if (canReply) {
+    for (const [choice, label] of [["not_yet", t("confirm.defer")], ["request_changes", t("confirm.changes")]]) {
+      alternativesBox.append(h("button.btn", { type: "button", dataset: { holdChoice: choice }, onclick: () => compose(choice) }, label));
+    }
+  }
 
   function paint() {
     root.dataset.confirmState = state;
-    btn.disabled = state === "sending" || state === "sent";
+    btn.disabled = ctx.readOnly || state === "sending" || state === "sent";
+    if (alternativesBox) alternativesBox.hidden = btn.disabled;
     btn.classList.toggle("confirming", state === "armed");
     btn.textContent = state === "armed" ? `${t("confirm.rearm")} · ${c.pkg}` : state === "sending" ? t("confirm.sending") : t("confirm.btn");
     btn.setAttribute("aria-label", state === "armed" ? t("confirm.ariaArmed", { pkg: c.pkg }) : t("confirm.aria", { pkg: c.pkg }));
@@ -96,6 +135,7 @@ export function confirmButton(it, ctx, { fetchImpl, now = () => new Date() } = {
   btn.addEventListener("click", () => {
     if (state === "idle" || state === "error") {
       state = "armed";
+      if (scope) scope.open = true;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (state === "armed") {

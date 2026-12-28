@@ -421,6 +421,14 @@ export function resolveState(board, overlay) {
 
   const items = new Map(state.items.map((it) => [it.id, it]));
   const questions = new Map(state.questions.map((q) => [q.id, q]));
+  // Some producers attach the main question to a task. Render an unambiguous
+  // open choice consistently in the inbox, focus mode and keyboard handlers.
+  for (const it of items.values()) {
+    if (it.kind !== "task" || it.needs !== "you" || it.confirm || it.package ||
+        it.status === "done" || it.status === "cancelled" || !it.question) continue;
+    const q = questions.get(it.question);
+    if (q?.item === it.id && Array.isArray(q.options) && q.options.length) it.kind = "decision";
+  }
   const derived = [];
 
   const revokedIds = new Set((ov.revocations || []).map((r) => r.target));

@@ -360,3 +360,16 @@ describe("resolveState", () => {
     assert.equal(state.activity.some((entry) => entry.text === "attached gone.txt"), false);
   });
 });
+
+describe("operator questions on legacy task cards", () => {
+  it("renders the linked decision without mutating the source or replacing protected tasks", () => {
+    const task = { id: "one", status: "blocked", kind: "task", needs: "you", question: "q1" };
+    const board = {
+      items: [task, { ...task, id: "two", question: "q2", confirm: { pkg: "x", object: "Review" } },
+        { ...task, id: "three", question: "q4" }, { ...task, id: "four", question: "q4", needs: "agent" }],
+      questions: ["one", "two", "three", "four"].map((item, i) => ({ item, id: "q" + (i + 1), options: [{ id: "A" }, { id: "B" }] })),
+    };
+    assert.deepEqual(resolveState(board).items.map((i) => i.kind), ["decision", "task", "task", "task"]);
+    assert.equal(task.kind, "task");
+  });
+});
